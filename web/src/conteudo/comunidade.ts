@@ -29,15 +29,11 @@ export const COMUNIDADE = {
       { icone: 'photo_library', titulo: 'Veja a galeria', texto: 'As fotos ficam reunidas na página do evento, sem o nome de quem enviou.' },
       { icone: 'add_location_alt', titulo: 'Proponha um evento', texto: 'Quem tem conta no Bichu pode propor um evento numa praça ou num parque do bairro. Local público, sempre.' },
     ],
-    exemplo: {
-      nota: 'Exemplo ilustrativo',
-      data: 'Sábado, 9h',
-      titulo: 'Evento de cachorros na praça',
-      lugar: 'Praça do Coreto · seu bairro',
-      origem: 'Criado pela equipe do Bichu',
-      galeria: 'Fotos do evento',
-      galeriaRotulo: 'Fotos ilustrativas do evento',
-    },
+    // O `exemplo` desta seção saiu em 28/11/2026, por decisão do cliente:
+    // "pode tirar o exemplo ilustrativo". Ele descrevia um encontro inventado,
+    // e a página passou a mostrar os três encontros de verdade logo abaixo. O
+    // `exemplo` da seção de profissionais FICA: aquela seção ainda não tem
+    // dado vivo.
   },
 
   /**
