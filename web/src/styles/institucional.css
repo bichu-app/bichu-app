@@ -410,9 +410,16 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .cartao-evento__data { font-weight: var(--font-weight-semibold); color: var(--cor-primary); font-variant-numeric: tabular-nums; }
 .cartao-evento__linha, .cartao-profissional__linha { display: flex; gap: var(--space-2); align-items: center; color: var(--cor-text-secondary); }
 .cartao-evento__linha .icone { color: var(--cor-primary); }
-.cartao-evento__galeria { display: grid; gap: var(--space-3); width: 100%; margin-top: var(--space-2); }
-.cartao-evento__galeria h4 { font-size: var(--type-label-lg-size); line-height: var(--type-label-lg-line); }
-.cartao-evento .grade-posts img { border-color: var(--cor-surface-sunken); }
+/* `.cartao-evento__galeria`, o `h4` dela e `.cartao-evento .grade-posts img`
+   sairam em 28/11/2026 com o cartao de exemplo da Rede, que o cliente mandou
+   tirar. Eram as tres unicas regras que so aquele cartao usava: ele era o
+   unico lugar do site que punha uma `.grade-posts` DENTRO de um
+   `.cartao-evento`. Medido antes de apagar, no DOM das 11 rotas renderizadas,
+   com controle positivo: zero para as tres, e acima de zero para
+   `.cartao-evento`, `.cartao-evento__linha`, `.grade-posts`,
+   `.cartao-profissional` e `.nota-exemplo`, que continuam em uso.
+   `.grade-posts` sozinha NAO saiu: a galeria do encontro e a grade do
+   Instagram a usam. */
 .cartao-profissional__icone { box-sizing: border-box; width: var(--space-16); height: var(--space-16); padding: var(--space-3); border-radius: var(--radius-full); background: var(--butter-100); object-fit: contain; }
 .cartao-profissional__selo {
   display: inline-flex; gap: var(--space-1); align-items: center;
