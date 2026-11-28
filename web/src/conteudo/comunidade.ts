@@ -32,8 +32,8 @@ export const COMUNIDADE = {
     // O `exemplo` desta seção saiu em 28/11/2026, por decisão do cliente:
     // "pode tirar o exemplo ilustrativo". Ele descrevia um encontro inventado,
     // e a página passou a mostrar os três encontros de verdade logo abaixo. O
-    // `exemplo` da seção de profissionais FICA: aquela seção ainda não tem
-    // dado vivo.
+    // `exemplo` da seção de profissionais saiu no mesmo dia, mais tarde, e o
+    // comentário dele está logo abaixo.
   },
 
   /**
@@ -68,15 +68,16 @@ export const COMUNIDADE = {
       { icone: 'star', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional pode responder, mas não pode apagar.' },
       { icone: 'verified', titulo: 'Perfil oficial', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
     ],
-    exemplo: {
-      nota: 'Exemplo ilustrativo',
-      nome: 'Nome do profissional',
-      atividade: 'Veterinária',
-      selo: 'CRMV verificado',
-      estrelasRotulo: 'Exemplo de avaliação: 4 de 5',
-      avaliacoes: 'Avaliações da comunidade',
-      resposta: 'O profissional pode responder a cada avaliação.',
-    },
+    // O `exemplo` DESTA SEÇÃO SAIU EM 28/11/2026, por decisão do cliente:
+    // "tira o exemplo de profissional também". Era o segundo e último cartão
+    // marcado "Exemplo ilustrativo" da página; o da Rede saiu mais cedo no
+    // mesmo dia, quando a agenda real dos três próximos encontros entrou.
+    //
+    // NÃO foi esquecimento, e a seção não ficou vazia: continuam o
+    // sobretítulo, o título, o lead, o manuscrito, os três passos acima e o
+    // botão para `/para-profissionais`. O que ela não tem é dado vivo de
+    // profissional, e o lugar reservado para ele está comentado em
+    // `src/pages/comunidade.astro`.
     botao: { href: '/para-profissionais', texto: 'Para profissionais' },
   },
 

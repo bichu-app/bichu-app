@@ -17,7 +17,6 @@ import Manuscrito from '../componentes/Manuscrito.astro';
 import Passos from '../componentes/Passos.astro';
 import Instagram from '../componentes/Instagram.astro';
 import BaixeApp from '../componentes/BaixeApp.astro';
-import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
 import { clienteDaApi, executar } from '../api/chamar.ts';
 import { blocoDaAgenda, RECORTE_DA_AGENDA } from '../dominio/blocos-da-comunidade.ts';
 import { origemDaMidia, fotoPermitida } from '../dominio/midia.ts';
@@ -50,7 +49,6 @@ if (midia) Astro.csp?.insertDirective(`img-src 'self' ${midia}`);
 const agenda = blocoDaAgenda(resposta, (url) => fotoPermitida(url, midia));
 
 const ag = T.proximosEncontros;
-const pro = T.profissionais.exemplo;
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/comunidade" temBaixeApp>
   <section class="hero hero--pagina" aria-labelledby="hero-titulo">
@@ -166,9 +164,12 @@ const pro = T.profissionais.exemplo;
       nesta frente porque depende de mudanca no contrato, que estava ocupado por
       outra frente: a leitura publica do diretorio nao tem ordem por nota.
 
-      QUANDO ELA ENTRAR, o cartao ilustrativo logo abaixo e que sai, e ela entra
-      no lugar dele, com o bloco real. Nada do que esta pronto precisa ser
-      refeito:
+      O CARTAO ILUSTRATIVO QUE OCUPAVA ESTE LUGAR SAIU EM 28/11/2026, mais
+      tarde no mesmo dia, por decisao do cliente: "tira o exemplo de
+      profissional também". Ele era o segundo e ultimo cartao marcado "Exemplo
+      ilustrativo" da pagina, e o da Rede tinha saido algumas horas antes. NAO
+      foi esquecimento: o lugar continua reservado, e o bloco real entra aqui
+      quando a operacao existir. Nada do que esta pronto precisa ser refeito:
 
         1. a maquina de estados e `blocoDeCartoes` de
            `src/dominio/blocos-da-comunidade.ts`, que ja e generica. Chame com o
@@ -178,9 +179,11 @@ const pro = T.profissionais.exemplo;
            `src/conteudo/comunidade.ts`, na forma do `proximosEncontros`: um
            texto para cada um dos tres estados, e o vazio sem parecer defeito;
         3. o desenho reusa `.cartao-profissional`, `.cartao-profissional__linha`,
-           `.cartao-profissional__selo` e `.estrelas`, que ja existem e ja estao
-           na pagina. Nenhum CSS novo, e `web/src/styles/institucional.css` nao
-           precisa ser tocado;
+           `.cartao-profissional__icone`, `.cartao-profissional__selo` e
+           `.estrelas`. Elas continuam em `web/src/styles/institucional.css` e
+           ficaram SEM USO NO DOM quando o cartao ilustrativo saiu, em
+           28/11/2026. Ficaram de proposito, para este bloco: nenhum CSS novo,
+           e aquele arquivo nao precisa ser tocado;
         4. a chamada entra no mesmo frontmatter desta pagina, que ja e do
            servidor (`prerender = false`) e ja tem cliente da API, cabecalho de
            cache e a origem da midia na CSP;
@@ -194,18 +197,12 @@ const pro = T.profissionais.exemplo;
       estrelas parecer reputacao.
     */}
 
-    <article class="cartao-profissional" aria-labelledby="exemplo-profissional-nome">
-      <p class="nota-exemplo">{pro.nota}</p>
-      <img class="cartao-profissional__icone" src={iconeProximidade.src} alt="" width="64" height="64" loading="lazy" />
-      <h3 class="titulo-item" id="exemplo-profissional-nome">{pro.nome}</h3>
-      <p class="cartao-profissional__linha">{pro.atividade}</p>
-      <p class="cartao-profissional__selo"><Icone nome="verified" /> {pro.selo}</p>
-      <p class="cartao-profissional__linha">
-        <span class="estrelas" role="img" aria-label={pro.estrelasRotulo}><span aria-hidden="true">★★★★☆</span></span>
-        {pro.avaliacoes}
-      </p>
-      <p class="cartao-profissional__linha">{pro.resposta}</p>
-    </article>
+    {/*
+      AQUI FICAVA O CARTAO ILUSTRATIVO, e ele saiu em 28/11/2026 por decisao do
+      cliente: "tira o exemplo de profissional também". A secao nao ficou
+      vazia: ficaram o cabecalho, o manuscrito, os tres passos e o botao logo
+      abaixo. O que saiu foi o unico elemento inventado dela.
+    */}
     <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
   </section>
 
