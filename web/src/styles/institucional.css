@@ -227,6 +227,16 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   .hero--pagina .titulo-display { font-size: var(--type-display-lg-size); line-height: var(--type-display-lg-line); }
 }
 .hero--sem-ilustracao { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-10); }
+/* O heroi de `contato` nao tem ilustracao. No computador ele ganha o desenho
+   do balao de duvida, grande, a direita e longe do texto. No telefone nao: la o unico
+   lugar para ele seria atras ou no meio do texto. Sem blob de CSS aqui, de
+   proposito: o desenho ja traz o proprio recorte de cor, e blob solto atras de
+   titulo e o tipo de enfeite que o cliente reprovou. */
+.hero__selo { display: none; }
+@media (min-width: 905px) {
+  .hero--sem-ilustracao { grid-template-columns: minmax(0, 1fr) auto; }
+  .hero .hero__selo { position: relative; z-index: 1; display: block; width: calc(var(--space-16) * 3.25); margin-right: 8vw; }
+}
 
 .recorte { display: block; width: 100%; height: auto; object-fit: cover; }
 /* A ilustracao de tres pessoas e 3:2 (1536x1024) e SANGRA ate a borda: ao

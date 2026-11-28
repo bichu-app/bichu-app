@@ -64,12 +64,19 @@ test('sem JS: o menu do celular abre (details)', async ({ page }) => {
 // as que tem fim. As pecas de DENTRO das maquetes ficam de fora: la a
 // opacidade zero e o desenho (a aba que nao e a da vez, o estado de antes do
 // toque), e a maquete inteira e `role="img"`.
+//
+// CONTEUDO, AQUI, E TEXTO E IMAGEM COM ALTERNATIVA EM TEXTO. Imagem de
+// `alt=""` e enfeite por definicao, e o CSS pode esconder enfeite no telefone
+// com ou sem JavaScript: e o caso do desenho grande do heroi de `contato`, que
+// so aparece a partir de 905 px. Este caso roda a 390 px e acusou exatamente
+// esse desenho na primeira vez que ele existiu; por isso a imagem sem
+// alternativa saiu do seletor, e so ela.
 test('sem JS: todo o conteudo das paginas institucionais aparece', async ({ page }) => {
   for (const rota of ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato']) {
     await page.goto(rota);
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
     const escondidos = await page.evaluate(() =>
-      [...document.querySelectorAll('main :is(h1, h2, h3, h4, p, li, a, img, article)')]
+      [...document.querySelectorAll('main :is(h1, h2, h3, h4, p, li, a, img:not([alt=""]), article)')]
         .filter((e) => !e.closest('[role="img"], [aria-hidden="true"], .sr-only'))
         .filter((e) => !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
         .map((e) => `${e.tagName.toLowerCase()}.${e.className} "${(e.textContent ?? '').trim().slice(0, 30)}"`),
