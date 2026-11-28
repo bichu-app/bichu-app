@@ -59,6 +59,12 @@ import { createDb, type Db } from '../../src/shared/db/pool.js';
 import { criarIdGenerator } from '../../src/shared/id/uuidv7.js';
 import { hashDeToken } from '../../src/shared/crypto/digest.js';
 import { criarPedidoDeInteresseRepository } from '../../src/modules/professionals/adapters/persistence/kysely-pedido-de-interesse.js';
+import {
+  confirmarEnvioDeCatalogo,
+  envioDoPedidoDeInteresse,
+  registrarIntencaoDaCapaDoPedido,
+  registrarIntencaoDoLogotipoDoPedido,
+} from '../../src/modules/media/adapters/persistence/kysely-imagem-de-catalogo.js';
 import type { PedidoDeInteresseRepository } from '../../src/modules/professionals/ports/pedido-de-interesse.js';
 import {
   PROPOSITO_DA_CAPA_DO_PEDIDO,
@@ -101,7 +107,7 @@ function textoDeHoje(): string {
 
 async function novoPedido(opcoes: { readonly token: string; readonly validadeEmMinutos?: number }) {
   const id = randomUUID();
-  const expira = new Date(Date.now() + (opcoes.validadeEmMinutos ?? 60) * 60_000);
+  const expira = (Date.now() + (opcoes.validadeEmMinutos ?? 60) * 60_000) as Instant;
   const gravado = await repositorio.registrar({
     id,
     ref: Buffer.from(ids.random128()).toString('base64url'),
@@ -123,7 +129,7 @@ async function novoPedido(opcoes: { readonly token: string; readonly validadeEmM
     submitterName: 'Quem Pediu',
     submitterEmail: `pedido-${sufixo()}@${DOMINIO}`,
     submitterRole: 'owner',
-    consentAt: new Date(),
+    consentAt: Date.now() as Instant,
     consentVersion: VERSAO_ATUAL_DO_CONSENTIMENTO_DO_PEDIDO,
     consentText: textoDeHoje(),
   });
@@ -131,10 +137,19 @@ async function novoPedido(opcoes: { readonly token: string; readonly validadeEmM
   return { id, ref: gravado.ref, expira };
 }
 
-before(async () => {
+before(() => {
   config = loadAppConfig();
   banco = createDb(config.databaseUrl);
-  repositorio = criarPedidoDeInteresseRepository(banco.db);
+  /**
+   * A esteira de imagem entra por PORTA, e aqui ela e a de VERDADE: o que este
+   * arquivo mede sao as restricoes do banco, e um duble nao as tem.
+   */
+  repositorio = criarPedidoDeInteresseRepository(banco.db, {
+    registrarIntencaoDoLogotipo: registrarIntencaoDoLogotipoDoPedido,
+    registrarIntencaoDaCapa: registrarIntencaoDaCapaDoPedido,
+    envioDoProposito: envioDoPedidoDeInteresse,
+    confirmarEnvio: confirmarEnvioDeCatalogo,
+  });
 });
 
 after(async () => {
@@ -213,8 +228,8 @@ void describe('a credencial do pedido: escopo de um, e vencida igual a desconhec
     const a = await novoPedido({ token: tokenA });
     const b = await novoPedido({ token: tokenB });
 
-    const achadoA = await repositorio.pelaCredencial(hashDeToken(tokenA), new Date());
-    const achadoB = await repositorio.pelaCredencial(hashDeToken(tokenB), new Date());
+    const achadoA = await repositorio.pelaCredencial(hashDeToken(tokenA), Date.now() as Instant);
+    const achadoB = await repositorio.pelaCredencial(hashDeToken(tokenB), Date.now() as Instant);
 
     assert.equal(achadoA?.id, a.id);
     assert.equal(achadoB?.id, b.id);
@@ -229,10 +244,10 @@ void describe('a credencial do pedido: escopo de um, e vencida igual a desconhec
     const token = `tok-${sufixo()}-${randomUUID()}`;
     await novoPedido({ token, validadeEmMinutos: -1 });
 
-    const vencido = await repositorio.pelaCredencial(hashDeToken(token), new Date());
+    const vencido = await repositorio.pelaCredencial(hashDeToken(token), Date.now() as Instant);
     const desconhecido = await repositorio.pelaCredencial(
       hashDeToken(`nunca-existiu-${randomUUID()}`),
-      new Date(),
+      Date.now() as Instant,
     );
 
     assert.equal(vencido, null, 'a credencial vencida ainda alcanca o pedido');
@@ -286,7 +301,7 @@ void describe('a intencao de envio do pedido tem autor, e um por vaga', () => {
       objectKey: `directory/original/${sufixo()}`,
       declaredType: 'image/png',
       maxBytes: 5_242_880,
-      expiresAt: new Date(Date.now() + 600_000),
+      expiresAt: (Date.now() + 600_000) as Instant,
     });
     envios.push(envioId);
 
@@ -369,7 +384,7 @@ void describe('a intencao de envio do pedido tem autor, e um por vaga', () => {
       objectKey: `directory/original/${sufixo()}`,
       declaredType: 'image/png',
       maxBytes: 5_242_880,
-      expiresAt: new Date(Date.now() + 600_000),
+      expiresAt: (Date.now() + 600_000) as Instant,
     });
     envios.push(primeiro);
 
@@ -381,7 +396,7 @@ void describe('a intencao de envio do pedido tem autor, e um por vaga', () => {
         objectKey: `directory/original/${sufixo()}`,
         declaredType: 'image/png',
         maxBytes: 5_242_880,
-        expiresAt: new Date(Date.now() + 600_000),
+        expiresAt: (Date.now() + 600_000) as Instant,
       }),
       /catalog_upload_intents_um_envio_por_proposito_do_pedido/,
       'o teto vitalicio de um logotipo por pedido nao e fato do banco',
@@ -405,7 +420,7 @@ void describe('a intencao de envio do pedido tem autor, e um por vaga', () => {
         objectKey: `directory/original/${sufixo()}`,
         declaredType: 'image/png',
         maxBytes: 5_242_880,
-        expiresAt: new Date(Date.now() + 600_000),
+        expiresAt: (Date.now() + 600_000) as Instant,
       });
       envios.push(envioId);
     }
@@ -436,7 +451,7 @@ void describe('a confirmacao acha o envio pelo PAR, e nao por identificador', ()
       objectKey: `directory/original/${sufixo()}`,
       declaredType: 'image/jpeg',
       maxBytes: 5_242_880,
-      expiresAt: new Date(Date.now() + 600_000),
+      expiresAt: (Date.now() + 600_000) as Instant,
     });
     envios.push(envioId);
 
@@ -450,7 +465,7 @@ void describe('a confirmacao acha o envio pelo PAR, e nao por identificador', ()
         trabalhoId: ids.uuidv7(),
         envioId: envio.id,
         purpose: PROPOSITO_DA_CAPA_DO_PEDIDO,
-        agora: new Date(),
+        agora: Date.now() as Instant,
       });
       await tx.ligarImagemAoPedido({
         pedidoId: id,
@@ -492,7 +507,7 @@ void describe('a confirmacao acha o envio pelo PAR, e nao por identificador', ()
       objectKey: `directory/original/${sufixo()}`,
       declaredType: 'image/png',
       maxBytes: 5_242_880,
-      expiresAt: new Date(Date.now() + 600_000),
+      expiresAt: (Date.now() + 600_000) as Instant,
     });
     envios.push(envioDeB);
 
@@ -526,7 +541,7 @@ void describe('T9: o envio do PEDIDO nao serve a superficie publica', () => {
       objectKey: `directory/original/${sufixo()}`,
       declaredType: 'image/png',
       maxBytes: 5_242_880,
-      expiresAt: new Date(Date.now() + 600_000),
+      expiresAt: (Date.now() + 600_000) as Instant,
     });
     envios.push(envioId);
 
@@ -539,7 +554,7 @@ void describe('T9: o envio do PEDIDO nao serve a superficie publica', () => {
         trabalhoId: ids.uuidv7(),
         envioId: envio.id,
         purpose: PROPOSITO_DO_LOGOTIPO_DO_PEDIDO,
-        agora: new Date(),
+        agora: Date.now() as Instant,
       });
     });
 

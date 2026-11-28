@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
@@ -7,6 +6,10 @@ import {
   textoDoConsentimentoDoPedido,
   VERSAO_ATUAL_DO_CONSENTIMENTO_DO_PEDIDO,
 } from './consentimento-do-pedido-de-interesse.js';
+import type { ProblemFieldError } from '../../../shared/http/problem.js';
+import { comoData } from '../../../shared/time/clock.js';
+import type { Instant } from '../../../shared/types/brands.js';
+import type { ConferenciasDeTexto } from '../ports/conferencias-de-texto.js';
 import {
   errosDoPedidoDeInteresse,
   projetarReciboDoPedido,
@@ -14,20 +17,42 @@ import {
   TETO_DE_ATIVIDADES,
   type CorpoDoPedidoDeInteresse,
 } from './pedido-de-interesse.js';
-import { errosDeTextoDeUsuario } from '../../network/domain/encontro-da-comunidade.js';
 
 /**
- * As MESMAS conferencias que a raiz de composicao entrega ao caso de uso, e nao
- * um duble: o que este arquivo mede e a validacao de verdade.
+ * O DUBLE da porta de conferencias de texto, no mesmo arranjo de
+ * `sugestao-do-diretorio.test.ts`.
  *
- * `handleDoInstagram` entra como funcao que nunca e chamada: o pedido de
- * interesse nao tem campo de Instagram, ao contrario da indicacao, e a porta
- * `ConferenciasDeTexto` e compartilhada entre os dois.
+ * **Duble e nao a implementacao de verdade, e isso e a arquitetura e nao
+ * preguica:** `errosDeTextoDeUsuario` mora em `network/domain`, e modulo so
+ * conversa com modulo por PORTA. A primeira versao deste arquivo importava
+ * daquele modulo direto e o `eslint` reprovou, com razao.
+ *
+ * O que este arquivo mede, portanto, sao as regras do PEDIDO: atividades,
+ * consentimento, telefone, UF, CEP, e-mail e site. O detector de D59 e a
+ * moderacao tem os testes deles, onde eles moram, e repeti-los aqui mediria o
+ * duble em vez da regra.
  */
-const conferencias = {
-  errosDeTextoDeUsuario,
-  handleDoInstagram: (): string | null => null,
-};
+function conferenciasDobradas(
+  opcoes: { readonly recusar?: readonly string[] } = {},
+): ConferenciasDeTexto {
+  return {
+    errosDeTextoDeUsuario: (campo, valor, minimo, maximo): ProblemFieldError[] => {
+      const texto = valor.trim();
+      if ((opcoes.recusar ?? []).includes(campo)) {
+        return [{ field: campo, code: 'contact_or_payment_detected' }];
+      }
+      // O TAMANHO e conferido de verdade: ele e o limite que o contrato declara,
+      // e e o unico pedaco desta porta que o pedido depende de ver funcionando.
+      if (texto.length < minimo || texto.length > maximo) {
+        return [{ field: campo, code: texto.length < minimo ? 'minimum' : 'maximum' }];
+      }
+      return [];
+    },
+    handleDoInstagram: (): string | null => null,
+  };
+}
+
+const conferencias = conferenciasDobradas();
 
 function corpoValido(extra: Partial<CorpoDoPedidoDeInteresse> = {}): CorpoDoPedidoDeInteresse {
   return {
@@ -136,35 +161,23 @@ void describe('o CONSENTIMENTO: versao conhecida ou nada', () => {
   });
 
   /**
-   * A TELA E O SERVIDOR DIZEM A MESMA COISA, byte a byte.
+   * A TELA E O SERVIDOR DIZEM A MESMA COISA, byte a byte, e **quem mede isso nao
+   * e este arquivo**.
    *
    * Sao dois literais em dois projetos, porque sao dois conteineres: a imagem do
-   * site nao carrega `src/` e a imagem da API nao carrega `web/`. Se eles
-   * divergirem, o registro passa a afirmar que a pessoa leu algo que ela NAO leu,
-   * e deixa de ser prova para ser prova falsa.
+   * site nao carrega `src/` e a imagem da API nao carrega `web/`. Comparar os
+   * dois exige LER DISCO, e teste de `domain/` nao conhece sistema de arquivos
+   * (`eslint` reprova `node:fs` aqui, e com razao: a pureza do dominio e a regra
+   * que impede a regra de negocio de depender de onde o arquivo mora).
    *
-   * **Este caso e provisorio de proposito.** O portao que cobre o consentimento
-   * do ACHADOR (`infra/verificacao/verificar-texto-do-consentimento.mjs`) esta
-   * sendo tocado por outra frente agora, e estende-lo no meio disso seria
-   * conflito garantido num arquivo de portao. Quando aquela frente entrar, o
-   * portao passa a cobrir os DOIS textos e este caso pode sair.
+   * A medicao vive onde ela pode viver, e e portao:
+   * `infra/verificacao/verificar-texto-do-consentimento.mjs` cobre os DOIS
+   * consentimentos desde 28/11/2026, confere o conteudo exigido de cada um, e tem
+   * isca que reprova texto medido contra a lista do OUTRO consentimento.
+   *
+   * O que FICA aqui e o que o dominio pode afirmar sozinho: que a versao atual
+   * resolve, e que o texto dela diz as quatro coisas (os casos acima).
    */
-  void it('a copia do site e igual a fonte do servidor, byte a byte', () => {
-    const copia = JSON.parse(
-      readFileSync('web/src/conteudo/consentimento-do-pedido-de-interesse.json', 'utf8'),
-    ) as { versao: string; texto: string };
-
-    assert.equal(
-      copia.versao,
-      VERSAO_ATUAL_DO_CONSENTIMENTO_DO_PEDIDO,
-      'a versao da copia do site nao e a versao atual do servidor',
-    );
-    assert.equal(
-      copia.texto,
-      textoDoConsentimentoDoPedido(VERSAO_ATUAL_DO_CONSENTIMENTO_DO_PEDIDO),
-      'o texto que a TELA exibe nao e o que o SERVIDOR grava',
-    );
-  });
 });
 
 void describe('os campos que a publicacao cobra, e os formatos', () => {
@@ -215,11 +228,16 @@ void describe('os campos que a publicacao cobra, e os formatos', () => {
 
 void describe('o recibo e as vagas de imagem', () => {
   void it('o recibo leva a credencial e o numero, e nao o que foi enviado', () => {
+    /**
+     * `comoData(Date.UTC(...))` e nao `new Date(...)`: a pureza do dominio proibe
+     * CONSTRUIR data aqui, e `Date.UTC` e aritmetica de calendario, nao leitura
+     * do relogio. Mesmo arranjo dos outros testes de dominio deste modulo.
+     */
     const recibo = projetarReciboDoPedido({
       ref: 'AAAAAAAAAAAAAAAAAAAAAA',
       token: 'credencial-opaca',
-      tokenExpiraEm: new Date('2026-11-28T12:00:00.000Z'),
-      createdAt: new Date('2026-11-28T10:00:00.000Z'),
+      tokenExpiraEm: comoData(Date.UTC(2026, 10, 28, 12, 0, 0) as Instant),
+      createdAt: comoData(Date.UTC(2026, 10, 28, 10, 0, 0) as Instant),
     });
     assert.deepEqual(recibo, {
       reference: 'AAAAAAAAAAAAAAAAAAAAAA',

@@ -1,6 +1,7 @@
 import { hashDeToken } from '../../../shared/crypto/digest.js';
 import { problemas } from '../../../shared/http/errors.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
+import type { Instant } from '../../../shared/types/brands.js';
 import {
   recusarDimensaoDeclaradaPequena,
   PROPOSITO_DA_CAPA_DO_PEDIDO,
@@ -67,8 +68,13 @@ function aparado(valor: string | undefined): string | null {
 export class PedidoDeInteresse {
   constructor(private readonly deps: DependenciasDoPedidoDeInteresse) {}
 
-  private agora(): Date {
-    return new Date(this.deps.clock.now());
+  /**
+   * O instante, como NUMERO. **A aplicacao nao constroi `Date`**, e o `eslint`
+   * reprova se ela tentar: quem converte e o adaptador, e o relogio e injetado.
+   * Foi assim que a fila de indicacoes resolveu o mesmo problema.
+   */
+  private agora(): Instant {
+    return this.deps.clock.now();
   }
 
   /**
@@ -102,7 +108,7 @@ export class PedidoDeInteresse {
       id: this.deps.ids.uuidv7(),
       ref: Buffer.from(this.deps.ids.random128()).toString('base64url'),
       tokenHash: hashDeToken(token),
-      tokenExpiraEm: new Date(agora.getTime() + VALIDADE_DA_CREDENCIAL_EM_SEGUNDOS * 1000),
+      tokenExpiraEm: (agora + VALIDADE_DA_CREDENCIAL_EM_SEGUNDOS * 1000) as Instant,
       displayName: corpo.display_name.trim(),
       kinds: corpo.kinds,
       entityKind: corpo.entity_kind ?? 'professional',
@@ -124,10 +130,15 @@ export class PedidoDeInteresse {
       consentText: consentimento.texto,
     });
 
+    /**
+     * A validade vem do que foi GRAVADO, e nao de um segundo calculo: duas
+     * contas da mesma coisa divergem no dia em que uma delas mudar, e o recibo
+     * passaria a prometer um prazo que a linha nao tem.
+     */
     return projetarReciboDoPedido({
       ref: gravado.ref,
       token,
-      tokenExpiraEm: new Date(agora.getTime() + VALIDADE_DA_CREDENCIAL_EM_SEGUNDOS * 1000),
+      tokenExpiraEm: gravado.tokenExpiraEm,
       createdAt: gravado.createdAt,
     });
   }
@@ -176,7 +187,7 @@ export class PedidoDeInteresse {
       objectKey: envio.chave,
       declaredType: envio.contentType,
       maxBytes: envio.maxBytes,
-      expiresAt: envio.autorizacao.expiraEm,
+      expiresAt: envio.autorizacao.expiraEm.getTime() as Instant,
     });
     return { uploadId: envio.uploadId, autorizacao: envio.autorizacao };
   }
@@ -239,7 +250,7 @@ export class PedidoDeInteresse {
         }
 
         const agora = this.agora();
-        if (envio.expiresAt.getTime() <= agora.getTime()) {
+        if (envio.expiresAt.getTime() <= agora) {
           /**
            * A intencao venceu sem ninguem confirmar, e o varredor vai recolhe-la.
            * `409 upload-not-received` e o tipo certo: a intencao existiu, os

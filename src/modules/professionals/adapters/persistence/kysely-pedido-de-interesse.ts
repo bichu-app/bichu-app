@@ -1,17 +1,13 @@
 import type { Db, DbExecutor } from '../../../../shared/db/pool.js';
+import { comoData } from '../../../../shared/time/clock.js';
 import {
-  confirmarEnvioDeCatalogo,
-  envioDoPedidoDeInteresse,
-  registrarIntencaoDaCapaDoPedido,
-  registrarIntencaoDoLogotipoDoPedido,
-} from '../../../media/adapters/persistence/kysely-imagem-de-catalogo.js';
-import { comoObjectKey } from '../../../media/ports/imagem-de-catalogo.js';
-import {
+  comoObjectKey,
   PROPOSITO_DA_CAPA_DO_PEDIDO,
   PROPOSITO_DO_LOGOTIPO_DO_PEDIDO,
   type PropositoDaImagem,
 } from '../../../media/ports/imagem-de-catalogo.js';
 import type {
+  MidiaDoPedidoDeInteresse,
   PedidoDeInteresseRepository,
   PedidoPelaCredencial,
   TransacaoDoPedidoDeInteresse,
@@ -63,18 +59,11 @@ async function pedidoPorId(db: DbExecutor, pedidoId: string): Promise<PedidoPela
   return linha === undefined ? null : projetarPedido(linha);
 }
 
-function transacao(trx: DbExecutor): TransacaoDoPedidoDeInteresse {
+function transacao(trx: DbExecutor, midia: MidiaDoPedidoDeInteresse): TransacaoDoPedidoDeInteresse {
   return {
-    envioDoProposito: (pedidoId, purpose) => envioDoPedidoDeInteresse(trx, pedidoId, purpose),
+    envioDoProposito: (pedidoId, purpose) => midia.envioDoProposito(trx, pedidoId, purpose),
 
-    confirmarEnvio: (entrada) =>
-      confirmarEnvioDeCatalogo(trx, {
-        imagemId: entrada.imagemId,
-        trabalhoId: entrada.trabalhoId,
-        envioId: entrada.envioId,
-        purpose: entrada.purpose,
-        agora: entrada.agora.getTime() as never,
-      }),
+    confirmarEnvio: (entrada) => midia.confirmarEnvio(trx, entrada),
 
     /**
      * Liga a imagem a vaga, e **so quando a vaga esta vazia**.
@@ -97,7 +86,19 @@ function transacao(trx: DbExecutor): TransacaoDoPedidoDeInteresse {
   };
 }
 
-export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepository {
+/**
+ * O repositorio do pedido, com a esteira de imagem entrando por PORTA.
+ *
+ * `midia` nao e comodidade de teste: `eslint` reprova `import` de
+ * `modules/<outro>/adapters`, e a primeira versao deste arquivo importava o
+ * adaptador de midia direto. A porta esta declarada em
+ * `ports/pedido-de-interesse.ts`, e quem liga os dois lados e a raiz de
+ * composicao, que e o unico lugar autorizado a conhecer os dois.
+ */
+export function criarPedidoDeInteresseRepository(
+  db: Db,
+  midia: MidiaDoPedidoDeInteresse,
+): PedidoDeInteresseRepository {
   return {
     async registrar(novo) {
       /**
@@ -113,7 +114,7 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
           id: novo.id,
           ref: novo.ref,
           interest_token_hash: novo.tokenHash,
-          interest_token_expires_at: novo.tokenExpiraEm,
+          interest_token_expires_at: comoData(novo.tokenExpiraEm),
           display_name: novo.displayName,
           kinds: [...novo.kinds],
           entity_kind: novo.entityKind,
@@ -130,13 +131,17 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
           submitter_name: novo.submitterName,
           submitter_email: novo.submitterEmail,
           submitter_role: novo.submitterRole,
-          consent_at: novo.consentAt,
+          consent_at: comoData(novo.consentAt),
           consent_version: novo.consentVersion,
           consent_text: novo.consentText,
         })
-        .returning(['ref', 'created_at'])
+        .returning(['ref', 'created_at', 'interest_token_expires_at'])
         .executeTakeFirstOrThrow();
-      return { ref: linha.ref, createdAt: linha.created_at };
+      return {
+        ref: linha.ref,
+        createdAt: linha.created_at,
+        tokenExpiraEm: linha.interest_token_expires_at,
+      };
     },
 
     /**
@@ -153,7 +158,7 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
         .selectFrom('directory_interest_requests')
         .select(['id', 'ref', 'logo_image_id', 'photo_image_id'])
         .where('interest_token_hash', '=', tokenHash)
-        .where('interest_token_expires_at', '>', agora)
+        .where('interest_token_expires_at', '>', comoData(agora))
         .executeTakeFirst();
       return linha === undefined ? null : projetarPedido(linha);
     },
@@ -165,7 +170,7 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
         objectKey: comoObjectKey(nova.objectKey),
         declaredType: nova.declaredType,
         maxBytes: nova.maxBytes,
-        expiresAt: nova.expiresAt,
+        expiresAt: comoData(nova.expiresAt),
       };
       /**
        * O `purpose` fica FECHADO no literal de cada chamada, e nao viaja em
@@ -174,14 +179,14 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
        * diferente.
        */
       if (nova.purpose === PROPOSITO_DO_LOGOTIPO_DO_PEDIDO) {
-        await registrarIntencaoDoLogotipoDoPedido(db, {
+        await midia.registrarIntencaoDoLogotipo(db, {
           ...comum,
           purpose: 'directory_interest_logo',
         });
         return;
       }
       if (nova.purpose === PROPOSITO_DA_CAPA_DO_PEDIDO) {
-        await registrarIntencaoDaCapaDoPedido(db, {
+        await midia.registrarIntencaoDaCapa(db, {
           ...comum,
           purpose: 'directory_interest_photo',
         });
@@ -190,6 +195,6 @@ export function criarPedidoDeInteresseRepository(db: Db): PedidoDeInteresseRepos
       throw new Error(`proposito que nao e do pedido de interesse: ${nova.purpose}`);
     },
 
-    emTransacao: (acao) => db.transaction().execute((trx) => acao(transacao(trx))),
+    emTransacao: (acao) => db.transaction().execute((trx) => acao(transacao(trx, midia))),
   };
 }

@@ -153,6 +153,17 @@ import {
 import { registrarRotasDoPedidoDeInteresse } from '../modules/professionals/adapters/http/directory-interest-routes.js';
 import { PedidoDeInteresse } from '../modules/professionals/application/pedido-de-interesse.js';
 import { criarPedidoDeInteresseRepository } from '../modules/professionals/adapters/persistence/kysely-pedido-de-interesse.js';
+/**
+ * A esteira de imagem do pedido de interesse, ligada aqui porque a raiz de
+ * composicao e o UNICO lugar autorizado a conhecer os dois modulos. A porta esta
+ * em `professionals/ports/pedido-de-interesse.ts`.
+ */
+import {
+  confirmarEnvioDeCatalogo,
+  envioDoPedidoDeInteresse,
+  registrarIntencaoDaCapaDoPedido,
+  registrarIntencaoDoLogotipoDoPedido,
+} from '../modules/media/adapters/persistence/kysely-imagem-de-catalogo.js';
 import { registrarRotasDaFilaDeIndicacoes } from '../modules/professionals/adapters/http/admin-directory-suggestion-routes.js';
 import { registrarRotasDaFilaDeModeracao } from '../modules/moderation/adapters/http/admin-moderation-routes.js';
 import { criarFilaDeModeracaoRepository } from '../modules/moderation/adapters/persistence/kysely-fila-de-moderacao.js';
@@ -818,7 +829,12 @@ export async function main(): Promise<void> {
      */
     registrarRotasDoPedidoDeInteresse(escopo, {
       pedidos: new PedidoDeInteresse({
-        repositorio: criarPedidoDeInteresseRepository(db),
+        repositorio: criarPedidoDeInteresseRepository(db, {
+          registrarIntencaoDoLogotipo: registrarIntencaoDoLogotipoDoPedido,
+          registrarIntencaoDaCapa: registrarIntencaoDaCapaDoPedido,
+          envioDoProposito: envioDoPedidoDeInteresse,
+          confirmarEnvio: confirmarEnvioDeCatalogo,
+        }),
         conferencias: { errosDeTextoDeUsuario, handleDoInstagram },
         envios: criarPreparadorDeEnvioDeCatalogo({
           armazenamento: criarObjectStorage(config.objectStorage),
