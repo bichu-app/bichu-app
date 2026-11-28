@@ -1,0 +1,99 @@
+---
+/**
+ * A TELA "REDE" DO APLICATIVO, EM HTML E CSS, com as três abas alternando
+ * sozinhas. É decoração: sai como `role="img"` com a descrição em texto, e o
+ * conteúdo de verdade das três abas está escrito ao lado, fora daqui.
+ *
+ * COPIA A TELA, NÃO INVENTA. A estrutura é a de
+ * `app/lib/telas/rede/secao_da_rede.dart`: título da seção, as três abas com
+ * glifo e rótulo (`AbaDaSecaoRede`), a linha de busca fixa embaixo delas e a
+ * lista da aba. Cada lista copia o cartão do aplicativo:
+ *
+ *  - Eventos: `CartaoDoEncontro` é a capa e o título, e nada mais.
+ *  - Comunidade: `CartaoDoDiretorio` é a figura, o nome, a atividade, o bairro
+ *    com o alfinete, a estrela com a nota e a contagem, e "Ligar".
+ *  - Usuários: `CartaoDePessoaEncontrada` é a foto redonda, o nome, o apelido,
+ *    "N pets · N conexões" e o botão "Pedir conexão".
+ *
+ * A barra de baixo usa os CINCO arquivos de `../assets/icones-da-barra/`, que
+ * são os do aplicativo, como máscara de CSS (ver `.g--barra-*` em home.css).
+ *
+ * NADA AQUI É `<a>` NEM `<button>`: maquete não recebe foco nem clique.
+ *
+ * O MOVIMENTO É TODO DE CSS (home.css, "A MAQUETE DA REDE"). Sem animação, com
+ * `prefers-reduced-motion: reduce` ou sem JavaScript, a tela fica parada na
+ * aba Eventos, que é o estado escrito no CSS antes de qualquer `@keyframes`.
+ */
+import { Image } from 'astro:assets';
+import IconeIlustrado from './IconeIlustrado.astro';
+import capa from '../assets/ilustracoes/ilustracao-evento-no-bairro.png';
+import cao from '../assets/ilustracoes/ilustracao-cao-cartao-06.png';
+import avatar1 from '../assets/fotos/avatar-1.webp';
+import avatar2 from '../assets/fotos/avatar-2.webp';
+import { HOME } from '../conteudo/home.ts';
+
+const M = HOME.maquetes.rede;
+const GLIFOS = ['evento', 'lugar', 'pessoa-lupa'] as const;
+const BARRA = ['pets', 'rede', 'mural', 'loja', 'auau'] as const;
+const FIGURAS = ['profissionais', 'patinha', 'estrela'] as const;
+const AVATARES = [avatar1, avatar2] as const;
+---
+<div class="celular" role="img" aria-label={M.descricao}>
+  <div class="celular__tela">
+    <p class="celular__titulo">{M.titulo}<span class="g g--sino"></span></p>
+    <ul class="celular__abas">
+      {M.abas.map((aba, i) => (
+        <li class={`celular__aba ciclo ciclo--${i + 1}`}><span class={`g g--${GLIFOS[i]}`}></span>{aba}</li>
+      ))}
+    </ul>
+    <div class="celular__busca">
+      <span class="g g--lupa"></span>
+      {M.buscas.map((b, i) => <span class={`celular__dica painel painel--${i + 1}`}>{b}</span>)}
+    </div>
+    <div class="celular__corpo">
+      <ul class="celular__lista painel painel--1">
+        <li class="m-cartao m-cartao--capa">
+          <Image class="m-capa" src={capa} alt="" widths={[320, 640]} sizes="280px" format="webp" loading="lazy" />
+          <p class="m-titulo">{M.eventos[0]}</p>
+        </li>
+        <li class="m-cartao m-cartao--capa">
+          <Image class="m-capa" src={cao} alt="" widths={[320, 640]} sizes="280px" format="webp" loading="lazy" />
+          <p class="m-titulo">{M.eventos[1]}</p>
+        </li>
+      </ul>
+      <ul class="celular__lista painel painel--2">
+        {M.locais.map((l, i) => (
+          <li class="m-cartao m-local">
+            <IconeIlustrado nome={FIGURAS[i]!} class="m-local__figura" />
+            <div class="m-linhas">
+              <p class="m-titulo">{l.nome}</p>
+              <p>{l.atividade}</p>
+              <p><span class="g g--lugar"></span>{l.bairro}</p>
+              <p><span class="g g--estrela"></span>{l.nota}</p>
+            </div>
+            <p class="m-acao"><span class="g g--telefone"></span>{M.ligar}</p>
+          </li>
+        ))}
+      </ul>
+      <div class="celular__lista painel painel--3">
+        <p class="m-contagem">{M.contagem}</p>
+        {M.pessoas.map((p, i) => (
+          <div class="m-cartao m-pessoa">
+            <Image class="m-avatar" src={AVATARES[i]!} alt="" width={96} height={96} format="webp" loading="lazy" />
+            <div class="m-linhas">
+              <p class="m-titulo">{p.nome}</p>
+              <p>{p.apelido}</p>
+              <p>{p.linha}</p>
+            </div>
+            <p class="m-botao"><span class="g g--pessoa-mais"></span>{M.pedir}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+    <ul class="celular__barra">
+      {M.barra.map((b, i) => (
+        <li class:list={['celular__secao', i === 1 && 'celular__secao--atual']}><span class={`g g--barra-${BARRA[i]}`}></span>{b}</li>
+      ))}
+    </ul>
+  </div>
+</div>
