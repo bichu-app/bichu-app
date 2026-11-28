@@ -29,15 +29,33 @@ export const COMUNIDADE = {
       { icone: 'photo_library', titulo: 'Veja a galeria', texto: 'As fotos ficam reunidas na página do evento, sem o nome de quem enviou.' },
       { icone: 'add_location_alt', titulo: 'Proponha um evento', texto: 'Quem tem conta no Bichu pode propor um evento numa praça ou num parque do bairro. Local público, sempre.' },
     ],
-    exemplo: {
-      nota: 'Exemplo ilustrativo',
-      data: 'Sábado, 9h',
-      titulo: 'Evento de cachorros na praça',
-      lugar: 'Praça do Coreto · seu bairro',
-      origem: 'Criado pela equipe do Bichu',
-      galeria: 'Fotos do evento',
-      galeriaRotulo: 'Fotos ilustrativas do evento',
-    },
+    // O `exemplo` desta seção saiu em 28/11/2026, por decisão do cliente:
+    // "pode tirar o exemplo ilustrativo". Ele descrevia um encontro inventado,
+    // e a página passou a mostrar os três encontros de verdade logo abaixo. O
+    // `exemplo` da seção de profissionais FICA: aquela seção ainda não tem
+    // dado vivo.
+  },
+
+  /**
+   * O BLOCO DE DADO VIVO: os 3 próximos encontros públicos e gratuitos
+   * (pedido do cliente de 28/11/2026). O recorte da chamada e o motivo de cada
+   * parâmetro estão em `src/dominio/blocos-da-comunidade.ts`.
+   *
+   * Três textos para três estados, e os três são escritos aqui porque os três
+   * são visíveis. O `vazio` não é texto de erro: a agenda sem encontro é uma
+   * situação normal da Rede, e o que a página faz nela é convidar, não se
+   * desculpar.
+   */
+  proximosEncontros: {
+    sobretitulo: 'Agenda',
+    titulo: 'Os próximos encontros',
+    lead: 'Encontros abertos a todo mundo e com entrada gratuita, na ordem em que acontecem. Quem organiza publica a data, o horário, o nome do lugar e o bairro.',
+    listaRotulo: 'Próximos encontros da Rede',
+    verEncontro: 'Ver o encontro',
+    acontecendoAgora: 'Acontecendo agora',
+    vazio: 'Ainda não há encontro público e gratuito marcado para os próximos dias. A agenda se enche com o que a comunidade marca, e quem tem conta no Bichu pode propor o próximo numa praça ou num parque do bairro.',
+    vazioManuscrito: 'o próximo pode ser o seu',
+    indisponivel: 'A agenda não carregou agora. Atualize a página em alguns instantes.',
   },
 
   profissionais: {

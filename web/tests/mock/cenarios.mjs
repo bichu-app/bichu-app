@@ -133,6 +133,123 @@ export const CENARIOS = {
     [ENCONTROS.lento]: { status: 200, atrasoMs: LENTO },
     [ENCONTROS.tipoInesperado]: { slug: 'forbidden', foraDaOperacao: true },
   },
+  // A AGENDA DA PAGINA DE COMUNIDADE (`/comunidade`, 28/11/2026).
+  //
+  // Chave `'*'`: a operacao nao tem parametro de caminho, entao a chave que o
+  // mock monta e `''` e o cenario de todas as chamadas e este. O recorte que a
+  // pagina pede (`when=upcoming&admission=free&visibility=public&limit=3`) nao
+  // entra na chave, e por isso a suite de ponta a ponta exercita UM estado por
+  // execucao: o cheio, que e o que tem cartao, imagem, link e contraste para
+  // medir. O estado VAZIO e o que o `node:test` cobre, em
+  // `tests/unidade/blocos-da-comunidade.test.ts`, chamando `blocoDaAgenda` com
+  // uma pagina sem itens.
+  //
+  // `items` e escrito aqui porque o contrato nao tem `example` para
+  // `NetworkEventPage`, e o que o mock sintetiza do schema e uma pagina VAZIA
+  // (`type: array` sintetiza `[]`). Os tres tem a forma de
+  // `NetworkEventPublic`, na ordem `proximos` (data crescente), e cada um
+  // exercita um ramo da pagina: o primeiro e `happening` e tem `alt_text`
+  // IGUAL ao titulo (cobre a linha de "acontecendo agora" e o `alt` vazio por
+  // repeticao, que e o caso de todo encontro da homologacao hoje); o segundo
+  // tem capa com `alt_text` proprio; o terceiro nao tem capa nem `ends_at`, e
+  // cobre o cartao sem imagem e a frase "a partir das".
+  //
+  // `status` e CALCULADO NO SERVIDOR (o contrato diz isso com estas letras), e
+  // aqui o mock so o declara: o rotulo nao precisa concordar com o relogio de
+  // quem roda a suite, e e exatamente por isso que o site nunca o recalcula.
+  listNetworkEvents: {
+    '*': {
+      status: 200,
+      sobrescrever: {
+        items: [
+          {
+            slug: 'natal-encantado-no-paco',
+            title: 'Natal Encantado no Paço',
+            summary: 'Shows e atrações gratuitas no estacionamento do Paço, com os pets.',
+            place: { place_name: 'Estacionamento do Paço Municipal', neighborhood: 'Centro', city: 'Santo André', state: 'SP' },
+            starts_at: '2026-12-04T21:00:00.000Z',
+            ends_at: '2026-12-07T01:00:00.000Z',
+            time_zone: 'America/Sao_Paulo',
+            status: 'happening',
+            visibility: 'public',
+            cover_image_url: 'https://img.dominio-a-definir.com.br/events/card/paco.jpeg',
+            cover_banner_url: null,
+            images: [{ url: 'https://img.dominio-a-definir.com.br/events/card/paco.jpeg', thumb_url: null, alt_text: 'Natal Encantado no Paço' }],
+            admission: { kind: 'free', price: null },
+            accepted_sizes: ['P', 'M', 'G', 'GG'],
+            dog_age: 'any',
+            vaccination_required: false,
+            fenced_off_leash_area: false,
+            amenities: ['shade'],
+            bring_items: ['water', 'leash', 'poop_bags'],
+            notes: null,
+            ticket_url: null,
+            instagram_handle: null,
+            instagram_url: null,
+            origin: 'admin',
+          },
+          {
+            slug: 'passeio-na-benedito-calixto',
+            title: 'Passeio matinal na Benedito Calixto',
+            summary: 'Volta tranquila pela praça, com parada na sombra.',
+            place: { place_name: 'Praça Benedito Calixto', neighborhood: 'Pinheiros', city: 'São Paulo', state: 'SP' },
+            starts_at: '2026-12-05T12:00:00.000Z',
+            ends_at: '2026-12-05T14:00:00.000Z',
+            time_zone: 'America/Sao_Paulo',
+            status: 'upcoming',
+            visibility: 'public',
+            cover_image_url: 'https://img.dominio-a-definir.com.br/events/card/benedito.jpeg',
+            cover_banner_url: null,
+            images: [{ url: 'https://img.dominio-a-definir.com.br/events/card/benedito.jpeg', thumb_url: null, alt_text: 'Cachorros na praça, debaixo das árvores.' }],
+            admission: { kind: 'free', price: null },
+            accepted_sizes: ['P', 'M', 'G', 'GG'],
+            dog_age: 'any',
+            vaccination_required: false,
+            fenced_off_leash_area: false,
+            amenities: ['shade', 'benches'],
+            bring_items: ['water', 'leash', 'poop_bags'],
+            notes: null,
+            ticket_url: null,
+            instagram_handle: null,
+            instagram_url: null,
+            origin: 'admin',
+          },
+          {
+            slug: 'feira-de-adocao-no-ipiranga',
+            title: 'Feira de adoção no Ipiranga',
+            summary: 'Feira de adoção com a comunidade do bairro, em frente ao museu.',
+            place: { place_name: 'Em frente ao Museu do Ipiranga', neighborhood: 'Ipiranga', city: 'São Paulo', state: 'SP' },
+            starts_at: '2026-12-06T13:00:00.000Z',
+            ends_at: null,
+            time_zone: 'America/Sao_Paulo',
+            status: 'upcoming',
+            visibility: 'public',
+            cover_image_url: null,
+            cover_banner_url: null,
+            images: [],
+            admission: { kind: 'free', price: null },
+            accepted_sizes: ['P', 'M'],
+            dog_age: 'any',
+            vaccination_required: true,
+            fenced_off_leash_area: false,
+            amenities: [],
+            bring_items: ['water', 'leash'],
+            notes: null,
+            ticket_url: null,
+            instagram_handle: null,
+            instagram_url: null,
+            origin: 'community',
+          },
+        ],
+        page: 1,
+        limit: 3,
+        total: 15,
+        effective_sort: 'proximos',
+        effective_when: 'upcoming',
+        applied_filters: { admission: 'free', visibility: 'public' },
+      },
+    },
+  },
   confirmPasswordReset: {
     [`${TOKENS.senhaValido}|${SENHAS.vazada}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'breached' }] } },
     [`${TOKENS.senhaValido}|${SENHAS.parecida}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'similar_to_identity' }] } },
