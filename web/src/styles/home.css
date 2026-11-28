@@ -14,7 +14,15 @@
    2. NADA DEPENDE DE JAVASCRIPT. Aqui e so CSS.
    3. NENHUMA ANIMACAO DESLOCA LAYOUT: so `transform`, `opacity` e cor. Quem
       entra e sai de cena esta empilhado na mesma celula de grade, e a caixa
-      de cada palco tem altura fixa. */
+      de cada palco tem altura fixa.
+   4. TEXTO NUNCA FICA MEIO TRANSPARENTE. Todo texto daqui ou esta inteiro ou
+      nao esta: a opacidade dele troca em degrau (`step-end`), e a suavidade
+      vem do `transform`, que anda numa segunda animacao. A razao e medida, nao
+      de gosto: na primeira subida desta frente a esteira reprovou o `axe` em
+      contraste, porque ele mediu um texto no meio de um fade. Contraste que
+      depende do instante em que alguem olha nao e contraste. So desenho sem
+      texto (o coracao, os aneis, a marca do toque) atravessa opacidade
+      parcial. */
 
 /* ---------------------------------------------------------------- a Rede */
 .rede--abas { display: grid; gap: var(--space-12); }
@@ -239,29 +247,31 @@
   .ciclo, .painel { animation-duration: 12s; animation-iteration-count: infinite; }
   .ciclo--2, .painel--2 { animation-delay: 4s; }
   .ciclo--3, .painel--3 { animation-delay: 8s; }
-  .painel { animation-name: painel; }
-  .celular__aba { animation-name: aba; }
+  .painel { animation-name: painel, deslizar; animation-timing-function: step-end, var(--easing-decelerate); }
+  .celular__aba { animation-name: aba; animation-timing-function: step-end; }
   .rede__aba { animation-name: destaque; }
   .celular { animation: flutuar 5s ease-in-out infinite alternate; }
 
-  /* As trocas: um so par de @keyframes, com o toque aos 13% do ciclo. Cada
+  /* As trocas: um so par de @keyframes, com o toque aos 14% do ciclo. Cada
      demonstracao diz a duracao do ciclo dela e em que ponto dele o toque cai. */
   .palco { --ciclo: 10s; --fase: 0s; }
   .palco--mural { --ciclo: 12s; }
   .publicacao--2 { --fase: -6.48s; }
   .palco--conexao { --fase: -5.8s; }
   .palco--plaquinha { --fase: -5.2s; }
-  .troca--antes { animation: antes var(--ciclo) var(--fase) infinite; }
-  .troca--depois { animation: depois var(--ciclo) var(--fase) infinite; }
-  .curtir .troca--depois { animation-name: pulsar; }
+  .troca--antes { animation: antes var(--ciclo) var(--fase) step-end infinite; }
+  .troca--depois { animation: depois var(--ciclo) var(--fase) step-end infinite; }
+  /* O coracao cheio e desenho, nao texto: e o unico `depois` que cresce e
+     aparece aos poucos. */
+  .curtir .troca--depois { animation-name: pulsar; animation-timing-function: ease; }
   .toque { animation: tocar var(--ciclo) var(--fase) infinite; }
 
   .publicacao--1 { animation: rolar-1 12s var(--easing-standard) infinite; }
   .publicacao--2 { animation: rolar-2 12s var(--easing-standard) infinite; }
 
-  .busca__dica { animation: dica 10s infinite; }
-  .letra { animation: letra 10s infinite; }
-  .letra::after { animation: cursor 10s infinite; animation-delay: inherit; }
+  .busca__dica { animation: dica 10s step-end infinite; }
+  .letra { animation: letra 10s step-end infinite; }
+  .letra::after { animation: cursor 10s step-end infinite; animation-delay: inherit; }
   .letra:last-child::after { animation-name: cursor-fim; }
   .letra:nth-child(1) { animation-delay: -9.8s; }
   .letra:nth-child(2) { animation-delay: -9.6s; }
@@ -269,7 +279,7 @@
   .letra:nth-child(4) { animation-delay: -9.2s; }
   .letra:nth-child(5) { animation-delay: -9s; }
   .letra:nth-child(6) { animation-delay: -8.8s; }
-  .resultado { animation: resultado 10s var(--easing-decelerate) infinite; }
+  .resultado { animation: resultado 10s step-end infinite, resultado-sobe 10s var(--easing-decelerate) infinite; }
 
   .radar__anel { animation: pulso 3.6s linear infinite; }
   .radar__anel--2 { animation-delay: -1.2s; }
@@ -280,24 +290,30 @@
   .radar__tutor--4 { animation-delay: -1.7s; }
 
   .leitor__linha { animation: varrer 10s ease-in-out infinite; }
-  .achado { animation: achado 10s var(--easing-decelerate) infinite; }
+  .achado { animation: achado 10s step-end infinite, achado-sobe 10s var(--easing-decelerate) infinite; }
 }
-@keyframes painel { 0% { opacity: 0; } 3%, 31% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
-@keyframes aba { 0%, 33% { color: var(--cor-primary); border-bottom-color: var(--cor-primary); } 33.3%, 100% { color: var(--cor-text-secondary); border-bottom-color: transparent; } }
+/* Com `step-end` o valor de cada quadro vale ATE o quadro seguinte, e a troca
+   e instantanea: e por isso que os quadros de opacidade abaixo tem um ponto so
+   por estado, sem par de entrada e saida. */
+@keyframes painel { 0% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+@keyframes deslizar { 0% { transform: translateX(var(--space-4)); } 4%, 100% { transform: none; } }
+@keyframes aba { 0% { color: var(--cor-primary); border-bottom-color: var(--cor-primary); } 33.3%, 100% { color: var(--cor-text-secondary); border-bottom-color: transparent; } }
 @keyframes destaque { 0% { background-color: transparent; } 2%, 32% { background-color: var(--sage-100); } 34%, 100% { background-color: transparent; } }
 @keyframes flutuar { to { transform: translateY(calc(var(--space-2) * -1)); } }
-@keyframes antes { 0%, 13% { opacity: 1; } 14%, 48% { opacity: 0; } 49%, 100% { opacity: 1; } }
-@keyframes depois { 0%, 13% { opacity: 0; } 14%, 48% { opacity: 1; } 49%, 100% { opacity: 0; } }
+@keyframes antes { 0% { opacity: 1; } 14% { opacity: 0; } 49%, 100% { opacity: 1; } }
+@keyframes depois { 0% { opacity: 0; } 14% { opacity: 1; } 49%, 100% { opacity: 0; } }
 @keyframes pulsar { 0%, 13% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.45); } 18%, 48% { opacity: 1; transform: none; } 49%, 100% { opacity: 0; } }
 @keyframes tocar { 0%, 8% { opacity: 0; transform: scale(.3); } 12% { opacity: .35; transform: scale(1); } 16%, 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes rolar-1 { 0%, 44% { transform: none; } 48% { transform: translateY(-130%); animation-timing-function: step-end; } 49%, 92% { transform: translateY(130%); } 96%, 100% { transform: none; } }
 @keyframes rolar-2 { 0%, 44% { transform: translateY(130%); } 48%, 92% { transform: none; } 96% { transform: translateY(-130%); animation-timing-function: step-end; } 100% { transform: translateY(130%); } }
-@keyframes dica { 0%, 5% { opacity: 1; } 6%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
-@keyframes letra { 0%, 4% { opacity: 0; } 4.1%, 92% { opacity: 1; } 95%, 100% { opacity: 0; } }
-@keyframes cursor { 0%, 4% { opacity: 0; } 4.1%, 5.9% { opacity: 1; } 6%, 100% { opacity: 0; } }
-@keyframes cursor-fim { 0%, 4% { opacity: 0; } 4.1%, 26% { opacity: 1; } 27%, 100% { opacity: 0; } }
-@keyframes resultado { 0%, 24% { opacity: 0; transform: translateY(var(--space-4)); } 30%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: none; } }
+@keyframes dica { 0% { opacity: 1; } 6% { opacity: 0; } 97%, 100% { opacity: 1; } }
+@keyframes letra { 0% { opacity: 0; } 4% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes cursor { 0% { opacity: 0; } 4% { opacity: 1; } 6%, 100% { opacity: 0; } }
+@keyframes cursor-fim { 0% { opacity: 0; } 4% { opacity: 1; } 27%, 100% { opacity: 0; } }
+@keyframes resultado { 0% { opacity: 0; } 26% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes resultado-sobe { 0%, 26% { transform: translateY(var(--space-5)); } 32%, 100% { transform: none; } }
 @keyframes pulso { from { transform: scale(.25); opacity: .5; } to { transform: scale(1.08); opacity: 0; } }
 @keyframes aceno { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.7); } }
 @keyframes varrer { 0% { opacity: 1; transform: translateY(calc(var(--space-16) * -1.3)); } 11%, 33% { transform: translateY(calc(var(--space-16) * 1.3)); opacity: 1; } 22% { transform: translateY(calc(var(--space-16) * -1.3)); } 36%, 100% { opacity: 0; transform: translateY(calc(var(--space-16) * 1.3)); } }
-@keyframes achado { 0%, 36% { opacity: 0; transform: translate(-50%, 60%); } 42%, 92% { opacity: 1; transform: translateX(-50%); } 96%, 100% { opacity: 0; transform: translate(-50%, 60%); } }
+@keyframes achado { 0% { opacity: 0; } 37% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes achado-sobe { 0%, 37% { transform: translate(-50%, 40%); } 43%, 92% { transform: translateX(-50%); } 96%, 100% { transform: translate(-50%, 40%); } }

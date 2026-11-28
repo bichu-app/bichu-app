@@ -777,8 +777,16 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   .entra--chegou .selo-manuscrito::after { animation: riscar calc(var(--motion-slow) * 2) var(--easing-standard) var(--motion-slow) backwards; }
 
   /* O herói vivo: o texto entra em sequência, a ilustração chega, o
-     sublinhado do manuscrito se desenha, o brilho pisca e os blobs respiram. */
-  .hero__texto > * { animation: entrar calc(var(--motion-slow) * 2) var(--easing-decelerate) backwards; }
+     sublinhado do manuscrito se desenha, o brilho pisca e os blobs respiram.
+
+     O TEXTO DO HERÓI SOBE SEM FADE, só com `transform`. Ele entrava com
+     `opacity` de 0 a 1, e na primeira subida desta frente a esteira reprovou
+     o `axe` em contraste no manuscrito: o `axe` roda logo depois da carga e
+     mediu o texto no meio do fade. Passava nesta máquina e reprovava na
+     esteira, pela velocidade de cada uma. O conserto não é no portão: texto
+     acima da dobra não atravessa opacidade parcial. A ilustração é imagem, e
+     continua chegando com fade. */
+  .hero__texto > * { animation: subir calc(var(--motion-slow) * 2) var(--easing-decelerate) backwards; }
   .hero__texto > :nth-child(2) { animation-delay: var(--motion-fast); }
   .hero__texto > :nth-child(3) { animation-delay: var(--motion-slow); }
   .hero__texto > :nth-child(4) { animation-delay: calc(var(--motion-slow) * 1.5); }
@@ -801,6 +809,7 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   :is(.pilar, .passo, .vantagem, .ficha, .rede__aba, .contato__item):hover .ilustrado { transform: rotate(-6deg) scale(1.08); }
 }
 @keyframes entrar { from { opacity: 0; transform: translateY(var(--space-6)); } }
+@keyframes subir { from { transform: translateY(var(--space-6)); } }
 @keyframes chegar { from { opacity: 0; transform: translateY(var(--space-6)) scale(.96); } }
 @keyframes riscar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes piscar { 50% { transform: scale(.78) rotate(-14deg); opacity: .55; } }
