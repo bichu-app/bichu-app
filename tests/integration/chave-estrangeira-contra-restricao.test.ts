@@ -868,6 +868,29 @@ const CHAVES_ESTRANGEIRAS: Readonly<Record<string, ChaveDeclarada>> = {
       'a intencao de envio da capa do encontro da propria pessoa. Descartavel: ela vence em ' +
       'dez minutos, e a imagem que ja virou `catalog_images` fica (aquela ligacao e SET NULL).',
   },
+  // A TERCEIRA autoria da mesma tabela, do PEDIDO DE INTERESSE
+  // (`20261128000001`, 28/11/2026). Ela existe porque quem preenche o formulario
+  // publico do profissional nao tem conta de app nem sessao de painel, e autor
+  // NULO nao era opcao: `catalog_upload_intents_um_autor` exigia exatamente um
+  // dos dois, e passou a exigir exatamente um dos TRES.
+  //
+  // **Ponteiro e nao ausencia, e a razao e de seguranca**: e ele que permite a
+  // confirmacao conferir na clausula `WHERE` que o `upload_id` pertence AQUELE
+  // pedido, do mesmo jeito que a indicacao confere a conta. Sem ele, confirmar a
+  // imagem de outro pedido seria adivinhar um `upload_id`.
+  //
+  // CASCADE pela MESMA razao de `user_id`, uma linha acima: a intencao e
+  // descartavel. **Esta cascata NAO atravessa pessoas**: `directory_interest_requests`
+  // nao e linha de pessoa e nao tem chave para `users` -- quem manda o pedido nao
+  // tem conta, e foi essa ausencia que impediu reusar `directory_suggestions`.
+  'public.catalog_upload_intents.catalog_upload_intents_interest_request_id_fkey': {
+    colunas: ['interest_request_id'],
+    referencia: 'public.directory_interest_requests',
+    aoApagar: 'CASCADE',
+    levaJunto:
+      'a intencao de envio de imagem daquele pedido de interesse. Descartavel: ela vence em ' +
+      'dez minutos, e a imagem que ja virou `catalog_images` fica (aquela ligacao e SET NULL).',
+  },
 
   // -------------------------------------------------------------------------
   // a taxonomia da Loja em dois niveis (`20261017000003`)

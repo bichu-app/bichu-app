@@ -590,6 +590,13 @@ export interface CatalogUploadIntentsTable {
   admin_account_id: string | null;
   /** `users.id`, quando o envio e da comunidade. */
   user_id: ColumnType<string | null, string | null | undefined, string | null>;
+  /**
+   * `directory_interest_requests.id`, o TERCEIRO autor (`20261128000001`):
+   * quem preenche o formulario publico do profissional nao tem conta de app nem
+   * sessao de painel. Exatamente um dos TRES autores e preenchido, e o `CHECK`
+   * `catalog_upload_intents_um_autor` impoe.
+   */
+  interest_request_id: ColumnType<string | null, string | null | undefined, string | null>;
   purpose: PropositoDaImagemDeCatalogo;
   /** Chave no armazenamento privado. */
   object_key: string;
@@ -1172,6 +1179,79 @@ export interface EntityVerificationsTable {
   reviewed_at: Date | null;
   rejection_reason: string | null;
   created_at: CriadoEm;
+}
+
+/** O `CHECK` `directory_interest_requests_papel_conhecido` (`20261128000001`). */
+export type PapelDeQuemPede = 'owner' | 'manager' | 'staff' | 'other';
+
+/** O `CHECK` `directory_interest_requests_revisao_conhecida` (`20261128000001`). */
+export type RevisaoDoPedidoDeInteresse = 'pending' | 'approved' | 'declined';
+
+/**
+ * A DEMONSTRACAO DE INTERESSE de um estabelecimento que quer estar no bichu
+ * (migracao `20261128000001`, pedido do cliente de 28/11/2026).
+ *
+ * **Nao e `DirectorySuggestionsTable`**, e a diferenca nao e de organizacao: la
+ * quem manda e um tutor COM CONTA e o assunto e um terceiro, aqui quem manda e o
+ * proprio estabelecimento SEM CONTA e o assunto e ele mesmo. A consequencia que
+ * decidiu a tabela separada: a aprovacao de uma indicacao grava as imagens como
+ * nulas, de proposito, e aqui o ponto inteiro e que elas VIREM a logo e a capa.
+ *
+ * Nenhuma coluna desta tabela sai em superficie publica.
+ */
+export interface DirectoryInterestRequestsTable {
+  /** UUIDv7 gerado pela aplicacao, como em `directory_suggestions`. */
+  id: string;
+  /** 128 bits em base64url. E ele que sai no recibo, e nunca o `id`. */
+  ref: string;
+  /**
+   * A CREDENCIAL DO PEDIDO, so como SHA-256 de 32 bytes, nunca o token. Mesma
+   * forma de `found_reports.finder_token_hash`: foi medido que nao ha upload
+   * aberto neste contrato, entao o pedido tem a propria credencial.
+   */
+  interest_token_hash: Buffer;
+  interest_token_expires_at: Date;
+  display_name: string;
+  /** As atividades, de 1 a 10, na mesma forma de `professionals.kinds`. */
+  kinds: TipoDeProfissional[];
+  entity_kind: Generated<TipoDeEntidade>;
+  about: string | null;
+  /** CEP de oito digitos SEM hifen, e nunca origem de ponto (ADR-0006). */
+  postal_code: string | null;
+  street: string | null;
+  street_number: string | null;
+  complement: string | null;
+  neighborhood: string | null;
+  /** `NOT NULL`: e um dos tres campos que a publicacao cobra. */
+  city: string;
+  /** A UF. E por esta coluna que o estado da revisao se chama `review_status`. */
+  state: string;
+  /** `NOT NULL`: o UNICO canal que a publicacao cobra. */
+  phone_e164: string;
+  site_url: string | null;
+  /** `catalog_images.id` com `purpose = directory_interest_logo`. */
+  logo_image_id: string | null;
+  /** `catalog_images.id` com `purpose = directory_interest_photo`. */
+  photo_image_id: string | null;
+  /** Quem PREENCHEU, que nao e o nome do estabelecimento. Nunca sai em publico. */
+  submitter_name: string;
+  submitter_email: string;
+  submitter_role: PapelDeQuemPede | null;
+  /**
+   * QUANDO a pessoa confirmou que pode falar pelo estabelecimento e que as
+   * imagens sao dela. O INSTANTE e nao um booleano: booleano responde
+   * "consentiu" e nao responde "quando", e e o quando que prova depois.
+   *
+   * Por decisao do cliente de 28/11/2026 esta coluna e o UNICO lugar do produto
+   * onde o consentimento do profissional existe: a entrada aprovada continua
+   * nascendo `import` e `unclaimed`. Ver a emenda 2 do ADR-0011.
+   */
+  consent_at: Date;
+  review_status: Generated<RevisaoDoPedidoDeInteresse>;
+  created_at: Generated<Date>;
+  decided_at: Date | null;
+  decline_reason: string | null;
+  approved_entry_id: string | null;
 }
 
 /** O `CHECK` `directory_suggestions_contato_conhecido` (`20261017000004`). */
@@ -1936,6 +2016,7 @@ export interface Database {
   professional_review_reports: ProfessionalReviewReportsTable;
   entity_verifications: EntityVerificationsTable;
   directory_suggestions: DirectorySuggestionsTable;
+  directory_interest_requests: DirectoryInterestRequestsTable;
   directory_suggestion_images: DirectorySuggestionImagesTable;
   store_catalog_versions: StoreCatalogVersionsTable;
   store_partners: StorePartnersTable;

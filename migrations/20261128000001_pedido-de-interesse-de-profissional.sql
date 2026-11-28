@@ -188,7 +188,7 @@ ALTER TABLE catalog_images
                      'pet_cover'));
 
 COMMENT ON COLUMN catalog_upload_intents.purpose IS
-  'O proposito, gravado no envio: a escrita que confirma exige o MESMO (T9). `directory_interest_logo` e `directory_interest_photo` entraram em 28/11/2026 (pedido do cliente: precisamos que eles enviem o nome, foto de capa, logotipo e todas as informacoes necessarias que tem no cadastro do backoffice) e sao as duas imagens do PEDIDO DE INTERESSE de um estabelecimento sem conta, confirmadas em directory_interest_requests.logo_image_id e .photo_image_id. Sao SEPARADOS de directory_logo e directory_photo pela MESMA razao que separou directory_suggestion_logo de directory_logo: imagem de pedido que ninguem revisou nao aparece em superficie publica, e o proposito e a conferencia que nao depende de ninguem lembrar. Eles NAO tem autor: o envio e autorizado pela credencial do proprio pedido (interest_token_hash), e nao por conta de usuario nem por sessao do painel, porque quem preenche o formulario publico nao tem nenhuma das duas. `pet_cover` entrou em 06/11/2026 e e a FOTO DE CAPA 16:9 da ficha do pet, confirmada em pets.cover_image_id, com derivadas PROPRIAS e piso de LARGURA 1280. `directory_suggestion_photo` entrou em 30/10/2026 e `directory_suggestion_logo` em 29/10/2026, os dois com autor de usuario. `directory_logo`, `directory_photo` e `directory_gallery` tem autor em `admin_account_id`: quem sobe e o administrador no painel.';
+  'O proposito, gravado no envio: a escrita que confirma exige o MESMO (T9). `directory_interest_logo` e `directory_interest_photo` entraram em 28/11/2026 (pedido do cliente: precisamos que eles enviem o nome, foto de capa, logotipo e todas as informacoes necessarias que tem no cadastro do backoffice) e sao as duas imagens do PEDIDO DE INTERESSE de um estabelecimento sem conta, confirmadas em directory_interest_requests.logo_image_id e .photo_image_id. Sao SEPARADOS de directory_logo e directory_photo pela MESMA razao que separou directory_suggestion_logo de directory_logo: imagem de pedido que ninguem revisou nao aparece em superficie publica, e o proposito e a conferencia que nao depende de ninguem lembrar. O AUTOR DELES E O PROPRIO PEDIDO (`interest_request_id`), que e o TERCEIRO autor desta tabela desde 28/11/2026: nao ha conta de usuario nem sessao de painel, porque quem preenche o formulario publico nao tem nenhuma das duas. Autor nulo nao era opcao, e isso foi medido e nao suposto: `catalog_upload_intents_um_autor` exigia EXATAMENTE UM entre `admin_account_id` e `user_id`, entao envio sem autor era recusado pelo banco. O ponteiro para o pedido e melhor que a ausencia por uma razao de seguranca e nao de arrumacao: e ele que permite a confirmacao conferir, na clausula WHERE, que aquele `upload_id` pertence AQUELE pedido, do mesmo jeito que a indicacao confere a conta. `pet_cover` entrou em 06/11/2026 e e a FOTO DE CAPA 16:9 da ficha do pet, confirmada em pets.cover_image_id, com derivadas PROPRIAS e piso de LARGURA 1280. `directory_suggestion_photo` entrou em 30/10/2026 e `directory_suggestion_logo` em 29/10/2026, os dois com autor de usuario. `directory_logo`, `directory_photo` e `directory_gallery` tem autor em `admin_account_id`: quem sobe e o administrador no painel.';
 
 COMMENT ON COLUMN catalog_images.purpose IS
   'O proposito da imagem, copiado do envio que a originou. `directory_interest_logo` e `directory_interest_photo` (28/11/2026) sao as duas imagens do pedido de interesse: o logotipo reusa DERIVADAS_DA_LOGO (card 512 quadrado, piso de largura 256) e a capa reusa DERIVADAS_DA_FOTO_DO_LOCAL (banner 1280 x 720 e card 1024 x 576, piso de largura 600). As constantes sao as MESMAS do painel e nao copias dos numeros, e a consequencia e deliberada: a imagem sai desta esteira com derivadas identicas as que o painel produz, entao adotar o ponteiro na aprovacao nao exige reprocessar nada. `pet_cover` (06/11/2026) e a foto de capa 16:9 da ficha do pet: derivadas `banner` 1280 x 720 e `card` 1024 x 576, as duas cortadas em 16:9. SEM `thumb`: nenhuma lista de pets mostra a capa, e derivada que ninguem baixa e byte pago sem leitor.';
@@ -537,6 +537,76 @@ CREATE INDEX directory_interest_requests_fila_de_revisao
 CREATE UNIQUE INDEX directory_interest_requests_credencial_unica
   ON directory_interest_requests (interest_token_hash);
 
+-- ---------------------------------------------------------------------------
+-- 4. O TERCEIRO AUTOR DA INTENCAO DE ENVIO, depois da tabela que ele aponta
+-- ---------------------------------------------------------------------------
+--
+-- `catalog_upload_intents` tinha DOIS autores e exigia exatamente um:
+-- `admin_account_id` (painel, ADR-0027 A.3) ou `user_id` (conta do app,
+-- ADR-0025 emenda 3), pelo `CHECK catalog_upload_intents_um_autor` da
+-- `20261001000005`.
+--
+-- **Quem preenche o formulario publico nao tem nenhum dos dois**, e autor nulo
+-- nao era opcao: o `CHECK` recusava. Entao entra o terceiro,
+-- `interest_request_id`, e o `CHECK` passa a exigir exatamente um dos TRES.
+--
+-- PONTEIRO PARA O PEDIDO, E NAO AUSENCIA DE AUTOR, e a escolha e de seguranca:
+-- e ele que permite a confirmacao conferir na clausula `WHERE` que aquele
+-- `upload_id` pertence AQUELE pedido. Sem isso, confirmar a imagem de outro
+-- pedido seria adivinhar um `upload_id`, que e exactamente o furo que a
+-- `20261029000004` fechou para a indicacao conferindo a conta.
+--
+-- A FORMA DO `CHECK` muda de `<>` para soma, e nao por gosto: `(a IS NULL) <>
+-- (b IS NULL)` nao se estende a tres termos, e a versao com `<>` encadeado da o
+-- resultado ERRADO para "os tres preenchidos". A soma de booleanos convertidos
+-- diz o que a frase diz.
+--
+-- **ESTA SECAO E A QUARTA, E NAO A SEGUNDA, DE PROPOSITO.** A coluna aponta
+-- para `directory_interest_requests`, e chave estrangeira exige que o alvo ja
+-- exista: declarada antes do `CREATE TABLE` acima, ela recusa com `42P01`. A
+-- descida inverte a ordem pela mesma razao, e o comentario de la diz por que.
+--
+-- `ON DELETE CASCADE`, como `user_id` e pela mesma razao: a intencao e
+-- descartavel, vence em dez minutos e o varredor a recolhe. Nao ha perda, e nao
+-- ha violacao do `CHECK` na cascata, porque a linha inteira some.
+
+ALTER TABLE catalog_upload_intents
+  ADD COLUMN interest_request_id uuid
+             REFERENCES directory_interest_requests (id) ON DELETE CASCADE;
+
+ALTER TABLE catalog_upload_intents
+  DROP CONSTRAINT catalog_upload_intents_um_autor;
+ALTER TABLE catalog_upload_intents
+  ADD CONSTRAINT catalog_upload_intents_um_autor
+  CHECK ((admin_account_id IS NOT NULL)::int
+         + (user_id IS NOT NULL)::int
+         + (interest_request_id IS NOT NULL)::int = 1);
+
+-- UNICO, e nao so indice de busca: o teto vitalicio de UM logotipo mais UMA
+-- capa por pedido passa a ser fato do banco, e nao esperanca do limitador.
+--
+-- POR QUE ISSO IMPORTA MAIS DO QUE PARECE. A resposta destas duas rotas **nao
+-- devolve identificador nenhum** (ADR-0010 item 6): `catalog_upload_intents.id`
+-- e UUIDv7 e carrega o instante de criacao dentro, e devolve-lo a um chamador
+-- anonimo entregaria a taxa de escrita da plataforma. O achador resolveu o mesmo
+-- problema com `upload_intents.upload_ref`, opaco; aqui a saida e melhor: nao ha
+-- o que devolver, porque o envio ja esta amarrado ao pedido por
+-- `interest_request_id`, e o par (pedido, proposito) e UNICO.
+--
+-- E e esse par unico que torna a confirmacao sem ambiguidade: "o logotipo DESTE
+-- pedido" e uma linha so, por restricao. Se o teto vivesse apenas no limitador,
+-- um dia em que ele falhasse abriria duas intencoes do mesmo proposito e a
+-- confirmacao teria de escolher uma, sem criterio.
+CREATE UNIQUE INDEX catalog_upload_intents_um_envio_por_proposito_do_pedido
+  ON catalog_upload_intents (interest_request_id, purpose)
+  WHERE interest_request_id IS NOT NULL;
+
+COMMENT ON COLUMN catalog_upload_intents.interest_request_id IS
+  'O PEDIDO DE INTERESSE que pediu o envio, quando o envio vem do formulario publico do profissional (28/11/2026). E o TERCEIRO autor desta tabela, e exatamente um dos tres e preenchido. Existe porque quem preenche o formulario publico nao tem conta de app nem sessao de painel, e autor NULO nao era opcao: o CHECK catalog_upload_intents_um_autor recusava. Ponteiro e nao ausencia por seguranca: e ele que permite a confirmacao conferir na clausula WHERE que o upload_id pertence AQUELE pedido, como a indicacao confere a conta. ON DELETE CASCADE porque a intencao e descartavel, vence em dez minutos e o varredor a recolhe.';
+
+COMMENT ON TABLE catalog_upload_intents IS
+  'Intencao de envio de imagem de catalogo. Autor e uma conta do painel (admin_account_id, ADR-0027 A.3), uma conta do app (user_id, ADR-0025 emenda 3) OU um pedido de interesse de profissional (interest_request_id, 28/11/2026), exatamente um dos tres. Separada de upload_intents, que e a da foto de pet e do achador.';
+
 -- Down Migration
 
 -- ---------------------------------------------------------------------------
@@ -570,6 +640,45 @@ BEGIN
   END IF;
 END $$;
 
+-- ---------------------------------------------------------------------------
+-- 2. O TERCEIRO AUTOR DA INTENCAO SAI, E ELE SAI ANTES DA TABELA
+-- ---------------------------------------------------------------------------
+--
+-- **A ORDEM AQUI NAO E ARRUMACAO.** `catalog_upload_intents.interest_request_id`
+-- tem chave estrangeira para `directory_interest_requests`, e o Postgres RECUSA
+-- `DROP TABLE` de uma tabela referenciada por chave estrangeira de outra, com
+-- `2BP01` ("cannot drop table because other objects depend on it"), a menos que
+-- se escreva `CASCADE`. Entao a coluna precisa cair primeiro.
+--
+-- `DROP TABLE ... CASCADE` seria o atalho, e ele e pior: derrubaria junto
+-- qualquer outra dependencia que alguem tenha criado no futuro, sem dizer qual.
+-- Nomear o que sai e o ponto.
+--
+-- Nao ha perda de dado: a intencao de envio e descartavel, vence em dez minutos
+-- e o varredor a recolhe. O que havia de imagem CONFIRMADA ja nao mora aqui, e
+-- em `catalog_images`, e aquela tabela nao e tocada pela descida.
+--
+-- A FORMA DO `CHECK` volta de soma para `<>`, que e a de dois termos.
+
+ALTER TABLE catalog_upload_intents
+  DROP CONSTRAINT catalog_upload_intents_um_autor;
+
+DROP INDEX catalog_upload_intents_um_envio_por_proposito_do_pedido;
+
+ALTER TABLE catalog_upload_intents
+  DROP COLUMN interest_request_id;
+
+ALTER TABLE catalog_upload_intents
+  ADD CONSTRAINT catalog_upload_intents_um_autor
+  CHECK ((admin_account_id IS NULL) <> (user_id IS NULL));
+
+COMMENT ON TABLE catalog_upload_intents IS
+  'Intencao de envio de imagem de catalogo (Loja e Rede). Autor e uma conta do painel (admin_account_id, ADR-0027 A.3) OU uma conta do app (user_id, ADR-0025 emenda 3), nunca os dois. Separada de upload_intents, que e a da foto de pet e do achador.';
+
+-- ---------------------------------------------------------------------------
+-- 3. A TABELA E OS INDICES DELA
+-- ---------------------------------------------------------------------------
+
 DROP INDEX directory_interest_requests_credencial_unica;
 
 DROP INDEX directory_interest_requests_fila_de_revisao;
@@ -577,7 +686,7 @@ DROP INDEX directory_interest_requests_fila_de_revisao;
 DROP TABLE directory_interest_requests;
 
 -- ---------------------------------------------------------------------------
--- 2. Os dois `CHECK` voltam aos ONZE propositos
+-- 4. Os dois `CHECK` voltam aos ONZE propositos
 -- ---------------------------------------------------------------------------
 --
 -- Isto pode falhar de proposito: imagem de catalogo ja gravada com
