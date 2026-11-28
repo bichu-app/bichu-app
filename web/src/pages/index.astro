@@ -1,6 +1,7 @@
 ---
 import Institucional from '../layouts/Institucional.astro';
 import Icone from '../componentes/Icone.astro';
+import IconeDaBarra from '../componentes/IconeDaBarra.astro';
 import Ilustracao from '../componentes/Ilustracao.astro';
 import Manuscrito from '../componentes/Manuscrito.astro';
 import Passos from '../componentes/Passos.astro';
@@ -100,21 +101,47 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
     <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
   </section>
 
-  <section class="secao secao--alternada faq" aria-labelledby="faq-titulo">
+  <section class="secao secao--alternada mapa-do-app" aria-labelledby="mapa-titulo">
+    <span class="blob blob--3" aria-hidden="true"></span>
     <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.faq.sobretitulo}</p>
-      <h2 class="titulo-secao" id="faq-titulo">{T.faq.titulo}</h2>
+      <p class="secao__sobretitulo sobretitulo">{T.mapa.sobretitulo}</p>
+      <h2 class="titulo-secao" id="mapa-titulo">{T.mapa.titulo}</h2>
+      <p class="secao__lead texto-grande">{T.mapa.lead}</p>
     </div>
-    <ul class="faq__lista">
-      {T.faq.itens.map((p) => (
-        <li>
-          <details class="faq__item">
-            <summary class="faq__pergunta">{p.pergunta}</summary>
-            <p class="faq__resposta">{p.resposta}</p>
-          </details>
+    <ul class="mapa">
+      {T.mapa.itens.map((m) => (
+        <li class={`mapa__item mapa__item--${m.chave}`}>
+          <div class="mapa__topo">
+            <span class="mapa__icone"><IconeDaBarra nome={m.chave} /></span>
+            <h3 class="titulo-item mapa__nome">{m.nome}</h3>
+          </div>
+          <p class="mapa__texto">{m.texto}</p>
+          {'abas' in m && (
+            <ul class="mapa__abas">
+              {m.abas.map((a) => (
+                <li class="mapa__aba">
+                  <span class="mapa__aba-icone"><Icone nome={a.icone as NomeDoSimbolo} /></span>
+                  <p class="mapa__aba-nome">{a.nome}</p>
+                  <p class="mapa__aba-texto">{a.texto}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </li>
       ))}
     </ul>
+    <div class="mapa-arte">
+      <div class="mapa-arte__texto">
+        <Manuscrito>{T.mapa.arte.manuscrito}</Manuscrito>
+        <h3 class="titulo-item">{T.mapa.arte.titulo}</h3>
+        <p class="mapa-arte__lead">{T.mapa.arte.texto}</p>
+        <a class="botao botao--secundario" href={T.mapa.arte.botao.href}>{T.mapa.arte.botao.texto}</a>
+      </div>
+      <div class="mapa-arte__ilustracao">
+        <span class="trilha-patinhas" aria-hidden="true"></span>
+        <Ilustracao recorte="moldura" alt={T.mapa.arte.alt} />
+      </div>
+    </div>
   </section>
 
   <BaixeApp titulo={T.baixeApp.titulo} texto={T.baixeApp.texto} />

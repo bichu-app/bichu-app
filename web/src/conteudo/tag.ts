@@ -43,7 +43,7 @@ export const TAG = {
   // chamado abre, preenche e marca -- e quem nao quer nem ve os campos.
   contatoResumo: 'Quer que o tutor fale com você? (opcional)',
   contatoTexto:
-    'Você não precisa deixar nada: o aviso chega ao tutor do mesmo jeito, e ele responde pela conversa do Bichu.',
+    'Você não precisa deixar nada: o aviso chega ao tutor do mesmo jeito. Deixar o contato é o que permite a ele falar com você.',
   campoNomeDoAchador: 'Seu nome',
   campoEmailDoAchador: 'Seu e-mail',
   campoTelefoneDoAchador: 'Seu telefone',
@@ -63,7 +63,7 @@ export const TAG = {
   // oferece um desfazer que o produto nao tem.
   avisadoComContato: 'O tutor recebeu seu contato junto do aviso, e pode falar com você.',
   avisadoSemContato:
-    'O tutor foi avisado, mas não conseguimos enviar o seu contato. Ele ainda pode responder pela conversa do Bichu.',
+    'O tutor foi avisado, mas não conseguimos enviar o seu contato. Se precisar falar com ele, abra esta página de novo e tente outra vez.',
 
   // O pet existe, a tag vale, e o tutor NAO marcou o pet como perdido: aqui nao
   // ha aviso para enviar, e e por isso que o botao sai da pagina. Mas quem

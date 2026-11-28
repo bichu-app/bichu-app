@@ -1,11 +1,11 @@
 export const HOME = {
   titulo: 'Bichu',
-  descricao: 'Bichu é a comunidade dos pets: publique no Mural, encontre os eventos do bairro na Rede, veja na Comunidade quem os vizinhos indicam e, quando um pet se perde, conte com os tutores por perto para achar.',
+  descricao: 'Bichu é a rede dos pets: em Pets fica tudo do seu pet, na Rede os eventos do bairro e quem os vizinhos indicam, no Mural as publicações dos tutores, na Loja os produtos dos parceiros e no AuAu as mensagens.',
 
   hero: {
     titulo: 'A rede dos pets.',
     manuscrito: 'Pets conectam pessoas.',
-    lead: 'Publique os momentos do seu pet no Mural, encontre os eventos e os tutores do bairro na Rede e, na Comunidade, os profissionais que os vizinhos indicam. E, quando um pet se perde, os tutores por perto ajudam a achar.',
+    lead: 'Em Pets fica tudo do seu pet, começando pelo dia em que ele some. Na Rede estão os eventos do bairro, os profissionais que os vizinhos indicam e os outros tutores. No Mural, o que a comunidade publica.',
     alt: 'Ilustração de três pessoas abraçadas a um cachorro e a um gato, com árvores e prédios ao fundo.',
   },
 
@@ -21,7 +21,7 @@ export const HOME = {
       {
         chave: 'profissionais',
         titulo: 'Indicados e avaliados, na Comunidade',
-        texto: 'Veterinários, clínicas, hospitais, banhistas e adestradores indicados pelos vizinhos, com avaliação por nota e perfil oficial do profissional.',
+        texto: 'Veterinários, clínicas, hospitais, banhistas e adestradores indicados pelos vizinhos, com nota de 1 a 5 e, no perfil, o que foi conferido.',
         link: { href: '/comunidade#profissionais', texto: 'Como funciona a indicação' },
       },
     ],
@@ -30,7 +30,7 @@ export const HOME = {
   rede: {
     sobretitulo: 'Rede',
     titulo: 'Na Rede ficam os eventos, e os pets do bairro se encontram na praça.',
-    lead: 'Eventos em praças e parques, criados pela equipe do Bichu e pela própria comunidade. As fotos ficam juntas na página do evento, e é na Rede também que você busca outros tutores.',
+    lead: 'A Rede é o que a comunidade recomenda e o lugar onde os tutores se encontram: os eventos em praças e parques, os profissionais indicados por quem mora perto e a busca por outros tutores para adicionar à sua rede.',
     passos: [
       { icone: 'park', titulo: 'Eventos no bairro', texto: 'Passeios e eventos em praças e parques. O lugar aparece pelo nome da praça e do bairro, sem mapa.' },
       { icone: 'photo_library', titulo: 'Galeria do evento', texto: 'As fotos ficam na página do evento, sem o nome de quem enviou.' },
@@ -45,12 +45,12 @@ export const HOME = {
       {
         icone: 'photo_camera',
         titulo: 'Publique os momentos do seu pet no Mural',
-        texto: 'O Mural é a linha do tempo do Bichu: uma foto e um texto curto. Você escolhe o que publicar, e descreve a foto para quem usa leitor de tela.',
+        texto: 'No Mural fica tudo que é conteúdo e atualização: as publicações dos tutores, uma foto e um texto curto. Você escolhe o que publicar, e descreve a foto para quem usa leitor de tela.',
       },
       {
         icone: 'group',
         titulo: 'Conecte-se com os tutores do bairro',
-        texto: 'Você pede conexão, a outra pessoa aceita. Sem conexão, o perfil dela mostra o nome, quantos pets tem e quantas conexões. Depois do aceite, você vê as fotos e as publicações dela.',
+        texto: 'Você pede conexão, a outra pessoa aceita. Sem conexão, o perfil dela mostra o nome, quantos pets tem e quantas conexões. Depois do aceite, você vê as fotos dela.',
       },
       {
         icone: 'qr_code_2',
@@ -60,7 +60,7 @@ export const HOME = {
       {
         icone: 'notifications_active',
         titulo: 'Em Pets, perdido e achado a 5 km',
-        texto: 'Os pets perdidos ficam na seção Pets. Marcou como perdido, os tutores do Bichu num raio de 5 km recebem o alerta com a foto. Quem acha a plaquinha avisa você pelo Bichu, sem precisar de conta nem de app.',
+        texto: 'Em Pets fica tudo do seu pet, e o pet perdido é o que mais pesa. Marcou como perdido, os tutores do Bichu num raio de 5 km recebem o alerta com a foto. Quem acha a plaquinha avisa você pelo Bichu, sem precisar de conta nem de app.',
       },
       {
         icone: 'badge',
@@ -104,70 +104,85 @@ export const HOME = {
     botao: { href: '/para-profissionais', texto: 'Para profissionais' },
   },
 
-  // PERGUNTAS FREQUENTES (cliente, 28/11/2026). A lista e DADO, nao marcacao:
-  // pergunta nova entra como um objeto a mais aqui, sem mexer em `index.astro`
-  // nem no CSS. A ordem da lista e a ordem da pagina.
-  //
-  // O que entra aqui passa pela mesma regra do resto do site: nao pode
-  // prometer o que `api/openapi.yaml` e `migrations/` nao fazem.
-  //
-  // UMA PERGUNTA DO LOTE ESTA RETIDA, e isso e decisao de 28/11/2026 e nao
-  // esquecimento: "Posso cadastrar o meu proprio negocio?". Hoje a resposta
-  // teria de ser NAO, porque autocadastro nao existe em rota nenhuma -- o
-  // unico `insertInto('professionals')` do repositorio esta em
-  // `src/modules/professionals/adapters/persistence/kysely-diretorio-administrativo.ts`,
-  // que e o painel, e `ORIGEM_DO_PAINEL` grava sempre `import`.
-  //
-  // O GATILHO DA VOLTA: ela entra junto com o formulario de cadastro de
-  // profissional, pedido pelo cliente em 28/11/2026 e em desenho noutra
-  // frente. Quem fechar esse formulario acrescenta a pergunta como UM objeto
-  // a mais na lista abaixo, com a resposta que o formulario tornar verdadeira.
-  // Pedido adiado nao volta sozinho: este paragrafo e o lembrete.
-  faq: {
-    sobretitulo: 'Perguntas frequentes',
-    titulo: 'As dúvidas que mais chegam para a gente',
+  /*
+   * ONDE FICA CADA COISA NO BICHU, a seção que ocupa o lugar da FAQ.
+   *
+   * A FAQ saiu desta página por decisão do cliente de 28/11/2026 ("leve a faq
+   * para como funciona, traga poucos itens") e hoje vive em
+   * `COMO_FUNCIONA.faq`, com CINCO perguntas. O que entra aqui é a resposta
+   * mais longa e menos aberta daquela lista, "onde fica cada coisa no app",
+   * desenhada em vez de escondida num acordeão.
+   *
+   * O TEXTO É O MODELO DELE, nas palavras dele: "tudo em relação ao pet",
+   * "onde os tutores se encontram e se adicionam", "tudo que é conteúdo e
+   * atualização". Onde a frase dele era melhor que a minha, a dele ficou.
+   *
+   * O MECANISMO DA PALAVRA "HOJE". O cartão diz a visão inteira ("tudo em
+   * relação ao pet") e depois o construído ("hoje, o pet perdido e a
+   * plaquinha"). Isso deixa a porta aberta para o que ele citou e que NÃO
+   * existe, sem prometer nada:
+   *
+   *  - ONG e adoção, de "os pets vão ficar tudo em relação ao pet, perdido,
+   *    ong". Não há rota de ONG nem de adoção no contrato, e a tela de adoções
+   *    do aplicativo diz "em construção".
+   *  - "Tutores que se conheceram no evento", de "mensagens entre os tutores
+   *    que se conheceu no evneto". Para o app saber isso precisaria saber quem
+   *    foi ao encontro, e a Rede NÃO TEM lista de presença: é a decisão 1 do
+   *    ADR-0025, repetida no cabeçalho de
+   *    `migrations/20260928000001_secao-rede-eventos-e-presenca.sql`, e as
+   *    únicas tabelas de encontro são `network_events`, `_bring_items`,
+   *    `_sizes`, `_amenities`, `_join_requests` e `_images`. Pedido de entrada
+   *    em encontro privado não é presença. Por isso o cartão do AuAu descreve
+   *    a conversa que existe e para aí.
+   *
+   * ORDEM E NOMES saem de `app/lib/telas/casca_com_abas.dart`: Pets, Rede,
+   * Mural, Loja e AuAu. "Comunidade" NÃO é item da barra: é uma das três abas
+   * de dentro da Rede, junto de "Eventos" e "Usuários"
+   * (`app/lib/telas/rede/secao_da_rede.dart`, `TabController(length: 3)`).
+   */
+  mapa: {
+    sobretitulo: 'O app',
+    titulo: 'Onde fica cada coisa no Bichu',
+    lead: 'Cinco seções na barra de baixo, e três abas dentro da Rede. Os desenhos aqui são os mesmos que você encontra no aplicativo.',
     itens: [
       {
-        pergunta: 'O que é o Bichu?',
-        resposta: 'O Bichu é a rede dos pets: uma comunidade de tutores que cuidam dos pets uns dos outros, com ajuda para pets perdidos, eventos e indicações de profissionais.',
+        chave: 'pets',
+        nome: 'Pets',
+        texto: 'Tudo em relação ao pet. Hoje, o pet perdido e a plaquinha da coleira.',
       },
       {
-        pergunta: 'Como o Bichu ajuda a encontrar um pet perdido?',
-        resposta: 'Você marca o pet como perdido no app e a comunidade recebe o alerta. Quem encontrou conversa com você pelo chat do Bichu, sem necessidade de trocar telefone nem endereço.',
+        chave: 'rede',
+        nome: 'Rede',
+        texto: 'Tudo que a comunidade recomenda, e onde os tutores se encontram e se adicionam. São três abas:',
+        abas: [
+          { icone: 'event', nome: 'Eventos', texto: 'Os encontros do bairro, em praças e parques.' },
+          { icone: 'location_on', nome: 'Comunidade', texto: 'Veterinários, clínicas e hospitais indicados por quem mora perto.' },
+          { icone: 'group', nome: 'Usuários', texto: 'Busque outros tutores e adicione à sua rede.' },
+        ],
       },
       {
-        pergunta: 'O Bichu cobra recompensa pelo pet encontrado?',
-        resposta: 'Não. No Bichu, ajudar não custa nada: sem cobrança e sem recompensa. O Bichu também não intermedeia pagamento.',
+        chave: 'mural',
+        nome: 'Mural',
+        texto: 'Tudo que é conteúdo e atualização: as publicações dos tutores. Quem validou o e-mail ou o telefone vê as publicações de quem também validou.',
       },
       {
-        pergunta: 'Que tipo de profissional posso encontrar no Bichu?',
-        resposta: 'Veterinários, banho e tosa, creches, adestradores, passeadores e outros profissionais e estabelecimentos que cuidam de pets.',
+        chave: 'loja',
+        nome: 'Loja',
+        texto: 'Produtos de sites parceiros. O Bichu não é o vendedor: o link leva ao site do parceiro, e é a Loja que ajuda a manter o Bichu gratuito.',
       },
       {
-        pergunta: 'O que escrever em uma avaliação?',
-        resposta: 'Conte como foi a sua experiência: atendimento, cuidado com o pet, pontualidade e ambiente. Seja claro, respeitoso e evite dados pessoais. A nota é inteira, de 1 a 5, sem meia estrela, e o comentário é opcional. Você tem uma avaliação por local e pode reescrevê-la depois.',
-      },
-      {
-        pergunta: 'Preciso de conta para avisar que achei um pet?',
-        resposta: 'Não. A plaquinha abre uma página deste site com o nome do pet, a foto, os sinais e os cuidados, e um toque avisa o tutor. Nenhum campo é obrigatório, não há cadastro e o botão funciona até com o JavaScript desligado. Quem precisa de conta é o tutor, porque é ele que cadastra o pet.',
-      },
-      {
-        pergunta: 'Quem achou o meu pet vê o meu telefone?',
-        resposta: 'Não. Antes de gravar cada mensagem, o servidor retira telefone, e-mail, endereço e link, nos dois sentidos, e avisa na própria troca de mensagens o que saiu. Quem achou pode deixar o contato dela para você, e isso só acontece se ela marcar a caixa de consentimento.',
-      },
-      {
-        pergunta: 'Usar o Bichu custa alguma coisa?',
-        resposta: 'Não. Dentro do Bichu não existe carrinho, pagamento, pedido nem entrega: os produtos da Loja levam ao site da loja parceira. Quando alguém compra por um desses links, a loja pode pagar comissão ao Bichu, e é ela que ajuda a manter o Bichu gratuito.',
-      },
-      {
-        pergunta: 'Para que serve validar o e-mail?',
-        resposta: 'Para ler o Bichu, não é preciso. Validar o e-mail é o que libera avaliar um local, indicar um profissional, propor um encontro e abrir um caso de pet perdido. O Mural depende disso também: ele mostra quem validou o e-mail para quem também validou.',
-      },
-      {
-        pergunta: 'Onde fica cada coisa no app?',
-        resposta: 'Em Pets ficam os pets perdidos. Na Rede ficam os eventos, e a Comunidade é uma aba dentro dela, com os profissionais, as clínicas e os hospitais indicados pelos vizinhos. O Mural é a linha do tempo das publicações, a Loja é a vitrine das parceiras e o AuAu guarda as mensagens.',
+        chave: 'auau',
+        nome: 'AuAu',
+        texto: 'Tudo de mensagem e conversa. Hoje a que existe é a de um pet encontrado, entre o tutor e quem achou.',
       },
     ],
+    arte: {
+      manuscrito: 'Tudo num app só.',
+      titulo: 'A plaquinha do seu pet é a porta de entrada.',
+      texto: 'Logo depois do cadastro o app emite o código da coleira e mostra a imagem do QR, com o endereço legível embaixo para o caso de a leitura falhar.',
+      alt: 'Ilustração de um cachorro sorrindo numa praça, com árvores e prédios ao fundo.',
+      botao: { href: '/como-funciona', texto: 'Ver como funciona' },
+    },
   },
 
   baixeApp: {

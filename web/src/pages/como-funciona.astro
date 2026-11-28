@@ -50,5 +50,33 @@ import { COMO_FUNCIONA as T } from '../conteudo/institucional.ts';
     </ul>
   </section>
 
+  <section class="secao secao--alternada faq" aria-labelledby="faq-titulo">
+    <span class="blob blob--2" aria-hidden="true"></span>
+    <div class="faq-cabecalho">
+      <div class="secao__cabecalho">
+        <p class="secao__sobretitulo sobretitulo">{T.faq.sobretitulo}</p>
+        <h2 class="titulo-secao" id="faq-titulo">{T.faq.titulo}</h2>
+        <p class="secao__lead texto-grande">{T.faq.lead}</p>
+      </div>
+      <div class="faq-cabecalho__ilustracao">
+        <Ilustracao recorte="encontro" alt={T.faq.alt} />
+      </div>
+    </div>
+    <div class="faq-fichas">
+      {T.faq.itens.map((f, i) => (
+        <article class:list={['ficha', i === 0 && 'ficha--larga']}>
+          <span class="ficha__icone"><Icone nome={f.icone as NomeDoSimbolo} /></span>
+          <h3 class="titulo-item ficha__pergunta">{f.pergunta}</h3>
+          <p class="ficha__resposta">{f.resposta}</p>
+        </article>
+      ))}
+    </div>
+    <p class="faq__rodape">
+      <Icone nome="mail" />
+      <span>{T.faq.rodape}</span>
+      <a class="link" href={T.faq.rodapeLink.href}>{T.faq.rodapeLink.texto}</a>
+    </p>
+  </section>
+
   <BaixeApp titulo={T.baixeApp.titulo} />
 </Institucional>

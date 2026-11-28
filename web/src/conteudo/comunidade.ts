@@ -11,19 +11,19 @@ export const COMUNIDADE = {
 
   mural: {
     sobretitulo: 'Mural',
-    titulo: 'No Mural, a linha do tempo dos pets da comunidade.',
-    lead: 'É a timeline do Bichu: as publicações e os conteúdos que a comunidade acompanha todos os dias, a começar pelo que o seu pet aprontou hoje.',
+    titulo: 'No Mural fica tudo que a comunidade publica.',
+    lead: 'Conteúdo e atualização dos tutores: as publicações que a comunidade acompanha todos os dias, a começar pelo que o seu pet aprontou hoje.',
     passos: [
       { icone: 'photo_camera', titulo: 'Publique um momento', texto: 'Um texto curto e, se você quiser, uma foto. A foto mostra o que estiver nela: envie só o que você aceita que outras pessoas vejam.' },
       { icone: 'person_add', titulo: 'Peça conexão', texto: 'Você pede, a outra pessoa aceita. São três caminhos: procurar a pessoa no Bichu, escanear o QR do perfil dela quando vocês se encontram, ou abrir um link de convite.' },
-      { icone: 'visibility', titulo: 'O que a conexão abre', texto: 'Sem conexão, o perfil mostra o nome, quantos pets a pessoa tem e quantas conexões. Depois do aceite, você vê as fotos e as publicações dela.' },
+      { icone: 'visibility', titulo: 'O que a conexão abre', texto: 'Sem conexão, o perfil mostra o nome, quantos pets a pessoa tem e quantas conexões. Depois do aceite, você vê as fotos dela. As publicações do Mural não dependem de conexão: quem validou o e-mail ou o telefone vê as de quem também validou.' },
     ],
   },
 
   eventos: {
     sobretitulo: 'Rede',
     titulo: 'Na Rede ficam os eventos na praça, com os pets do bairro',
-    lead: 'Passeios e eventos em praças e parques, criados pela equipe do Bichu e pela própria comunidade. É na Rede também que você busca outros tutores.',
+    lead: 'A Rede é o que a comunidade recomenda e onde os tutores se encontram: passeios e eventos em praças e parques, criados pela equipe do Bichu e pela própria comunidade, e a busca por outros tutores para adicionar à sua rede.',
     passos: [
       { icone: 'event', titulo: 'Ache um evento perto de você', texto: 'Os eventos aparecem no app com data, horário, o nome da praça ou do parque e o bairro. Sem mapa e sem endereço de ninguém.' },
       { icone: 'photo_library', titulo: 'Veja a galeria', texto: 'As fotos ficam reunidas na página do evento, sem o nome de quem enviou.' },
@@ -66,7 +66,7 @@ export const COMUNIDADE = {
     passos: [
       { icone: 'person_add', titulo: 'Indique alguém em quem você confia', texto: 'Você indica e a equipe do Bichu confere. Depois disso o perfil passa a aparecer para toda a comunidade.' },
       { icone: 'star', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional pode responder, mas não pode apagar.' },
-      { icone: 'verified', titulo: 'Perfil oficial', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
+      { icone: 'verified', titulo: 'O que foi conferido', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
     ],
     // O `exemplo` DESTA SEÇÃO SAIU EM 28/11/2026, por decisão do cliente:
     // "tira o exemplo de profissional também". Era o segundo e último cartão
