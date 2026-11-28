@@ -30,7 +30,12 @@
  */
 export type FinalidadeDoConsentimento = 'owner_contact';
 
-export const VERSAO_ATUAL_DO_CONSENTIMENTO = '2026-11-03';
+/**
+ * A versão que a tela exibe HOJE. Apontar para a nova NÃO apaga a antiga: a
+ * `2026-11-03` continua resolvendo em `TEXTOS`, porque registro antigo tem de
+ * continuar provando o texto que foi lido quando ela era a atual.
+ */
+export const VERSAO_ATUAL_DO_CONSENTIMENTO = '2026-11-28';
 
 /** O teto de `consent_version` no contrato: rótulo de versão, não texto. */
 const TAMANHO_MAXIMO_DA_VERSAO = 20;
@@ -48,6 +53,20 @@ const TEXTOS: ReadonlyMap<string, string> = new Map([
     '2026-11-03',
     'Aceito compartilhar com o tutor deste pet os dados de contato que eu preenchi ' +
       'aqui — nome, e-mail e telefone —, com a finalidade exclusiva de ele entrar em ' +
+      'contato comigo para recuperar o animal. O Bichu não usa esses dados para outra ' +
+      'coisa e não os mostra a mais ninguém. Compartilhar é opcional: sem isso, o meu ' +
+      'recado e a minha foto continuam chegando ao tutor pela conversa do Bichu.',
+  ],
+  // 28/11/2026: o cliente mandou tirar todo travessão do texto que a pessoa lê.
+  // Pontuação não se conserta por cima de versão publicada -- registro antigo
+  // aponta para a versão que ele leu, e ela não pode mudar. Então o texto novo
+  // entra como VERSÃO NOVA, com as mesmas palavras e o aposto entre parênteses:
+  // o que sai, para quem, com que finalidade e que dá para avisar sem
+  // compartilhar continuam escritos igual.
+  [
+    '2026-11-28',
+    'Aceito compartilhar com o tutor deste pet os dados de contato que eu preenchi ' +
+      'aqui (nome, e-mail e telefone), com a finalidade exclusiva de ele entrar em ' +
       'contato comigo para recuperar o animal. O Bichu não usa esses dados para outra ' +
       'coisa e não os mostra a mais ninguém. Compartilhar é opcional: sem isso, o meu ' +
       'recado e a minha foto continuam chegando ao tutor pela conversa do Bichu.',
