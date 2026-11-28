@@ -199,8 +199,8 @@ function autoteste() {
 
   // E a conferencia de CONTEUDO enxerga nos dois sentidos.
   const completo =
-    'Aceito compartilhar com o tutor deste pet os dados de contato que eu preenchi aqui — ' +
-    'nome, e-mail e telefone —, com a finalidade exclusiva de ele entrar em contato comigo. ' +
+    'Aceito compartilhar com o tutor deste pet os dados de contato que eu preenchi aqui ' +
+    '(nome, e-mail e telefone), com a finalidade exclusiva de ele entrar em contato comigo. ' +
     'Compartilhar é opcional.';
   exigir('texto completo', faltasDeConteudo(completo), false);
   exigir('texto sem `opcional`', faltasDeConteudo(completo.replace(' Compartilhar é opcional.', '')), true);
