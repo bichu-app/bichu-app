@@ -373,18 +373,63 @@ CREATE TABLE directory_interest_requests (
                             CONSTRAINT directory_interest_requests_papel_conhecido
                             CHECK (submitter_role IN ('owner', 'manager', 'staff', 'other')),
 
-  -- O CONSENTIMENTO, e ele e `NOT NULL` de proposito.
+  -- ------------------------------------------------------------------
+  -- O CONSENTIMENTO, em TRES colunas, e nenhuma delas e um booleano
+  -- ------------------------------------------------------------------
   --
   -- Ele existe porque o direito sobre o logotipo e de quem o manda, e porque o
   -- que o profissional autoriza aqui e a exibicao do nome, das atividades, do
-  -- bairro, da cidade, da UF, do telefone, do site e das imagens. Guardar o
-  -- INSTANTE e nao um booleano e deliberado: booleano responde "consentiu" e
-  -- nao responde "quando", e e o quando que prova o consentimento depois.
+  -- bairro, da cidade, da UF, do telefone, do site e das imagens. Telefone de
+  -- profissional autonomo e dado pessoal, e e isso que esta sendo autorizado.
   --
-  -- `NOT NULL` e nao anulavel porque pedido sem consentimento nao e pedido: a
-  -- caixa e obrigatoria no formulario, e uma linha sem ela seria dado pessoal
-  -- guardado sem base.
+  -- **POR QUE O TEXTO, E NAO SO O INSTANTE NEM UM PONTEIRO PARA A VERSAO.** A
+  -- primeira versao desta migracao tinha so `consent_at`, e estava abaixo do
+  -- padrao que este repositorio ja fixou para o UNICO outro consentimento de
+  -- quem nao tem conta. A razao esta escrita em `FinderContactShareConsent` do
+  -- contrato e vale palavra por palavra aqui:
+  --
+  --   quem consente nao tem conta, entao nao ha perfil onde reconsultar o que
+  --   ele aceitou, e este registro e a unica evidencia que existe. Ponteiro
+  --   passa a mentir sobre todo consentimento antigo no dia em que o texto
+  --   mudar, e mente em silencio.
+  --
+  -- E o reforco que decide: em 28/11/2026 o cliente escolheu guardar o
+  -- consentimento SO na linha do pedido, como historico. Isso torna a qualidade
+  -- deste registro mais importante e nao menos, porque ele e a unica prova que
+  -- vai existir. `consent_at` sozinho provaria que alguem marcou uma caixa, nao
+  -- o que essa pessoa leu.
+  --
+  -- **O SERVIDOR NAO GRAVA TEXTO QUE O CLIENTE MANDE.** O cliente informa a
+  -- VERSAO que exibiu, e o servidor resolve essa versao para o texto que ele
+  -- mesmo publica (`src/modules/professionals/domain/consentimento-do-pedido-de-interesse.ts`,
+  -- que e APENDA) e grava ESSE. Texto vindo do cliente nao provaria nada,
+  -- porque o cliente e a parte interessada. Versao desconhecida e `400`.
+  --
+  -- **Nao ha coluna `purpose` aqui**, ao contrario de `finder_contact_consents`,
+  -- e a ausencia e decisao: la a tabela guarda consentimentos de finalidades
+  -- possivelmente diferentes, e a finalidade e o limite do consentimento. Aqui a
+  -- TABELA e a finalidade: existir uma linha em `directory_interest_requests`
+  -- quer dizer "pedi para aparecer no Perto", e nao ha segunda finalidade que
+  -- caiba nela. Uma coluna de um valor so seria vocabulario sem escolha.
+  --
+  -- Os tres sao `NOT NULL` porque pedido sem consentimento nao e pedido: a caixa
+  -- e obrigatoria no formulario, e uma linha sem ela seria dado pessoal guardado
+  -- sem base.
+
+  -- QUANDO. E o quando que prova o consentimento depois.
   consent_at                timestamptz NOT NULL,
+
+  -- A VERSAO do texto exibido. Rotulo de versao, nunca texto: mesmo teto de
+  -- `terms_acceptances.version` e de `FinderContactShareConsent.consent_version`.
+  consent_version           text        NOT NULL
+                            CONSTRAINT directory_interest_requests_versao_do_consentimento_nao_vazia
+                            CHECK (btrim(consent_version) <> ''),
+
+  -- O TEXTO EXATO que a pessoa leu, naquele dia. Quem recusa o vazio e o
+  -- Postgres, e nao a disciplina de quem escreve o repositorio.
+  consent_text              text        NOT NULL
+                            CONSTRAINT directory_interest_requests_texto_do_consentimento_nao_vazio
+                            CHECK (btrim(consent_text) <> ''),
 
   -- ------------------------------------------------------------------
   -- A REVISAO. Nasce `pending` pelo `DEFAULT` da tabela, e nao por parametro de
@@ -492,7 +537,13 @@ COMMENT ON COLUMN directory_interest_requests.submitter_role IS
   'O papel de quem preencheu, dentro do estabelecimento. Lista fechada e ANULAVEL: "prefiro nao dizer" e resposta legitima do formulario, e campo livre aqui nao tria fila nenhuma. Nao sai em superficie publica.';
 
 COMMENT ON COLUMN directory_interest_requests.consent_at IS
-  'QUANDO a pessoa confirmou que pode falar por este estabelecimento, que o logotipo e a foto sao dela ou que ela tem o direito de usa-los, e que o bichu pode exibir nome, atividades, bairro, cidade, UF, telefone, site e imagens. O INSTANTE e nao um booleano, de proposito: booleano responde "consentiu" e nao responde "quando", e e o quando que prova o consentimento depois. NOT NULL porque pedido sem consentimento nao e pedido: a caixa e obrigatoria no formulario, e uma linha sem ela seria dado pessoal guardado sem base. O texto exato que foi aceito mora no site, versionado com ele. ESTA COLUNA E O UNICO LUGAR DO PRODUTO ONDE O CONSENTIMENTO DO PROFISSIONAL EXISTE, por decisao do cliente de 28/11/2026: ele escolheu guardar o consentimento so no pedido, como historico, e a entrada aprovada continua nascendo import e unclaimed. A consequencia foi dita a ele e aceita: quem olha a entrada nao distingue negocio que pediu de negocio que foi importado, e o site nao pode afirmar que o profissional pediu para estar la. Ver a emenda 2 do ADR-0011, que registra que a frase da emenda 1 (nenhum perfil nasce sem o aceite de quem ele descreve) continua NAO CUMPRIDA PELO PERFIL, e que o que mudou e existir um lugar onde o aceite e registrado quando acontece.';
+  'QUANDO a pessoa confirmou que pode falar por este estabelecimento, que o logotipo e a foto sao dela ou que ela tem o direito de usa-los, e que o bichu pode exibir nome, atividades, bairro, cidade, UF, telefone, site e imagens. Anda com consent_version e consent_text, e os tres juntos sao a prova: instante sozinho diria que alguem marcou uma caixa, e nao o que leu. ESTAS TRES COLUNAS SAO O UNICO LUGAR DO PRODUTO ONDE O CONSENTIMENTO DO PROFISSIONAL EXISTE, por decisao do cliente de 28/11/2026: ele escolheu guardar o consentimento so no pedido, como historico, e a entrada aprovada continua nascendo import e unclaimed. A consequencia foi dita a ele e aceita: quem olha a entrada nao distingue negocio que pediu de negocio que foi importado, e o site nao pode afirmar que o profissional pediu para estar la. Ver a emenda 2 do ADR-0011.';
+
+COMMENT ON COLUMN directory_interest_requests.consent_version IS
+  'A VERSAO do texto que a tela exibiu. Rotulo de versao e nunca texto, com o mesmo teto de terms_acceptances.version. O servidor NAO grava texto que o cliente mande: ele resolve esta versao para o texto que ele mesmo publica e grava aquele, porque texto vindo do cliente nao provaria nada, sendo o cliente a parte interessada. Versao desconhecida e 400, porque gravar "consentiu" sem saber o que a pessoa leu e gravar nada.';
+
+COMMENT ON COLUMN directory_interest_requests.consent_text IS
+  'O TEXTO EXATO que a pessoa leu, naquele dia. A fonte unica e src/modules/professionals/domain/consentimento-do-pedido-de-interesse.ts, que e APENDA: versao antiga continua resolvendo para o texto que era exibido quando ela era a atual. Guardar o texto e nao um ponteiro para a versao e a MESMA decisao de finder_contact_consents.consent_text, pela mesma razao, escrita no contrato: quem consente NAO TEM CONTA, entao nao ha perfil onde reconsultar o que ele aceitou, e este registro e a unica evidencia que existe; ponteiro passa a mentir sobre todo consentimento antigo no dia em que o texto mudar, e mente em silencio. A copia que a TELA exibe mora em web/src/conteudo/consentimento-do-pedido-de-interesse.json, e ela e COPIA: a fonte e o servidor.';
 
 COMMENT ON COLUMN directory_interest_requests.review_status IS
   'O estado da revisao, sempre pending ao nascer pelo DEFAULT da tabela. approved NAO quer dizer que a entrada esta no ar: quer dizer que a revisao aceitou seguir. Nao se chama state porque state aqui e a UF.';

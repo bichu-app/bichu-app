@@ -41,6 +41,7 @@ import * as saude from './health.js';
 import * as sessaoAdministrativa from '../../modules/admin-access/adapters/http/admin-session-routes.js';
 import * as cep from '../../modules/addresses/adapters/http/postal-code-routes.js';
 import * as sugestaoDoDiretorio from '../../modules/professionals/adapters/http/directory-suggestion-routes.js';
+import * as pedidoDeInteresse from '../../modules/professionals/adapters/http/directory-interest-routes.js';
 import * as diretorioAdministrativo from '../../modules/professionals/adapters/http/admin-directory-routes.js';
 import * as indicacoesAdministrativas from '../../modules/professionals/adapters/http/admin-directory-suggestion-routes.js';
 import * as vitrineDeFotos from '../../modules/showcase/adapters/http/showcase-routes.js';
@@ -94,6 +95,7 @@ const MODULOS: readonly Record<string, unknown>[] = [
   mural,
   cep,
   sugestaoDoDiretorio,
+  pedidoDeInteresse,
   diretorioAdministrativo,
   indicacoesAdministrativas,
   pedidoDePlaquinha,

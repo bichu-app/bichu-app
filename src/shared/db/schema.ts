@@ -1247,6 +1247,19 @@ export interface DirectoryInterestRequestsTable {
    * nascendo `import` e `unclaimed`. Ver a emenda 2 do ADR-0011.
    */
   consent_at: Date;
+  /**
+   * A VERSAO do texto exibido. O servidor NAO grava texto que o cliente mande:
+   * ele resolve esta versao para o texto que ele mesmo publica.
+   */
+  consent_version: string;
+  /**
+   * O TEXTO EXATO que a pessoa leu, naquele dia. Guardar o texto e nao um
+   * ponteiro e a MESMA decisao de `finder_contact_consents.consent_text`, pela
+   * mesma razao: quem consente nao tem conta, esta linha e a unica evidencia, e
+   * ponteiro passa a mentir sobre todo consentimento antigo no dia em que o
+   * texto mudar.
+   */
+  consent_text: string;
   review_status: Generated<RevisaoDoPedidoDeInteresse>;
   created_at: Generated<Date>;
   decided_at: Date | null;

@@ -377,6 +377,25 @@ export const problemas = {
       cabecalhos: { 'WWW-Authenticate': 'Bearer' },
     }),
 
+  /**
+   * 401. A credencial do PEDIDO DE INTERESSE do profissional está ausente,
+   * malformada, desconhecida ou **vencida** (`InterestLinkInvalid`, 28/11/2026).
+   *
+   * Os quatro casos têm o MESMO corpo, e o vencido entra aqui em vez de num 410
+   * próprio: a credencial vive minutos e serve ao formulário que está aberto,
+   * então a saída é a mesma nos quatro, e distinguir diria a quem tenta que
+   * chegou perto.
+   *
+   * **Sem `nextAction`**: o `enum` de `Problem.next_action` é fechado, e
+   * acrescentar valor a `enum` de resposta é quebra de contrato. A saída vai no
+   * `detail`, como em `lost-case-reunited`.
+   */
+  credencialDoPedidoInvalida: (): AppError =>
+    new AppError('interest-link-invalid', 'Este pedido não vale mais', {
+      detail: 'Mande o pedido outra vez, e as imagens junto.',
+      cabecalhos: { 'WWW-Authenticate': 'Bearer' },
+    }),
+
   /** 410. O token do achador existiu e venceu (`FinderAccessEnded`, BICHUS-41). */
   acessoDoAchadorVencido: (): AppError =>
     new AppError('conversation-closed', 'Esta conversa terminou', {

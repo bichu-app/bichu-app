@@ -150,6 +150,9 @@ import {
   registrarRotaDasMinhasIndicacoes,
   registrarRotaDeSugestaoDoDiretorio,
 } from '../modules/professionals/adapters/http/directory-suggestion-routes.js';
+import { registrarRotasDoPedidoDeInteresse } from '../modules/professionals/adapters/http/directory-interest-routes.js';
+import { PedidoDeInteresse } from '../modules/professionals/application/pedido-de-interesse.js';
+import { criarPedidoDeInteresseRepository } from '../modules/professionals/adapters/persistence/kysely-pedido-de-interesse.js';
 import { registrarRotasDaFilaDeIndicacoes } from '../modules/professionals/adapters/http/admin-directory-suggestion-routes.js';
 import { registrarRotasDaFilaDeModeracao } from '../modules/moderation/adapters/http/admin-moderation-routes.js';
 import { criarFilaDeModeracaoRepository } from '../modules/moderation/adapters/persistence/kysely-fila-de-moderacao.js';
@@ -805,6 +808,27 @@ export async function main(): Promise<void> {
     };
     registrarRotaDeSugestaoDoDiretorio(escopo, dependenciasDaSugestao);
     registrarRotaDasMinhasIndicacoes(escopo, dependenciasDaSugestao);
+    /**
+     * O PEDIDO DE INTERESSE do profissional (cliente, 28/11/2026).
+     *
+     * **Sem `autenticador` e sem `trilha`**, e as duas ausencias sao decisao:
+     * quem preenche o formulario publico nao tem conta para autenticar, e a
+     * trilha do painel registra escrita ADMINISTRATIVA, que esta nao e. O que
+     * registra este pedido e a propria linha dele.
+     */
+    registrarRotasDoPedidoDeInteresse(escopo, {
+      pedidos: new PedidoDeInteresse({
+        repositorio: criarPedidoDeInteresseRepository(db),
+        conferencias: { errosDeTextoDeUsuario, handleDoInstagram },
+        envios: criarPreparadorDeEnvioDeCatalogo({
+          armazenamento: criarObjectStorage(config.objectStorage),
+          ids,
+        }),
+        ids,
+        clock: systemClock,
+      }),
+      contrato,
+    });
     registrarRotasDeSeguranca(escopo, {
       seguranca: new SegurancaDaComunidade({
         repositorio: criarSafetyRepository(db, ids),

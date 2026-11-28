@@ -1,0 +1,5 @@
+{
+  "_leia": "A COPIA QUE A TELA EXIBE do texto de consentimento do PEDIDO DE INTERESSE do profissional. A FONTE e o servidor: `src/modules/professionals/domain/consentimento-do-pedido-de-interesse.ts` e quem GRAVA o texto, resolvendo-o a partir da versao que o cliente informa. Este arquivo existe porque a tela precisa EXIBIR o mesmo texto, e sao dois conteineres: a imagem do site nao carrega `src/` e a imagem da API nao carrega `web/`. Se os dois divergirem, o registro passa a afirmar que a pessoa leu algo que ela NAO leu, e deixa de ser prova para ser prova falsa. Nao edite este arquivo sozinho: edite a fonte, e traga a copia junto. Nao e o consentimento do ACHADOR, que mora em consentimento-do-achador.json e tem versao propria.",
+  "versao": "2026-11-28",
+  "texto": "Você confirma que trabalha neste estabelecimento ou é a pessoa que atende, que o logotipo e a foto que você mandou são seus ou você tem o direito de usar, e que o bichu pode mostrar o nome, as atividades, bairro, cidade, UF, telefone, site e as imagens no aplicativo e no site. Você pode pedir a saída depois, por oi@bichu.app."
+}

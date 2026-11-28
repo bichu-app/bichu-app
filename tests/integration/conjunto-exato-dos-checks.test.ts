@@ -1433,6 +1433,20 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
     "CHECK ((btrim(consent_text) <> ''::text))",
   'public.finder_contact_consents.finder_contact_consents_versao_nao_vazia':
     "CHECK ((btrim(consent_version) <> ''::text))",
+  // 20261128000001. Os mesmos dois do PEDIDO DE INTERESSE do profissional, e pela
+  // MESMA razao, que e a do contrato em `FinderContactShareConsent`: quem
+  // consente NAO TEM CONTA, entao nao ha perfil onde reconsultar o que ele
+  // aceitou, e esta linha e a unica evidencia que existe. O reforco que fez os
+  // dois `CHECK` existirem aqui: em 28/11/2026 o cliente decidiu guardar o
+  // consentimento SO na linha do pedido, o que torna a qualidade deste registro
+  // mais importante e nao menos.
+  //
+  // `..._consentimento_tem_instante` nao existe e nao falta: as tres colunas sao
+  // `NOT NULL`, entao nao ha o estado "consentiu sem dizer quando" para proibir.
+  'public.directory_interest_requests.directory_interest_requests_texto_do_consentimento_nao_vazio':
+    "CHECK ((btrim(consent_text) <> ''::text))",
+  'public.directory_interest_requests.directory_interest_requests_versao_do_consentimento_nao_vazia':
+    "CHECK ((btrim(consent_version) <> ''::text))",
   'public.professional_reviews.professional_reviews_body_nao_vazio':
     "CHECK (((body IS NULL) OR (btrim(body) <> ''::text)))",
   'public.professional_reviews.professional_reviews_body_sem_html':

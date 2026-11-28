@@ -89,6 +89,25 @@ void describe('o endereco do profissional NAO escorrega para outra superficie', 
       AdminDirectoryEntry: ['postal_code', 'street', 'street_number', 'complement'],
       DirectoryEntryDetail: ['postal_code', 'street', 'street_number', 'complement'],
       DirectorySuggestionInput: ['postal_code'],
+      // O PEDIDO DE INTERESSE (`20261128000001`, cliente 28/11/2026). Ele entra
+      // aqui com OS QUATRO, e a diferenca em relacao a `DirectorySuggestionInput`,
+      // que tem so o CEP, e de quem escreve: la um TERCEIRO digita o endereco de
+      // um estabelecimento que nao sabe que foi indicado, e por isso so o CEP foi
+      // autorizado; aqui o PROPRIO estabelecimento escreve o endereco dele, com
+      // consentimento datado na mesma linha.
+      //
+      // E ele e ENTRADA e nunca saida: nenhuma operacao publica le esta tabela, e
+      // os quatro campos nao entram em `DirectoryEntrySummary` nem em nenhuma
+      // projecao do pedido. O risco que este conjunto fechado vigia e o endereco
+      // ESCORREGAR para outra superficie, e um schema que so o produto escreve
+      // para dentro nao escorrega para lugar nenhum.
+      //
+      // **A decisao 9.2 que autorizou os quatro no painel vale aqui pelo mesmo
+      // texto do cliente**, de 18/10/2026: *"pode colocar o campo cep sim, ele e
+      // um usuario administrador, responsavel por cadastrar varias informacoes
+      // publicas"*. Ele autorizou QUEM PREENCHE e nao o que aparece em publico, e
+      // nenhum dos quatro entrou em superficie publica nem agora.
+      DirectoryInterestRequestInput: ['postal_code', 'street', 'street_number', 'complement'],
       PostalCodeAddress: ['street'],
       DeliveryAddress: ['postal_code', 'street', 'street_number', 'complement'],
     });

@@ -36,6 +36,17 @@ export const DIMENSOES_CONHECIDAS = [
   'q',
   /** BICHUS-41. O token do achador sem conta, que é a única identidade dele. */
   'finder_token',
+  /**
+   * 28/11/2026. A credencial do PEDIDO DE INTERESSE do profissional, que é a
+   * única identidade de quem preenche o formulário público: não há conta, e a
+   * dimensão `ip` é uma FAIXA /24, grossa demais para o teto vitalício de uma
+   * imagem por vaga.
+   *
+   * Dimensão SEPARADA de `finder_token`, e não a mesma com outro valor: os dois
+   * tokens resolvem para registros diferentes, e contar os dois no mesmo balde
+   * faria o teto vitalício de um vazar para o outro.
+   */
+  'interest_token',
   /** BICHUS-41. O alvo da denúncia, que é o par (conversa, papel denunciado). */
   'report_target',
 ] as const;

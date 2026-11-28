@@ -254,6 +254,114 @@ const FORMA_DE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
  * O envio pelo `id`, com a imagem que ja nasceu dele, e `FOR UPDATE` na linha do
  * envio.
  */
+/**
+ * A intencao de envio do LOGOTIPO do PEDIDO DE INTERESSE (cliente, 28/11/2026).
+ *
+ * **O autor e o PEDIDO**, e nao uma conta nem uma sessao de painel: quem preenche
+ * o formulario publico nao tem nenhuma das duas, e autor nulo nao era opcao
+ * porque `catalog_upload_intents_um_autor` exige exatamente um dos TRES.
+ *
+ * Funcao propria com o `purpose` FECHADO no tipo, pela razao de sempre neste
+ * arquivo: e isso que impede o produto de pedir uma autorizacao de logo do PAINEL
+ * por uma rota publica.
+ */
+export async function registrarIntencaoDoLogotipoDoPedido(
+  db: DbExecutor,
+  nova: {
+    readonly id: string;
+    readonly pedidoId: string;
+    readonly objectKey: string;
+    readonly declaredType: string;
+    readonly maxBytes: number;
+    readonly expiresAt: Date;
+    readonly purpose: 'directory_interest_logo';
+  },
+): Promise<void> {
+  await db
+    .insertInto('catalog_upload_intents')
+    .values({
+      id: nova.id,
+      admin_account_id: null,
+      user_id: null,
+      interest_request_id: nova.pedidoId,
+      purpose: nova.purpose,
+      object_key: nova.objectKey,
+      declared_type: nova.declaredType,
+      max_bytes: nova.maxBytes,
+      expires_at: nova.expiresAt,
+    })
+    .execute();
+}
+
+/** A intencao de envio da FOTO DE CAPA do pedido de interesse (28/11/2026). */
+export async function registrarIntencaoDaCapaDoPedido(
+  db: DbExecutor,
+  nova: {
+    readonly id: string;
+    readonly pedidoId: string;
+    readonly objectKey: string;
+    readonly declaredType: string;
+    readonly maxBytes: number;
+    readonly expiresAt: Date;
+    readonly purpose: 'directory_interest_photo';
+  },
+): Promise<void> {
+  await db
+    .insertInto('catalog_upload_intents')
+    .values({
+      id: nova.id,
+      admin_account_id: null,
+      user_id: null,
+      interest_request_id: nova.pedidoId,
+      purpose: nova.purpose,
+      object_key: nova.objectKey,
+      declared_type: nova.declaredType,
+      max_bytes: nova.maxBytes,
+      expires_at: nova.expiresAt,
+    })
+    .execute();
+}
+
+/**
+ * O envio que AQUELE pedido abriu para AQUELE proposito, com trava de linha.
+ *
+ * **A busca e pelo par (pedido, proposito) e nao por `upload_id`**, porque
+ * nenhuma das rotas de intencao devolve identificador (ADR-0010 item 6, e a
+ * prosa de `DirectoryInterestUploadIntent`). O par e UNICO por
+ * `catalog_upload_intents_um_envio_por_proposito_do_pedido`, entao esta consulta
+ * devolve uma linha ou nenhuma, por restricao e nao por sorte.
+ */
+export async function envioDoPedidoDeInteresse(
+  db: DbExecutor,
+  pedidoId: string,
+  purpose: PropositoDaImagemDeCatalogo,
+): Promise<EnvioDeCatalogo | null> {
+  if (!FORMA_DE_UUID.test(pedidoId)) return null;
+  const linha = await db
+    .selectFrom('catalog_upload_intents as u')
+    .leftJoin('catalog_images as c', 'c.upload_intent_id', 'u.id')
+    .select([
+      'u.id as id',
+      'u.purpose as purpose',
+      'u.expires_at as expires_at',
+      'u.confirmed_at as confirmed_at',
+      'c.id as catalog_image_id',
+    ])
+    .where('u.interest_request_id', '=', pedidoId)
+    .where('u.purpose', '=', purpose)
+    .forUpdate('u')
+    .executeTakeFirst();
+  if (linha === undefined) return null;
+  return {
+    id: linha.id,
+    kind: 'catalog_image',
+    purpose: linha.purpose,
+    expiresAt: linha.expires_at,
+    confirmedAt: linha.confirmed_at,
+    catalogImageId: linha.catalog_image_id,
+  };
+}
+
 export async function envioDeCatalogo(db: DbExecutor, uploadId: string): Promise<EnvioDeCatalogo | null> {
   if (!FORMA_DE_UUID.test(uploadId)) return null;
   const linha = await db
