@@ -2,7 +2,7 @@ Estes termos são o combinado entre você e o Bichu. Ao criar uma conta, ou ao u
 
 ## 1. Quem somos
 
-O Bichu é uma plataforma desenvolvida e oferecida pela Tecla Consulting Ltda, CNPJ 44.131.060/0001-19, com sede em [ENDEREÇO — DECISÃO DO CLIENTE].
+O Bichu é uma plataforma desenvolvida e oferecida pela Tecla Consulting Ltda, CNPJ 44.131.060/0001-19, com sede em [ENDEREÇO, DECISÃO DO CLIENTE].
 
 - Dúvidas e denúncias: **oi@bichu.app**
 - Seus dados pessoais: **privacidade@bichu.app**, com o encarregado Leandro Panegassi
@@ -113,15 +113,15 @@ Na Loja você vê produtos escolhidos pela nossa equipe, cada um com um link que
 
 - **O Bichu não vende nada.** Não existe carrinho, pagamento, pedido nem entrega dentro do Bichu. Nós mostramos o produto; quem vende é o parceiro.
 - **O preço é informação de referência.** Alguém da nossa equipe abriu a página do parceiro, leu aquele valor e anotou a data da consulta: **o valor vale para o dia em que foi consultado** e pode ter mudado desde então.
-- **Onde a data da consulta aparece.** Na lista da Loja, ela vem junto do preço. Na página do produto, hoje a tela mostra só o valor: a data é lida por leitor de tela, mas ainda não está escrita ali. Nas duas telas vale o mesmo aviso — o preço é o do dia da consulta.
+- **Onde a data da consulta aparece.** Na lista da Loja, ela vem junto do preço. Na página do produto, hoje a tela mostra só o valor: a data é lida por leitor de tela, mas ainda não está escrita ali. Nas duas telas vale o mesmo aviso: o preço é o do dia da consulta.
 - **Passados 30 dias da consulta, o Bichu para de mostrar o valor** e diz que o preço não está confirmado. O produto continua na lista, sem o número.
 - **Não garantimos a venda nem a disponibilidade.** O produto pode estar esgotado, ter saído do catálogo do parceiro, ou custar outro valor na hora em que você abrir o link.
 - **Não controlamos preço nem estoque**, e também não controlamos frete, prazo, entrega, troca, devolução e garantia. Tudo isso é do parceiro.
-- **A compra acontece no site do parceiro, sob as regras do parceiro** — os termos de uso e a política de privacidade dele, que são outros, e não estes. Vale ler antes de comprar.
+- **A compra acontece no site do parceiro, sob as regras do parceiro**: os termos de uso e a política de privacidade dele, que são outros, e não estes. Vale ler antes de comprar.
 - Deu problema com um pedido? Resolva com o parceiro, que é quem vendeu. Se quiser, nos conte em **oi@bichu.app**: não resolvemos o pedido por você, mas podemos tirar o produto ou o parceiro da Loja.
 - A Loja é uma lista escolhida pela equipe. Essa escolha não é garantia do produto nem do parceiro, e não substitui a orientação de um veterinário.
 - **Pode haver comissão por indicação.** Quando você abre o link de um produto e compra no site do parceiro, aquela loja pode pagar ao Bichu uma comissão por ter indicado; quando isso acontece, é essa comissão que ajuda a manter o Bichu gratuito para você. Não dizemos aqui quanto é nem por qual intermediário: isso é combinado com cada parceiro e pode mudar. O que vale para você é a regra, e ela está nas duas linhas abaixo.
-- **A comissão é paga pelo parceiro, nunca por você.** O preço é o que o parceiro cobra de qualquer pessoa que chegue à página dele, com ou sem a nossa indicação — a nossa indicação não acrescenta nada ao que você paga, e preço quem define é ele. O Bichu abre o endereço do produto exatamente como ele está no nosso catálogo, sem acrescentar parâmetro, e esse endereço não carrega identificador seu. O que o site do parceiro registra de você depois que você chega lá é com ele, pela política de privacidade dele.
+- **A comissão é paga pelo parceiro, nunca por você.** O preço é o que o parceiro cobra de qualquer pessoa que chegue à página dele, com ou sem a nossa indicação. A nossa indicação não acrescenta nada ao que você paga, e preço quem define é ele. O Bichu abre o endereço do produto exatamente como ele está no nosso catálogo, sem acrescentar parâmetro, e esse endereço não carrega identificador seu. O que o site do parceiro registra de você depois que você chega lá é com ele, pela política de privacidade dele.
 - **Esta declaração vale desde já, e não depende de haver comissão hoje.** Ela está escrita antes do primeiro link de indicação justamente para não chegar depois dele. E ter ou não ter comissão não muda nada do que está acima: o Bichu continua não vendendo nada, o preço continua sendo referência e a compra continua sendo no site do parceiro, sob as regras dele.
 
 ## 14. Até onde vai a responsabilidade do Bichu
@@ -147,4 +147,4 @@ Quando os termos mudarem, a versão e a data no topo mudam junto. Se a mudança 
 
 ## 17. Lei e foro
 
-Estes termos seguem a lei brasileira. Fica eleito o foro de [FORO — DECISÃO DO CLIENTE] para resolver qualquer questão sobre eles, sem prejuízo do direito do consumidor de propor ação no foro do seu próprio domicílio.
+Estes termos seguem a lei brasileira. Fica eleito o foro de [FORO, DECISÃO DO CLIENTE] para resolver qualquer questão sobre eles, sem prejuízo do direito do consumidor de propor ação no foro do seu próprio domicílio.

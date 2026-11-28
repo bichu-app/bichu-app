@@ -4,7 +4,7 @@ Escrevemos do jeito mais direto que conseguimos. Onde uma regra ainda não está
 
 ## 1. Quem somos e como falar com a gente
 
-- **Controlador dos dados:** Tecla Consulting Ltda, CNPJ 44.131.060/0001-19, com sede em [ENDEREÇO — DECISÃO DO CLIENTE]. O Bichu é a plataforma desenvolvida por ela.
+- **Controlador dos dados:** Tecla Consulting Ltda, CNPJ 44.131.060/0001-19, com sede em [ENDEREÇO, DECISÃO DO CLIENTE]. O Bichu é a plataforma desenvolvida por ela.
 - **Encarregado pelo tratamento de dados pessoais (DPO):** Leandro Panegassi, pelo e-mail **privacidade@bichu.app**.
 - **Dúvidas gerais e denúncias:** oi@bichu.app.
 - **Instagram:** @bichu.app. Use o Instagram para conversar com a gente, e não para pedidos sobre os seus dados: mensagens ali ficam também sob as regras da Meta. Pedidos sobre dados vão para privacidade@bichu.app.
@@ -29,7 +29,7 @@ Escrevemos do jeito mais direto que conseguimos. Onde uma regra ainda não está
 
 As bases legais citadas estão no art. 7º da Lei Geral de Proteção de Dados (Lei 13.709/2018, a LGPD).
 
-Sobre prazos: **o Bichu não apaga dado por prazo.** A coluna "por quanto tempo" não traz um contador: ela diz qual é a finalidade que sustenta a guarda, e o dado fica enquanto essa finalidade durar. Onde o dado tem um fim natural, o fim está escrito — "enquanto a conta existir", "enquanto o pet estiver cadastrado". Onde não há fim natural, dizemos que o dado fica, em vez de prometer um prazo que não acontece.
+Sobre prazos: **o Bichu não apaga dado por prazo.** A coluna "por quanto tempo" não traz um contador: ela diz qual é a finalidade que sustenta a guarda, e o dado fica enquanto essa finalidade durar. Onde o dado tem um fim natural, o fim está escrito: "enquanto a conta existir", "enquanto o pet estiver cadastrado". Onde não há fim natural, dizemos que o dado fica, em vez de prometer um prazo que não acontece.
 
 Três prazos são exceção, e eles estão escritos como número porque de fato apagam: a sua localização de referência (30 dias), o código de acesso ao aviso de quem achou (30 dias) e a trilha de auditoria (24 meses).
 
@@ -86,7 +86,7 @@ A foto original fica num armazenamento fechado, que só você acessa, por link t
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
 | Código da plaquinha | Ligar a plaquinha ao seu pet | Execução de contrato | Guardado só como resumo criptográfico e, enquanto a tag estiver ativa, cifrado para você poder reimprimir. A cópia cifrada é apagada quando a tag é revogada |
-| Leituras da plaquinha: data e hora, resumo do IP cortado e resumo do navegador | Contar as leituras e perceber clonagem ou abuso da plaquinha | Legítimo interesse (art. 7º, IX) | Enquanto a plaquinha existir no Bichu. A leitura é a própria evidência de clonagem e de abuso, e por isso ela fica: não há apagamento por prazo. A chave secreta que transforma o IP em código é trocada a cada 90 dias, e isso protege o dado — não é prazo de guarda |
+| Leituras da plaquinha: data e hora, resumo do IP cortado e resumo do navegador | Contar as leituras e perceber clonagem ou abuso da plaquinha | Legítimo interesse (art. 7º, IX) | Enquanto a plaquinha existir no Bichu. A leitura é a própria evidência de clonagem e de abuso, e por isso ela fica: não há apagamento por prazo. A chave secreta que transforma o IP em código é trocada a cada 90 dias, e isso protege o dado (não é prazo de guarda) |
 
 O código impresso funciona como uma chave: quem está com a plaquinha consegue avisar você. Se perder a plaquinha, revogue a tag no app e emita outra.
 
@@ -130,7 +130,7 @@ Quem escaneia a plaquinha consegue avisar o tutor **sem criar conta**, com um to
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
 | Data e hora do aviso | Avisar o tutor | Legítimo interesse (art. 7º, IX), do tutor e do animal | Fica guardado junto do aviso e não é apagado por prazo: é o registro de que alguém avisou e de quando, e é ele que sustenta a conversa com o tutor |
-| Recado opcional, de até 500 caracteres | Contar ao tutor o que você quiser | Consentimento (art. 7º, I): você escreve se quiser | Fica guardado junto do aviso e não é apagado por prazo. Como o recado é seu e você escreveu por vontade própria, você pode retirar o consentimento e pedir a eliminação dele pelo privacidade@bichu.app — mesmo sem ter conta |
+| Recado opcional, de até 500 caracteres | Contar ao tutor o que você quiser | Consentimento (art. 7º, I): você escreve se quiser | Fica guardado junto do aviso e não é apagado por prazo. Como o recado é seu e você escreveu por vontade própria, você pode retirar o consentimento e pedir a eliminação dele pelo privacidade@bichu.app, mesmo sem ter conta |
 | Resumo do IP cortado combinado ao resumo do navegador | Juntar num aviso só os avisos repetidos da mesma pessoa, para o tutor não ser acordado várias vezes, e perceber abuso | Legítimo interesse | Fica guardado junto do aviso e não é apagado por prazo: é ele que impede o mesmo aviso de acordar o tutor várias vezes e que permite perceber abuso da plaquinha |
 | Código de acesso ao aviso | Permitir que você volte ao aviso sem ter conta | Legítimo interesse | Guardado só como resumo criptográfico, vale 30 dias |
 
@@ -150,7 +150,7 @@ O cruzamento entre achados e casos é feito automaticamente, mas **ele só suger
 
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
-| Mensagens e fotos da conversa | Combinar o reencontro | Execução de contrato | Fica guardada e não é apagada por prazo. A guarda tem um mínimo de propósito — **12 meses depois do encerramento** —, porque a conversa é a prova das duas pessoas se houver denúncia de extorsão pelo golpe do falso achador. Quando a conta de um dos dois é excluída, a conversa **deixa de aparecer** para os dois, e não é apagada |
+| Mensagens e fotos da conversa | Combinar o reencontro | Execução de contrato | Fica guardada e não é apagada por prazo. A guarda tem um mínimo de propósito (**12 meses depois do encerramento**), porque a conversa é a prova das duas pessoas se houver denúncia de extorsão pelo golpe do falso achador. Quando a conta de um dos dois é excluída, a conversa **deixa de aparecer** para os dois, e não é apagada |
 | Leitura automática das mensagens para retirar telefone, e-mail, endereço e links | Proteger as duas pessoas do golpe do falso achador e de exposição do endereço | Legítimo interesse em prevenção a fraude (art. 7º, IX) | A mensagem é gravada já sem esses trechos. O texto original não é guardado |
 | Sinais de uso anormal, como volume alto de mensagens ou a mesma pessoa avisando muitos tutores | Reter a conversa até uma pessoa da equipe revisar | Legítimo interesse em prevenção a fraude | Enquanto a conversa existir |
 
@@ -191,7 +191,7 @@ Não pedimos CPF, endereço completo, foto de rosto, biometria nem nenhum dado s
 
 A Loja é navegável **sem conta**, a lista é a mesma para todo mundo e **não é personalizada**: não guardamos o que você olhou nem em que produto você tocou.
 
-- Ao abrir um produto, o Bichu manda você para o **site do parceiro**, no navegador do seu aparelho, com o endereço exatamente como ele está no nosso catálogo. **Não acrescentamos nenhum identificador seu ao link** — nem e-mail, nem código de conta, nem nada que diga ao parceiro que foi você.
+- Ao abrir um produto, o Bichu manda você para o **site do parceiro**, no navegador do seu aparelho, com o endereço exatamente como ele está no nosso catálogo. **Não acrescentamos nenhum identificador seu ao link**: nem e-mail, nem código de conta, nem nada que diga ao parceiro que foi você.
 - Dali em diante você está no site dele, e o que o parceiro faz com os seus dados é governado pela **política de privacidade do parceiro**, não por esta.
 - Preço, venda e disponibilidade não são assunto de dado pessoal: estão no item 13 dos [Termos de Uso](/termos), que diz que o Bichu não vende nada e não controla preço nem estoque.
 
@@ -238,7 +238,7 @@ Algumas partes do Bichu estão sendo construídas e **ainda não coletam nada**.
 
 ## 7. Transferência para fora do Brasil
 
-O Firebase Cloud Messaging e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD — DECISÃO JURÍDICA], para as finalidades descritas no item 6.
+O Firebase Cloud Messaging e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD, DECISÃO JURÍDICA], para as finalidades descritas no item 6.
 
 ## 8. Como protegemos os dados
 
@@ -268,7 +268,7 @@ Pelo art. 18 da LGPD, você pode pedir:
 
 **Como pedir.** Escreva para **privacidade@bichu.app**, de preferência a partir do e-mail da sua conta. Podemos pedir uma confirmação de que você é você antes de atender, para não entregar os seus dados a outra pessoa. Todo pedido é registrado com data.
 
-**Prazo de resposta:** [PRAZO — DECISÃO DO CLIENTE]. Para o pedido de acesso completo, a lei dá até 15 dias contados do pedido (art. 19, II, da LGPD).
+**Prazo de resposta:** [PRAZO, DECISÃO DO CLIENTE]. Para o pedido de acesso completo, a lei dá até 15 dias contados do pedido (art. 19, II, da LGPD).
 
 **O que você já faz sozinho:**
 
@@ -282,8 +282,8 @@ Pelo art. 18 da LGPD, você pode pedir:
 
 - a conta deixa de funcionar na hora, as sessões são encerradas, a localização de referência é apagada e o e-mail fica livre para uma conta nova;
 - os dados da conta, dos pets, das tags, dos casos, dos achados e das conversas **não são apagados da base**. A conta fica desabilitada: você deixa de ser encontrado em qualquer página ou função do Bichu, e é a desabilitação, e não a ausência do registro, que faz você desaparecer do produto. Essa é uma decisão nossa, e preferimos dizê-la a prometer um apagamento que não acontece;
-- **se você quer a eliminação de fato**, peça pelo privacidade@bichu.app. O art. 18, VI, da LGPD é o seu direito, e o pedido é tratado por uma pessoa, uma a uma — não por um prazo automático;
-- **o que isso quer dizer, item por item:** a trilha de auditoria continua, e ela é a única coisa aqui que de fato é apagada por prazo, em 24 meses (item 4.14); os arquivos de foto ficam (item 4.4); e as cópias de segurança ficam até vencerem, em até 14 dias — esse é o prazo hoje, e se ele mudar este texto muda junto;
+- **se você quer a eliminação de fato**, peça pelo privacidade@bichu.app. O art. 18, VI, da LGPD é o seu direito, e o pedido é tratado por uma pessoa, uma a uma, não por um prazo automático;
+- **o que isso quer dizer, item por item:** a trilha de auditoria continua, e ela é a única coisa aqui que de fato é apagada por prazo, em 24 meses (item 4.14); os arquivos de foto ficam (item 4.4); e as cópias de segurança ficam até vencerem, em até 14 dias (esse é o prazo hoje, e se ele mudar este texto muda junto);
 - as conversas de que você participou deixam de aparecer para você e para a outra pessoa, e não são apagadas.
 
 **Cópia dos seus dados.** Hoje a cópia é preparada manualmente, a partir do pedido pelo privacidade@bichu.app. Ela traz os seus dados e as mensagens que você escreveu. Não traz dados de outras pessoas, como o nome ou o contato de quem conversou com você.
