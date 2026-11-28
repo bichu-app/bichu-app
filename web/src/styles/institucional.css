@@ -695,3 +695,36 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 @media (min-width: 905px) { .faq-cabecalho { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-12); } }
 .faq-cabecalho .secao__cabecalho { margin-bottom: 0; }
 .faq-cabecalho__ilustracao .recorte--encontro { max-width: calc(var(--layout-coluna-max) * .78); margin-inline: auto; }
+
+/* A grade das cinco vantagens da home FECHA as duas linhas, em vez de deixar
+   um buraco na segunda. Seis colunas: três de 2 em cima, duas de 3 embaixo.
+   O modificador existe porque `como funciona` usa a mesma lista com três e
+   com dois itens, e lá a grade de três já fecha sozinha. */
+@media (min-width: 905px) {
+  .vantagens__lista--cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .vantagens__lista--cinco > * { grid-column: span 2; }
+  .vantagens__lista--cinco > :nth-child(4), .vantagens__lista--cinco > :nth-child(5) { grid-column: span 3; }
+}
+.vantagens .blob--1 {
+  width: 78vw; height: 64vw;
+  left: -30vw; bottom: calc(var(--space-16) * -1);
+  opacity: .5;
+}
+@media (min-width: 905px) {
+  .vantagens .blob--1 {
+    width: 30vw; height: 26vw;
+    max-width: calc(var(--layout-coluna-max) * .8); max-height: calc(var(--layout-coluna-max) * .7);
+    left: -10vw; bottom: calc(var(--space-16) * -0.5);
+  }
+}
+
+/* A faixa "Você cuida de pets?" ganha o selo manuscrito, que é a peça que o
+   site já usa em `comunidade` e em `para profissionais`. Sem ele, ela e a
+   faixa da Loja eram duas faixas de cor seguidas, só com texto. */
+.chamada-profissionais__texto { justify-items: start; }
+.chamada-profissionais__texto .botao { margin-top: var(--space-2); }
+/* O selo é `--guava-100` por padrão, e a faixa também: um sobre o outro, o
+   blob sumia e sobrava o manuscrito solto. Aqui ele vai em branco, que é o
+   par de 8,19:1 com o carmim do texto. */
+.chamada-profissionais .selo-frase { justify-self: center; background: var(--cor-surface); }
+@media (min-width: 905px) { .chamada-profissionais .selo-frase { justify-self: end; } }

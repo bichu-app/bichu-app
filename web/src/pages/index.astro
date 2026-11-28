@@ -62,11 +62,12 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
   </section>
 
   <section class="secao secao--alternada vantagens" aria-labelledby="vantagens-titulo">
+    <span class="blob blob--1" aria-hidden="true"></span>
     <div class="secao__cabecalho">
       <h2 class="titulo-secao" id="vantagens-titulo">{T.vantagens.titulo}</h2>
       <span class="trilha-patinhas" aria-hidden="true"></span>
     </div>
-    <ul class="vantagens__lista">
+    <ul class="vantagens__lista vantagens__lista--cinco">
       {T.vantagens.itens.map((v) => (
         <li class="vantagem">
           <span class="vantagem__icone"><Icone nome={v.icone as NomeDoSimbolo} /></span>
@@ -97,8 +98,9 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
     <div class="chamada-profissionais__texto">
       <h2 class="titulo-secao" id="profissionais-titulo">{T.profissionais.titulo}</h2>
       <p class="texto-grande">{T.profissionais.texto}</p>
+      <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
     </div>
-    <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
+    <Manuscrito variante="frase">{T.profissionais.manuscrito}</Manuscrito>
   </section>
 
   <section class="secao secao--alternada mapa-do-app" aria-labelledby="mapa-titulo">

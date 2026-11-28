@@ -101,6 +101,7 @@ export const HOME = {
   profissionais: {
     titulo: 'Você cuida de pets?',
     texto: 'No Bichu, quem indica é o vizinho. Veja como a comunidade leva o seu trabalho a quem mora perto.',
+    manuscrito: 'Vizinhos também cuidam de pets.',
     botao: { href: '/para-profissionais', texto: 'Para profissionais' },
   },
 
