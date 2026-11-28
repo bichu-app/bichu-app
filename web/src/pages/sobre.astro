@@ -1,10 +1,10 @@
 ---
 import Institucional from '../layouts/Institucional.astro';
 import Icone from '../componentes/Icone.astro';
+import IconeIlustrado from '../componentes/IconeIlustrado.astro';
 import Ilustracao from '../componentes/Ilustracao.astro';
 import Manuscrito from '../componentes/Manuscrito.astro';
 import Passos from '../componentes/Passos.astro';
-import type { NomeDoSimbolo } from '../icones/simbolos.ts';
 import { SOBRE as T } from '../conteudo/institucional.ts';
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/sobre">
@@ -40,7 +40,7 @@ import { SOBRE as T } from '../conteudo/institucional.ts';
     <ul class="vantagens__lista">
       {T.achador.itens.map((v) => (
         <li class="vantagem">
-          <span class="vantagem__icone"><Icone nome={v.icone as NomeDoSimbolo} /></span>
+          <IconeIlustrado nome={v.icone} class="vantagem__icone" />
           <h3 class="titulo-item">{v.titulo}</h3>
           <p class="vantagem__texto">{v.texto}</p>
         </li>
@@ -61,7 +61,7 @@ import { SOBRE as T } from '../conteudo/institucional.ts';
   </section>
 
   <section class="secao faixa-privacidade" aria-labelledby="naofaz-titulo">
-    <span class="faixa-privacidade__icone"><Icone nome="lock" /></span>
+    <IconeIlustrado nome="cadeado" class="faixa-privacidade__icone" />
     <div class="faixa-privacidade__texto">
       <h2 class="titulo-secao" id="naofaz-titulo">{T.naoFaz.titulo}</h2>
       <p class="texto-grande">{T.naoFaz.texto}</p>
