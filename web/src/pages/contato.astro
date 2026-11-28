@@ -2,8 +2,10 @@
 import Institucional from '../layouts/Institucional.astro';
 import Icone from '../componentes/Icone.astro';
 import IconeEmail from '../componentes/IconeEmail.astro';
+import IconeInstagram from '../componentes/IconeInstagram.astro';
 import { CONTATO_PAGINA as T } from '../conteudo/institucional.ts';
 import { CONTATO, RODAPE } from '../conteudo/comum.ts';
+import { INSTAGRAM } from '../conteudo/instagram.ts';
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/contato">
   <section class="hero hero--pagina hero--sem-ilustracao" aria-labelledby="hero-titulo">
@@ -16,14 +18,29 @@ import { CONTATO, RODAPE } from '../conteudo/comum.ts';
     <h2 class="sr-only" id="canais-titulo">{T.canaisTitulo}</h2>
     <ul class="contato__lista">
       <li class="contato__item">
-        <h3 class="titulo-item">{T.email}</h3>
+        <h3 class="titulo-item">{T.canaisItem}</h3>
+        <p>{T.canaisTexto}</p>
         <a class="link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}><IconeEmail /><span>{CONTATO.email}</span></a>
+        <a class="link" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={INSTAGRAM.linkRotulo}><IconeInstagram /><span>{CONTATO.instagram.usuario}</span></a>
       </li>
       <li class="contato__item contato__item--socorro">
         <span class="contato__icone"><Icone nome="qr_code_scanner" /></span>
         <h3 class="titulo-item">{T.socorro.titulo}</h3>
         <p class="texto-grande">{T.socorro.texto}</p>
+        <p>{T.socorro.urgente}</p>
       </li>
     </ul>
+  </section>
+
+  <section class="secao secao--alternada" aria-labelledby="resolvemos-titulo">
+    <div class="secao__cabecalho">
+      <p class="secao__sobretitulo sobretitulo">{T.resolvemos.sobretitulo}</p>
+      <h2 class="titulo-secao" id="resolvemos-titulo">{T.resolvemos.titulo}</h2>
+      <p class="secao__lead texto-grande">{T.resolvemos.lead}</p>
+    </div>
+    <ul class="lista-marcada">
+      {T.resolvemos.itens.map((f) => <li><Icone nome="check_circle" /> {f}</li>)}
+    </ul>
+    <p class="secao__lead">{T.resolvemos.naoPassa}</p>
   </section>
 </Institucional>

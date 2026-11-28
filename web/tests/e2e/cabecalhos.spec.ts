@@ -42,7 +42,22 @@ test('institucional em producao: indexavel, canonico, og da pagina e cache reval
     expect(r.headers()['x-robots-tag'], rota).toBeUndefined();
     expect(html, rota).toContain('<meta name="robots" content="index, follow">');
     expect(html, rota).toContain(`<link rel="canonical" href="https://bichu.app${rota === '/' ? '/' : rota}">`);
-    expect(html, rota).toMatch(/<meta property="og:image" content="https:\/\/bichu\.app\/_astro\/[^"]+\.jpe?g">/);
+    // O og:image e absoluto, no host canonico, e ENTREGA um JPEG. Este caso
+    // conferia a FORMA do endereco (`/_astro/<hash>.jpeg`) e passou a conferir
+    // o DESFECHO em 28/11/2026, porque a forma deixou de ser unica e nunca foi
+    // a promessa: `/comunidade` virou rota do servidor para buscar a agenda da
+    // Rede, e o Astro so emite a derivada com hash para pagina
+    // pre-renderizada. Na rota do servidor o mesmo JPEG sai pelo endpoint de
+    // imagem, com `cache-control: public, max-age=31536000`.
+    //
+    // REAPONTAMENTO, E NAO AFROUXAMENTO: a asserção antiga aceitava um
+    // `/_astro/*.jpeg` que nao existisse: ela lia o HTML e nada mais. Esta
+    // baixa a imagem e cobra 200 com `image/jpeg`, nas mesmas seis rotas.
+    const og = /<meta property="og:image" content="(https:\/\/bichu\.app\/[^"]+)">/.exec(html)?.[1];
+    expect(og, `${rota}: sem og:image absoluto no host canonico`).toBeDefined();
+    const imagem = await request.get((og ?? '').replace('https://bichu.app', '').replaceAll('&amp;', '&'));
+    expect(imagem.status(), `${rota} -> ${og}`).toBe(200);
+    expect(imagem.headers()['content-type'], `${rota} -> ${og}`).toContain('image/jpeg');
     expect(r.headers()['cache-control'], rota).toBe('public, max-age=0, must-revalidate');
   }
 });
@@ -51,7 +66,14 @@ test('termos e privacidade: noindex enquanto forem rascunho', async ({ request }
   for (const rota of ['/termos', '/privacidade']) {
     const html = await (await request.get(rota)).text();
     expect(html, rota).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect(html, rota).toContain('Rascunho — pendente de revisão jurídica');
+    // A FRASE INTEIRA, e nao `toContain('Rascunho')`: o que este portao protege
+    // e o aviso COMPLETO visivel nas duas paginas legais, e meio aviso nao
+    // avisa. A pontuacao mudou em 28/11/2026 porque o cliente proibiu travessao
+    // no texto do site, e `LEGAL.aviso` passou a usar virgula. Isto e
+    // reapontamento, nao afrouxamento: a asserção continua exigindo as mesmas
+    // palavras na mesma ordem. Travessao dentro de string pode ser VALOR
+    // FIXADO por teste, e nao so prosa: foi o caso deste.
+    expect(html, rota).toContain('Rascunho, pendente de revisão jurídica');
   }
 });
 
