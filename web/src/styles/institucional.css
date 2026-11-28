@@ -417,9 +417,27 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
    `.cartao-evento`. Medido antes de apagar, no DOM das 11 rotas renderizadas,
    com controle positivo: zero para as tres, e acima de zero para
    `.cartao-evento`, `.cartao-evento__linha`, `.grade-posts`,
-   `.cartao-profissional` e `.nota-exemplo`, que continuam em uso.
-   `.grade-posts` sozinha NAO saiu: a galeria do encontro e a grade do
+   `.cartao-profissional` e `.nota-exemplo`, que naquela hora continuavam em
+   uso. `.grade-posts` sozinha NAO saiu: a galeria do encontro e a grade do
    Instagram a usam. */
+/* AS REGRAS DE `.cartao-profissional*` E `.estrelas` FICARAM SEM USO NO DOM EM
+   28/11/2026, quando o cartao ilustrativo de profissional saiu por decisao do
+   cliente: "tira o exemplo de profissional também". Foram DEIXADAS DE
+   PROPOSITO, e nao por esquecimento: o lugar reservado dos melhor avaliados,
+   comentado em `src/pages/comunidade.astro`, reusa exatamente estas regras
+   quando a operacao existir, e apagar aqui seria obrigar aquela frente a
+   reescrever o mesmo desenho.
+   A prova da orfandade e pela FORMA DO SELETOR, e por isso nao precisou do
+   DOM: toda regra afetada tem um compound que exige uma classe
+   `.cartao-profissional*` ou `.estrelas`, e nenhuma dessas classes aparece em
+   nenhum template de `web/src` depois da remocao. Seletor cujo compound exige
+   classe que nao existe em lugar nenhum nao casa, e isso a busca estatica
+   decide sozinha. Controle positivo no mesmo escopo: `cartao-evento` com 27
+   ocorrencias.
+   `.nota-exemplo` NAO ficou orfa, ao contrario do que se esperava com os dois
+   cartoes de exemplo fora: `src/pages/encontro/[slug].astro` a usa em duas
+   linhas, no aviso de que o encontro nao mostra endereco e no identificador de
+   correlacao da tela de falha. */
 .cartao-profissional__icone { box-sizing: border-box; width: var(--space-16); height: var(--space-16); padding: var(--space-3); border-radius: var(--radius-full); background: var(--butter-100); object-fit: contain; }
 .cartao-profissional__selo {
   display: inline-flex; gap: var(--space-1); align-items: center;
