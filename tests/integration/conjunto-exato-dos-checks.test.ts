@@ -350,6 +350,15 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
       // faixa 16:9 do topo da ficha; a minima e 600 x 338. O que NAO se
       // compartilha e o proposito, que e o que amarra o envio ao destino (T9).
       'directory_suggestion_photo',
+      // OS DOIS DE 28/11/2026, `20261128000001`: as imagens do PEDIDO DE
+      // INTERESSE de um estabelecimento sem conta, pelo pedido do cliente do dia
+      // (*"precisamos que eles enviem o nome, foto de capa, logotipo e todas as
+      // informacoes necessarias que tem no cadastro do backoffice"*). Separados
+      // de `directory_logo` e `directory_photo` pela razao de sempre, e com uma
+      // diferenca em relacao aos da indicacao: aqui a aprovacao ADOTA o
+      // ponteiro, que e a excecao nomeada ao T9 da emenda 2 do ADR-0011.
+      'directory_interest_logo',
+      'directory_interest_photo',
       'user_photo',
       // O sexto, `20261018000040` (18/10): a vitrine de fotos do usuario, ate
       // nove, visivel so ao dono.
@@ -623,6 +632,32 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
     valores: ['pending', 'approved', 'declined'],
   },
   // ------------------------------------------------------------------
+  // AS TRES LISTAS FECHADAS DO PEDIDO DE INTERESSE (`20261128000001`).
+  // ------------------------------------------------------------------
+  // Os MESMOS dois valores, na mesma ordem, de `professionals_entity_kind_check`
+  // e de `directory_suggestions_tipo_de_entidade_conhecido`: uma segunda
+  // convencao para o mesmo conceito e a que diverge. ONG nao e atividade e nao
+  // entra em `kinds`; o que a entidade E fica aqui, que e o outro eixo.
+  'public.directory_interest_requests.directory_interest_requests_tipo_de_entidade_conhecido': {
+    coluna: 'entity_kind',
+    valores: ['professional', 'organization'],
+  },
+  // O papel de quem preencheu o formulario, DENTRO do estabelecimento. A coluna
+  // e ANULAVEL porque "prefiro nao dizer" e resposta legitima da tela, e a lista
+  // e fechada porque campo livre aqui nao tria fila nenhuma. Nao sai em
+  // superficie publica, como as outras tres colunas de quem envia.
+  'public.directory_interest_requests.directory_interest_requests_papel_conhecido': {
+    coluna: 'submitter_role',
+    valores: ['owner', 'manager', 'staff', 'other'],
+  },
+  // Os MESMOS tres estados da fila da indicacao. `approved` NAO quer dizer que a
+  // entrada esta no ar: quer dizer que a revisao aceitou seguir. Nasce `pending`
+  // pelo DEFAULT da tabela, e nao por parametro de quem chama.
+  'public.directory_interest_requests.directory_interest_requests_revisao_conhecida': {
+    coluna: 'review_status',
+    valores: ['pending', 'approved', 'declined'],
+  },
+  // ------------------------------------------------------------------
   // A AVALIACAO DO LOCAL E A DENUNCIA DELA (`20261017000017`).
   // ------------------------------------------------------------------
   // `published` e o DEFAULT, e isso e a decisao do cliente de 18/10: a
@@ -777,6 +812,15 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
       // faixa 16:9 do topo da ficha; a minima e 600 x 338. O que NAO se
       // compartilha e o proposito, que e o que amarra o envio ao destino (T9).
       'directory_suggestion_photo',
+      // OS DOIS DE 28/11/2026, `20261128000001`: as imagens do PEDIDO DE
+      // INTERESSE de um estabelecimento sem conta, pelo pedido do cliente do dia
+      // (*"precisamos que eles enviem o nome, foto de capa, logotipo e todas as
+      // informacoes necessarias que tem no cadastro do backoffice"*). Separados
+      // de `directory_logo` e `directory_photo` pela razao de sempre, e com uma
+      // diferenca em relacao aos da indicacao: aqui a aprovacao ADOTA o
+      // ponteiro, que e a excecao nomeada ao T9 da emenda 2 do ADR-0011.
+      'directory_interest_logo',
+      'directory_interest_photo',
       'user_photo',
       // O sexto, `20261018000040` (18/10): a vitrine de fotos do usuario, ate
       // nove, visivel so ao dono.
@@ -1304,6 +1348,59 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   // isso que `directory_suggestions_approved_entry_id_fkey` e NO ACTION.
   'public.directory_suggestions.directory_suggestions_entrada_so_na_aprovacao':
     "CHECK (((approved_entry_id IS NULL) OR (review_status = 'approved'::text)))",
+  // ------------------------------------------------------------------
+  // O PEDIDO DE INTERESSE DO PROFISSIONAL (`20261128000001`).
+  // ------------------------------------------------------------------
+  //
+  // Os seis `CHECK` de `char_length` desta tabela (`..._nome_tamanho`,
+  // `..._apresentacao_tamanho`, `..._logradouro_tamanho`, `..._numero_tamanho`,
+  // `..._complemento_tamanho`, `..._bairro_tamanho`, `..._cidade_tamanho`,
+  // `..._uf_tamanho`, `..._site_tamanho`, `..._contato_nome_tamanho`,
+  // `..._contato_email_tamanho` e `..._motivo_tamanho`) ficam FORA deste
+  // registro, e nao e esquecimento: ele e dos `CHECK` que MENCIONAM literal de
+  // texto, e `char_length(col) BETWEEN a AND b` nao menciona nenhum. Declarar
+  // qualquer um deles aqui faz o caso "cada CHECK nao-lista tem exatamente a
+  // definicao declarada" reprovar. Pela mesma regra ficam fora
+  // `..._token_sha256` (`octet_length` = 32) e `..._atividades_tamanho`
+  // (`cardinality` entre 1 e 10).
+  //
+  // O `ref` opaco do pedido, que e o numero que a tela manda a pessoa guardar:
+  // a MESMA forma do `ref` da indicacao, e nao uma segunda redacao.
+  'public.directory_interest_requests.directory_interest_requests_ref_formato':
+    "CHECK ((ref ~ '^[A-Za-z0-9_-]{20,32}$'::text))",
+  // O CEP, oito digitos sem mascara, ANULAVEL. Formato, nunca existencia, e
+  // nunca origem de ponto (ADR-0006).
+  'public.directory_interest_requests.directory_interest_requests_cep_formato':
+    "CHECK (((postal_code IS NULL) OR (postal_code ~ '^[0-9]{8}$'::text)))",
+  // O telefone comercial em E.164. **Sem o ramo `IS NULL`**, ao contrario do de
+  // `professionals`: aqui a coluna e `NOT NULL`, porque o telefone e um dos tres
+  // campos que a publicacao cobra e o formulario o marca como obrigatorio.
+  'public.directory_interest_requests.directory_interest_requests_telefone_formato':
+    "CHECK ((phone_e164 ~ '^\\+[1-9][0-9]{7,14}$'::text))",
+  // As atividades, com `<@` e a MESMA lista de dez de `professionals`. `<@` e
+  // nao `= ANY`: lista vazia satisfaz `<@`, e quem proibe a vazia e
+  // `..._atividades_tamanho`, que nao entra em registro nenhum.
+  'public.directory_interest_requests.directory_interest_requests_atividades_conhecidas':
+    "CHECK ((kinds <@ ARRAY['vet'::text, 'groomer'::text, 'walker'::text, 'sitter'::text, 'trainer'::text, 'clinic'::text, 'store'::text, 'hospital'::text, 'boarding'::text, 'daycare'::text]))",
+  // Os tres da revisao, nas MESMAS formas da fila da indicacao, e por isso nas
+  // mesmas razoes: o primeiro e bicondicional, porque "decidido" e "decidido
+  // quando" precisam andar juntos nos dois sentidos; os outros dois sao
+  // implicacao simples, para nao cobrar motivo de quem aprovou nem entrada de
+  // quem recusou.
+  'public.directory_interest_requests.directory_interest_requests_decisao_tem_instante':
+    "CHECK (((review_status = 'pending'::text) = (decided_at IS NULL)))",
+  'public.directory_interest_requests.directory_interest_requests_motivo_so_na_recusa':
+    "CHECK (((decline_reason IS NULL) OR (review_status = 'declined'::text)))",
+  'public.directory_interest_requests.directory_interest_requests_entrada_so_na_aprovacao':
+    "CHECK (((approved_entry_id IS NULL) OR (review_status = 'approved'::text)))",
+  // `..._logotipo_nao_e_a_capa` (a MESMA imagem nao pode ser o logotipo E a capa
+  // do mesmo pedido) **NAO entra aqui, e isso foi MEDIDO e nao suposto.** Eu o
+  // declarei na primeira volta e as tres asserções deste arquivo reprovaram de
+  // uma vez, pela mesma causa: as tres colunas dele sao `uuid`, entao o catalogo
+  // escreve a definicao sem nenhum `'...'::text`, `MENCIONA_LITERAL` nao casa, e
+  // a entrada declarada ficava sem par do lado do banco. E a mesma armadilha que
+  // os `char_length` de `professionals` documentam acima, numa forma nova: ali o
+  // CHECK e faixa numerica, aqui e comparacao entre colunas.
   // ------------------------------------------------------------------
   // A AVALIACAO DO LOCAL E A DENUNCIA DELA (`20261017000017`).
   // ------------------------------------------------------------------

@@ -29,6 +29,22 @@ export type PropositoDaImagem =
   | 'directory_gallery'
   | 'directory_suggestion_logo'
   | 'directory_suggestion_photo'
+  /**
+   * AS DUAS IMAGENS DO PEDIDO DE INTERESSE (`20261128000001`), de um
+   * estabelecimento SEM CONTA que pede para entrar no `Perto`.
+   *
+   * Separados de `directory_logo` e `directory_photo` pela mesma razao que
+   * separou os dois da indicacao: imagem de pedido que ninguem revisou nao
+   * aparece em superficie publica. A diferenca em relacao a indicacao e o que
+   * acontece DEPOIS: aqui a aprovacao ADOTA o ponteiro, que e a excecao nomeada
+   * ao T9 da emenda 2 do ADR-0011.
+   *
+   * Eles nao tem autor de `users` nem de `admin_accounts`: o envio e autorizado
+   * pela credencial do proprio pedido, porque quem preenche o formulario
+   * publico nao tem nenhuma das duas.
+   */
+  | 'directory_interest_logo'
+  | 'directory_interest_photo'
   | 'user_photo'
   | 'user_showcase'
   | 'user_publication'
@@ -41,6 +57,12 @@ export const PROPOSITO_DO_LOGOTIPO_DA_INDICACAO = 'directory_suggestion_logo' as
 /** O proposito da FOTO DO ESTABELECIMENTO da indicacao, num ponto so. */
 export const PROPOSITO_DA_FOTO_DA_INDICACAO = 'directory_suggestion_photo' as const;
 
+/** O proposito do LOGOTIPO DO PEDIDO DE INTERESSE, num ponto so. */
+export const PROPOSITO_DO_LOGOTIPO_DO_PEDIDO = 'directory_interest_logo' as const;
+
+/** O proposito da CAPA DO PEDIDO DE INTERESSE, num ponto so. */
+export const PROPOSITO_DA_CAPA_DO_PEDIDO = 'directory_interest_photo' as const;
+
 /** O prefixo do armazenamento de cada proposito (ADR-0007 Emenda 1). */
 export const CATEGORIA_DO_PROPOSITO: Readonly<Record<PropositoDaImagem, CategoriaDeCatalogo>> = {
   store_item: 'products',
@@ -50,6 +72,8 @@ export const CATEGORIA_DO_PROPOSITO: Readonly<Record<PropositoDaImagem, Categori
   directory_gallery: 'directory',
   directory_suggestion_logo: 'directory',
   directory_suggestion_photo: 'directory',
+  directory_interest_logo: 'directory',
+  directory_interest_photo: 'directory',
   user_photo: 'people',
   user_showcase: 'people',
   user_publication: 'people',
@@ -73,6 +97,8 @@ export const TIPOS_POR_PROPOSITO: Readonly<Record<PropositoDaImagem, readonly st
   directory_gallery: TIPOS_DE_IMAGEM_DE_CATALOGO,
   directory_suggestion_logo: TIPOS_DE_IMAGEM_DE_CATALOGO,
   directory_suggestion_photo: TIPOS_DE_IMAGEM_DE_CATALOGO,
+  directory_interest_logo: TIPOS_DE_IMAGEM_DE_CATALOGO,
+  directory_interest_photo: TIPOS_DE_IMAGEM_DE_CATALOGO,
   user_photo: TIPOS_ACEITOS,
   user_showcase: TIPOS_ACEITOS,
   user_publication: TIPOS_ACEITOS,
@@ -97,6 +123,8 @@ export const DERIVADAS_POR_PROPOSITO: Readonly<Record<PropositoDaImagem, readonl
   directory_gallery: DERIVADAS_DA_GALERIA_DO_DIRETORIO,
   directory_suggestion_logo: DERIVADAS_DA_LOGO,
   directory_suggestion_photo: DERIVADAS_DA_FOTO_DO_LOCAL,
+  directory_interest_logo: DERIVADAS_DA_LOGO,
+  directory_interest_photo: DERIVADAS_DA_FOTO_DO_LOCAL,
   user_photo: DERIVADAS_DA_FOTO_DE_USUARIO,
   user_showcase: DERIVADAS_DA_VITRINE_DO_USUARIO,
   user_publication: DERIVADAS_DA_PUBLICACAO,
@@ -144,22 +172,48 @@ export function proporcaoDaMoldura(purpose: PropositoDaImagem): number | null {
  * exatamente assim que o defeito nasceu. O piso derivado e PONTO FIXO --
  * medido: uma imagem 600 x 338 recortada em 16:9 sai 600 x 338.
  *
- * `1280` em `directory_photo` e `directory_gallery` e a decisao do cliente de
- * 02/11/2026 e **fica**: `1280/720` e exatamente `16/9`, entao aquele piso
- * sempre foi coerente. A premissa que escolheu o 1280 ("no piso nada e
- * ampliado") era falsa -- `sharp` usa `withoutEnlargement: true` nas duas
+ * ## `directory_photo` CAIU DE 1280 PARA 600 EM 28/11/2026, e por que
+ *
+ * Decisao do cliente, verbatim: *"baixa o piso da capa pra 600x338"*. Ela e a
+ * decisao nova que a versao anterior deste comentario dizia nao existir, e esse
+ * comentario estava certo no dia em que foi escrito: em 02/11/2026 o cliente
+ * havia escolhido 1280, e `1280/720` e exatamente `16/9`.
+ *
+ * **O MOTIVO CERTO E COERENCIA, E NAO MECANISMO**, e a diferenca importa porque
+ * a versao errada dele circulou primeiro. Nao e verdade que baixar o piso seja
+ * o unico jeito de a foto que o profissional envia ser usada direto: a capa do
+ * pedido de interesse e conferida contra o piso de `directory_interest_photo`,
+ * que e 600, e a adocao do ponteiro na aprovacao nao reconfere dimensao nenhuma.
+ * Pelo mecanismo, 1280 aqui funcionaria.
+ *
+ * O que nao funcionaria e a COERENCIA do produto: com 1280 aqui, o painel
+ * recusaria subir uma capa de 700 px na mesma entrada em que exibe, ao lado, uma
+ * capa adotada de 600 px que ele mesmo aprovou. Duas reguas para a mesma faixa
+ * da mesma ficha, e a mais apertada aplicada justamente a quem tem o arquivo na
+ * mao.
+ *
+ * `directory_gallery` **FICA em 1280**, e a diferenca nao e descuido: a galeria
+ * nao recebe imagem de formulario publico, entao nao ha a segunda regua que
+ * criaria a incoerencia. `pet_cover` tambem fica, e a razao esta no comentario
+ * dele: aquele 1280 e a decisao de 02/11/2026 sobre a capa do PET (ADR-0033), e
+ * nada aqui a toca. Que os dois numeros coincidiam era coincidencia, e nenhum
+ * teste afirmava igualdade entre eles.
+ *
+ * A premissa que escolheu o 1280 em 02/11/2026 ("no piso nada e ampliado") era
+ * falsa de qualquer forma: `sharp` usa `withoutEnlargement: true` nas duas
  * formas do `resize` (`sharp-image-processor.ts`, linhas 61 a 70), e o sistema
- * nunca amplia --, mas o NUMERO continua coerente, e baixa-lo seria decisao
- * nova que o cliente nao tomou.
+ * nunca amplia.
  */
 export const LARGURA_MINIMA: Readonly<Record<PropositoDaImagem, number>> = {
   store_item: 800,
   network_event: 600,
   directory_logo: 256,
-  directory_photo: 1280,
+  directory_photo: 600,
   directory_gallery: 1280,
   directory_suggestion_logo: 256,
   directory_suggestion_photo: 600,
+  directory_interest_logo: 256,
+  directory_interest_photo: 600,
   user_photo: 300,
   user_showcase: 600,
   user_publication: 600,

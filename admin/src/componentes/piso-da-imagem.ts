@@ -93,18 +93,30 @@ export function proporcaoDaMolduraNaPosicao(proposito: Proposito, posicao: numbe
  * e o espelho de `LARGURA_MINIMA` em
  * `src/modules/media/ports/imagem-de-catalogo.ts`.
  *
- * `1280` na foto e na galeria do local e a decisao do cliente de 02/11/2026 e
- * **fica**: `1280/720` e exatamente `16/9`, entao aquele piso sempre foi
- * coerente. A premissa que escolheu o 1280 ("no piso nada e ampliado") era
- * falsa -- o servidor usa `withoutEnlargement: true` nas duas formas do
- * `resize` e nunca amplia --, mas o NUMERO continua coerente, e baixa-lo seria
- * decisao nova que o cliente nao tomou.
+ * ## A foto do local CAIU DE 1280 PARA 600 EM 28/11/2026
+ *
+ * Decisao do cliente, verbatim: *"baixa o piso da capa pra 600x338"*, tomada
+ * junto com o formulario publico de pedido de interesse do profissional.
+ *
+ * **O motivo e COERENCIA, e nao mecanismo.** A capa que o estabelecimento envia
+ * pelo formulario publico e conferida contra o piso de
+ * `directory_interest_photo`, que e 600, e a aprovacao adota aquele ponteiro sem
+ * reconferir dimensao: pelo mecanismo, 1280 aqui continuaria funcionando. O que
+ * nao funcionaria e este painel recusar uma capa de 700 px na mesma entrada em
+ * que exibe, ao lado, uma capa adotada de 600 px que ele mesmo aprovou.
+ *
+ * `directory_gallery` **fica em 1280**: a galeria nao recebe imagem de
+ * formulario publico, entao nao ha a segunda regua que criaria a incoerencia.
+ *
+ * A premissa que escolheu o 1280 em 02/11/2026 ("no piso nada e ampliado") era
+ * falsa de qualquer forma: o servidor usa `withoutEnlargement: true` nas duas
+ * formas do `resize` e nunca amplia.
  */
 export const LARGURA_MINIMA: Record<Proposito, number> = {
   store_item: 800,
   network_event: 600,
   directory_logo: 256,
-  directory_photo: 1280,
+  directory_photo: 600,
   directory_gallery: 1280,
 };
 

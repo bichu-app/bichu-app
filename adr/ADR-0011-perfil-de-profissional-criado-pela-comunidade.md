@@ -400,3 +400,163 @@ Não pode, sem voltar aqui: acrescentar tabela, acrescentar FK em `entity_id`,
 usar `enum` nativo, trocar `CHECK` por tabela de domínio, tocar em `users`, ou
 expor qualquer uma das duas tabelas no contrato. **Nenhuma operação de
 `api/openapi.yaml` muda nesta rodada.**
+
+# Emenda 2 (ACEITA), 28/11/2026: o próprio profissional pede, e o perfil continua não sabendo
+
+**Status:** aceita
+**Decisões do cliente que a sustentam:** três, todas de 28/11/2026, citadas
+verbatim abaixo.
+
+Esta emenda registra o primeiro caminho do produto pelo qual **o próprio
+profissional pede para entrar**. Ela não revoga nada da emenda 1. O que ela faz
+é mais estreito e mais honesto do que parece à primeira leitura, e a seção 3
+abaixo existe para que ninguém confunda as duas coisas.
+
+## 1. O que o cliente pediu, e o que o formulário é
+
+Pedido verbatim, de 28/11/2026:
+
+> *"na pagina de profissionais precisamos criar um formulário de cadastro para
+> que os profissionais liberais, clinicas, etc possam demonstrar o interesse que
+> querem estar dentro da plataforma. Nesse cenário o time da bichu irá cadastrar
+> esses dados no app. Precisamos que eles enviem o nome, foto de capa, logotipo e
+> todas as informações necessárias que tem no cadastro do backoffice."*
+
+É **demonstração de interesse**, e não autocadastro publicado. O formulário
+público em `/para-profissionais` grava uma linha em
+`directory_interest_requests` (migração `20261128000001`) e **não publica nada**:
+nem o nome, nem o telefone, nem as imagens. A equipe do bichu lê a fila, e é a
+equipe que cadastra o perfil, pelo painel, como já faz hoje.
+
+Os campos são os do cadastro do backoffice, limite por limite, mais quatro que o
+backoffice não tem e o formulário público precisa: nome de quem envia, e-mail de
+contato, papel de quem envia dentro do estabelecimento, e o consentimento.
+`cnpj` e registro profissional **não entram**, por decisão do cliente no mesmo
+dia: eles não existem nem no backoffice nem no contrato, e pedir documento num
+formulário público seria decisão nova, e não cópia do que já existe.
+
+## 2. Por que a fila é própria, e não a de indicação de tutor
+
+Medido antes de a tabela existir: a aprovação de uma indicação de tutor grava
+`about`, `postalCode`, `street`, `streetNumber`, `complement` como nulos e
+`logoImageId: null, photoImageId: null`
+(`src/modules/professionals/application/fila-de-indicacoes.ts`).
+
+**E isso não é defeito, é cerca escrita.** O `COMMENT ON COLUMN` de
+`directory_suggestions.logo_image_id`, na `20261029000004`, diz com todas as
+letras: *"A APROVACAO NAO COPIA este valor para professionals.logo_image_id:
+carregar imagem de usuario para superficie publica e decisao de quem revisa"*. O
+mecanismo é o T9, o propósito que amarra o envio ao destino: `imagemDoEnvio`
+exige `purpose = 'directory_logo'` para aceitar um `upload_id` em
+`professionals.logo_image_id`, e um envio de fila não casa esse propósito.
+
+Reusar aquela fila, portanto, perderia exatamente o logotipo e a capa que o
+cliente pediu que o profissional enviasse. Fila própria, e o botão de aprovar
+abre o formulário do painel já preenchido em vez de criar a entrada direto.
+
+## 3. O que esta emenda NÃO conquistou, e é a parte mais importante dela
+
+A leitura fácil desta emenda seria: *"o aceite da emenda 1 finalmente existe"*.
+**Ela está errada, e fica negada aqui.**
+
+Pergunta levada ao cliente em 28/11/2026: a entrada aprovada registra que o
+profissional pediu? Ele escolheu **não**, e a descrição que ele leu e aceitou,
+verbatim:
+
+> *"A entrada continua nascendo como importada, e o consentimento fica guardado
+> apenas na linha do pedido, como histórico. Mais simples e não mexe na ADR.
+> Custo: quem olhar a entrada não sabe se o negócio pediu ou foi importado, e o
+> site nunca poderá dizer isso."*
+
+Em obrigações, o que isso significa:
+
+1. **A entrada aprovada continua nascendo `source = 'import'` e
+   `claim_status = 'unclaimed'`**, exatamente como hoje. Nenhum valor novo entra
+   em `professionals_source_check`, e o `'self'` que existe ali desde a
+   `20260921000002` **continua sem porta**.
+2. **A entrada publicada não carrega o fato de que o profissional pediu.** Quem
+   olha uma entrada do diretório **não distingue** o negócio que pediu para
+   entrar do negócio que foi importado.
+3. Logo, a frase da emenda 1, *"nenhum perfil nasce sem o aceite de quem ele
+   descreve"*, **segue não cumprida pelo perfil**. O que mudou em 28/11/2026 não
+   é que o perfil passou a exigir o aceite. É que passou a existir **um lugar
+   onde o aceite é registrado quando ele acontece**: `consent_at`, com data, na
+   linha do pedido, e só ali. A distinção entre as duas coisas é o conteúdo desta
+   seção, e apagá-la seria dar por resolvido o que não foi.
+4. **O site não pode dizer que o profissional pediu para estar lá.** Não é
+   escolha de redação, é consequência do item 1: o dado que sustentaria a frase
+   não vive na entrada. Em 28/11/2026 três frases do site que afirmavam aceite do
+   profissional foram retiradas, porque eram falsas; com esta decisão **elas
+   continuam falsas**, e este item existe para que ninguém as reescreva de boa fé
+   em três meses.
+
+O que reabre o assunto: uma decisão do cliente sobre levar o fato do pedido para
+a entrada. Enquanto ela não vier, `directory_interest_requests.consent_at` é o
+único lugar do produto onde o consentimento do profissional existe.
+
+## 4. A exceção nomeada à cerca T9, e por que ela não a desfaz
+
+A aprovação de um pedido de interesse **adota o ponteiro** da imagem: a
+`catalog_images.id` com propósito `directory_interest_logo` ou
+`directory_interest_photo` passa a ser a logo ou a capa da entrada. Isso
+atravessa a **letra** do T9, que exige igualdade de propósito.
+
+**Atravessa a letra e cumpre o propósito dela.** A cerca existe para exigir que
+**um humano decida** antes de imagem de usuário chegar a superfície pública, e na
+aprovação do pedido o administrador é exatamente esse humano. Era por não haver
+esse humano no caminho que a fila de indicação jogava as imagens fora.
+
+Limites da exceção, e nenhum deles é opcional:
+
+- vale **só** na aprovação de um pedido de interesse, e **só** para imagem que
+  pertence ao pedido que aquele administrador está aprovando;
+- é cobrada **nas duas metades** por teste de integração: o ponteiro aceito
+  naquele caso, e **recusado** em qualquer outro. Isca que só prova o lado que
+  passa não vale, porque é justamente o lado que recusa que é a cerca;
+- não abre a direção inversa: envio do painel continua não entrando na fila.
+
+Os dois propósitos novos reusam `DERIVADAS_DA_LOGO` e
+`DERIVADAS_DA_FOTO_DO_LOCAL`, as mesmas constantes do painel e não cópias dos
+números. A consequência é deliberada: a imagem sai da esteira com derivadas
+idênticas às que o painel produz, então a adoção não precisa reprocessar nada.
+
+## 5. O piso da capa caiu para 600 x 338, e o motivo é coerência
+
+Decisão do cliente, verbatim, de 28/11/2026: *"baixa o piso da capa pra
+600x338"*. `LARGURA_MINIMA.directory_photo` vai de 1280 para 600, e a altura
+continua **derivada** da moldura 16:9, que a 600 dá 338.
+
+**O motivo é coerência, e não mecanismo**, e isso fica escrito porque a versão
+errada circulou primeiro, na minha voz, e foi corrigida com o cliente. Não é
+verdade que baixar o piso seja o único jeito de a capa enviada pelo profissional
+ser aproveitada: ela é conferida contra o piso de `directory_interest_photo`, que
+é 600, e a adoção do ponteiro não reconfere dimensão nenhuma. **Pelo mecanismo,
+1280 continuaria funcionando.**
+
+O que não funcionaria é a coerência do produto: com 1280, o painel recusaria
+subir uma capa de 700 px na mesma entrada em que exibe, ao lado, uma capa adotada
+de 600 px que ele mesmo aprovou. Duas réguas para a mesma faixa da mesma ficha, e
+a mais apertada aplicada justamente a quem tem o arquivo na mão.
+
+**O que esta decisão NÃO toca, e a ausência é medida:**
+
+- **`directory_gallery` fica em 1280.** A galeria não recebe imagem de formulário
+  público, então não há a segunda régua que criaria a incoerência.
+- **A ADR-0033 não é arrastada.** Aquela decisão, de 02/11/2026, é sobre a capa
+  do **pet**, e `pet_cover` tem `LARGURA_MINIMA` próprio. Que os dois números
+  coincidissem era coincidência: nenhum teste afirmava igualdade entre eles
+  (`src/tools/dimensao-declarada-numa-fonte-so.test.ts` fixa os dois por valor
+  literal). `network_event` também não é tocado, e segue em 600.
+
+## 6. A fronteira de quem implementa
+
+Pode: a tabela do pedido e os dois propósitos novos de imagem, as rotas públicas
+do formulário com credencial própria, a fila no painel, a adoção do ponteiro na
+aprovação com o teste das duas metades, e o formulário na página
+`/para-profissionais`, que já existe.
+
+Não pode, sem voltar aqui: acrescentar valor a `professionals.source` ou a
+`professionals.claim_status`, levar o fato do pedido para a entrada publicada,
+afirmar em qualquer superfície que o profissional pediu ou aceitou, alargar a
+exceção do T9 para fora da aprovação de um pedido de interesse, ou pedir
+documento (`cnpj`, registro profissional) no formulário público.

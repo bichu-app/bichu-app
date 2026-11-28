@@ -150,10 +150,23 @@ void describe('a recusa de dimensão declarada pequena tem uma fonte só', () =>
       store_item: 800,
       network_event: 600,
       directory_logo: 256,
-      directory_photo: 1280,
+      // 600 DESDE 28/11/2026 (cliente: "baixa o piso da capa pra 600x338"), e
+      // nao mais 1280. O motivo e COERENCIA e nao mecanismo: a capa que chega
+      // pelo formulario publico e conferida contra
+      // `directory_interest_photo`, que e 600, e a adocao do ponteiro na
+      // aprovacao nao reconfere dimensao. Com 1280 aqui, o painel recusaria
+      // subir 700 px na mesma entrada em que exibe uma capa adotada de 600.
+      directory_photo: 600,
+      // A GALERIA FICA EM 1280, e a divergencia e deliberada: ela nao recebe
+      // imagem de formulario publico, entao nao ha a segunda regua.
       directory_gallery: 1280,
       directory_suggestion_logo: 256,
       directory_suggestion_photo: 600,
+      // AS DUAS IMAGENS DO PEDIDO DE INTERESSE (`20261128000001`). Os mesmos
+      // numeros dos propositos da indicacao, e pela mesma razao: a geometria e
+      // a mesma, porque as derivadas sao as MESMAS constantes do painel.
+      directory_interest_logo: 256,
+      directory_interest_photo: 600,
       user_photo: 300,
       user_showcase: 600,
       user_publication: 600,
@@ -171,10 +184,15 @@ void describe('a recusa de dimensão declarada pequena tem uma fonte só', () =>
       store_item: { largura: 800, altura: 800 },
       network_event: { largura: 600, altura: 338 },
       directory_logo: { largura: 256, altura: 256 },
-      directory_photo: { largura: 1280, altura: 720 },
+      // 600 / (16/9) = 337,5, que `Math.round` fecha em 338. O par e exatamente
+      // o 600 x 338 que o cliente escreveu em 28/11/2026, e nao foi escolhido
+      // para casar com a frase dele: a altura e DERIVADA da moldura.
+      directory_photo: { largura: 600, altura: 338 },
       directory_gallery: { largura: 1280, altura: 720 },
       directory_suggestion_logo: { largura: 256, altura: 256 },
       directory_suggestion_photo: { largura: 600, altura: 338 },
+      directory_interest_logo: { largura: 256, altura: 256 },
+      directory_interest_photo: { largura: 600, altura: 338 },
       user_photo: { largura: 300, altura: 300 },
       user_showcase: { largura: 600, altura: 600 },
       user_publication: { largura: 600, altura: 600 },
@@ -191,6 +209,8 @@ void describe('a recusa de dimensão declarada pequena tem uma fonte só', () =>
     assert.equal(proporcaoDaMoldura('network_event'), 16 / 9);
     assert.equal(proporcaoDaMoldura('directory_photo'), 16 / 9);
     assert.equal(proporcaoDaMoldura('directory_suggestion_photo'), 16 / 9);
+    assert.equal(proporcaoDaMoldura('directory_interest_photo'), 16 / 9);
+    assert.equal(proporcaoDaMoldura('directory_interest_logo'), 1);
     assert.equal(proporcaoDaMoldura('directory_logo'), 1);
     assert.equal(proporcaoDaMoldura('user_showcase'), 1);
     // A `thumb` do encontro é 480 x 360, que é 4:3: por isso a regra é "a MAIOR
@@ -256,6 +276,6 @@ void describe('a recusa de dimensão declarada pequena tem uma fonte só', () =>
     );
     // Estes dois NÃO mudaram de número, e é por isso que a grafia `x` ficou.
     assert.equal(textoDaRecusaPorDimensao('user_showcase'), 'A imagem precisa ter pelo menos 600 x 600 pixels.');
-    assert.equal(textoDaRecusaPorDimensao('directory_photo'), 'A imagem precisa ter pelo menos 1280 x 720 pixels.');
+    assert.equal(textoDaRecusaPorDimensao('directory_photo'), 'A imagem precisa ter pelo menos 600 x 338 pixels.');
   });
 });

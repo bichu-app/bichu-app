@@ -63,17 +63,33 @@ describe('dimensao minima por proposito', () => {
   });
 
   // O CASO DO CLIENTE, 02/11/2026, com os numeros dele: a foto saiu do recorte
-  // 16:9 com 1028 x 578 e o piso e 1280 x 720. Ela CONTINUA recusada, e esta
-  // certo -- ela e pequena para a faixa do topo da ficha. O que mudou e que a
-  // recusa passou a ser alcancavel e a dizer o que fazer.
-  it('a foto do local: 1028 × 578 e recusada, e a frase diz o que fazer', async () => {
+  // 16:9 com 1028 x 578. Com o piso de 1280 x 720 daquele dia ela era recusada,
+  // e com o piso de 28/11/2026 (600 x 338) ela PASSA. A mudanca e decisao dele,
+  // e o caso abaixo a fixa nas duas direcoes para que nenhuma seja perdida.
+  it('a foto do local: 1028 × 578 passa desde 28/11/2026, e 599 ainda recusa', async () => {
     comDimensao(1028, 578);
+    expect(await conferirDimensao(arquivo(), 'directory_photo')).toBeUndefined();
+
+    // 600 x 338 EXATO passa: e o piso, e nada e ampliado.
+    comDimensao(600, 338);
+    expect(await conferirDimensao(arquivo(), 'directory_photo')).toBeUndefined();
+
+    // E O PISO NAO FOI AFROUXADO ABAIXO DISSO: 599 x 337 falha por um pixel em
+    // cada eixo, que e o que separa conserto de afrouxamento. A frase traz os
+    // numeros do piso NOVO, e ela sai de `textoDaRecusaPorDimensao` no servidor.
+    comDimensao(599, 337);
     expect(await conferirDimensao(arquivo(), 'directory_photo')).toBe(
+      'A imagem precisa ter pelo menos 600 pixels de largura e 338 de altura. Esta tem 599 × 337. Escolha uma foto maior: o enquadramento corta a imagem, e dar zoom corta mais ainda.',
+    );
+
+    // A GALERIA NAO MUDOU: ela segue cobrando 1280 x 720, e a MESMA foto de
+    // 1028 x 578 que a capa aceita continua recusada nela. E a divergencia
+    // deliberada de 28/11/2026, e este par e o que a prova.
+    comDimensao(1028, 578);
+    expect(await conferirDimensao(arquivo(), 'directory_gallery')).toBe(
       'A imagem precisa ter pelo menos 1280 pixels de largura e 720 de altura. Esta tem 1028 × 578. Escolha uma foto maior: o enquadramento corta a imagem, e dar zoom corta mais ainda.',
     );
-    // E 1280 x 720 EXATO passa: o piso e a maior derivada, e nada e ampliado.
     comDimensao(1280, 720);
-    expect(await conferirDimensao(arquivo(), 'directory_photo')).toBeUndefined();
     expect(await conferirDimensao(arquivo(), 'directory_gallery')).toBeUndefined();
   });
 });

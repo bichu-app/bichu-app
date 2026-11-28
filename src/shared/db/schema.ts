@@ -539,6 +539,14 @@ export type PropositoDaImagemDeCatalogo =
   | 'directory_suggestion_logo'
   /** As fotos do ESTABELECIMENTO que quem indicou enviou (`20261030000002`). */
   | 'directory_suggestion_photo'
+  /**
+   * O logotipo que O PROPRIO ESTABELECIMENTO enviou no pedido de interesse
+   * (`20261128000001`). Sem autor de `users` nem de `admin_accounts`: quem
+   * preenche o formulario publico nao tem nenhuma das duas.
+   */
+  | 'directory_interest_logo'
+  /** A FOTO DE CAPA 16:9 do pedido de interesse (`20261128000001`). */
+  | 'directory_interest_photo'
   | 'user_photo'
   | 'user_showcase'
   | 'user_publication'

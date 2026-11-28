@@ -139,17 +139,20 @@ void describe('(b) a derivada sai em JPEG, no tamanho alvo de cada propósito', 
     assert.notEqual(CATEGORIA_DO_PROPOSITO['user_photo'], CATEGORIA_DO_PROPOSITO['directory_photo']);
   });
 
-  // "NAO MAIOR" e nao "menor": desde 02/11/2026 o piso da foto do local E a
-  // maior derivada (`banner` 1280 x 720), por decisao do cliente. Ele era
-  // 600 x 600 -- o numero da LOGO, que e quadrada -- e a moldura da foto e
-  // 16:9, entao o piso nao era alcancavel pelo proprio recorte do painel.
+  // "NAO MAIOR" e nao "menor": o piso da foto do local nunca pode passar da
+  // maior derivada (`banner` 1280 x 720). Ele ja foi 600 x 600, o numero da
+  // LOGO, que e quadrada, numa moldura 16:9, e por isso nao era alcancavel pelo
+  // proprio recorte do painel. Em 02/11/2026 o cliente o levou a 1280 x 720 e
+  // em 28/11/2026 o trouxe a 600 x 338 ("baixa o piso da capa pra 600x338"),
+  // que e o par que a moldura impoe a 600. Os dois sao coerentes com a moldura;
+  // o que mudou e quanta foto o produto aceita de quem a envia de fora.
   void it('a dimensão mínima de cada propósito está declarada e não é maior que a maior derivada', () => {
     for (const proposito of NOVOS) {
       const minima = DIMENSAO_MINIMA[proposito];
       assert.ok(minima.largura > 0 && minima.altura > 0, proposito);
     }
     assert.deepEqual(DIMENSAO_MINIMA['directory_logo'], { largura: 256, altura: 256 });
-    assert.deepEqual(DIMENSAO_MINIMA['directory_photo'], { largura: 1280, altura: 720 });
+    assert.deepEqual(DIMENSAO_MINIMA['directory_photo'], { largura: 600, altura: 338 });
     assert.deepEqual(DIMENSAO_MINIMA['user_photo'], { largura: 300, altura: 300 });
   });
 });

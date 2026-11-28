@@ -7165,13 +7165,12 @@ paths:
         opcionais e, quando vem abaixo dela, respondem `422 image-too-small`
         **antes** de assinar. Quem decide de verdade e o worker, nos bytes.
 
-        **Ela JA NAO e a de `directory_photo`**, que passou a 1280 x 720 em
-        02/11/2026. A diferenca e de superficie e nao de descuido: a foto do
-        PAINEL e enquadrada em 16:9 antes de subir, e um piso quadrado numa
-        moldura deitada e inalcancavel (a razao inteira esta em
-        `AdminCatalogImageIntentInput.purpose`); esta rota e do APLICATIVO, que
-        manda a foto como ela esta e nao declara `width`/`height`. Alinhar os
-        dois pisos e decisao do cliente, e ele decidiu sobre a foto do painel.
+        **Ela VOLTOU A SER a de `directory_photo` em 28/11/2026.** Entre
+        02/11/2026 e 27/11/2026 os dois pisos divergiram: a foto do PAINEL foi a
+        1280 x 720 e esta ficou em 600 x 338. O cliente alinhou os dois em
+        28/11/2026 (*"baixa o piso da capa pra 600x338"*), e o motivo dele esta
+        em `AdminCatalogImageIntentInput.purpose`. **Nenhum numero desta rota
+        mudou**: ela e 600 x 338 desde a correcao de 03/11/2026.
 
         **Autorizar nao reserva nada.** A intencao que ninguem confirma vence em
         dez minutos e o varredor a recolhe; indicacao sem foto do
@@ -23542,7 +23541,7 @@ components:
             logo e a foto do profissional recomendado. Sao DOIS propositos e nao
             um: a logo e quadrada e pequena (minima 256 x 256, derivadas 512 x
             512 e 176 x 176), e a foto e da fachada ou do ambiente (minima
-            **1280 x 720**, derivadas 1280 x 720 e 1024 x 576). Confirmar um no
+            **600 x 338** desde 28/11/2026, derivadas 1280 x 720 e 1024 x 576). Confirmar um no
             campo do outro e `400 upload_not_usable`.
 
             ## O PISO TEM A PROPORCAO DA MOLDURA, E A ALTURA E DERIVADA DELA
@@ -23567,9 +23566,11 @@ components:
             pelo cliente em 02/11/2026 entre ele, 1024 x 576 e tirar o 16:9:
             no piso nada e ampliado (`sharp` nao amplia). E mais exigente em
             largura do que o piso anterior, e o custo foi aceito em voz alta --
-            a troca e **mensagem honesta em vez de regra impossivel**. Uma foto
-            de 1028 x 578 continua recusada, e esta certo: ela e pequena para a
-            faixa do topo da ficha.
+            a troca era **mensagem honesta em vez de regra impossivel**. Enquanto o
+            1280 valeu, a foto de 1028 x 578 do relato continuou recusada, agora
+            por um numero alcancavel. **Com o piso de 28/11/2026 ela passa**, e
+            isso e consequencia da decisao do cliente e nao defeito: a derivada
+            `banner` nao e ampliada, e a entrada de 1028 x 578 gera 1028 x 578.
 
             A regra geral, para o proximo proposito: **piso com a proporcao da
             moldura, ou piso inalcancavel.** Desde 03/11/2026 ela nao depende
@@ -23580,14 +23581,37 @@ components:
             imagem, isso deve ser tratado no mesmo lugar, e as correcoes devem
             ser realizadas em todos os lugares por ser o mesmo codigo"*.
 
-            **O 1280 de `directory_photo` e `directory_gallery` FICA**, e nao
-            por inercia: `1280/720` e exatamente `16/9`, entao aquele piso
-            sempre foi coerente com a moldura. A premissa que o escolheu em
-            02/11/2026 ("no piso nada e ampliado") era falsa -- `sharp` usa
+            **`directory_photo` CAIU DE 1280 PARA 600 EM 28/11/2026**, por
+            decisao do cliente, verbatim: *"baixa o piso da capa pra 600x338"*.
+            Ela foi tomada junto com o formulario publico de pedido de interesse
+            do profissional, e e a decisao nova que a versao anterior deste
+            paragrafo dizia nao existir.
+
+            **O MOTIVO E COERENCIA, E NAO MECANISMO**, e a distincao fica
+            escrita porque a versao errada dela circulou primeiro. Nao e verdade
+            que baixar o piso seja o unico jeito de a capa que o profissional
+            envia ser aproveitada: ela e conferida contra o piso de
+            `directory_interest_photo`, que e 600, e a adocao daquele ponteiro
+            na aprovacao nao reconfere dimensao nenhuma. Pelo mecanismo, 1280
+            aqui continuaria funcionando.
+
+            O que nao funcionaria e a coerencia: com 1280 aqui, o painel
+            recusaria subir uma capa de 700 px na mesma entrada em que exibe, ao
+            lado, uma capa adotada de 600 px que ele mesmo aprovou. Duas reguas
+            para a mesma faixa da mesma ficha, e a mais apertada aplicada
+            justamente a quem tem o arquivo na mao.
+
+            **`directory_gallery` FICA em 1280**, e a divergencia e deliberada:
+            a galeria nao recebe imagem de formulario publico, entao nao ha a
+            segunda regua que criaria a incoerencia. A capa do PET tambem fica
+            em 1280 (ADR-0033), e nada aqui a toca: que os numeros coincidiam
+            era coincidencia, e nenhum teste afirmava igualdade entre eles.
+
+            A premissa que escolheu o 1280 em 02/11/2026 ("no piso nada e
+            ampliado") era falsa de qualquer forma: `sharp` usa
             `withoutEnlargement: true` nas duas formas do `resize` e o sistema
-            nunca amplia, de modo que uma foto de 600 de largura geraria
-            derivadas de 600 x 338, menores e NITIDAS --, mas o numero continua
-            coerente, e baixa-lo seria decisao nova que o cliente nao tomou.
+            nunca amplia, de modo que uma foto de 600 de largura gera derivadas
+            de 600 x 338, menores e NITIDAS.
 
             **`directory_gallery` entrou em 29/10/2026** (decisao do cliente,
             verbatim: *"implemente a tabela de galeria entao"*), com a galeria
@@ -23608,9 +23632,11 @@ components:
             atras dela -- **que nenhuma decisao dele pediu**. A galeria do
             diretorio continua recortando as tres em 16:9; a do encontro passou a
             recortar so a `banner` da capa. Minima
-            **1280 x 720**, a mesma de `directory_photo` e pelo mesmo motivo:
-            a galeria tambem e enquadrada em 16:9 no painel, e a maior derivada
-            dela tambem e `banner` 1280 x 720. **`network_event` tinha o
+            **1280 x 720**, pelo motivo de sempre: a galeria e enquadrada em
+            16:9 no painel, e a maior derivada dela e `banner` 1280 x 720. **Ela
+            JA NAO e a de `directory_photo`**, que caiu para 600 x 338 em
+            28/11/2026; a galeria nao recebe imagem de formulario publico, entao
+            a razao que baixou a outra nao se aplica a ela. **`network_event` tinha o
             mesmo defeito, e ele foi corrigido em 03/11/2026**: a moldura dela
             e 16:9 e o piso era 600 x 600, e o cliente travou de novo --
             *"estou testando na capa do evento e nao esta funcionando, ta dando
@@ -23644,8 +23670,10 @@ components:
             (largura 600 pedida pelo cliente em 01/10, altura da moldura 16:9
             desde 03/11/2026; antes o par era 600 x 600, QUADRADO e por isso
             inalcancavel), **256 x 256** para `directory_logo` (moldura 1:1) e
-            **1280 x 720** para `directory_photo` e `directory_gallery`
-            (cliente, 02/11/2026, e `1280/720` E `16/9`). Duas conferencias: a
+            **600 x 338** para `directory_photo` (cliente, 28/11/2026: *"baixa
+            o piso da capa pra 600x338"*; era 1280 x 720 desde 02/11/2026, e o
+            motivo da baixa esta em `purpose`) e **1280 x 720** para
+            `directory_gallery` (cliente, 02/11/2026, e `1280/720` E `16/9`). Duas conferencias: a
             DECLARADA, em `width`/`height` deste pedido, recusada aqui com
             `422` (`image-too-small`) antes de assinar; e a REAL, que o worker
             faz nos bytes e que marca a imagem `rejected` com o motivo, porque

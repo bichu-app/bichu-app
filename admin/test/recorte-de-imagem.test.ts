@@ -274,7 +274,10 @@ describe('o piso, contra a proporção da moldura', () => {
       store_item: 800,
       network_event: 600,
       directory_logo: 256,
-      directory_photo: 1280,
+      // 600 DESDE 28/11/2026 (cliente: "baixa o piso da capa pra 600x338"). O
+      // motivo e coerencia e nao mecanismo: o piso esta em `piso-da-imagem.ts`.
+      directory_photo: 600,
+      // A GALERIA FICA em 1280: ela nao recebe imagem de formulario publico.
       directory_gallery: 1280,
     });
   });
@@ -285,7 +288,9 @@ describe('o piso, contra a proporção da moldura', () => {
       store_item: { largura: 800, altura: 800 },
       network_event: { largura: 600, altura: 338 },
       directory_logo: { largura: 256, altura: 256 },
-      directory_photo: { largura: 1280, altura: 720 },
+      // 600 / (16/9) = 337,5, arredondado para 338, que e o par exato que o
+      // cliente escreveu. A altura continua DERIVADA e nao escrita ao lado.
+      directory_photo: { largura: 600, altura: 338 },
       directory_gallery: { largura: 1280, altura: 720 },
     });
   });
@@ -330,18 +335,34 @@ describe('o piso, contra a proporção da moldura', () => {
     expect(recorte.altura).toBeGreaterThanOrEqual(DIMENSAO_MINIMA.network_event.altura);
   });
 
-  it('a foto e a galeria do local FICAM em 1280 × 720: o número já era coerente', () => {
-    for (const proposito of ['directory_photo', 'directory_gallery'] as const) {
-      expect(DIMENSAO_MINIMA[proposito]).toEqual({ largura: 1280, altura: 720 });
-      expect(recorteDeUmaImagemNoPiso(proposito)).toEqual({ largura: 1280, altura: 720 });
-    }
-    // 1280/720 É exatamente 16/9, então a derivação não mexe neles.
+  it('a foto do local caiu para 600 × 338 e a galeria FICOU em 1280 × 720', () => {
+    // Os dois pisos DIVERGIRAM em 28/11/2026, e a divergencia e a decisao: a
+    // capa recebe imagem do formulario publico do profissional e a galeria nao,
+    // entao so a capa tinha a segunda regua que criaria incoerencia.
+    expect(DIMENSAO_MINIMA.directory_photo).toEqual({ largura: 600, altura: 338 });
+    expect(recorteDeUmaImagemNoPiso('directory_photo')).toEqual({ largura: 600, altura: 338 });
+    expect(DIMENSAO_MINIMA.directory_gallery).toEqual({ largura: 1280, altura: 720 });
+    expect(recorteDeUmaImagemNoPiso('directory_gallery')).toEqual({ largura: 1280, altura: 720 });
+    // As duas alturas continuam DERIVADAS da mesma moldura 16:9, e e isso que
+    // impede o par escrito a mao de discordar dela outra vez.
     expect(1280 / 720).toBe(16 / 9);
+    expect(alturaDoPiso(600, 16 / 9)).toBe(338);
   });
 
-  it('a foto de 1028 × 578 continua medida: ela é pequena para a faixa de 1280', () => {
+  it('a foto de 1028 × 578 PASSA a partir de 28/11/2026, e isso e a decisao', () => {
+    // Ela e a foto do relato de 02/11/2026, que escolheu o 1280 e a recusava.
+    // Com o piso de 600 x 338 ela passa, e isso e consequencia da decisao do
+    // cliente e nao afrouxamento por descuido: 1028 >= 600 e 578 >= 338.
     const recorte = tamanhoDoEnvio(emPixeis({ largura: 1028, altura: 1028 }, PROPORCAO_DA_MOLDURA.directory_photo));
     expect(recorte).toEqual({ largura: 1028, altura: 578 });
+    expect(recorte.largura).toBeGreaterThanOrEqual(DIMENSAO_MINIMA.directory_photo.largura);
+    expect(recorte.altura).toBeGreaterThanOrEqual(DIMENSAO_MINIMA.directory_photo.altura);
+  });
+
+  it('o piso da capa NAO foi afrouxado abaixo de 600: 599 continua recusada', () => {
+    // O par que separa conserto de afrouxamento. Se alguem baixar o piso de
+    // novo "para aceitar mais gente", este caso reprova.
+    const recorte = tamanhoDoEnvio(emPixeis({ largura: 599, altura: 599 }, PROPORCAO_DA_MOLDURA.directory_photo));
     expect(recorte.largura).toBeLessThan(DIMENSAO_MINIMA.directory_photo.largura);
   });
 

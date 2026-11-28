@@ -1040,6 +1040,47 @@ const CHAVES_ESTRANGEIRAS: Readonly<Record<string, ChaveDeclarada>> = {
     referencia: 'public.catalog_images',
     aoApagar: 'NO ACTION',
   },
+  // ------------------------------------------------------------------
+  // O PEDIDO DE INTERESSE DO PROFISSIONAL (`20261128000001`, 28/11/2026).
+  // ------------------------------------------------------------------
+  //
+  // TRES chaves, e as TRES sao `NO ACTION` pelo padrao do Postgres: a migracao
+  // nao declara `ON DELETE` em nenhuma. Os nomes sao os automaticos
+  // (`<tabela>_<coluna>_fkey`), porque a migracao nomeia explicitamente so os
+  // dois `UNIQUE` (`..._logotipo_unico` e `..._capa_unica`); este teste le
+  // `pg_constraint`, e nao o texto da migracao.
+  //
+  // **Nao ha chave para `users`, e a ausencia e a tabela inteira.** Quem manda o
+  // pedido e o proprio estabelecimento, SEM CONTA: nao existe
+  // `suggested_by_user_id` aqui, e por isso a exclusao de conta nao alcanca esta
+  // tabela por nenhum caminho. Foi essa ausencia que impediu reusar
+  // `directory_suggestions`, cuja coluna de autoria e `NOT NULL`.
+  //
+  // AS DUAS IMAGENS: apagar a imagem com o pedido de pe seria apagar o arquivo
+  // que o estabelecimento mandou enquanto alguem ainda vai revisar, e recusar e
+  // o desfecho certo. Mesmo molde de `directory_suggestions.logo_image_id`, e
+  // deliberadamente diferente de `professionals.logo_image_id`, que e `SET NULL`
+  // porque lá retirar a imagem de uma entrada publicada e operacao normal.
+  'public.directory_interest_requests.directory_interest_requests_logo_image_id_fkey': {
+    colunas: ['logo_image_id'],
+    referencia: 'public.catalog_images',
+    aoApagar: 'NO ACTION',
+  },
+  'public.directory_interest_requests.directory_interest_requests_photo_image_id_fkey': {
+    colunas: ['photo_image_id'],
+    referencia: 'public.catalog_images',
+    aoApagar: 'NO ACTION',
+  },
+  // A ENTRADA QUE A APROVACAO PRODUZIU. `CASCADE` apagaria o pedido, que e
+  // trabalho de pessoa, e `SET NULL` deixaria o pedido `approved` sem entrada,
+  // que e o que o `CHECK` `..._entrada_so_na_aprovacao` existe para impedir. E a
+  // mesma escolha, pelo mesmo par de razoes, de
+  // `directory_suggestions_approved_entry_id_fkey`.
+  'public.directory_interest_requests.directory_interest_requests_approved_entry_id_fkey': {
+    colunas: ['approved_entry_id'],
+    referencia: 'public.professionals',
+    aoApagar: 'NO ACTION',
+  },
   // AS FOTOS DO ESTABELECIMENTO NA INDICACAO (`20261030000002`, 30/10/2026:
   // *"so tem o campo para subir a foto do logotipo da empresa, mas nao as fotos
   // do estabelecimento que fica no topo da pagina"*). **DUAS chaves, e o par e o
