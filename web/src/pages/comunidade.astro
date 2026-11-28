@@ -1,4 +1,14 @@
 ---
+// A AGENDA DESTA PAGINA E DADO VIVO, e por isso ela deixou de ser estatica em
+// 28/11/2026: o cliente pediu "os 3 proximos eventos que vao acontecer nos
+// proximos dias que sao publicos e que sao gratuitos". Pagina pre-renderizada
+// congelaria a agenda na hora do build, e "proximos" envelheceria sozinho.
+//
+// O resto da pagina nao depende da API: quando a agenda nao responde, o bloco
+// dela diz que nao carregou e TODO o resto sai inteiro. Ver os tres estados em
+// `src/dominio/blocos-da-comunidade.ts`.
+export const prerender = false;
+
 import Institucional from '../layouts/Institucional.astro';
 import Icone from '../componentes/Icone.astro';
 import IconeEmail from '../componentes/IconeEmail.astro';
@@ -11,9 +21,37 @@ import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
 import p1 from '../assets/posts/post-ilustrativo-1.svg';
 import p2 from '../assets/posts/post-ilustrativo-2.svg';
 import p4 from '../assets/posts/post-ilustrativo-4.svg';
+import { clienteDaApi, executar } from '../api/chamar.ts';
+import { blocoDaAgenda, RECORTE_DA_AGENDA } from '../dominio/blocos-da-comunidade.ts';
+import { origemDaMidia, fotoPermitida } from '../dominio/midia.ts';
 import { COMUNIDADE as T } from '../conteudo/comunidade.ts';
 import { INSTAGRAM } from '../conteudo/instagram.ts';
 import { CONTATO, RODAPE } from '../conteudo/comum.ts';
+
+// O MESMO CACHE DA PAGINA ESTATICA, escrito a mao porque agora ela e do
+// servidor. Pagina de `dist/client` sai com isto por `servidor.mjs`; rota do
+// servidor sai sem cabecalho nenhum, e o portao de cabecalhos cobra este valor
+// em toda rota institucional. Nao e `no-store`: aqui nao ha token na URL nem
+// dado de pessoa, e o conteudo e o mesmo para todo visitante.
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+
+let enderecoDoCliente: string | undefined;
+try {
+  enderecoDoCliente = Astro.clientAddress;
+} catch {
+  enderecoDoCliente = undefined;
+}
+const api = clienteDaApi(Astro.request, enderecoDoCliente);
+const resposta = await executar(() =>
+  api.GET('/network/events', { params: { query: RECORTE_DA_AGENDA } }),
+);
+
+// A capa do encontro vem da midia do usuario, que nao esta na CSP da
+// configuracao: ela entra aqui, so nesta rota, como na pagina do encontro.
+const midia = origemDaMidia(process.env.MEDIA_PUBLIC_BASE_URL);
+if (midia) Astro.csp?.insertDirective(`img-src 'self' ${midia}`);
+
+const agenda = blocoDaAgenda(resposta, (url) => fotoPermitida(url, midia));
 
 const galeria = [
   { img: p1, alt: INSTAGRAM.posts[0].alt },
@@ -21,6 +59,7 @@ const galeria = [
   { img: p4, alt: INSTAGRAM.posts[3].alt },
 ];
 const ex = T.eventos.exemplo;
+const ag = T.proximosEncontros;
 const pro = T.profissionais.exemplo;
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/comunidade" temBaixeApp>
@@ -69,6 +108,55 @@ const pro = T.profissionais.exemplo;
     </article>
   </section>
 
+  <section class="secao" id="proximos-encontros" aria-labelledby="agenda-titulo">
+    <div class="secao__cabecalho">
+      <p class="secao__sobretitulo sobretitulo">{ag.sobretitulo}</p>
+      <h2 class="titulo-secao" id="agenda-titulo">{ag.titulo}</h2>
+      <p class="secao__lead texto-grande">
+        {agenda.bloco === 'cartoes' ? ag.lead : agenda.bloco === 'vazio' ? ag.vazio : ag.indisponivel}
+      </p>
+      {agenda.bloco === 'vazio' && <Manuscrito variante="frase">{ag.vazioManuscrito}</Manuscrito>}
+    </div>
+
+    {/*
+      `passos` e `passo` aqui sao A GRADE, e nao a semantica de passo a passo:
+      e a unica grade do site que ja faz o que estes cartoes precisam, que e
+      uma coluna no telefone e tres a partir de 905 px. Reusar poupa CSS novo,
+      e `web/src/styles/institucional.css` nao esta ao alcance desta frente
+      (PR #188). Os cartoes continuam sendo `.cartao-evento`, o mesmo do
+      cartao ilustrativo logo acima e o mesmo das linhas da pagina do encontro.
+    */}
+    {agenda.bloco === 'cartoes' && (
+      <ul class="passos" aria-label={ag.listaRotulo}>
+        {agenda.cartoes.map((c) => (
+          <li class="passo">
+            <article class="cartao-evento" aria-labelledby={`encontro-${c.slug}`}>
+              {c.capa && (
+                <img class="recorte recorte--encontro" src={c.capa} alt={c.alt} loading="lazy" />
+              )}
+              {c.quando && <p class="cartao-evento__data">{c.quando}</p>}
+              <h3 class="titulo-item" id={`encontro-${c.slug}`}>{c.titulo}</h3>
+              <p class="cartao-evento__linha">
+                <Icone nome="location_on" />
+                <span>{c.lugar}</span>
+              </p>
+              <p class="cartao-evento__linha">
+                <Icone nome="info" />
+                <span>{c.entrada}</span>
+              </p>
+              {c.acontecendoAgora && (
+                <p class="cartao-evento__linha">
+                  <Icone nome="schedule" />
+                  <span>{ag.acontecendoAgora}</span>
+                </p>
+              )}
+              <a class="link" href={c.href}>{ag.verEncontro}<Icone nome="chevron_right" /></a>
+            </article>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
 
   <section class="secao profissionais" id="profissionais" aria-labelledby="profissionais-titulo">
     <div class="secao__cabecalho">
@@ -78,6 +166,43 @@ const pro = T.profissionais.exemplo;
       <Manuscrito variante="frase">{T.profissionais.manuscrito}</Manuscrito>
     </div>
     <Passos passos={T.profissionais.passos} />
+
+    {/*
+      O LUGAR DOS MELHOR AVALIADOS, reservado em 28/11/2026.
+
+      A outra metade do pedido do cliente do mesmo dia: "e vamos trazer os
+      profissionais/estabelecimentos com melhores avaliações". Ela nao entrou
+      nesta frente porque depende de mudanca no contrato, que estava ocupado por
+      outra frente: a leitura publica do diretorio nao tem ordem por nota.
+
+      QUANDO ELA ENTRAR, o cartao ilustrativo logo abaixo e que sai, e ela entra
+      no lugar dele, com o bloco real. Nada do que esta pronto precisa ser
+      refeito:
+
+        1. a maquina de estados e `blocoDeCartoes` de
+           `src/dominio/blocos-da-comunidade.ts`, que ja e generica. Chame com o
+           resultado da operacao nova e com o extrator dos cartoes, e os tres
+           estados (cartoes, vazio, indisponivel) saem iguais aos da agenda;
+        2. o texto vai em `COMUNIDADE.melhoresAvaliados` de
+           `src/conteudo/comunidade.ts`, na forma do `proximosEncontros`: um
+           texto para cada um dos tres estados, e o vazio sem parecer defeito;
+        3. o desenho reusa `.cartao-profissional`, `.cartao-profissional__linha`,
+           `.cartao-profissional__selo` e `.estrelas`, que ja existem e ja estao
+           na pagina. Nenhum CSS novo, e `web/src/styles/institucional.css` nao
+           precisa ser tocado;
+        4. a chamada entra no mesmo frontmatter desta pagina, que ja e do
+           servidor (`prerender = false`) e ja tem cliente da API, cabecalho de
+           cache e a origem da midia na CSP;
+        5. a medicao: cenario novo em `web/tests/mock/cenarios.mjs` com a
+           operacao nova, e o orcamento de `/comunidade` ja esta na tabela de
+           `web/scripts/orcamento.mjs`.
+
+      O QUE A OPERACAO PRECISA TRAZER, para o cartao nao afirmar o que o dado
+      nao prova: a nota media, quantas avaliacoes a sustentam e o que foi
+      verificado no perfil. Nota media sem a contagem faz um unico cinco
+      estrelas parecer reputacao.
+    */}
+
     <article class="cartao-profissional" aria-labelledby="exemplo-profissional-nome">
       <p class="nota-exemplo">{pro.nota}</p>
       <img class="cartao-profissional__icone" src={iconeProximidade.src} alt="" width="64" height="64" loading="lazy" />

@@ -40,6 +40,28 @@ export const COMUNIDADE = {
     },
   },
 
+  /**
+   * O BLOCO DE DADO VIVO: os 3 próximos encontros públicos e gratuitos
+   * (pedido do cliente de 28/11/2026). O recorte da chamada e o motivo de cada
+   * parâmetro estão em `src/dominio/blocos-da-comunidade.ts`.
+   *
+   * Três textos para três estados, e os três são escritos aqui porque os três
+   * são visíveis. O `vazio` não é texto de erro: a agenda sem encontro é uma
+   * situação normal da Rede, e o que a página faz nela é convidar, não se
+   * desculpar.
+   */
+  proximosEncontros: {
+    sobretitulo: 'Agenda',
+    titulo: 'Os próximos encontros',
+    lead: 'Encontros abertos a todo mundo e com entrada gratuita, na ordem em que acontecem. Quem organiza publica a data, o horário, o nome do lugar e o bairro.',
+    listaRotulo: 'Próximos encontros da Rede',
+    verEncontro: 'Ver o encontro',
+    acontecendoAgora: 'Acontecendo agora',
+    vazio: 'Ainda não há encontro público e gratuito marcado para os próximos dias. A agenda se enche com o que a comunidade marca, e quem tem conta no Bichu pode propor o próximo numa praça ou num parque do bairro.',
+    vazioManuscrito: 'o próximo pode ser o seu',
+    indisponivel: 'A agenda não carregou agora. Atualize a página em alguns instantes.',
+  },
+
   profissionais: {
     sobretitulo: 'Comunidade',
     titulo: 'Quem indica é o vizinho',
