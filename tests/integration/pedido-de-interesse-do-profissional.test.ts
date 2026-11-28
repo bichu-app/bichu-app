@@ -153,27 +153,49 @@ before(() => {
 });
 
 after(async () => {
-  for (const envioId of envios) {
-    await sql`delete from jobs where payload->>'catalog_image_id' in
-                (select id::text from catalog_images where upload_intent_id = ${envioId}::uuid)`.execute(
-      banco.db,
-    );
-    await sql`delete from catalog_images where upload_intent_id = ${envioId}::uuid`.execute(banco.db);
-  }
+  if (banco === undefined) return;
+
+  /**
+   * A ORDEM IMPORTA, e errar nela foi o que fez a PRIMEIRA execucao deste
+   * arquivo reprovar com os treze casos VERDES.
+   *
+   * As chaves em volta sao tres, e cada uma puxa para um lado:
+   *
+   *  - `directory_interest_requests.logo_image_id` e `.photo_image_id` apontam
+   *    para `catalog_images` com `NO ACTION`: apagar a imagem com o pedido de pe
+   *    RECUSA, e e esse o desfecho certo em producao;
+   *  - `catalog_upload_intents.interest_request_id` aponta para o pedido com
+   *    `CASCADE`: apagar o pedido leva a intencao junto;
+   *  - `catalog_images.upload_intent_id` aponta para a intencao com `SET NULL`:
+   *    apagar a intencao deixa a imagem orfa em vez de apaga-la.
+   *
+   * Entao a limpeza solta os ponteiros do pedido ANTES de apagar a imagem, e so
+   * depois apaga o pedido. Mesma ordem, e pelo mesmo motivo, de
+   * `logotipo-da-indicacao.test.ts`.
+   */
   for (const pedidoId of pedidos) {
-    await sql`update directory_interest_requests set logo_image_id = null, photo_image_id = null
+    await sql`update directory_interest_requests
+                 set logo_image_id = null, photo_image_id = null
                where id = ${pedidoId}::uuid`.execute(banco.db);
   }
-  await sql`delete from catalog_images where upload_intent_id in
-              (select id from catalog_upload_intents where interest_request_id = any(${pedidos}::uuid[]))`.execute(
-    banco.db,
-  );
-  await sql`delete from catalog_upload_intents where interest_request_id = any(${pedidos}::uuid[])`.execute(
-    banco.db,
-  );
-  await sql`delete from directory_interest_requests where id = any(${pedidos}::uuid[])`.execute(
-    banco.db,
-  );
+
+  for (const envioId of envios) {
+    await sql`delete from jobs where payload->>'catalog_image_id' in (
+                select id::text from catalog_images where upload_intent_id = ${envioId}::uuid)`.execute(
+      banco.db,
+    );
+    await sql`delete from catalog_images where upload_intent_id = ${envioId}::uuid`.execute(
+      banco.db,
+    );
+    await sql`delete from catalog_upload_intents where id = ${envioId}::uuid`.execute(banco.db);
+  }
+
+  for (const pedidoId of pedidos) {
+    await sql`delete from directory_interest_requests where id = ${pedidoId}::uuid`.execute(
+      banco.db,
+    );
+  }
+
   await banco.close();
 });
 

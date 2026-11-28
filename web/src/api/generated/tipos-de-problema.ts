@@ -32,6 +32,7 @@ export const TIPOS_DE_PROBLEMA = {
   "lost-case-closed": 410,
   "lost-case-reunited": 410,
   "finder-link-invalid": 401,
+  "interest-link-invalid": 401,
   "tag-revoked": 410,
   "tag-code-not-found": 404,
   "tag-code-malformed": 400,

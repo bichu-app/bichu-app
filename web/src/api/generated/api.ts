@@ -4131,6 +4131,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/directory/interest-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir para aparecer no `Perto`, sem ter conta
+         * @description O estabelecimento **demonstra interesse** em entrar no bichu. O pedido
+         *     nasce `pending` e **NAO publica nada**, nem agora nem automaticamente
+         *     depois: a equipe le a fila e e a equipe que cadastra o perfil.
+         *
+         *     ## Isto nao e autocadastro, e a diferenca nao e de palavra
+         *
+         *     Nada que chega aqui aparece para ninguem antes de alguem da equipe
+         *     aprovar: nem o nome, nem o telefone, nem as imagens. Nao existe operacao
+         *     publica de leitura desta tabela, e o recibo abaixo nao devolve o que foi
+         *     enviado.
+         *
+         *     A emenda 2 do ADR-0011 registra o que isto e e o que **nao** e. E a
+         *     primeira vez que o PROPRIO profissional pede, e por isso o consentimento
+         *     dele passa a existir em algum lugar. Mas a entrada aprovada continua
+         *     nascendo `source = import` e `claim_status = unclaimed` (decisao do
+         *     cliente, 28/11/2026), entao **quem olha uma entrada do diretorio nao
+         *     distingue** o negocio que pediu do negocio que foi importado, e nenhuma
+         *     superficie pode afirmar que o profissional pediu para estar la.
+         *
+         *     ## Por que esta operacao nao escreve em `professionals`
+         *
+         *     Pela emenda 1 do ADR-0011, escrita no `CHECK` de `professionals.source`:
+         *     *"nenhum perfil nasce sem o aceite de quem ele descreve; a comunidade
+         *     convida e avalia, nunca cria"*. Esta operacao grava em
+         *     `directory_interest_requests`, que e fila de revisao e nada mais.
+         *
+         *     ## O que ela NAO pede, e cada ausencia e decisao
+         *
+         *     **Sem `slug`**: o endereco publico e unico em todo o produto, e uma
+         *     recusa por conflito de nome seria insoluvel para quem esta preenchendo
+         *     um formulario na rua. A equipe o gera a partir do nome, que e o que ela
+         *     ja faz hoje na fila de indicacoes.
+         *
+         *     **Sem `status`, sem `verification_level`, sem `source` e sem
+         *     `claim_status`**: publicar e decidir nivel sao da equipe por definicao, e
+         *     os dois ultimos o servidor grava.
+         *
+         *     **Sem galeria**: a capa resolve o pedido do cliente, e cada imagem a mais
+         *     num formulario publico e trabalho a mais na fila e espaco a mais para
+         *     abuso.
+         *
+         *     **Sem `cnpj` e sem registro profissional.** Decisao do cliente no mesmo
+         *     dia, e vale dizer com todas as letras: eles nao existem nem no backoffice
+         *     nem neste contrato. Pedir documento num formulario publico seria decisao
+         *     nova, e nao copia do que ja existe.
+         *
+         *     ## As conferencias de texto, porque ninguem mais confere antes da fila
+         *
+         *     `display_name` e `about` recusam contato e pagamento (D59,
+         *     `code: contact_or_payment_detected`), controle bidirecional
+         *     (`code: bidi_control`) e xingamento (`code: inappropriate_language`),
+         *     pela MESMA lista e pelo mesmo codigo que `suggestDirectoryEntry` usa. A
+         *     recusa nao devolve a palavra encontrada nem a lista: devolve-la
+         *     transformaria o `400` em oraculo de quem quer descobrir o filtro.
+         *
+         *     `city`, `state` e `neighborhood` nao passam pela moderacao, pelo mesmo
+         *     juizo de falso positivo da indicacao.
+         *
+         *     ## Abuso: o que segura, e o que deliberadamente nao existe
+         *
+         *     O teto e por **faixa de rede**, em duas janelas, e as duas RECUSAM. Nao
+         *     ha conta para contar, e a dimensao `ip` e, por `reduzirEnderecoIp`
+         *     (SEC-010), uma faixa `/24` e nao um endereco.
+         *
+         *     **Nao ha captcha, e isso foi medido**: o unico leitor de
+         *     `x-captcha-token` em todo o `src/` e `admin-session-routes.ts`, entao
+         *     `challenge` nesta rota seria `deny_429` com outro nome.
+         *
+         *     O que de fato segura volume e o teto VITALICIO de imagem por pedido, que
+         *     nao reabre: **um logotipo e uma capa, e acabou**. Quem quisesse mandar
+         *     mil imagens teria de abrir mil pedidos, e ai esbarra no teto por faixa.
+         */
+        post: operations["submitDirectoryInterestRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/directory-interest-logo-intents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Credenciais de upload do LOGOTIPO do pedido de interesse
+         * @description O backend assina a autorizacao de envio direto e **nunca recebe os
+         *     bytes** (ADR-0007). O objeto nasce no armazenamento PRIVADO, com o
+         *     prefixo `directory/`; a derivada e criada pelo worker.
+         *
+         *     ## O PROPOSITO E `directory_interest_logo`, E ELE NAO E O DO PAINEL
+         *
+         *     O envio e autorizado com `purpose: directory_interest_logo`, separado de
+         *     `directory_logo` pela razao do T9, escrita por extenso na
+         *     `20261029000004`: imagem de pedido que ninguem revisou **nao aparece em
+         *     superficie publica**, e o proposito e a conferencia que nao depende de
+         *     ninguem lembrar.
+         *
+         *     **A excecao a essa cerca e NOMEADA, e nao implicita**: a aprovacao do
+         *     pedido ADOTA o ponteiro desta imagem para a entrada. Isso atravessa a
+         *     LETRA do T9 e cumpre o PROPOSITO dela, porque a cerca existe para exigir
+         *     que um humano decida antes de imagem de usuario ir para superficie
+         *     publica, e o administrador que aprova e esse humano. A excecao vale so
+         *     nesse caminho e so para imagem que pertence ao pedido que aquele
+         *     administrador esta aprovando. Ver a emenda 2 do ADR-0011.
+         *
+         *     ## A RESPOSTA NAO DEVOLVE IDENTIFICADOR NENHUM, e isso e desenho
+         *
+         *     `UploadIntent.upload_id` e `catalog_upload_intents.id`, gerado por
+         *     `uuidv7`, e portanto carrega o instante de criacao dentro. Devolve-lo a
+         *     um chamador ANONIMO entregaria a taxa de escrita da plataforma, que e o
+         *     que o ADR-0010 item 6 proibe. O achador resolveu o mesmo problema com
+         *     `upload_intents.upload_ref`, opaco; aqui a saida e melhor: **nao ha o que
+         *     devolver**, porque o envio ja nasce amarrado ao pedido
+         *     (`catalog_upload_intents.interest_request_id`) e o par
+         *     (pedido, proposito) e UNICO por indice. "O logotipo deste pedido" e uma
+         *     linha so, por restricao, e a confirmacao nao precisa que ninguem lhe diga
+         *     qual.
+         *
+         *     ## O TETO VITALICIO E FATO DO BANCO, e nao esperanca do limitador
+         *
+         *     Um logotipo por pedido, para sempre. O teto esta declarado abaixo **e**
+         *     imposto pelo indice unico parcial
+         *     `catalog_upload_intents_um_envio_por_proposito_do_pedido`. Se ele vivesse
+         *     so no limitador, um dia em que o limitador falhasse abriria duas
+         *     intencoes do mesmo proposito e a confirmacao teria de escolher uma, sem
+         *     criterio.
+         *
+         *     Dimensao minima **256 x 256**, a mesma de `directory_logo`: logo de
+         *     clinica de bairro costuma ser um PNG de 300 px que saiu de um cartao de
+         *     visita, e 256 e o piso em que a derivada `card` de 512 ainda fica
+         *     aceitavel sem ampliar. `width`/`height` sao opcionais e, quando vem
+         *     abaixo dela, respondem `422 image-too-small` **antes** de assinar. Quem
+         *     decide de verdade e o worker, nos bytes.
+         *
+         *     **Autorizar nao reserva nada.** A intencao que ninguem confirma vence em
+         *     dez minutos e o varredor a recolhe; pedido sem logotipo e estado normal.
+         */
+        post: operations["createDirectoryInterestLogoUploadIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/directory-interest-photo-intents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Credenciais de upload da FOTO DE CAPA do pedido de interesse
+         * @description A faixa deitada do topo da ficha, e nao a marca. **Esquema proprio e nao
+         *     reuso do logotipo**, pela razao de conteudo que o contrato ja usou duas
+         *     vezes: a prosa daquele esquema afirma um proposito que aqui e falso, e a
+         *     dimensao minima la e 256 x 256 e aqui e **600 x 338**. A FORMA e a mesma
+         *     de proposito, e o que se reusa de verdade e a esteira.
+         *
+         *     Tudo o que `createDirectoryInterestLogoUploadIntent` diz sobre o
+         *     proposito separado, sobre a excecao nomeada ao T9, sobre a resposta nao
+         *     devolver identificador e sobre o teto vitalicio ser fato do banco vale
+         *     aqui, palavra por palavra. **Uma capa por pedido, para sempre.**
+         *
+         *     ## A DIMENSAO MINIMA E 600 x 338, E ELA MUDOU A DO PAINEL
+         *
+         *     A LARGURA minima decidida e 600 e a altura sai da moldura 16:9 da
+         *     derivada `banner` (1280 x 720), e `sharp` nao amplia. **Este numero e a
+         *     decisao do cliente de 28/11/2026** (*"baixa o piso da capa pra
+         *     600x338"*), e no mesmo dia `directory_photo` caiu de 1280 para 600 para
+         *     acompanhar.
+         *
+         *     **O motivo da baixa e COERENCIA e nao mecanismo**, e fica escrito porque
+         *     a versao errada circulou primeiro: pelo mecanismo, 1280 em
+         *     `directory_photo` continuaria funcionando, porque a capa enviada aqui e
+         *     conferida contra ESTE piso e a adocao do ponteiro na aprovacao nao
+         *     reconfere dimensao. O que nao funcionaria e o painel recusar uma capa de
+         *     700 px na mesma entrada em que exibe, ao lado, uma capa adotada de 600 px
+         *     que ele mesmo aprovou.
+         *
+         *     `directory_gallery` ficou em 1280, porque a galeria nao recebe imagem de
+         *     formulario publico. A capa do PET tambem ficou (ADR-0033), e nada disto a
+         *     toca.
+         *
+         *     **Consequencia pratica, e ela e a favor de quem preenche:** foto tirada
+         *     com o telefone em pe passa. Com o piso de 1280 ela nao passava, e o
+         *     prototipo trazia um aviso para virar o telefone de lado; o aviso saiu
+         *     junto com o numero.
+         */
+        post: operations["createDirectoryInterestPhotoUploadIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/directory/interest-request/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Confirmar as imagens que ja subiram para o pedido
+         * @description Os bytes ja estao no armazenamento; esta operacao diz ao servidor que
+         *     eles chegaram, e e ela que liga a imagem ao pedido. E o mesmo papel que
+         *     `enrichFinderFoundReport` tem no caminho do achador, e por isso o metodo
+         *     e `PATCH`: o pedido ja existe, e o que muda e uma parte dele.
+         *
+         *     ## O CORPO NAO CARREGA `upload_id`, E NAO PODERIA
+         *
+         *     Nenhuma das duas rotas de intencao devolve identificador (ver a prosa
+         *     delas). O corpo diz apenas QUAIS vagas foram enviadas, e o servidor
+         *     acha o envio pelo par (pedido, proposito), que e unico por indice.
+         *
+         *     `logo` e `photo` **so aceitam `true`**, e `false` nao e representavel, no
+         *     mesmo idioma de `FinderContactShareConsent.accepted`: "nao mandei" se diz
+         *     OMITINDO a chave. Uma bandeira de dois valores tem um valor que, lido
+         *     errado, age; chave ausente nao tem esse modo de falha.
+         *
+         *     ## O QUE A RESPOSTA DEVOLVE, E O QUE ELA NUNCA DEVOLVE
+         *
+         *     O estado de cada vaga, e so. **Nunca uma URL**, nem quando a derivada
+         *     ficar pronta: nada que o pedido carrega aparece para ninguem antes de a
+         *     equipe aprovar, e devolver um endereco faria a tela parecer publicacao.
+         *
+         *     `processing` quer dizer que o envio foi confirmado e o worker vai tratar
+         *     a imagem. `absent` quer dizer que aquela vaga nao tem imagem, seja porque
+         *     nao foi pedida, seja porque a intencao venceu sem ninguem confirmar.
+         *
+         *     ## Chamar duas vezes
+         *
+         *     Confirmar uma vaga que ja esta confirmada **nao e erro e nao duplica
+         *     nada**: o envio ja foi consumido, e a resposta repete o estado. Quem
+         *     perder a resposta por queda de rede pode repetir a chamada.
+         */
+        patch: operations["attachDirectoryInterestRequestImages"];
+        trace?: never;
+    };
     "/network/events": {
         parameters: {
             query?: never;
@@ -11858,6 +12122,347 @@ export interface components {
             created_at: string;
         };
         /**
+         * @description O que o estabelecimento manda pelo formulario publico de
+         *     `/para-profissionais`.
+         *
+         *     **Os limites sao os de `AdminDirectoryEntryInput`, campo por campo, e
+         *     nenhum foi escolhido aqui:** o formulario pede o MESMO cadastro que a
+         *     equipe ja preenche no painel. O que ele acrescenta e `submitter` e
+         *     `consent`, que o painel nao tem e um formulario publico precisa; o que
+         *     ele deixa de fora esta na prosa de `submitDirectoryInterestRequest`.
+         *
+         *     ## Tres campos sao obrigatorios por um motivo medido
+         *
+         *     `city`, `state` e `phone_e164` sao exatamente o que
+         *     `AdminDirectoryEntryMissingField` cobra para uma entrada poder ir ao ar.
+         *     Sem os tres a equipe nao consegue publicar sem voltar a falar com quem
+         *     pediu, e e por isso que eles sao pedidos aqui e os outros nao.
+         *
+         *     `site_url` **nao** entra nessa conta, pela nota daquele schema: a regua
+         *     de publicacao continua cobrando `phone_e164`, e entrada com site e sem
+         *     telefone segue nao publicavel.
+         */
+        DirectoryInterestRequestInput: {
+            /**
+             * @description O nome do estabelecimento ou de quem atende, como aparece em `Perto`.
+             *     Recusa contato e pagamento (D59), controle bidirecional e xingamento,
+             *     pela mesma lista de `suggestDirectoryEntry`.
+             */
+            display_name: string;
+            kinds: components["schemas"]["ProfessionalKinds"];
+            /**
+             * @description **Opcional, e ausente vale `professional`**, o mesmo `DEFAULT` da
+             *     coluna. Uma ONG tambem escolhe as atividades: este campo e o que a
+             *     entidade E, e `kinds` e o que ela FAZ.
+             * @default professional
+             */
+            entity_kind: components["schemas"]["EntityKind"];
+            /**
+             * @description Texto puro, renderizado como texto no app (D47). Nenhuma marcacao.
+             *     Passa pelas mesmas conferencias de `display_name`.
+             */
+            about?: string;
+            /**
+             * @description CEP com oito digitos, **sem mascara e sem hifen**, o mesmo formato de
+             *     `AdminDirectoryEntryInput.postal_code`. **Nao e convertido em ponto**
+             *     (ADR-0006): nao ha mapa nem geocodificacao neste caminho, e o ponto e
+             *     trabalho do painel.
+             */
+            postal_code?: string;
+            street?: string;
+            /** @description Texto, e nao inteiro - `s/n`, `120A` e `KM 32` sao numeros de porta. */
+            street_number?: string;
+            complement?: string;
+            neighborhood?: string;
+            city: string;
+            /** @description A UF, duas letras. */
+            state: string;
+            /**
+             * @description Telefone **comercial** em E.164, que a entidade publica de proposito
+             *     para ser contratada. Deliberadamente diferente do telefone de conta
+             *     de usuario, que aceita so Brasil. A tela recebe com mascara
+             *     brasileira e manda E.164.
+             */
+            phone_e164: string;
+            site_url?: components["schemas"]["DirectoryEntrySiteUrl"];
+            submitter: components["schemas"]["DirectoryInterestSubmitter"];
+            consent: components["schemas"]["DirectoryInterestConsent"];
+        };
+        /**
+         * @description QUEM a equipe procura. **Este bloco nao existe no cadastro do backoffice**,
+         *     e e a diferenca de audiencia em relacao a `DirectorySuggestionInput`: la
+         *     quem indicou e escondido de proposito, porque o assunto e um terceiro;
+         *     aqui o assunto e quem escreveu, e a equipe precisa saber com quem falar
+         *     sobre ESTE pedido.
+         *
+         *     **Nada daqui sai em superficie publica, e nada daqui volta no recibo.**
+         */
+        DirectoryInterestSubmitter: {
+            /** @description O nome da PESSOA, que nao e o nome do estabelecimento. */
+            name: string;
+            /**
+             * Format: email
+             * @description Por onde a equipe responde, e por onde o numero do pedido chega.
+             *
+             *     **Nao ha confirmacao de e-mail nesta versao, e a ausencia e
+             *     deliberada:** travar a fila esperando o clique de um link corta lixo
+             *     e corta junto o profissional de boa fe que nao achou a mensagem na
+             *     caixa de entrada, que e exatamente quem nos queremos. O pedido entra
+             *     na fila na hora.
+             */
+            email: string;
+            /**
+             * @description **Opcional**, porque "prefiro nao dizer" e resposta legitima da tela.
+             *     Lista fechada: campo livre aqui nao tria fila nenhuma.
+             */
+            role?: components["schemas"]["DirectoryInterestSubmitterRole"];
+        };
+        /**
+         * @description O papel de quem preencheu, dentro do estabelecimento.
+         * @enum {string}
+         */
+        DirectoryInterestSubmitterRole: "owner" | "manager" | "staff" | "other";
+        /**
+         * @description O ato explicito de consentir, **no mesmo idioma de
+         *     `FinderContactShareConsent`** e pela mesma razao de fundo.
+         *
+         *     **`accepted` so aceita `true`, e nao existe `false` neste contrato.** E
+         *     desenho e nao descuido: nao consentir se diz NAO MANDANDO o pedido, e uma
+         *     bandeira de dois valores tem um valor que, lido errado, libera. Caixinha
+         *     pre-marcada na tela nao satisfaz isto: o que vale e o ato, e o registro
+         *     dele.
+         *
+         *     **O servidor NAO grava texto que o cliente mande.** O cliente informa a
+         *     VERSAO que exibiu; o servidor resolve essa versao para o texto que ele
+         *     mesmo publica e grava ESSE. Texto vindo do cliente nao provaria nada,
+         *     porque o cliente e a parte interessada. Versao desconhecida e `400`:
+         *     gravar "consentiu" sem saber o que a pessoa leu e gravar nada.
+         *
+         *     A fonte unica dos textos e
+         *     `src/modules/professionals/domain/consentimento-do-pedido-de-interesse.ts`,
+         *     e ela e **apenda**: versao antiga continua resolvendo para o texto que era
+         *     exibido quando ela era a atual.
+         *
+         *     ## Por que o TEXTO, e nao um ponteiro para a versao
+         *
+         *     Porque quem consente **nao tem conta**, entao nao ha perfil onde
+         *     reconsultar o que ele aceitou, e a linha do pedido e a unica evidencia
+         *     que existe. Ponteiro passa a mentir sobre todo consentimento antigo no dia
+         *     em que o texto mudar, e mente em silencio. E a MESMA decisao, pela mesma
+         *     razao, de `finder_contact_consents.consent_text`.
+         *
+         *     E ha um reforco que o caso do achador nao tem: em 28/11/2026 o cliente
+         *     decidiu que este consentimento mora **so** na linha do pedido, como
+         *     historico, e que a entrada aprovada continua nascendo `import` e
+         *     `unclaimed`. Isso torna a qualidade deste registro mais importante, e nao
+         *     menos, porque ele e a unica prova que vai existir.
+         *
+         *     ## O que ele autoriza, e nao e pouco
+         *
+         *     Exibir nome, atividades, bairro, cidade, UF, telefone, site e as imagens
+         *     no aplicativo e no site. Telefone de profissional autonomo e dado pessoal,
+         *     e e isso que esta sendo autorizado. **Nao ha coluna de finalidade** na
+         *     linha, ao contrario de `finder_contact_consents.purpose`: aqui a TABELA e
+         *     a finalidade, e nao ha segunda que caiba nela.
+         */
+        DirectoryInterestConsent: {
+            /**
+             * @description Somente `true`. Ver a descricao do schema: `false` nao e
+             *     representavel de proposito.
+             * @enum {boolean}
+             */
+            accepted: true;
+            /**
+             * @description A versao do texto que a tela exibiu. Mesmo teto de
+             *     `FinderContactShareConsent.consent_version`, e pela mesma razao: e
+             *     rotulo de versao, nao texto.
+             */
+            consent_version: string;
+        };
+        /**
+         * @description O recibo. **Nao e o recurso pedido**, de proposito: devolver o texto de
+         *     volta faria a tela parecer que algo foi publicado.
+         *
+         *     Ele carrega duas coisas e so: o numero que a pessoa guarda, e a
+         *     credencial que as tres operacoes seguintes exigem.
+         */
+        DirectoryInterestRequestReceipt: {
+            /**
+             * @description O identificador opaco do pedido, e o numero que a tela manda guardar:
+             *     128 bits aleatorios em base64url. **Nao e UUID** (ADR-0010 item 6), e
+             *     nao carrega o instante de criacao dentro.
+             */
+            reference: string;
+            /**
+             * @description A CREDENCIAL deste pedido, e a unica coisa que autoriza as tres
+             *     operacoes seguintes. Token opaco de 256 bits, **guardado no servidor
+             *     so como SHA-256**, no molde de `found_reports.finder_token_hash`.
+             *
+             *     **Escopo de UM pedido, e so para ESCREVER as imagens dele.** Ele nao
+             *     da leitura de nada: nao existe operacao publica que devolva o
+             *     conteudo de um pedido, nem com este token na mao.
+             *
+             *     Vida curta de proposito: ele serve ao formulario que esta aberto na
+             *     tela, e nao a uma sessao. Perdido o token, o caminho e abrir outro
+             *     pedido, e o numero do primeiro continua valendo para a equipe achar o
+             *     que foi enviado.
+             */
+            interest_token: string;
+            /**
+             * Format: date-time
+             * @description Quando a credencial deixa de valer. A tela usa isto para saber que
+             *     precisa reenviar, em vez de descobrir por um `401` no meio do envio.
+             */
+            interest_token_expires_at: string;
+            state: components["schemas"]["DirectoryInterestRequestState"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description O estado da revisao. Nasce sempre `pending`, e `approved` **nao** quer
+         *     dizer que a entrada esta no ar: quer dizer que a revisao aceitou seguir.
+         * @enum {string}
+         */
+        DirectoryInterestRequestState: "pending" | "approved" | "declined";
+        /**
+         * @description O pedido de autorizacao de envio do LOGOTIPO.
+         *
+         *     **Sem `purpose`**, pela mesma razao de
+         *     `DirectorySuggestionLogoIntentInput`: esta operacao existe para um
+         *     proposito so (`directory_interest_logo`), e deixar o cliente escolhe-lo
+         *     seria deixa-lo pedir uma autorizacao de logo do PAINEL por uma rota
+         *     publica, que e exatamente a fronteira que o proposito separado existe
+         *     para fechar.
+         */
+        DirectoryInterestLogoIntentInput: {
+            /**
+             * @description SVG nunca (D50), e por IGUALDADE, nunca por prefixo. HEIC fica de
+             *     fora porque a esteira de catalogo nao o decodifica, e aceitar na
+             *     entrada o que o worker vai recusar nos bytes seria prometer envio que
+             *     termina em `rejected`. **O custo e dito em voz alta:** quem usa iPhone
+             *     e tem a logo como HEIC precisa converter antes.
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** @description Ate 5 MiB, o teto unico de toda a aplicacao (cliente, 17/10/2026). */
+            byte_size: number;
+            /** @description Opcional, como o navegador a le. Abaixo de 256 responde `422` antes de assinar. */
+            width?: number;
+            height?: number;
+        };
+        /**
+         * @description O pedido de autorizacao de envio da FOTO DE CAPA.
+         *
+         *     **Esquema PROPRIO e nao reuso do logotipo**, e a razao e de conteudo: a
+         *     prosa daquele afirma o proposito `directory_interest_logo`, que aqui e
+         *     falso, e a dimensao minima la e 256 x 256 e aqui e **600 x 338**. A FORMA
+         *     e a mesma de proposito, e o que se reusa de verdade e a esteira.
+         *
+         *     **Sem `purpose`**, pela mesma razao do logotipo.
+         */
+        DirectoryInterestPhotoIntentInput: {
+            /**
+             * @description SVG nunca (D50), por igualdade. HEIC nao, pela razao escrita no logotipo.
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** @description Ate 5 MiB, o teto unico de toda a aplicacao. */
+            byte_size: number;
+            /**
+             * @description Opcional, como o navegador a le. Abaixo de 600 responde `422` antes
+             *     de assinar. **Foto de telefone em pe passa** desde a decisao de
+             *     28/11/2026 que baixou o piso; com o piso de 1280 ela nao passava.
+             */
+            width?: number;
+            height?: number;
+        };
+        /**
+         * @description Credenciais de upload para quem **nao tem conta e nao recebe
+         *     identificador**.
+         *
+         *     ## Por que nao ha `upload_id` nem `upload_ref` aqui
+         *
+         *     `UploadIntent.upload_id` e `catalog_upload_intents.id`, gerado por
+         *     `uuidv7`, e carrega o instante de criacao dentro: devolve-lo a um chamador
+         *     anonimo entregaria a taxa de escrita da plataforma (ADR-0010 item 6). O
+         *     achador resolveu isso com `FinderUploadIntent.upload_ref`, opaco, porque
+         *     ele PRECISA devolver a referencia em `PATCH /v1/finder/found-report`.
+         *
+         *     **Aqui nao precisa.** O envio nasce amarrado ao pedido
+         *     (`catalog_upload_intents.interest_request_id`) e o par
+         *     (pedido, proposito) e UNICO por indice, entao
+         *     `attachDirectoryInterestRequestImages` acha o envio sem que ninguem lhe
+         *     diga qual. Nao devolver nada e mais forte que devolver algo opaco: nao ha
+         *     o que vazar, e nao ha o que adivinhar.
+         */
+        DirectoryInterestUploadIntent: {
+            /**
+             * @description A forma da requisicao de upload. O cliente **le o campo** em vez de
+             *     presumir: nem todo provedor compativel com S3 aceita politica de
+             *     POST, e por isso a troca de provedor e configuracao.
+             * @default POST
+             * @enum {string}
+             */
+            method: "POST" | "PUT";
+            /** Format: uri */
+            url: string;
+            /** @description Campos do formulario assinado. Presente quando `method` e POST. */
+            fields?: {
+                [key: string]: string;
+            };
+            /**
+             * @description Cabecalhos assinados que o cliente precisa enviar sem alterar
+             *     (inclusive `Content-Type` e `Content-Length`). Presente quando
+             *     `method` e PUT.
+             */
+            headers?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            max_bytes?: number;
+        };
+        /**
+         * @description Quais vagas de imagem acabaram de subir.
+         *
+         *     **`logo` e `photo` so aceitam `true`, e `false` nao e representavel**, no
+         *     idioma de `FinderContactShareConsent.accepted`: "nao mandei" se diz
+         *     OMITINDO a chave. Uma bandeira de dois valores tem um valor que, lido
+         *     errado, age; chave ausente nao tem esse modo de falha.
+         *
+         *     **Sem `upload_id`**: nenhuma das rotas de intencao devolve identificador,
+         *     e o servidor acha o envio pelo par (pedido, proposito), que e unico.
+         */
+        DirectoryInterestImagesInput: {
+            /** @enum {boolean} */
+            logo?: true;
+            /** @enum {boolean} */
+            photo?: true;
+        };
+        /**
+         * @description O estado de cada vaga de imagem do pedido, e **nada mais**.
+         *
+         *     **Nunca uma URL**, nem quando a derivada ficar pronta: nada que o pedido
+         *     carrega aparece para ninguem antes de a equipe aprovar, e devolver um
+         *     endereco faria a tela parecer publicacao.
+         */
+        DirectoryInterestImagesView: {
+            logo: components["schemas"]["DirectoryInterestImageState"];
+            photo: components["schemas"]["DirectoryInterestImageState"];
+        };
+        /**
+         * @description `processing` quer dizer que o envio foi confirmado e o worker vai tratar a
+         *     imagem. `absent` quer dizer que a vaga nao tem imagem, seja porque nao foi
+         *     pedida, seja porque a intencao venceu sem ninguem confirmar.
+         *
+         *     **Nao ha `ready` e nao ha `rejected` nesta projecao**, e a ausencia e
+         *     deliberada: quem preencheu o formulario nao tem para onde levar essa
+         *     informacao, porque nada do pedido aparece antes da aprovacao. Quem precisa
+         *     do estado real da imagem e a fila do painel, e ela le a esteira direto.
+         * @enum {string}
+         */
+        DirectoryInterestImageState: "absent" | "processing";
+        /**
          * @description Uma indicacao, como **quem a fez** a ve.
          *
          *     ## Nao e `AdminDirectorySuggestion`, e a diferenca nao e de organizacao
@@ -18119,6 +18724,44 @@ export interface components {
             };
         };
         /**
+         * @description A credencial do PEDIDO DE INTERESSE esta ausente, malformada, desconhecida
+         *     ou **vencida**. Os quatro casos tem **o mesmo corpo**: distinguir
+         *     "venceu" de "nao existe" diria a quem tenta que chegou perto. `type` e
+         *     sempre `interest-link-invalid`.
+         *
+         *     **O vencido entra AQUI, e nao num 410 proprio**, ao contrario do achador,
+         *     que separa `conversation-closed`. A diferenca e de tela e nao de rigor:
+         *     no achador existe uma conversa que visivelmente terminou, e a pessoa
+         *     precisa saber que terminou. Aqui a credencial vive minutos e serve ao
+         *     formulario que esta aberto, entao a unica saida possivel e a mesma nos
+         *     quatro casos, e e ela que o `next_action` diz.
+         *
+         *     E 401, e nao 403, pelo mesmo criterio de `FinderLinkInvalid`: credencial
+         *     que nao autentica e 401, e 403 fica para quem se autenticou e nao tem
+         *     permissao, que aqui nao existe (o token tem escopo de um pedido so). Nao e
+         *     `unauthenticated` porque aquele tipo manda entrar, e quem preencheu este
+         *     formulario nao tem conta. Sai com `WWW-Authenticate: Bearer`.
+         *
+         *     **SEM `next_action`, e a ausencia foi medida e nao escolhida por gosto.**
+         *     O `enum` de `Problem.next_action` e fechado, e acrescentar valor a `enum`
+         *     de RESPOSTA e quebra de contrato (`oasdiff`,
+         *     `response-property-enum-value-added`, 12 erros medidos em 18/10/2026).
+         *     Pedir dispensa datada para dizer a mesma coisa que o `detail` ja diz
+         *     seria gastar o mecanismo de dispensa no lugar errado. Mesma decisao de
+         *     `lost-case-reunited`, e lá pelo mesmo tipo de razao: a saida se diz na
+         *     frase, e nao em vocabulario novo.
+         */
+        InterestLinkInvalid: {
+            headers: {
+                /** @description Sempre `Bearer`. */
+                "WWW-Authenticate"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description O token do achador existiu e **venceu**: passou dos 30 dias do aviso com
          *     o caso ja encerrado, ou dos 30 dias depois do encerramento. `type` e
          *     `conversation-closed`, e o corpo e **fixo**: nao traz o desfecho do caso
@@ -22784,6 +23427,134 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             415: components["responses"]["UnsupportedMedia"];
             422: components["responses"]["ImageTooSmall"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    submitDirectoryInterestRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryInterestRequestInput"];
+            };
+        };
+        responses: {
+            /**
+             * @description O pedido entrou na **fila de revisao**, e a tela diz isso com estas
+             *     palavras: nada aparece no `Perto` ate alguem da equipe olhar.
+             */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryInterestRequestReceipt"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createDirectoryInterestLogoUploadIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryInterestLogoIntentInput"];
+            };
+        };
+        responses: {
+            /** @description Credenciais de upload, validas por 10 minutos. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryInterestUploadIntent"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["InterestLinkInvalid"];
+            415: components["responses"]["UnsupportedMedia"];
+            422: components["responses"]["ImageTooSmall"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createDirectoryInterestPhotoUploadIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryInterestPhotoIntentInput"];
+            };
+        };
+        responses: {
+            /** @description Credenciais de upload, validas por 10 minutos. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryInterestUploadIntent"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["InterestLinkInvalid"];
+            415: components["responses"]["UnsupportedMedia"];
+            422: components["responses"]["ImageTooSmall"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attachDirectoryInterestRequestImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryInterestImagesInput"];
+            };
+        };
+        responses: {
+            /** @description O estado de cada vaga de imagem do pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryInterestImagesView"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["InterestLinkInvalid"];
+            /**
+             * @description O cliente confirmou uma vaga cujos bytes **nao chegaram** ao
+             *     armazenamento (`upload-not-received`). Sem este estado a imagem
+             *     nasceria `processing` para sempre, que e um cartao carregando
+             *     eternamente na fila do painel e ninguem sabendo explicar.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };
