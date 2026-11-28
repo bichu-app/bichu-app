@@ -534,3 +534,203 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   color: var(--cor-text-primary); cursor: pointer;
 }
 .faq__resposta { padding-block-start: var(--space-3); color: var(--cor-text-secondary); }
+
+/* ------------------------------------------------------------------------
+   ONDE FICA CADA COISA NO BICHU (home) e AS FICHAS DA FAQ (como funciona)
+   ------------------------------------------------------------------------
+   As duas seções nasceram juntas em 28/11/2026, na mesma decisão do cliente:
+   a FAQ saiu da home para `como funciona` com cinco perguntas, e o mapa das
+   cinco seções do aplicativo ocupou o lugar que ela deixou.
+
+   POR QUE O MAPA NÃO É UMA PILHA DE CARTÕES IGUAIS. O cliente reprovou a
+   metade de baixo da home com "pense em uma exibição melhor, trabalhe melhor
+   o layout, traga fotos, icones, conteudo, preencha melhor a pagina". Cinco
+   cartões do mesmo tamanho, um embaixo do outro, é exatamente o que ele
+   chamou de pobre. Então a grade tem SEIS colunas no desktop e os itens têm
+   larguras diferentes: `Pets` e `Rede` fecham a primeira linha com 2 e 4
+   colunas, e `Mural`, `Loja` e `AuAu` fecham a segunda com 2 cada. A `Rede` é
+   a mais larga porque é a única que carrega as três abas de dentro dela, e
+   não por capricho de composição.
+
+   O RECORTE DOS CARTÕES ALTERNA entre `--forma-cartao` e `--forma-cartao-b`,
+   que é o mesmo par que `.pilar` e `.vantagem` já usam: lado a lado, os
+   cantos desencontrados tiram da grade o aspecto de tabela.
+   ------------------------------------------------------------------------ */
+
+.mapa-do-app .blob--3 {
+  width: 80vw; height: 68vw;
+  right: -24vw; top: calc(var(--space-16) * 2);
+  opacity: .55;
+}
+@media (min-width: 905px) {
+  .mapa-do-app .blob--3 {
+    width: 34vw; height: 30vw;
+    max-width: calc(var(--layout-coluna-max) * .9); max-height: calc(var(--layout-coluna-max) * .8);
+    right: -8vw; top: calc(var(--space-16) * 1.5);
+  }
+}
+
+.mapa { position: relative; z-index: 1; display: grid; gap: var(--space-4); }
+@media (min-width: 600px) { .mapa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); } }
+@media (min-width: 905px) { .mapa { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6); } }
+
+.mapa__item {
+  display: grid; gap: var(--space-3); align-content: start;
+  padding: var(--space-6);
+  background: var(--cor-surface);
+  border-radius: var(--forma-cartao);
+  box-shadow: var(--shadow-sm);
+}
+.mapa__item:nth-child(even) { border-radius: var(--forma-cartao-b); }
+@media (min-width: 600px) { .mapa__item--rede { grid-column: span 2; } }
+@media (min-width: 905px) {
+  .mapa__item { grid-column: span 2; }
+  .mapa__item--rede { grid-column: span 4; padding: var(--space-8); }
+}
+
+.mapa__topo { display: flex; align-items: center; gap: var(--space-4); }
+.mapa__nome { margin: 0; }
+.mapa__texto { color: var(--cor-text-secondary); }
+
+/* O desenho da barra do aplicativo, num selo redondo com a cor da seção.
+   O traço sai em `--cor-text-primary` por `currentColor`, que é como os cinco
+   arquivos pintam, e NÃO em carmim: medido pela fórmula do WCAG sobre
+   `design/tokens.json`, o carmim dá 6,85:1 sobre o verde claro e 6,33:1 sobre
+   o rosa-goiaba. Os dois passam no piso de 4,5:1 que o `axe` cobra e REPROVAM
+   no piso de 7:1 dos pares de design, que é o que o protótipo aprovado
+   sustentou. Com a tinta do texto os mesmos pares dão 14,39:1 e 13,30:1. */
+.mapa__icone {
+  display: grid; place-items: center; flex: none;
+  width: var(--space-16); height: var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--cor-surface-sunken); color: var(--cor-text-primary);
+}
+.mapa__item--pets .mapa__icone { background: var(--sage-100); }
+.mapa__item--rede .mapa__icone { background: var(--guava-100); }
+.mapa__item--mural .mapa__icone { background: var(--butter-100); }
+.mapa__item--loja .mapa__icone { background: var(--cor-primary-container); }
+.mapa__item--auau .mapa__icone { background: var(--sage-100); }
+.icone--barra { width: 58%; height: 58%; fill: none; }
+
+/* As três abas de DENTRO da Rede, mostradas como abas: fundo rebaixado e fio
+   em cima, para que se leiam como peça de dentro do cartão e não como três
+   cartões novos. Os ícones aqui são do conjunto do site, e não da barra do
+   aplicativo, porque aba não tem desenho próprio em `design/`. */
+.mapa__abas { display: grid; gap: var(--space-3); margin-top: var(--space-1); }
+@media (min-width: 905px) { .mapa__abas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); } }
+.mapa__aba {
+  display: grid; gap: var(--space-1); align-content: start;
+  padding: var(--space-4);
+  background: var(--cor-surface-sunken);
+  border-top: var(--border-thick) solid var(--cor-accent-fill);
+  border-radius: var(--radius-md);
+}
+.mapa__aba-icone { color: var(--cor-primary); }
+.mapa__aba-icone .icone { width: var(--icon-size-inline); height: var(--icon-size-inline); }
+.mapa__aba-nome { font-family: var(--type-label-lg-family); font-weight: var(--type-label-lg-weight); font-size: var(--type-label-lg-size); line-height: var(--type-label-lg-line); }
+.mapa__aba-texto { color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
+
+/* O FECHO DA SEÇÃO, com a ilustração que o repositório já tinha e que a home
+   não usava: `ilustracao-cao-cartao-06`, até hoje só em "para profissionais". */
+.mapa-arte { position: relative; z-index: 1; display: grid; gap: var(--space-8); margin-top: var(--space-12); align-items: center; }
+@media (min-width: 905px) {
+  .mapa-arte { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-12); margin-top: calc(var(--space-16) * 1.25); }
+}
+.mapa-arte__texto { display: grid; gap: var(--space-4); justify-items: start; max-width: var(--layout-coluna-max); }
+.mapa-arte__lead { color: var(--cor-text-secondary); font-size: var(--type-body-lg-size); line-height: var(--type-body-lg-line); }
+.mapa-arte__ilustracao { position: relative; display: grid; justify-items: center; gap: var(--space-4); }
+.mapa-arte__ilustracao .trilha-patinhas { width: calc(var(--space-16) * 2.5); height: var(--space-10); }
+.mapa-arte__ilustracao .recorte--moldura { max-width: calc(var(--layout-coluna-max) * .62); }
+
+/* ------------------------------------------------------------------------
+   AS FICHAS DA FAQ, em `como funciona`, SEM acordeão.
+   ------------------------------------------------------------------------
+   Cinco perguntas, as cinco respostas à vista. O cliente pediu poucos itens
+   justamente para que fossem lidos, e a função de um acordeão é esconder:
+   com cinco respostas curtas, esconder custa um toque por resposta e não
+   economiza nada que importe. Sem `<details>` também não há estado para
+   abrir, anunciar ou dessincronizar, e não há uma linha de JavaScript.
+
+   A PRIMEIRA FICHA É LARGA e as outras quatro vão em duas colunas: é a que
+   responde "o que é isto" para quem chegou por um link, e é a única que
+   todas as outras pressupõem.
+   ------------------------------------------------------------------------ */
+
+.faq-fichas { position: relative; z-index: 1; display: grid; gap: var(--space-4); }
+@media (min-width: 905px) { .faq-fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); } }
+
+.ficha {
+  display: grid; gap: var(--space-3); align-content: start;
+  padding: var(--space-6);
+  background: var(--cor-surface);
+  border-radius: var(--forma-cartao);
+  box-shadow: var(--shadow-sm);
+}
+.ficha:nth-child(even) { border-radius: var(--forma-cartao-b); }
+@media (min-width: 905px) {
+  .ficha--larga { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-8); align-items: center; padding: var(--space-8); }
+  .ficha--larga .ficha__pergunta, .ficha--larga .ficha__resposta { grid-column: 2; }
+  .ficha--larga .ficha__icone { grid-row: 1 / span 2; }
+}
+/* Mesma conta do selo do mapa: a tinta é a do texto, e não o carmim, porque
+   duas das quatro cores de fundo ficariam abaixo de 7:1 com ele. */
+.ficha__icone {
+  display: grid; place-items: center; flex: none;
+  width: var(--space-16); height: var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--butter-100); color: var(--cor-text-primary);
+}
+.ficha__icone .icone { width: 58%; height: 58%; }
+.ficha:nth-child(2) .ficha__icone { background: var(--guava-100); }
+.ficha:nth-child(3) .ficha__icone { background: var(--sage-100); }
+.ficha:nth-child(4) .ficha__icone { background: var(--cor-primary-container); }
+.ficha__pergunta { margin: 0; color: var(--cor-primary); }
+.ficha__resposta { color: var(--cor-text-secondary); }
+
+.faq__rodape {
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-10);
+  color: var(--cor-text-secondary);
+}
+.faq__rodape .icone { color: var(--cor-primary); }
+
+/* A ilustração ao lado do cabeçalho da FAQ: a página inteira é texto em
+   coluna até aqui, e este é o respiro antes das cinco fichas. */
+.faq-cabecalho { position: relative; z-index: 1; display: grid; gap: var(--space-8); align-items: center; margin-bottom: var(--space-10); }
+@media (min-width: 905px) { .faq-cabecalho { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-12); } }
+.faq-cabecalho .secao__cabecalho { margin-bottom: 0; }
+.faq-cabecalho__ilustracao .recorte--encontro { max-width: calc(var(--layout-coluna-max) * .78); margin-inline: auto; }
+
+/* A grade das cinco vantagens da home FECHA as duas linhas, em vez de deixar
+   um buraco na segunda. Seis colunas: três de 2 em cima, duas de 3 embaixo.
+   O modificador existe porque `como funciona` usa a mesma lista com três e
+   com dois itens, e lá a grade de três já fecha sozinha. */
+@media (min-width: 905px) {
+  .vantagens__lista--cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .vantagens__lista--cinco > * { grid-column: span 2; }
+  .vantagens__lista--cinco > :nth-child(4), .vantagens__lista--cinco > :nth-child(5) { grid-column: span 3; }
+}
+.vantagens .blob--1 {
+  width: 78vw; height: 64vw;
+  left: -30vw; bottom: calc(var(--space-16) * -1);
+  opacity: .5;
+}
+@media (min-width: 905px) {
+  .vantagens .blob--1 {
+    width: 30vw; height: 26vw;
+    max-width: calc(var(--layout-coluna-max) * .8); max-height: calc(var(--layout-coluna-max) * .7);
+    left: -10vw; bottom: calc(var(--space-16) * -0.5);
+  }
+}
+
+/* A faixa "Você cuida de pets?" ganha o selo manuscrito, que é a peça que o
+   site já usa em `comunidade` e em `para profissionais`. Sem ele, ela e a
+   faixa da Loja eram duas faixas de cor seguidas, só com texto. */
+.chamada-profissionais__texto { justify-items: start; }
+.chamada-profissionais__texto .botao { margin-top: var(--space-2); }
+/* O selo é `--guava-100` por padrão, e a faixa também: um sobre o outro, o
+   blob sumia e sobrava o manuscrito solto. Aqui ele vai em branco, que é o
+   par de 8,19:1 com o carmim do texto. */
+.chamada-profissionais .selo-frase { justify-self: center; background: var(--cor-surface); }
+@media (min-width: 905px) { .chamada-profissionais .selo-frase { justify-self: end; } }

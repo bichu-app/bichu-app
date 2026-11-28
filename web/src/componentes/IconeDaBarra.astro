@@ -1,0 +1,44 @@
+---
+/**
+ * OS CINCO DESENHOS DA BARRA DO APLICATIVO, embutidos no HTML da página.
+ *
+ * Os arquivos de `../assets/icones-da-barra/` são **cópia byte a byte** de
+ * `design/icones-da-barra/`, e este componente não redesenha nada: ele recorta
+ * o `<g>` do arquivo e o injeta dentro de um `<svg>` do site. Nenhum traço é
+ * reescrito aqui, então `shasum` do arquivo do site contra o de `design/` é a
+ * prova de que o desenho continua sendo o do aplicativo.
+ *
+ * EMBUTIDO, E NÃO REFERENCIADO POR `<img>`, e a razão é medida: os dez arquivos
+ * pintam com `stroke="currentColor"` e `fill="none"`, sem nenhuma cor fixa.
+ * Referenciado por `<img>` o SVG vira documento próprio, perde de quem herdar
+ * `currentColor`, cai no preto inicial e para de seguir o token de cor. É por
+ * isso que o `Icone.astro` do site também embute.
+ *
+ * A VERSÃO NORMAL, E NÃO A `-selecionado`. No aplicativo o preenchido quer
+ * dizer "você está aqui", e o site não está em seção nenhuma: cinco
+ * preenchidos ensinariam uma associação falsa a quem depois abre o app e vê só
+ * uma assim. Os cinco normais são todos de contorno, com a mesma espessura.
+ */
+import pets from '../assets/icones-da-barra/pets.svg?raw';
+import rede from '../assets/icones-da-barra/rede.svg?raw';
+import mural from '../assets/icones-da-barra/mural.svg?raw';
+import loja from '../assets/icones-da-barra/loja.svg?raw';
+import auau from '../assets/icones-da-barra/auau.svg?raw';
+
+const FONTES: Record<string, string> = { pets, rede, mural, loja, auau };
+
+interface Props {
+  nome: 'pets' | 'rede' | 'mural' | 'loja' | 'auau';
+}
+const { nome } = Astro.props;
+
+// Falhar na construção, e não em silêncio: um arquivo de design sem `<g>`
+// apagaria o ícone da página sem nenhum sinal, e a seção inteira existe para
+// mostrar o desenho.
+const fonte = FONTES[nome] ?? '';
+const miolo = /<g[\s\S]*<\/g>/.exec(fonte)?.[0];
+if (miolo === undefined) {
+  throw new Error(`icones-da-barra/${nome}.svg nao tem o grupo de tracos: o desenho sairia vazio.`);
+}
+---
+<svg class="icone icone--barra" viewBox="0 0 24 24" aria-hidden="true" focusable="false" set:html={miolo}></svg>
