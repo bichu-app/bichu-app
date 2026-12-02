@@ -146,7 +146,29 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .secao--alternada + .secao:not(.secao--alternada):not(.secao--comunidade),
 .secao--comunidade + .secao:not(.secao--alternada) { padding-top: calc(var(--space-16) + var(--onda)); }
 
+/* ENFEITE NUNCA FICA POR CIMA DE CONTEUDO (cliente, 28/11/2026: "tem elemento
+   sobrepondo o conteudo da pagina na parte do em pets, perdido e achado a
+   5km"). Era o `.blob--1` de `.vantagens` pintando por cima do cartao.
+
+   A CAUSA: `.blob` e `position: absolute` com `z-index: 0`, e os cartoes da
+   lista nao eram posicionados. Elemento posicionado pinta DEPOIS de irmao nao
+   posicionado, qualquer que seja a ordem no HTML, entao o blob ganhava de todo
+   filho de secao que nao tivesse `position` e `z-index` proprios. So
+   `.secao__cabecalho`, `.passos` e mais meia duzia tinham; cada bloco novo
+   nascia embaixo do blob ate alguem lembrar.
+
+   O CONSERTO E UMA REGRA SO, e vale para o que ainda vai ser escrito: todo
+   filho direto de `.secao` que nao seja blob e posicionado e fica um nivel
+   acima. Nao e `isolation: isolate` na secao com `z-index: -1` no blob porque
+   as ondas de `.secao--alternada::after` dependem de sair da caixa da secao e
+   pintar por cima da secao seguinte, e uma pilha isolada as prenderia la
+   dentro.
+
+   A PROVA NAO E ESTA LEITURA: e `document.elementFromPoint` no centro de cada
+   titulo, paragrafo e cartao de cada pagina institucional, a 1440 e a 375 de
+   largura. */
 .blob { position: absolute; z-index: 0; pointer-events: none; display: block; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.secao > :not(.blob) { position: relative; z-index: 1; }
 .blob--1 { background: var(--cor-community-fill); mask-image: url("../assets/formas/blob-1.svg"); }
 .blob--2 { background: var(--cor-accent-fill); mask-image: url("../assets/formas/blob-2.svg"); }
 .blob--3 { background: var(--sage-100); mask-image: url("../assets/formas/blob-3.svg"); }
@@ -205,6 +227,16 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   .hero--pagina .titulo-display { font-size: var(--type-display-lg-size); line-height: var(--type-display-lg-line); }
 }
 .hero--sem-ilustracao { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-10); }
+/* O heroi de `contato` nao tem ilustracao. No computador ele ganha o desenho
+   do balao de duvida, grande, a direita e longe do texto. No telefone nao: la o unico
+   lugar para ele seria atras ou no meio do texto. Sem blob de CSS aqui, de
+   proposito: o desenho ja traz o proprio recorte de cor, e blob solto atras de
+   titulo e o tipo de enfeite que o cliente reprovou. */
+.hero__selo { display: none; }
+@media (min-width: 905px) {
+  .hero--sem-ilustracao { grid-template-columns: minmax(0, 1fr) auto; }
+  .hero .hero__selo { position: relative; z-index: 1; display: block; width: calc(var(--space-16) * 3.25); margin-right: 8vw; }
+}
 
 .recorte { display: block; width: 100%; height: auto; object-fit: cover; }
 /* A ilustracao de tres pessoas e 3:2 (1536x1024) e SANGRA ate a borda: ao
@@ -248,32 +280,55 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   border-radius: var(--forma-moldura);
 }
 
-.pilares__lista { display: grid; gap: var(--space-6); }
-@media (min-width: 905px) { .pilares__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.pilar { display: grid; gap: var(--space-3); align-content: start; justify-items: start; padding: var(--space-8) var(--space-6); background: var(--cor-surface-sunken); border-radius: var(--forma-cartao); }
-.pilar__icone { box-sizing: border-box; width: calc(var(--space-16) * 1.5); height: calc(var(--space-16) * 1.5); padding: var(--space-5); object-fit: contain; border-radius: var(--radius-full); margin-bottom: var(--space-2); }
-.pilar--eventos .pilar__icone { background: var(--sage-100); }
-.pilar--profissionais .pilar__icone { background: var(--butter-100); }
+/* PILARES: seis cartoes, 1 coluna no telefone, 2 a partir de 600 e 3 a partir
+   de 905, que fecha as duas linhas sem buraco. O fundo de cada cartao alterna
+   entre tres cores claras da marca: verde, manteiga, framboesa na primeira
+   linha e framboesa, verde, manteiga na segunda, para nenhuma cor ficar em
+   cima nem ao lado dela mesma na grade de tres.
+
+   CONTRASTE MEDIDO pela formula do WCAG sobre os valores de tokens.g.css, com
+   o piso de 7:1 dos pares de design (o `axe` cobra 4,5:1). Texto secundario,
+   --neutral-700: 7,52:1 no verde, 7,83:1 na manteiga e 7,83:1 na framboesa.
+   --guava-100 ficou de fora por isso: nela o mesmo texto da 6,95:1.
+   O LINK vai na tinta do texto e nao em carmim pelo mesmo motivo: carmim sobre
+   o verde claro da 6,85:1. Com --neutral-900 os tres pares passam de 14:1, e o
+   sublinhado continua dizendo que e link. */
+.pilares__lista { display: grid; gap: var(--space-5); }
+@media (min-width: 600px) { .pilares__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 905px) { .pilares__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); } }
+.pilar { display: grid; gap: var(--space-2); align-content: start; justify-items: start; padding: var(--space-6); background: var(--sage-100); border-radius: var(--forma-cartao); }
+.pilar:nth-child(even) { border-radius: var(--forma-cartao-b); }
+.pilar:nth-child(2), .pilar:nth-child(6) { background: var(--butter-100); }
+.pilar:nth-child(3), .pilar:nth-child(4) { background: var(--cor-primary-container); }
+.pilar .link { margin-top: auto; color: var(--cor-text-primary); }
 .pilar__texto { color: var(--cor-text-secondary); }
+
+/* OS ICONES ILUSTRADOS (IconeIlustrado.astro). Antes cada um destes lugares
+   era uma bolinha de cor com um Material Symbol carmim dentro; agora e o
+   desenho, que ja traz o proprio recorte de cor, e nao ha bolinha.
+   `.garantia__icone` NAO esta aqui: e da pagina do encontro, que nao e desta
+   frente e continua com o Material Symbol.
+
+   NAS SECOES VERDES o recorte verde do desenho sumiria no fundo, que e a mesma
+   cor (--sage-300). La, e so la, o desenho ganha uma base branca de contorno
+   organico, feita so com `border-radius` em porcentagem. */
+.ilustrado { width: calc(var(--space-16) + var(--space-3)); height: auto; aspect-ratio: 1; flex: none; }
+.secao--comunidade .ilustrado {
+  box-sizing: content-box; padding: var(--space-2);
+  background: var(--cor-surface);
+  border-radius: 46% 54% 52% 48% / 54% 46% 56% 44%;
+}
 
 .passos { position: relative; z-index: 1; display: grid; gap: var(--space-6); margin-bottom: var(--space-10); }
 @media (min-width: 905px) { .passos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .passos--quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1240px) { .passos--quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .passo { position: relative; display: grid; gap: var(--space-2); align-content: start; }
-.passo__icone {
-  display: grid; place-items: center;
-  width: var(--space-16); height: var(--space-16); margin-bottom: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--cor-surface-sunken); color: var(--cor-primary);
-}
-.secao--comunidade .passo__icone { background: var(--cor-surface); }
-.passo__icone .icone { width: 58%; height: 58%; }
+.passo__icone { margin-bottom: var(--space-2); }
 .passo__texto { color: var(--cor-text-secondary); }
 .passos--numerados { counter-reset: passo; }
 .passos--numerados .passo { counter-increment: passo; }
-.passos--numerados .passo__icone { background: var(--butter-100); }
 .passos--numerados .passo::before {
-  content: counter(passo); position: absolute; left: calc(var(--space-12) - var(--space-1)); top: calc(-1 * var(--space-2));
+  content: counter(passo); position: absolute; z-index: 1; left: calc(var(--space-16) - var(--space-1)); top: calc(-1 * var(--space-2));
   display: grid; place-items: center; width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1));
   border-radius: var(--radius-full);
   background: var(--cor-primary); color: var(--cor-on-primary);
@@ -282,43 +337,21 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 
 .rede { padding-block: calc(var(--space-16) * 1.25) calc(var(--space-16) * 1.5); overflow-x: clip; }
 .rede .blob--3 { width: 70vw; height: 60vw; max-width: calc(var(--layout-coluna-max) * 1.4); max-height: calc(var(--layout-coluna-max) * 1.2); right: -20vw; top: 6%; opacity: .7; display: none; }
-@media (min-width: 905px) {
-  .rede .blob--3 { display: block; }
-  .rede { display: grid; grid-template-columns: minmax(0, calc(var(--space-16) * 5.625)) minmax(0, 1fr); column-gap: var(--space-12); align-items: start; }
-  .rede > .secao__cabecalho, .rede > .passos, .rede > .botao { grid-column: 1 / -1; }
-  .rede > .cartao-ilustrado { grid-column: 1; margin-bottom: 0; }
-  .rede > .instagram { grid-column: 2; grid-template-columns: 1fr; gap: var(--space-5); margin-bottom: 0; }
-  .rede > .botao { justify-self: start; margin-top: var(--space-10); }
-}
+@media (min-width: 905px) { .rede .blob--3 { display: block; } }
+/* `.rede > .cartao-ilustrado`, `.rede > .instagram`, `.rede > .botao` e todo o
+   bloco `.cartao-ilustrado*` sairam em 28/11/2026 com a Rede antiga da home,
+   que era o unico lugar que os usava (o componente CartaoIlustrado.astro saiu
+   junto). A Rede da home agora e `.rede--abas`, em home.css; a de `comunidade`
+   continua sendo esta `.rede`, em coluna. */
 
-.cartao-ilustrado {
-  position: relative; z-index: 1;
-  display: grid; width: min(100%, calc(var(--space-16) * 5.625));
-  margin-bottom: var(--space-10);
-  border-radius: var(--radius-xl); overflow: hidden;
-  color: var(--cor-text-primary); text-decoration: none;
-  background: var(--guava-100);
-}
-.cartao-ilustrado:focus-visible { border-radius: var(--radius-xl); }
-.cartao-ilustrado__imagem { width: 100%; aspect-ratio: 870 / 550; object-fit: cover; }
-.cartao-ilustrado__titulo {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  min-height: var(--target-critico); padding: var(--space-3) var(--space-5);
-  background: var(--cor-accent-fill); color: var(--cor-on-accent-fill);
-  font-family: var(--type-headline-family); font-weight: var(--type-headline-weight);
-  font-size: var(--type-headline-size); line-height: var(--type-headline-line); letter-spacing: var(--type-headline-tracking);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cartao-ilustrado { transition: transform var(--motion-fast) var(--easing-standard); }
-  .cartao-ilustrado:hover { transform: translateY(calc(-1 * var(--space-1) / 2)); }
-}
-
-.instagram { position: relative; z-index: 1; display: grid; gap: var(--space-8); margin-bottom: var(--space-10); }
-@media (min-width: 905px) { .instagram { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; } }
+/* O INSTAGRAM, em faixa propria. Texto de um lado e as seis ilustracoes do
+   outro, alinhados pela mesma margem do resto da pagina. */
+.instagram { display: grid; gap: var(--space-8); }
+@media (min-width: 905px) { .instagram { grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--layout-coluna-max) * .94)); gap: var(--space-12); align-items: center; } }
 .instagram__texto { display: grid; gap: var(--space-3); }
-.instagram__lead { color: var(--cor-text-secondary); }
+.instagram__lead { color: var(--cor-text-secondary); font-size: var(--type-body-lg-size); line-height: var(--type-body-lg-line); }
 .grade-posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); max-width: calc(var(--layout-coluna-max) * .94); }
-@media (min-width: 905px) { .grade-posts { gap: var(--space-4); } }
+@media (min-width: 905px) { .grade-posts { gap: var(--space-4); justify-self: end; width: 100%; } }
 .grade-posts img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-xl); border: var(--border-thick) solid var(--cor-surface); }
 
 .vantagens { padding-block: var(--space-16) calc(var(--space-16) * 1.25); }
@@ -331,17 +364,19 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 @media (min-width: 1240px) { .garantias__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .vantagem, .garantia { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-6); background: var(--cor-surface); }
 .vantagem { border-radius: var(--forma-cartao-b); }
+.vantagem:nth-child(even) { border-radius: var(--forma-cartao); }
 .garantia { border-radius: var(--radius-xl); }
-.vantagem__icone, .garantia__icone {
+.vantagem__icone { margin-bottom: var(--space-2); }
+/* Dentro do cartao branco o desenho nao precisa da base branca das secoes verdes. */
+.secao--comunidade .vantagem .ilustrado { padding: 0; background: none; border-radius: 0; }
+.garantia__icone {
   display: grid; place-items: center;
-  width: calc(var(--space-16) + var(--space-4)); height: calc(var(--space-16) + var(--space-4));
+  width: var(--space-16); height: var(--space-16);
   margin-bottom: var(--space-2);
   border-radius: var(--radius-full);
-  background: var(--butter-100); color: var(--cor-primary);
+  background: var(--cor-primary-container); color: var(--cor-primary);
 }
-.garantia__icone { width: var(--space-16); height: var(--space-16); background: var(--cor-primary-container); }
-.vantagem__icone .icone, .garantia__icone .icone { width: 58%; height: 58%; }
-.secao--comunidade .vantagem__icone { background: var(--sage-100); }
+.garantia__icone .icone { width: 58%; height: 58%; }
 .vantagem__texto, .garantia__texto { color: var(--cor-text-secondary); }
 .trilha-patinhas {
   display: block; width: calc(var(--space-16) * 3.75); height: calc(var(--space-16) + var(--space-1));
@@ -351,12 +386,7 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 
 .faixa-privacidade { display: grid; gap: var(--space-6); align-items: start; }
 @media (min-width: 905px) { .faixa-privacidade { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-8); } }
-.faixa-privacidade__icone {
-  display: grid; place-items: center;
-  width: var(--space-16); aspect-ratio: 1 / var(--moldura-proporcao);
-  border-radius: var(--forma-moldura);
-  background: var(--cor-primary); color: var(--cor-on-primary);
-}
+.faixa-privacidade__icone { width: calc(var(--space-16) * 1.75); }
 .faixa-privacidade__texto { display: grid; gap: var(--space-3); max-width: var(--layout-coluna-max); }
 .faixa-privacidade__texto p { color: var(--cor-text-secondary); }
 
@@ -376,7 +406,8 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 }
 .chamada-profissionais__texto, .chamada-loja__texto { display: grid; gap: var(--space-3); max-width: var(--layout-coluna-max); }
 .chamada-loja { background: var(--sage-100); }
-@media (min-width: 905px) { .chamada-loja { grid-template-columns: minmax(0, 1fr); } }
+.chamada-loja__icone { width: calc(var(--space-16) * 1.75); }
+@media (min-width: 905px) { .chamada-loja { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-10); align-items: start; } }
 .chamada-loja__ressalva { color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
 
 .baixe-app, .fale-conosco { display: grid; gap: var(--space-4); justify-items: start; }
@@ -452,7 +483,7 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 
 .indicacao__conteudo { position: relative; z-index: 1; display: grid; gap: var(--space-6); justify-items: start; }
 @media (min-width: 905px) { .indicacao__conteudo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-10); } }
-.indicacao__icone { box-sizing: border-box; width: calc(var(--space-16) * 1.5); height: calc(var(--space-16) * 1.5); padding: var(--space-5); border-radius: var(--radius-full); background: var(--butter-100); object-fit: contain; }
+.indicacao__icone { width: calc(var(--space-16) * 1.5); }
 .indicacao .secao__cabecalho, .sobre-porque .secao__cabecalho { margin-bottom: 0; }
 
 .contato { padding-top: var(--space-4); }
@@ -460,8 +491,6 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 @media (min-width: 905px) { .contato__lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
 .contato__item { display: grid; gap: var(--space-3); align-content: start; justify-items: start; padding: var(--space-6); background: var(--cor-surface-sunken); border-radius: var(--radius-xl); }
 .contato__item--socorro { border: var(--border-medium) solid var(--cor-primary); }
-.contato__icone { display: grid; place-items: center; width: var(--space-16); height: var(--space-16); border-radius: var(--radius-full); background: var(--cor-primary-container); color: var(--cor-primary); }
-.contato__icone .icone { width: 58%; height: 58%; }
 
 .legal { display: grid; gap: var(--space-6); max-width: var(--layout-coluna-max); }
 .legal__aviso {
@@ -672,18 +701,8 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   .ficha--larga .ficha__pergunta, .ficha--larga .ficha__resposta { grid-column: 2; }
   .ficha--larga .ficha__icone { grid-row: 1 / span 2; }
 }
-/* Mesma conta do selo do mapa: a tinta é a do texto, e não o carmim, porque
-   duas das quatro cores de fundo ficariam abaixo de 7:1 com ele. */
-.ficha__icone {
-  display: grid; place-items: center; flex: none;
-  width: var(--space-16); height: var(--space-16);
-  border-radius: var(--radius-full);
-  background: var(--butter-100); color: var(--cor-text-primary);
-}
-.ficha__icone .icone { width: 58%; height: 58%; }
-.ficha:nth-child(2) .ficha__icone { background: var(--guava-100); }
-.ficha:nth-child(3) .ficha__icone { background: var(--sage-100); }
-.ficha:nth-child(4) .ficha__icone { background: var(--cor-primary-container); }
+/* O selo redondo com Material Symbol que ficava aqui saiu em 28/11/2026: a
+   ficha leva o desenho de IconeIlustrado, que traz a propria cor. */
 .ficha__pergunta { margin: 0; color: var(--cor-primary); }
 .ficha__resposta { color: var(--cor-text-secondary); }
 
@@ -702,15 +721,8 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .faq-cabecalho .secao__cabecalho { margin-bottom: 0; }
 .faq-cabecalho__ilustracao .recorte--encontro { max-width: calc(var(--layout-coluna-max) * .78); margin-inline: auto; }
 
-/* A grade das cinco vantagens da home FECHA as duas linhas, em vez de deixar
-   um buraco na segunda. Seis colunas: três de 2 em cima, duas de 3 embaixo.
-   O modificador existe porque `como funciona` usa a mesma lista com três e
-   com dois itens, e lá a grade de três já fecha sozinha. */
-@media (min-width: 905px) {
-  .vantagens__lista--cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .vantagens__lista--cinco > * { grid-column: span 2; }
-  .vantagens__lista--cinco > :nth-child(4), .vantagens__lista--cinco > :nth-child(5) { grid-column: span 3; }
-}
+/* `.vantagens__lista--cinco` saiu em 28/11/2026 com os cinco cartoes de texto
+   da home: a secao agora e a grade de demonstracoes de home.css. */
 .vantagens .blob--1 {
   width: 78vw; height: 64vw;
   left: -30vw; bottom: calc(var(--space-16) * -1);
@@ -734,3 +746,71 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
    par de 8,19:1 com o carmim do texto. */
 .chamada-profissionais .selo-frase { justify-self: center; background: var(--cor-surface); }
 @media (min-width: 905px) { .chamada-profissionais .selo-frase { justify-self: end; } }
+
+/* ------------------------------------------------------------------------
+   MOVIMENTO (cliente, 28/11/2026: "crie umas animações legais, movimentos").
+   ------------------------------------------------------------------------
+   TUDO AQUI ESTÁ DENTRO DE `prefers-reduced-motion: no-preference`. Quem pede
+   movimento reduzido não recebe nenhuma destas regras, e o base.css ainda
+   desliga animação e transição por cima. O estado parado de cada elemento é o
+   que está escrito no resto deste arquivo, e é o estado final e legível.
+
+   SEM JAVASCRIPT TODO CONTEÚDO APARECE. Nenhuma regra daqui esconde elemento
+   por conta própria: `.entra--espera`, a única que põe `opacity: 0`, só existe
+   no elemento em que `src/scripts/entrada.ts` a pôs, e é o mesmo script que a
+   tira. As animações do herói são de CSS puro e terminam sozinhas no estado
+   visível (`backwards`, e não `forwards`: depois do fim vale o estilo normal,
+   e por isso o `:hover` dos cartões continua funcionando).
+
+   NENHUMA ANIMAÇÃO DESLOCA LAYOUT: só `transform`, `opacity` e `clip-path`.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada ao rolar, com escalonamento entre irmãos. */
+  .entra--espera { opacity: 0; }
+  .entra--chegou { animation: entrar calc(var(--motion-slow) * 2) var(--easing-decelerate) backwards; }
+  .entra--chegou:nth-child(2) { animation-delay: var(--motion-instant); }
+  .entra--chegou:nth-child(3) { animation-delay: calc(var(--motion-instant) * 2); }
+  .entra--chegou:nth-child(4) { animation-delay: calc(var(--motion-instant) * 3); }
+  .entra--chegou:nth-child(5) { animation-delay: calc(var(--motion-instant) * 4); }
+  .entra--chegou:nth-child(6) { animation-delay: calc(var(--motion-instant) * 5); }
+  .entra--chegou .trilha-patinhas { animation: riscar var(--motion-skeleton) steps(5) var(--motion-base) backwards; }
+  .entra--chegou .selo-manuscrito::after { animation: riscar calc(var(--motion-slow) * 2) var(--easing-standard) var(--motion-slow) backwards; }
+
+  /* O herói vivo: o texto entra em sequência, a ilustração chega, o
+     sublinhado do manuscrito se desenha, o brilho pisca e os blobs respiram.
+
+     O TEXTO DO HERÓI SOBE SEM FADE, só com `transform`. Ele entrava com
+     `opacity` de 0 a 1, e na primeira subida desta frente a esteira reprovou
+     o `axe` em contraste no manuscrito: o `axe` roda logo depois da carga e
+     mediu o texto no meio do fade. Passava nesta máquina e reprovava na
+     esteira, pela velocidade de cada uma. O conserto não é no portão: texto
+     acima da dobra não atravessa opacidade parcial. A ilustração é imagem, e
+     continua chegando com fade. */
+  .hero__texto > * { animation: subir calc(var(--motion-slow) * 2) var(--easing-decelerate) backwards; }
+  .hero__texto > :nth-child(2) { animation-delay: var(--motion-fast); }
+  .hero__texto > :nth-child(3) { animation-delay: var(--motion-slow); }
+  .hero__texto > :nth-child(4) { animation-delay: calc(var(--motion-slow) * 1.5); }
+  .hero__ilustracao { animation: chegar calc(var(--motion-slow) * 2.5) var(--easing-decelerate) var(--motion-fast) backwards; }
+  .hero .selo-manuscrito::after { animation: riscar calc(var(--motion-slow) * 2) var(--easing-standard) calc(var(--motion-slow) * 2.5) backwards; }
+  .hero--home .hero__titulo::after { animation: piscar 2.8s ease-in-out infinite; }
+  .blob { animation: respirar 9s ease-in-out infinite alternate; }
+  .blob--2 { animation-duration: 7s; animation-direction: alternate-reverse; }
+
+  /* Reação ao toque e ao mouse. */
+  .botao { transition: background-color var(--motion-fast) var(--easing-standard), transform var(--motion-fast) var(--easing-standard), box-shadow var(--motion-fast) var(--easing-standard); }
+  .botao:active { transform: scale(.97); }
+  .link .icone, .ilustrado { transition: transform var(--motion-base) var(--easing-standard); }
+  .pilar, .vantagem, .mapa__item, .ficha, .demo, .contato__item, .cartao-evento { transition: transform var(--motion-base) var(--easing-standard), box-shadow var(--motion-base) var(--easing-standard); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .botao:hover { transform: translateY(calc(var(--border-medium) * -1)); box-shadow: var(--shadow-md); }
+  .link:hover .icone { transform: translateX(var(--space-1)); }
+  :is(.pilar, .vantagem, .mapa__item, .ficha, .demo, .contato__item, .cartao-evento):hover { transform: translateY(calc(var(--space-1) * -1)); box-shadow: var(--shadow-md); }
+  :is(.pilar, .passo, .vantagem, .ficha, .rede__aba, .contato__item):hover .ilustrado { transform: rotate(-6deg) scale(1.08); }
+}
+@keyframes entrar { from { opacity: 0; transform: translateY(var(--space-6)); } }
+@keyframes subir { from { transform: translateY(var(--space-6)); } }
+@keyframes chegar { from { opacity: 0; transform: translateY(var(--space-6)) scale(.96); } }
+@keyframes riscar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes piscar { 50% { transform: scale(.78) rotate(-14deg); opacity: .55; } }
+@keyframes respirar { to { transform: scale(1.06) rotate(4deg); } }

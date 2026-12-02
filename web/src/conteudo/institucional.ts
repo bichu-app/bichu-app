@@ -191,7 +191,7 @@ export const SOBRE = {
         texto: 'Tudo que é conteúdo e atualização: as publicações dos tutores, um texto de até 280 caracteres e, se você quiser, uma foto, com curtida e comentário. Nada do Mural é público nem alcançável sem conta, e quem validou o e-mail ou o telefone vê as publicações de quem também validou.',
       },
       {
-        icone: 'star',
+        icone: 'loja',
         titulo: 'Loja',
         texto: 'Os produtos dos parceiros do Bichu, e é ela que sustenta a plataforma. A vitrine é escolhida pela equipe, cada item leva ao site do parceiro e a compra acontece lá: dentro do Bichu não existe carrinho, pagamento, pedido nem entrega.',
       },

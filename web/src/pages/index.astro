@@ -2,19 +2,24 @@
 import Institucional from '../layouts/Institucional.astro';
 import Icone from '../componentes/Icone.astro';
 import IconeDaBarra from '../componentes/IconeDaBarra.astro';
+import IconeIlustrado from '../componentes/IconeIlustrado.astro';
 import Ilustracao from '../componentes/Ilustracao.astro';
 import Manuscrito from '../componentes/Manuscrito.astro';
-import Passos from '../componentes/Passos.astro';
 import Instagram from '../componentes/Instagram.astro';
-import CartaoIlustrado from '../componentes/CartaoIlustrado.astro';
 import BaixeApp from '../componentes/BaixeApp.astro';
 import Lojas from '../componentes/Lojas.astro';
-import iconeEncontros from '../assets/marca/icone-pilar-encontros.svg';
-import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
+import MaqueteRede from '../componentes/MaqueteRede.astro';
+import DemoMural from '../componentes/DemoMural.astro';
+import DemoConexao from '../componentes/DemoConexao.astro';
+import DemoAlerta from '../componentes/DemoAlerta.astro';
+import DemoPlaquinha from '../componentes/DemoPlaquinha.astro';
 import type { NomeDoSimbolo } from '../icones/simbolos.ts';
 import { HOME as T } from '../conteudo/home.ts';
+// As maquetes e as demonstracoes so existem nesta pagina, e o CSS delas vem so
+// para ca: as outras rotas institucionais nao pagam por ele no orcamento.
+import '../styles/home.css';
 
-const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
+const DEMOS = { mural: DemoMural, conexao: DemoConexao, alerta: DemoAlerta, plaquinha: DemoPlaquinha };
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/" temBaixeApp>
   <section class="hero hero--home" aria-labelledby="hero-titulo">
@@ -34,31 +39,44 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
   <section class="secao pilares" aria-labelledby="pilares-titulo">
     <div class="secao__cabecalho">
       <h2 class="titulo-secao" id="pilares-titulo">{T.pilares.titulo}</h2>
+      <span class="trilha-patinhas" aria-hidden="true"></span>
     </div>
     <ul class="pilares__lista">
       {T.pilares.itens.map((p) => (
         <li class={`pilar pilar--${p.chave}`}>
-          <img class="pilar__icone" src={icones[p.chave].src} alt="" width="96" height="96" loading="lazy" />
+          <IconeIlustrado nome={p.icone} class="pilar__icone" />
           <h3 class="titulo-item">{p.titulo}</h3>
           <p class="pilar__texto">{p.texto}</p>
-          <a class="link" href={p.link.href}>{p.link.texto}</a>
+          <a class="link" href={p.link.href}>{p.link.texto}<Icone nome="chevron_right" /></a>
         </li>
       ))}
     </ul>
   </section>
 
   <span class="divisor-onda" aria-hidden="true"></span>
-  <section class="secao secao--comunidade rede" id="rede" aria-labelledby="rede-titulo">
+  <section class="secao secao--comunidade rede rede--abas" id="rede" aria-labelledby="rede-titulo">
     <span class="blob blob--3" aria-hidden="true"></span>
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.rede.sobretitulo}</p>
-      <h2 class="titulo-secao" id="rede-titulo">{T.rede.titulo}</h2>
-      <p class="secao__lead texto-grande">{T.rede.lead}</p>
+    <div class="rede__texto">
+      <div class="secao__cabecalho">
+        <p class="secao__sobretitulo sobretitulo">{T.rede.sobretitulo}</p>
+        <h2 class="titulo-secao" id="rede-titulo">{T.rede.titulo}</h2>
+        <p class="secao__lead texto-grande">{T.rede.lead}</p>
+      </div>
+      <ul class="rede__abas">
+        {T.rede.abas.map((a, i) => (
+          <li class={`rede__aba ciclo ciclo--${i + 1}`}>
+            <IconeIlustrado nome={a.icone} class="rede__aba-icone" />
+            <h3 class="titulo-item">{a.nome}</h3>
+            <p class="rede__aba-texto">{a.texto}</p>
+          </li>
+        ))}
+      </ul>
+      <a class="botao botao--secundario" href={T.rede.botao.href}>{T.rede.botao.texto}</a>
     </div>
-    <Passos passos={T.rede.passos} />
-    <CartaoIlustrado titulo={T.rede.cartao.titulo} href={T.rede.cartao.href} />
-    <Instagram />
-    <a class="botao botao--secundario" href={T.rede.botao.href}>{T.rede.botao.texto}</a>
+    <div class="rede__maquete">
+      <span class="trilha-patinhas" aria-hidden="true"></span>
+      <MaqueteRede />
+    </div>
   </section>
 
   <section class="secao secao--alternada vantagens" aria-labelledby="vantagens-titulo">
@@ -67,26 +85,39 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
       <h2 class="titulo-secao" id="vantagens-titulo">{T.vantagens.titulo}</h2>
       <span class="trilha-patinhas" aria-hidden="true"></span>
     </div>
-    <ul class="vantagens__lista vantagens__lista--cinco">
-      {T.vantagens.itens.map((v) => (
-        <li class="vantagem">
-          <span class="vantagem__icone"><Icone nome={v.icone as NomeDoSimbolo} /></span>
-          <h3 class="titulo-item">{v.titulo}</h3>
-          <p class="vantagem__texto">{v.texto}</p>
-        </li>
-      ))}
+    <ul class="demos">
+      {T.vantagens.itens.map((v) => {
+        const Demo = DEMOS[v.chave];
+        return (
+          <li class={`demo demo--${v.chave}`} id={v.chave}>
+            <Demo />
+            <div class="demo__texto">
+              <h3 class="titulo-item">{v.titulo}</h3>
+              <p class="vantagem__texto">{v.texto}</p>
+            </div>
+          </li>
+        );
+      })}
     </ul>
+    <div class="vantagem vantagem--rg">
+      <IconeIlustrado nome={T.vantagens.rg.icone} class="vantagem__icone" />
+      <div class="demo__texto">
+        <h3 class="titulo-item">{T.vantagens.rg.titulo}</h3>
+        <p class="vantagem__texto">{T.vantagens.rg.texto}</p>
+      </div>
+    </div>
   </section>
 
   <section class="secao faixa-privacidade" aria-labelledby="privacidade-titulo">
-    <span class="faixa-privacidade__icone"><Icone nome="lock" /></span>
+    <IconeIlustrado nome="cadeado" class="faixa-privacidade__icone" />
     <div class="faixa-privacidade__texto">
       <h2 class="titulo-secao" id="privacidade-titulo">{T.privacidade.titulo}</h2>
       <p class="texto-grande">{T.privacidade.texto}</p>
     </div>
   </section>
 
-  <section class="secao chamada-loja" aria-labelledby="loja-titulo">
+  <section class="secao chamada-loja" id="loja" aria-labelledby="loja-titulo">
+    <IconeIlustrado nome="loja" class="chamada-loja__icone" />
     <div class="chamada-loja__texto">
       <h2 class="titulo-secao" id="loja-titulo">{T.loja.titulo}</h2>
       <p class="texto-grande">{T.loja.texto}</p>
@@ -144,6 +175,16 @@ const icones = { eventos: iconeEncontros, profissionais: iconeProximidade };
         <Ilustracao recorte="moldura" alt={T.mapa.arte.alt} />
       </div>
     </div>
+  </section>
+
+  {/*
+    O INSTAGRAM SAIU DE DENTRO DA REDE em 28/11/2026 e virou faixa propria,
+    perto do rodape: la ele era um bloco solto no meio de uma secao que fala de
+    outra coisa, e foi parte do que o cliente chamou de "todo quebrado no
+    layout". Aqui o titulo e `h2`, porque a faixa e uma secao da pagina.
+  */}
+  <section class="secao faixa-instagram" aria-labelledby="instagram-titulo">
+    <Instagram nivel={2} />
   </section>
 
   <BaixeApp titulo={T.baixeApp.titulo} texto={T.baixeApp.texto} />

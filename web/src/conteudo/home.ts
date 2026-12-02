@@ -9,65 +9,238 @@ export const HOME = {
     alt: 'Ilustração de três pessoas abraçadas a um cachorro e a um gato, com árvores e prédios ao fundo.',
   },
 
+  /*
+   * PILARES É O RESUMO, e só o resumo (cliente, 28/11/2026: "adicione as
+   * outras funcionalidades principais da plataforma também nesse bloco").
+   * Eram dois cartões, eventos e indicados; agora são as seis funcionalidades
+   * que existem no aplicativo. Cada cartão tem UMA frase e um link para onde o
+   * assunto é aprofundado: a demonstração mais abaixo nesta página (`#alerta`,
+   * `#conexao`), a faixa da Loja (`#loja`) ou a página `comunidade`.
+   *
+   * A MESMA FRASE NÃO SE REPETE EM TRÊS BLOCOS. Esta página fala de cada coisa
+   * três vezes, de propósito e com papéis diferentes: aqui o resumo, em
+   * `vantagens` a demonstração animada, em `mapa` onde cada coisa fica no app.
+   *
+   * `icone` é o nome de um arquivo de `src/assets/icones-ilustrados/`.
+   */
   pilares: {
-    titulo: 'Uma comunidade para quem vive com pets',
+    titulo: 'Uma comunidade para quem ama pets.',
     itens: [
       {
         chave: 'eventos',
-        titulo: 'Eventos no bairro, na Rede',
-        texto: 'Eventos em praças e parques para juntar os pets do bairro, criados pela equipe do Bichu e pela própria comunidade, com galeria de fotos.',
+        icone: 'praca',
+        titulo: 'Eventos no bairro',
+        texto: 'Encontros em praças e parques, criados pela equipe do Bichu e pela própria comunidade, com galeria de fotos.',
         link: { href: '#rede', texto: 'Como funcionam os eventos' },
       },
       {
         chave: 'profissionais',
-        titulo: 'Indicados e avaliados, na Comunidade',
-        texto: 'Veterinários, clínicas, hospitais, banhistas e adestradores indicados pelos vizinhos, com nota de 1 a 5 e, no perfil, o que foi conferido.',
+        icone: 'profissionais',
+        titulo: 'Profissionais indicados e avaliados',
+        texto: 'Veterinários, clínicas, banhistas e adestradores indicados pelos vizinhos, com nota de 1 a 5.',
         link: { href: '/comunidade#profissionais', texto: 'Como funciona a indicação' },
+      },
+      {
+        chave: 'perdido',
+        icone: 'alerta',
+        titulo: 'Pet perdido: alerta a 5 km e plaquinha com QR',
+        texto: 'Marcou como perdido, os tutores por perto recebem o alerta. Quem encontra lê o QR da coleira com a câmera, sem app.',
+        link: { href: '#alerta', texto: 'Ver o alerta e a plaquinha' },
+      },
+      {
+        chave: 'mural',
+        icone: 'camera',
+        titulo: 'O Mural da comunidade',
+        texto: 'Uma foto e um texto curto do que o seu pet aprontou hoje, para a comunidade acompanhar.',
+        link: { href: '/comunidade#mural', texto: 'Conhecer o Mural' },
+      },
+      {
+        chave: 'conexao',
+        icone: 'tutores',
+        titulo: 'Conexão entre tutores',
+        texto: 'Busque outro tutor pelo nome, peça conexão e espere o aceite.',
+        link: { href: '#conexao', texto: 'Ver como se conectar' },
+      },
+      {
+        chave: 'loja',
+        icone: 'loja',
+        titulo: 'Loja com cupom',
+        texto: 'Produtos de sites parceiros, escolhidos pela equipe, com cupom de desconto.',
+        link: { href: '#loja', texto: 'Conhecer a Loja' },
       },
     ],
   },
 
+  /*
+   * A REDE, refeita em 28/11/2026 (cliente: "a parte da rede está ridícula,
+   * feia, amador, sem conteúdo, todo quebrado no layout"). Eram dois passos,
+   * um cartão e a grade do Instagram numa coluna só. Agora são duas colunas:
+   * de um lado as TRÊS abas da Rede com o que cada uma tem, do outro a maquete
+   * da tela do aplicativo, alternando entre as três.
+   *
+   * NOME E ORDEM DAS ABAS saem de `AbaDaSecaoRede` em
+   * `app/lib/telas/rede/secao_da_rede.dart`: Eventos, Comunidade, Usuários.
+   *
+   * O QUE ESTE TEXTO NÃO DIZ, de propósito: presença em evento ("vou") não
+   * existe, conversa entre tutores não existe, e o profissional não tem
+   * "perfil oficial" nem aceita convite. A aba Usuários é busca e pedido de
+   * conexão, e é só isso que a frase dela afirma.
+   */
   rede: {
     sobretitulo: 'Rede',
     titulo: 'Na Rede ficam os eventos, e os pets do bairro se encontram na praça.',
-    lead: 'A Rede é o que a comunidade recomenda e o lugar onde os tutores se encontram: os eventos em praças e parques, os profissionais indicados por quem mora perto e a busca por outros tutores para adicionar à sua rede.',
-    passos: [
-      { icone: 'park', titulo: 'Eventos no bairro', texto: 'Passeios e eventos em praças e parques. O lugar aparece pelo nome da praça e do bairro, sem mapa.' },
-      { icone: 'photo_library', titulo: 'Galeria do evento', texto: 'As fotos ficam na página do evento, sem o nome de quem enviou.' },
+    lead: 'A Rede é o que a comunidade recomenda e o lugar onde os tutores se encontram. São três abas no aplicativo:',
+    abas: [
+      {
+        chave: 'eventos',
+        icone: 'eventos',
+        nome: 'Eventos',
+        texto: 'Passeios e encontros em praças e parques. O lugar aparece pelo nome da praça e do bairro, sem mapa, e as fotos ficam na galeria do evento, sem o nome de quem enviou.',
+      },
+      {
+        chave: 'comunidade',
+        icone: 'conferido',
+        nome: 'Comunidade',
+        texto: 'Veterinários, clínicas, hospitais e outros profissionais indicados por quem mora perto. O cartão mostra a média das notas e quantas avaliações a sustentam.',
+      },
+      {
+        chave: 'usuarios',
+        icone: 'pedir-conexao',
+        nome: 'Usuários',
+        texto: 'A busca por outros tutores, pelo nome ou pelo apelido. Você pede conexão e a outra pessoa decide se aceita.',
+      },
     ],
-    cartao: { titulo: 'Evento no bairro', href: '/comunidade#eventos' },
     botao: { href: '/comunidade', texto: 'Conhecer a comunidade' },
   },
 
+  /*
+   * "O QUE VOCÊ FAZ NO BICHU" É A DEMONSTRAÇÃO (cliente, 28/11/2026: "não tem
+   * nenhuma foto simulando uma publicação do usuário com seu pet feliz na
+   * timeline, não tem nenhuma animação do usuário buscando e adicionando o
+   * outro"). Eram cinco cartões de texto; agora cada um dos quatro primeiros
+   * tem uma maquete animada ao lado do texto, e o RG Animal fecha a seção.
+   *
+   * OS CINCO TEXTOS SÃO OS MESMOS de antes, palavra por palavra: eles já
+   * tinham sido conferidos contra o código, e a demonstração não é motivo
+   * para reescrever promessa. `chave` vira o `id` do cartão, e é para ele que
+   * os links de `pilares` apontam.
+   */
   vantagens: {
     titulo: 'O que você faz no Bichu',
     itens: [
       {
-        icone: 'photo_camera',
+        chave: 'mural',
         titulo: 'Publique os momentos do seu pet no Mural',
         texto: 'No Mural fica tudo que é conteúdo e atualização: as publicações dos tutores, uma foto e um texto curto. Você escolhe o que publicar, e descreve a foto para quem usa leitor de tela.',
       },
       {
-        icone: 'group',
+        chave: 'conexao',
         titulo: 'Conecte-se com os tutores do bairro',
         texto: 'Você pede conexão, a outra pessoa aceita. Sem conexão, o perfil dela mostra o nome, quantos pets tem e quantas conexões. Depois do aceite, você vê as fotos dela.',
       },
       {
-        icone: 'qr_code_2',
-        titulo: 'Identidade com QR na coleira',
-        texto: 'Cada pet ganha uma página e um QR para a coleira. Quem encontrar lê com a câmera do celular, sem precisar de app.',
-      },
-      {
-        icone: 'notifications_active',
+        chave: 'alerta',
         titulo: 'Em Pets, perdido e achado a 5 km',
         texto: 'Em Pets fica tudo do seu pet, e o pet perdido é o que mais pesa. Marcou como perdido, os tutores do Bichu num raio de 5 km recebem o alerta com a foto. Quem acha a plaquinha avisa você pelo Bichu, sem precisar de conta nem de app.',
       },
       {
-        icone: 'badge',
-        titulo: 'RG Animal guardado',
-        texto: 'Já tem o RG Animal do SinPatinhas? Guarde o número no cadastro do pet. O Bichu só guarda o número: não consulta, não valida e não altera nada no registro oficial.',
+        chave: 'plaquinha',
+        titulo: 'Identidade com QR na coleira',
+        texto: 'Cada pet ganha uma página e um QR para a coleira. Quem encontrar lê com a câmera do celular, sem precisar de app.',
       },
     ],
+    rg: {
+      icone: 'rg-animal',
+      titulo: 'RG Animal guardado',
+      texto: 'Já tem o RG Animal do SinPatinhas? Guarde o número no cadastro do pet. O Bichu só guarda o número: não consulta, não valida e não altera nada no registro oficial.',
+    },
+  },
+
+  /*
+   * O QUE AS MAQUETES MOSTRAM. Toda maquete é decoração com alternativa em
+   * texto: ela sai no HTML como `role="img"` com a `descricao` daqui, e o
+   * texto de verdade continua ao lado, fora dela.
+   *
+   * RÓTULO É O DO APLICATIVO, LETRA POR LETRA, e cada um tem de onde saiu:
+   *
+   *  - "Buscar evento": `agenda_da_rede.dart`. "Buscar profissional" e
+   *    "Ligar": `perto/lista_do_diretorio.dart`. A nota sai como
+   *    "4,8 · 23 avaliações", que é `textoDaAvaliacao` do mesmo arquivo.
+   *  - "Buscar usuários por nome ou apelido", "1 usuário": `busca_de_pessoas.dart`.
+   *  - "Pedir conexão", "Pedido enviado, aguardando aceite", "Cancelar",
+   *    "1 pet · 8 conexões": `cartao_de_pessoa_encontrada.dart`.
+   *  - "Avisar a vizinhança", "Vamos avisar N tutores num raio de 5 km.",
+   *    "Avisar agora" e a frase do telefone e do endereço:
+   *    `perdido/tela_alcance_do_alerta.dart`. "Perdido" é o selo de
+   *    `cartao_do_perdido.dart`.
+   *  - "Este pet está perdido", "Avisar o tutor" e "Pronto. O tutor de ...
+   *    foi avisado.": `src/conteudo/tag.ts`, que é a página `/t/` deste site.
+   *  - A publicação do Mural copia `_CartaoDaPublicacao` de
+   *    `mural/tela_do_mural.dart`: foto quadrada, o nome de quem publicou num
+   *    véu sobre a foto, curtir e comentar com a contagem, e o texto embaixo.
+   *
+   * NOME DE PESSOA, DE PET E DE LUGAR É FICTÍCIO, e as quatro fotos de
+   * `src/assets/fotos/` são de pessoas que não existem, geradas para o site.
+   * O número de tutores avisados e as contagens também são de mentira: a
+   * moldura de celular é o que diz que isto é demonstração, e o rótulo
+   * "Exemplo ilustrativo" saiu do site por decisão do cliente em 28/11/2026.
+   */
+  maquetes: {
+    rede: {
+      descricao: 'Demonstração da tela Rede do aplicativo, alternando sozinha entre as abas Eventos, Comunidade e Usuários.',
+      titulo: 'Rede',
+      abas: ['Eventos', 'Comunidade', 'Usuários'],
+      buscas: ['Buscar evento', 'Buscar profissional', 'Buscar usuários por nome ou apelido'],
+      eventos: ['Cãominhada na Praça das Figueiras', 'Piquenique dos vira-latas'],
+      locais: [
+        { nome: 'Clínica Quatro Patas', atividade: 'Clínica veterinária', bairro: 'Jardim das Flores', nota: '4,8 · 23 avaliações' },
+        { nome: 'Banho da Lua', atividade: 'Banho e tosa', bairro: 'Vila Aurora', nota: '4,6 · 11 avaliações' },
+        { nome: 'Passo Certo', atividade: 'Adestramento', bairro: 'Jardim das Flores', nota: '5,0 · 6 avaliações' },
+      ],
+      ligar: 'Ligar',
+      contagem: '2 usuários',
+      pessoas: [
+        { nome: 'Camila Prado', apelido: '@camila.prado', linha: '1 pet · 14 conexões' },
+        { nome: 'Rafael Lima', apelido: '@rafael.lima', linha: '1 pet · 8 conexões' },
+      ],
+      pedir: 'Pedir conexão',
+      barra: ['Pets', 'Rede', 'Mural', 'Loja', 'AuAu'],
+    },
+    mural: {
+      descricao: 'Demonstração do Mural. Primeira publicação: foto de uma mulher de cabelo cacheado rindo, abraçada a um vira-lata caramelo numa praça. Segunda: um homem de barba num banco de parque com um cachorrinho branco de coleira vermelha no colo. O coração de cada uma é tocado e a contagem de curtidas sobe.',
+      publicacoes: [
+        { autor: 'Marina Souza', texto: 'Caramelo descobriu a praça nova e não quer mais ir embora.', antes: '23', depois: '24', comentarios: '4' },
+        { autor: 'Diego Ramos', texto: 'Domingo de banco de praça com a Nuvem no colo.', antes: '17', depois: '18', comentarios: '2' },
+      ],
+    },
+    conexao: {
+      descricao: 'Demonstração da busca de usuários: o nome Rafael é digitado, aparece o cartão de Rafael Lima, com a foto de um homem de óculos ao lado de um golden retriever, o botão Pedir conexão é tocado e vira Pedido enviado, aguardando aceite.',
+      dica: 'Buscar usuários por nome ou apelido',
+      termo: 'Rafael',
+      contagem: '1 usuário',
+      nome: 'Rafael Lima',
+      apelido: '@rafael.lima',
+      linha: '1 pet · 8 conexões',
+      pedir: 'Pedir conexão',
+      enviado: 'Pedido enviado, aguardando aceite',
+      cancelar: 'Cancelar',
+    },
+    alerta: {
+      descricao: 'Demonstração do alerta de pet perdido: ao redor do desenho de um cachorro marcado como perdido, um raio de 5 km pulsa e alcança os tutores por perto. O aplicativo diz quantos tutores vai avisar.',
+      selo: 'Perdido',
+      raio: '5 km',
+      titulo: 'Avisar a vizinhança',
+      alcance: 'Vamos avisar 42 tutores num raio de 5 km.',
+      garantia: 'Ninguém vê seu telefone nem seu endereço.',
+      botao: 'Avisar agora',
+    },
+    plaquinha: {
+      descricao: 'Demonstração da plaquinha: a câmera do celular lê o QR da coleira, abre a página do pet no navegador e o botão Avisar o tutor é tocado.',
+      nome: 'Pipoca',
+      estado: 'Este pet está perdido',
+      botao: 'Avisar o tutor',
+      avisado: 'Pronto. O tutor de Pipoca foi avisado.',
+    },
   },
 
   /*

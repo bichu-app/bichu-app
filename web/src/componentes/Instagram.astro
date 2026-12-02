@@ -16,7 +16,7 @@ const Titulo = nivel === 2 ? 'h2' : 'h3';
 ---
 <div class="instagram">
   <div class="instagram__texto">
-    <Titulo class="titulo-item" id={nivel === 2 ? 'instagram-titulo' : undefined}>{INSTAGRAM.titulo}</Titulo>
+    <Titulo class={nivel === 2 ? 'titulo-secao' : 'titulo-item'} id={nivel === 2 ? 'instagram-titulo' : undefined}>{INSTAGRAM.titulo}</Titulo>
     <p class="instagram__lead">{INSTAGRAM.lead}</p>
     <a class="link" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={INSTAGRAM.linkRotulo}>
       <IconeInstagram /><span>{INSTAGRAM.link}</span>

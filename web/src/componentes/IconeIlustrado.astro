@@ -1,0 +1,61 @@
+---
+/**
+ * OS ÍCONES ILUSTRADOS DO SITE, um por funcionalidade (cliente, 28/11/2026:
+ * "traga ícones mais bonitos"). O que ele chamou de feio era o Material
+ * Symbol carmim dentro de uma bolinha de cor, repetido em todas as páginas.
+ *
+ * O DESENHO segue os dois ícones de pilar de `../assets/marca/`: forma chapada,
+ * tinta carmim, e uma ou duas cores da marca (verde, manteiga, goiaba) num
+ * recorte orgânico atrás. Os 23 arquivos estão em `../assets/icones-ilustrados/`.
+ *
+ * POR `<img>`, E NÃO EMBUTIDO, ao contrário do `Icone.astro`: estes têm cor
+ * própria e não herdam `currentColor`, então não há o que perder ao virar
+ * documento separado, e o HTML da página fica sem o peso dos traçados. O
+ * orçamento de 30 KB conta HTML e CSS, e não conta imagem.
+ *
+ * `alt=""` SEMPRE: o ícone acompanha um título que já diz o que ele é.
+ *
+ * A TABELA `DO_MATERIAL` existe para os textos de `src/conteudo/` não mudarem:
+ * eles continuam dizendo `icone: 'park'`, que é o nome do Material Symbol que
+ * ocupava o lugar, e aqui cada nome vira o desenho novo. Nome que não está em
+ * nenhuma das duas tabelas QUEBRA A CONSTRUÇÃO, em vez de sair sem ícone.
+ */
+import type { ImageMetadata } from 'astro';
+
+const arquivos = import.meta.glob<{ default: ImageMetadata }>('../assets/icones-ilustrados/*.svg', { eager: true });
+
+const DO_MATERIAL: Record<string, string> = {
+  park: 'praca',
+  event: 'eventos',
+  photo_library: 'galeria',
+  photo_camera: 'camera',
+  group: 'tutores',
+  person_add: 'pedir-conexao',
+  visibility: 'olho',
+  add_location_alt: 'propor-evento',
+  location_on: 'lugar',
+  star: 'estrela',
+  verified: 'conferido',
+  qr_code_2: 'plaquinha',
+  qr_code_scanner: 'ler-qr',
+  notifications_active: 'alerta',
+  badge: 'rg-animal',
+  lock: 'cadeado',
+  pets: 'patinha',
+  how_to_reg: 'cadastro',
+  mail: 'carta',
+  info: 'duvida',
+  check_circle: 'toque',
+};
+
+interface Props {
+  nome: string;
+  class?: string;
+}
+const { nome, class: classe } = Astro.props;
+const arquivo = arquivos[`../assets/icones-ilustrados/${DO_MATERIAL[nome] ?? nome}.svg`]?.default;
+if (arquivo === undefined) {
+  throw new Error(`IconeIlustrado: nao ha desenho para "${nome}" em assets/icones-ilustrados/.`);
+}
+---
+<img class:list={['ilustrado', classe]} src={arquivo.src} alt="" width="96" height="96" loading="lazy" decoding="async" />

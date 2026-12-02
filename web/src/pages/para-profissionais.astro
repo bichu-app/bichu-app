@@ -2,7 +2,7 @@
 import Institucional from '../layouts/Institucional.astro';
 import Ilustracao from '../componentes/Ilustracao.astro';
 import Manuscrito from '../componentes/Manuscrito.astro';
-import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
+import IconeIlustrado from '../componentes/IconeIlustrado.astro';
 import { PARA_PROFISSIONAIS as T } from '../conteudo/institucional.ts';
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/para-profissionais">
@@ -20,7 +20,7 @@ import { PARA_PROFISSIONAIS as T } from '../conteudo/institucional.ts';
   <span class="divisor-onda" aria-hidden="true"></span>
   <section class="secao secao--comunidade indicacao" aria-labelledby="indicacao-titulo">
     <div class="indicacao__conteudo">
-      <img class="indicacao__icone" src={iconeProximidade.src} alt="" width="96" height="96" loading="lazy" />
+      <IconeIlustrado nome="pedir-conexao" class="indicacao__icone" />
       <div class="secao__cabecalho">
         <h2 class="titulo-secao" id="indicacao-titulo">{T.indicacao.titulo}</h2>
         <p class="secao__lead texto-grande">{T.indicacao.lead}</p>

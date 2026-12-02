@@ -22,18 +22,22 @@ export const CONTATO = {
 // breve" e SEM link. Eu mostrei que icone sem ressalva se le como "ja
 // disponivel" quando nenhum dos dois esta publicado, e ele escolheu assim.
 //
-// ARTE: a arte oficial da App Store e do Google Play NAO existe em design/, e
-// marca de terceiro tem regra de uso -- nada foi baixado da internet. Ate a arte
-// chegar, o selo leva o NOME POR EXTENSO, no desenho do site.
+// ARTE: os dois selos OFICIAIS chegaram em 28/11/2026, com o ok do cliente
+// ("cadê o logotipo das stores ao invés desse botão feio?"), e estão em
+// `src/assets/lojas/`. Até esse dia o selo levava o nome por extenso numa
+// pílula cinza, que foi o que ele reprovou. São marca de terceiro: entram
+// INTACTOS, sem redesenho, sem recorte e sem troca de cor, cada um num `<img>`.
+//
+// `alt` é a frase que o próprio selo traz escrita, em português.
 //
 // Sem link, o selo e FIGURA e nao acao: Lojas.astro nao usa <a> nem <button>.
 export const LOJAS = {
   rotuloDoGrupo: 'Lojas de aplicativos',
   itens: [
-    { chave: 'app-store', nome: 'App Store' },
-    { chave: 'google-play', nome: 'Google Play' },
+    { chave: 'app-store', alt: 'Baixar na App Store' },
+    { chave: 'google-play', alt: 'Disponível no Google Play' },
   ],
-};
+} as const;
 
 export const NAVEGACAO = {
   rotulo: 'Principal',

@@ -1,13 +1,39 @@
 ---
-// Os dois icones das lojas (cliente, 02/11/2026). Sem link enquanto o app nao
+// Os dois selos das lojas (cliente, 02/11/2026). Sem link enquanto o app nao
 // esta publicado, e por isso FIGURA e nao acao: <a> sem destino ou <button> sem
 // efeito produzem clique morto. Nada aqui recebe foco nem cursor de ponteiro.
+//
+// A ARTE E A OFICIAL DAS DUAS LOJAS, desde 28/11/2026, e entra INTACTA: os
+// arquivos de `../assets/lojas/` saem por `<img>` como vieram, sem passar pelo
+// otimizador de imagem do Astro (que recodificaria o PNG do Google) e sem
+// virar SVG embutido (que pesaria no orcamento do HTML e deixaria o CSS da
+// pagina alcancar o desenho de uma marca de terceiro).
+//
+// OS DOIS ARQUIVOS NAO TEM A MESMA CAIXA, e isso e medido, nao suposto:
+//
+//   app-store.svg     119,66 x 40. A arte ocupa a caixa inteira, sem margem.
+//   google-play.png   646 x 250. A arte visivel (alfa acima de zero) vai de
+//                     y 29 a y 220, ou seja, 192 de altura, com 29 px de
+//                     margem transparente em cima e 29 embaixo. Para os lados
+//                     NAO ha margem: a arte vai de x 0 a x 645.
+//
+// Por isso a altura que alinha os dois e a da ARTE, e nao a do arquivo: o CSS
+// (`.loja__selo--google-play` em base.css) da ao PNG 250/192 da altura do selo
+// e devolve a sobra com margem negativa de 29/192, em cima e embaixo. Nada e
+// cortado: a margem transparente continua la, so nao empurra o vizinho.
+import appStore from '../assets/lojas/app-store.svg';
+import googlePlay from '../assets/lojas/google-play.png';
 import { LOJAS } from '../conteudo/comum.ts';
+
+const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
 ---
 <ul class="lojas" aria-label={LOJAS.rotuloDoGrupo}>
-  {LOJAS.itens.map((loja) => (
-    <li class={`loja loja--${loja.chave}`}>
-      <span class="loja__nome">{loja.nome}</span>
-    </li>
-  ))}
+  {LOJAS.itens.map((loja) => {
+    const arte = ARTES[loja.chave];
+    return (
+      <li class="loja">
+        <img class={`loja__selo loja__selo--${loja.chave}`} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />
+      </li>
+    );
+  })}
 </ul>

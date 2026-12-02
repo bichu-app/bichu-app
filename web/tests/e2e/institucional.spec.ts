@@ -17,8 +17,18 @@ test('nenhum link sem destino, e os dois icones das lojas presentes e nao clicav
   await page.goto('/');
   const lojas = page.getByRole('list', { name: 'Lojas de aplicativos' }).first();
   await expect(lojas).toBeVisible();
-  await expect(lojas.getByText('App Store', { exact: true })).toBeVisible();
-  await expect(lojas.getByText('Google Play', { exact: true })).toBeVisible();
+  // REAPONTAMENTO, E NAO AFROUXAMENTO (28/11/2026): o selo deixou de ser o nome
+  // por extenso numa pilula e passou a ser a arte oficial de cada loja, num
+  // `<img>`. O que este caso cobra continua igual, as duas lojas visiveis e
+  // nomeadas, e ficou mais estrito: agora exige a frase inteira que o selo
+  // traz, como nome acessivel, e que a imagem tenha carregado de verdade
+  // (`naturalWidth`), porque `<img>` quebrado tambem e "visivel" para o
+  // Playwright.
+  for (const nome of ['Baixar na App Store', 'Disponível no Google Play']) {
+    const selo = lojas.getByRole('img', { name: nome, exact: true });
+    await expect(selo, nome).toBeVisible();
+    expect(await selo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), `${nome}: a arte nao carregou`).toBe(true);
+  }
   // Sem endereco de loja, um selo clicavel produz clique morto: nem <a> nem <button>.
   await expect(lojas.locator('a, button')).toHaveCount(0);
   // E a frase que saiu nao volta por descuido.

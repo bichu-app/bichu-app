@@ -143,18 +143,23 @@ h1, h2, h3, h4 { color: var(--cor-text-primary); }
 
 /* Os dois selos das lojas (cliente, 02/11/2026). SEM link enquanto o app nao
    esta publicado, e por isso sem :hover, sem :focus-visible e sem cursor de
-   ponteiro: nada aqui finge ser clicavel. */
-.lojas { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.loja {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: var(--target-min);
-  padding: var(--space-2) var(--space-5);
-  background: var(--cor-surface-sunken);
-  border: var(--border-hairline) solid var(--cor-outline);
-  border-radius: var(--radius-full);
-}
-.loja__nome {
-  font-family: var(--type-label-lg-family); font-weight: var(--type-label-lg-weight);
-  font-size: var(--type-label-lg-size); line-height: var(--type-label-lg-line); letter-spacing: var(--type-label-lg-tracking);
-  color: var(--cor-text-primary);
+   ponteiro: nada aqui finge ser clicavel.
+
+   A ARTE E A OFICIAL (28/11/2026) e as duas lojas pedem a mesma coisa: selo
+   intacto e area de respiro de um quarto da altura dele. `--selo-altura` e a
+   altura da ARTE VISIVEL dos dois, e o respiro sai dela: o `gap` da lista e o
+   `padding` de cada item somam um quarto da altura para cada lado.
+
+   O PNG do Google traz 29 px de margem transparente em cima e 29 embaixo, num
+   arquivo de 250 de altura com 192 de arte (medido pelo canal alfa; os numeros
+   estao em Lojas.astro). Ele recebe 250/192 da altura e devolve a sobra em
+   margem negativa, para as duas artes ficarem com a mesma altura e a mesma
+   linha de base. Nada e cortado nem esticado: `width: auto` segue a proporcao
+   do arquivo. */
+.lojas { --selo-altura: var(--target-min); display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--selo-altura) / 4); }
+.loja { display: flex; padding-block: calc(var(--selo-altura) / 8); }
+.loja__selo { display: block; width: auto; max-width: none; height: var(--selo-altura); }
+.loja__selo--google-play {
+  height: calc(var(--selo-altura) * 250 / 192);
+  margin-block: calc(var(--selo-altura) * -29 / 192);
 }

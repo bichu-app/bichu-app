@@ -1,0 +1,48 @@
+---
+/**
+ * DEMONSTRAÇÃO DA BUSCA DE USUÁRIOS (cliente, 28/11/2026: "não tem nenhuma
+ * animação do usuário buscando e adicionando o outro"): o nome é digitado na
+ * busca, o resultado aparece, o botão é tocado e muda de estado.
+ *
+ * COPIA `app/lib/telas/rede/busca_de_pessoas.dart` e
+ * `cartao_de_pessoa_encontrada.dart`: o campo com o rótulo da busca, a
+ * contagem ("1 usuário"), e o cartão com a foto, o nome, o apelido, a linha
+ * "N pets · N conexões" e o botão. Os dois estados do botão são os do app:
+ * "Pedir conexão" e, depois do toque, "Pedido enviado, aguardando aceite" com
+ * "Cancelar" ao lado.
+ *
+ * O NOME É DIGITADO LETRA POR LETRA sem mexer em largura nenhuma: cada letra
+ * é um `<span>` que só troca de opacidade, e o cursor é o `::after` da letra
+ * que acabou de entrar. Nenhuma animação aqui desloca layout.
+ *
+ * Sem animação, o que se vê é o fim da história: o nome inteiro, o resultado
+ * e o pedido já enviado.
+ */
+import { Image } from 'astro:assets';
+import avatar from '../assets/fotos/avatar-2.webp';
+import { HOME } from '../conteudo/home.ts';
+
+const M = HOME.maquetes.conexao;
+---
+<div class="palco palco--conexao" role="img" aria-label={M.descricao}>
+  <div class="busca">
+    <span class="g g--lupa"></span>
+    <span class="busca__dica">{M.dica}</span>
+    <span class="busca__termo">{[...M.termo].map((letra) => <span class="letra">{letra}</span>)}</span>
+  </div>
+  <div class="resultado">
+    <p class="m-contagem">{M.contagem}</p>
+    <div class="m-cartao m-pessoa">
+      <Image class="m-avatar" src={avatar} alt="" width={96} height={96} format="webp" loading="lazy" />
+      <div class="m-linhas">
+        <p class="m-titulo">{M.nome}</p>
+        <p>{M.apelido}</p>
+        <p>{M.linha}</p>
+      </div>
+      <div class="pedido">
+        <p class="m-botao troca troca--antes"><span class="g g--pessoa-mais"></span>{M.pedir}<span class="toque"></span></p>
+        <p class="pedido__enviado troca troca--depois"><span><span class="g g--check"></span>{M.enviado}</span><span class="m-botao m-botao--contorno">{M.cancelar}</span></p>
+      </div>
+    </div>
+  </div>
+</div>
