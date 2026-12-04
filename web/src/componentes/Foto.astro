@@ -8,20 +8,15 @@
  * isso nenhuma é apresentada como publicação, depoimento ou cliente de
  * alguém: são ambiente, e o `alt` descreve só o que se vê.
  */
-import { Image } from 'astro:assets';
-import encontro from '../assets/fotos/encontro-na-praca.webp';
-import veterinaria from '../assets/fotos/veterinaria.webp';
-import banho from '../assets/fotos/banho-e-tosa.webp';
-import passeio from '../assets/fotos/vizinhos-no-passeio.webp';
-import achado from '../assets/fotos/achado-na-calcada.webp';
-import gato from '../assets/fotos/gato-em-casa.webp';
-import senhora from '../assets/fotos/quadrada-3.webp';
-import casal from '../assets/fotos/quadrada-6.webp';
-
-const FONTES = { encontro, veterinaria, banho, passeio, achado, gato, senhora, casal } as const;
+import { maior, srcset } from './imagens-prontas.ts';
 
 interface Props {
-  nome: keyof typeof FONTES;
+  /**
+   * Cada nome é uma família de `assets/prontas/` (`foto-<nome>-<largura>.webp`).
+   * Arquivo estático, e não o componente de imagem do Astro: esta foto aparece
+   * na `/comunidade`, que é rota do servidor, e lá ele apontaria para `/_image`.
+   */
+  nome: 'encontro' | 'veterinaria' | 'banho' | 'passeio' | 'achado' | 'gato' | 'senhora' | 'casal';
   alt: string;
   forma?: 'paisagem' | 'larga' | 'retrato' | 'quadrada' | 'achado';
   /** Acima da dobra: carrega com prioridade (LCP). */
@@ -29,16 +24,19 @@ interface Props {
   class?: string;
 }
 const { nome, alt, forma = 'paisagem', principal = false, class: classe } = Astro.props;
+const familia = `foto-${nome}`;
+const imagem = maior(familia, 'webp');
 ---
 <span class:list={['foto', `foto--${forma}`, classe]}>
-  <Image
-    src={FONTES[nome]}
+  <img
+    src={imagem.src}
+    srcset={srcset(familia, 'webp')}
     alt={alt}
-    widths={[480, 800, 1200]}
     sizes="(min-width: 905px) 46vw, 100vw"
-    format="webp"
-    quality={72}
     loading={principal ? 'eager' : 'lazy'}
     fetchpriority={principal ? 'high' : 'auto'}
+    decoding="async"
+    width={imagem.width}
+    height={imagem.height}
   />
 </span>

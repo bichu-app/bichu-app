@@ -15,6 +15,7 @@
     "verify:api": "node scripts/gerar-tipos-da-api.mjs --verificar && node scripts/isca-api.mjs",
     "generate:tokens": "node scripts/gerar-tokens-css.mjs",
     "verify:tokens": "node scripts/gerar-tokens-css.mjs --verificar && node scripts/isca-tokens.mjs",
+    "generate:imagens": "node scripts/gerar-imagens-prontas.mjs",
     "verify:valores-soltos": "node scripts/verificar-valores-soltos.mjs",
     "test:unidade": "node --experimental-strip-types --test tests/unidade/*.test.ts",
     "test:e2e": "playwright test",

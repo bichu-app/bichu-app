@@ -53,6 +53,11 @@ test('institucional em producao: indexavel, canonico, og da pagina e cache reval
     // REAPONTAMENTO, E NAO AFROUXAMENTO: a asserção antiga aceitava um
     // `/_astro/*.jpeg` que nao existisse: ela lia o HTML e nada mais. Esta
     // baixa a imagem e cobra 200 com `image/jpeg`, nas mesmas seis rotas.
+    //
+    // DESDE 04/12/2026 o endpoint de imagem nao atende mais (derrubava a
+    // homologacao por memoria), e o JPEG voltou a ser arquivo de `/_astro/` em
+    // toda rota. A asserção nao mudou: continua cobrando o desfecho. Quem
+    // proibe o endpoint e `sem-imagem-em-tempo-de-execucao.spec.ts`.
     const og = /<meta property="og:image" content="(https:\/\/bichu\.app\/[^"]+)">/.exec(html)?.[1];
     expect(og, `${rota}: sem og:image absoluto no host canonico`).toBeDefined();
     const imagem = await request.get((og ?? '').replace('https://bichu.app', '').replaceAll('&amp;', '&'));

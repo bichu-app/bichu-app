@@ -1,28 +1,35 @@
 ---
-import { Picture } from 'astro:assets';
-import tresPessoas from '../assets/ilustracoes/ilustracao-tres-pessoas.png';
-import encontro from '../assets/ilustracoes/ilustracao-evento-no-bairro.png';
-
-const FONTES = {
-  'tres-pessoas': tresPessoas,
-  encontro,
-} as const;
+/**
+ * Cada recorte é uma família de `assets/prontas/`, em avif e em webp
+ * (`ilustracao-<recorte>-<largura>`). Arquivo estático, e não o componente
+ * de imagem do Astro: a ilustração aparece em rota do servidor
+ * (`/comunidade`, `/encontro/`), e lá ele apontaria para `/_image`.
+ */
+import { maior, srcset } from './imagens-prontas.ts';
 
 interface Props {
-  recorte: keyof typeof FONTES;
+  recorte: 'tres-pessoas' | 'encontro';
   alt: string;
   /** Acima da dobra: carrega com prioridade (LCP). */
   principal?: boolean;
 }
 const { recorte, alt, principal = false } = Astro.props;
+const familia = `ilustracao-${recorte}`;
+const imagem = maior(familia, 'webp');
+const tamanhos = '(min-width: 905px) 55vw, 100vw';
 ---
-<Picture
-  src={FONTES[recorte]}
-  alt={alt}
-  formats={['avif', 'webp']}
-  widths={[480, 800, 1200]}
-  sizes="(min-width: 905px) 55vw, 100vw"
-  class={`recorte recorte--${recorte}`}
-  loading={principal ? 'eager' : 'lazy'}
-  fetchpriority={principal ? 'high' : 'auto'}
-/>
+<picture>
+  <source srcset={srcset(familia, 'avif')} type="image/avif" sizes={tamanhos} />
+  <source srcset={srcset(familia, 'webp')} type="image/webp" sizes={tamanhos} />
+  <img
+    src={imagem.src}
+    alt={alt}
+    sizes={tamanhos}
+    loading={principal ? 'eager' : 'lazy'}
+    fetchpriority={principal ? 'high' : 'auto'}
+    decoding="async"
+    width={imagem.width}
+    height={imagem.height}
+    class={`recorte recorte--${recorte}`}
+  />
+</picture>

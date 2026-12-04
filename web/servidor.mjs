@@ -8,7 +8,8 @@
 //      tem hash no nome;
 //   3. o resto para o adaptador Node do Astro, em modo `middleware`.
 //
-// Mais `GET /healthz`, que e o que o compose e o Dockerfile sondam.
+// Mais `GET /healthz`, que e o que o compose e o Dockerfile sondam, e o 404 em
+// `/_image` (ver `pedeImagemNaHora`): este servidor nao redimensiona imagem.
 //
 // Nao ha dependencia alem do Node: o servidor que entra na imagem final e este
 // arquivo, `dist/` e as dependencias de producao.
@@ -144,6 +145,24 @@ async function naoEncontrado(req, res) {
   res.end('nao encontrado');
 }
 
+// `/_image` e o ponto do Astro que redimensiona imagem com sharp NA HORA DO
+// PEDIDO. Este servidor nunca o atende (04/12/2026): o conteiner tem 96 MiB, o
+// sharp aloca fora do heap do Node, e uma unica transformacao avif fazia o
+// kernel matar o processo, com 502 para todo o site enquanto ele reiniciava.
+// Toda imagem do site e arquivo pronto em `/_astro/`
+// (`scripts/gerar-imagens-prontas.mjs`), entao nada legitimo chega aqui.
+// Confere o caminho ja decodificado e sem barras repetidas, que e como o Astro
+// casaria a rota.
+function pedeImagemNaHora(url) {
+  let caminho;
+  try {
+    caminho = decodeURIComponent(url.split(/[?#]/)[0]);
+  } catch {
+    return false;
+  }
+  return /^\/+_image\/*$/.test(caminho);
+}
+
 function registrar(req, res, inicio) {
   process.stdout.write(
     JSON.stringify({
@@ -169,6 +188,8 @@ const servidor = createServer(async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       return res.end('ok');
     }
+
+    if (pedeImagemNaHora(req.url ?? '')) return naoEncontrado(req, res);
 
     if (req.method === 'GET' || req.method === 'HEAD') {
       const arquivo = await arquivoDo(caminho);
