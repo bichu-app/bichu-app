@@ -1,10 +1,22 @@
 ---
+/**
+ * O FECHO DA PÁGINA: o convite para baixar o app, com os selos das lojas (sem
+ * link enquanto o app não está publicado) de um lado e uma foto do outro.
+ */
 import Lojas from './Lojas.astro';
+import Foto from './Foto.astro';
+import { BAIXE_APP } from '../conteudo/comum.ts';
+
 interface Props { titulo: string; texto?: string }
 const { titulo, texto } = Astro.props;
 ---
 <section class="secao baixe-app" id="baixe-app" aria-labelledby="baixe-titulo">
-  <h2 class="titulo-secao" id="baixe-titulo">{titulo}</h2>
-  {texto && <p class="texto-grande">{texto}</p>}
-  <Lojas />
+  <div class="faixa faixa--manteiga faixa--5-7">
+    <div class="faixa__texto">
+      <h2 class="titulo-secao" id="baixe-titulo">{titulo}</h2>
+      {texto && <p class="texto-grande">{texto}</p>}
+      <Lojas />
+    </div>
+    <Foto nome="casal" alt={BAIXE_APP.alt} forma="larga" class="foto--b" />
+  </div>
 </section>

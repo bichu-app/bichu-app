@@ -15,17 +15,20 @@
  *  - Usuários: `CartaoDePessoaEncontrada` é a foto redonda, o nome, o apelido,
  *    "N pets · N conexões" e o botão "Pedir conexão".
  *
- * A barra de baixo usa os CINCO arquivos de `../assets/icones-da-barra/`, que
- * são os do aplicativo, como máscara de CSS (ver `.g--barra-*` em home.css).
+ * OS GLIFOS SÃO OS DO APLICATIVO: os de dentro da tela saem da fonte Material
+ * Icons do Flutter (`assets/maquete/`, ver maquete.css) e os cinco da barra de
+ * baixo são os de `assets/icones-da-barra/`, cópia de `design/`.
  *
- * NADA AQUI É `<a>` NEM `<button>`: maquete não recebe foco nem clique.
+ * NADA AQUI É `<a>`, `<button>` NEM `<input>`: maquete não recebe foco. As
+ * três abas são `<label>` dos botões de rádio que ficam FORA da maquete, na
+ * lista ao lado (`index.astro`): clicar na aba da tela escolhe a aba, e quem
+ * usa teclado escolhe pela lista.
  *
- * O MOVIMENTO É TODO DE CSS (home.css, "A MAQUETE DA REDE"). Sem animação, com
+ * O MOVIMENTO É TODO DE CSS (home.css). Sem animação, com
  * `prefers-reduced-motion: reduce` ou sem JavaScript, a tela fica parada na
- * aba Eventos, que é o estado escrito no CSS antes de qualquer `@keyframes`.
+ * aba Eventos, e continua trocando de aba no clique.
  */
 import { Image } from 'astro:assets';
-import IconeIlustrado from './IconeIlustrado.astro';
 import capa from '../assets/ilustracoes/ilustracao-evento-no-bairro.png';
 import cao from '../assets/ilustracoes/ilustracao-cao-cartao-06.png';
 import avatar1 from '../assets/fotos/avatar-1.webp';
@@ -35,7 +38,7 @@ import { HOME } from '../conteudo/home.ts';
 const M = HOME.maquetes.rede;
 const GLIFOS = ['evento', 'lugar', 'pessoa-lupa'] as const;
 const BARRA = ['pets', 'rede', 'mural', 'loja', 'auau'] as const;
-const FIGURAS = ['profissionais', 'patinha', 'estrela'] as const;
+const FIGURAS = ['hospital', 'banho', 'escola'] as const;
 const AVATARES = [avatar1, avatar2] as const;
 ---
 <div class="celular" role="img" aria-label={M.descricao}>
@@ -43,7 +46,7 @@ const AVATARES = [avatar1, avatar2] as const;
     <p class="celular__titulo">{M.titulo}<span class="g g--sino"></span></p>
     <ul class="celular__abas">
       {M.abas.map((aba, i) => (
-        <li class={`celular__aba ciclo ciclo--${i + 1}`}><span class={`g g--${GLIFOS[i]}`}></span>{aba}</li>
+        <li class={`celular__aba ciclo ciclo--${i + 1}`}><label for={`rede-aba-${i + 1}`}><span class={`g g--${GLIFOS[i]}`}></span>{aba}</label></li>
       ))}
     </ul>
     <div class="celular__busca">
@@ -64,7 +67,7 @@ const AVATARES = [avatar1, avatar2] as const;
       <ul class="celular__lista painel painel--2">
         {M.locais.map((l, i) => (
           <li class="m-cartao m-local">
-            <IconeIlustrado nome={FIGURAS[i]!} class="m-local__figura" />
+            <span class="m-local__figura"><span class={`g g--${FIGURAS[i]}`}></span></span>
             <div class="m-linhas">
               <p class="m-titulo">{l.nome}</p>
               <p>{l.atividade}</p>

@@ -1,0 +1,44 @@
+---
+/**
+ * UMA FOTO DO SITE, no recorte dos cartões.
+ *
+ * AS PESSOAS E OS PETS NÃO EXISTEM. As fotos de `assets/fotos/` foram geradas
+ * para o site (as de 03/12/2026 têm o original fora do repositório, na pasta
+ * de artefatos da rodada), sem marca, sem texto e sem plaquinha inventada. Por
+ * isso nenhuma é apresentada como publicação, depoimento ou cliente de
+ * alguém: são ambiente, e o `alt` descreve só o que se vê.
+ */
+import { Image } from 'astro:assets';
+import encontro from '../assets/fotos/encontro-na-praca.webp';
+import veterinaria from '../assets/fotos/veterinaria.webp';
+import banho from '../assets/fotos/banho-e-tosa.webp';
+import passeio from '../assets/fotos/vizinhos-no-passeio.webp';
+import achado from '../assets/fotos/achado-na-calcada.webp';
+import gato from '../assets/fotos/gato-em-casa.webp';
+import senhora from '../assets/fotos/quadrada-3.webp';
+import casal from '../assets/fotos/quadrada-6.webp';
+
+const FONTES = { encontro, veterinaria, banho, passeio, achado, gato, senhora, casal } as const;
+
+interface Props {
+  nome: keyof typeof FONTES;
+  alt: string;
+  forma?: 'paisagem' | 'larga' | 'retrato' | 'quadrada' | 'achado';
+  /** Acima da dobra: carrega com prioridade (LCP). */
+  principal?: boolean;
+  class?: string;
+}
+const { nome, alt, forma = 'paisagem', principal = false, class: classe } = Astro.props;
+---
+<span class:list={['foto', `foto--${forma}`, classe]}>
+  <Image
+    src={FONTES[nome]}
+    alt={alt}
+    widths={[480, 800, 1200]}
+    sizes="(min-width: 905px) 46vw, 100vw"
+    format="webp"
+    quality={72}
+    loading={principal ? 'eager' : 'lazy'}
+    fetchpriority={principal ? 'high' : 'auto'}
+  />
+</span>

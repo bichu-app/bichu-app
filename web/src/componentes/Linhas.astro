@@ -1,0 +1,18 @@
+---
+/** Os passos em coluna, para ficar ao lado de uma imagem: desenho, título e texto. */
+import Ic, { type NomeDoIcone } from './Ic.astro';
+
+interface Props {
+  itens: readonly { icone: string; titulo: string; texto: string }[];
+}
+const { itens } = Astro.props;
+---
+<ul class="linhas">
+  {itens.map((p) => (
+    <li class="linha">
+      <Ic nome={p.icone as NomeDoIcone} selo />
+      <h3 class="titulo-item">{p.titulo}</h3>
+      <p>{p.texto}</p>
+    </li>
+  ))}
+</ul>

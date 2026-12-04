@@ -1,9 +1,11 @@
 ---
 import Institucional from '../layouts/Institucional.astro';
-import Icone from '../componentes/Icone.astro';
-import IconeIlustrado from '../componentes/IconeIlustrado.astro';
-import Ilustracao from '../componentes/Ilustracao.astro';
-import Passos from '../componentes/Passos.astro';
+import Ic from '../componentes/Ic.astro';
+import Foto from '../componentes/Foto.astro';
+import CabecalhoDaSecao from '../componentes/CabecalhoDaSecao.astro';
+import Cartoes from '../componentes/Cartoes.astro';
+import Linhas from '../componentes/Linhas.astro';
+import Plaquinha from '../componentes/Plaquinha.astro';
 import BaixeApp from '../componentes/BaixeApp.astro';
 import { COMO_FUNCIONA as T } from '../conteudo/institucional.ts';
 ---
@@ -16,67 +18,48 @@ import { COMO_FUNCIONA as T } from '../conteudo/institucional.ts';
       <p class="hero__lead">{T.hero.lead}</p>
     </div>
     <div class="hero__ilustracao">
-      <Ilustracao recorte="tres-pessoas" alt={T.hero.alt} principal />
+      <Foto nome="passeio" alt={T.hero.alt} principal />
     </div>
   </section>
 
   <section class="secao como-funciona" aria-labelledby="cadastro-titulo">
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.cadastroSobretitulo}</p>
-      <h2 class="titulo-secao" id="cadastro-titulo">{T.cadastroTitulo}</h2>
-    </div>
-    <Passos passos={T.cadastro} numerados />
+    <CabecalhoDaSecao id="cadastro-titulo" sobretitulo={T.cadastro.sobretitulo} titulo={T.cadastro.titulo} lead={T.cadastro.lead} />
+    <Cartoes itens={T.cadastro.passos} numerados />
   </section>
 
-  <section class="secao como-funciona" aria-labelledby="passos-titulo">
-    <h2 class="sr-only" id="passos-titulo">{T.passosTitulo}</h2>
-    <Passos passos={T.passos} />
+  <section class="secao secao--alternada" aria-labelledby="secoes-titulo">
+    <CabecalhoDaSecao id="secoes-titulo" sobretitulo={T.secoes.sobretitulo} titulo={T.secoes.titulo} lead={T.secoes.lead} />
+    <Cartoes itens={T.secoes.itens} />
   </section>
 
   <span class="divisor-onda" aria-hidden="true"></span>
-  <section class="secao secao--comunidade vantagens" aria-labelledby="sumiu-titulo">
-    <div class="secao__cabecalho">
-      <h2 class="titulo-secao" id="sumiu-titulo">{T.sumiu.titulo}</h2>
-      <span class="trilha-patinhas" aria-hidden="true"></span>
+  <section class="secao secao--comunidade" id="pet-perdido" aria-labelledby="sumiu-titulo">
+    <CabecalhoDaSecao id="sumiu-titulo" sobretitulo={T.sumiu.sobretitulo} titulo={T.sumiu.titulo} lead={T.sumiu.lead} />
+    <div class="duo duo--5-7">
+      <div class="duo__imagem">
+        <Plaquinha id="plaquinha-de-como-funciona" />
+      </div>
+      <Linhas itens={T.sumiu.itens} />
     </div>
-    <ul class="vantagens__lista vantagens__lista--duas">
-      {T.sumiu.itens.map((v) => (
-        <li class="vantagem">
-          <IconeIlustrado nome={v.icone} class="vantagem__icone" />
-          <h3 class="titulo-item">{v.titulo}</h3>
-          <p class="vantagem__texto">{v.texto}</p>
-        </li>
-      ))}
-    </ul>
   </section>
 
   <section class="secao secao--alternada faq" aria-labelledby="faq-titulo">
-    <span class="blob blob--2" aria-hidden="true"></span>
-    <div class="faq-cabecalho">
-      <div class="secao__cabecalho">
-        <p class="secao__sobretitulo sobretitulo">{T.faq.sobretitulo}</p>
-        <h2 class="titulo-secao" id="faq-titulo">{T.faq.titulo}</h2>
-        <p class="secao__lead texto-grande">{T.faq.lead}</p>
-      </div>
-      <div class="faq-cabecalho__ilustracao">
-        <Ilustracao recorte="encontro" alt={T.faq.alt} />
-      </div>
-    </div>
-    <div class="faq-fichas">
+    <CabecalhoDaSecao id="faq-titulo" sobretitulo={T.faq.sobretitulo} titulo={T.faq.titulo} lead={T.faq.lead} />
+    <div class="grade grade--2">
       {T.faq.itens.map((f, i) => (
-        <article class:list={['ficha', i === 0 && 'ficha--larga']}>
-          <IconeIlustrado nome={f.icone} class="ficha__icone" />
+        <article class:list={['cartao', 'ficha', i === 0 && 'ficha--larga']}>
+          <Ic nome={f.icone} selo />
           <h3 class="titulo-item ficha__pergunta">{f.pergunta}</h3>
-          <p class="ficha__resposta">{f.resposta}</p>
+          <p class="cartao__texto">{f.resposta}</p>
         </article>
       ))}
     </div>
     <p class="faq__rodape">
-      <Icone nome="mail" />
+      <Ic nome="carta" />
       <span>{T.faq.rodape}</span>
       <a class="link" href={T.faq.rodapeLink.href}>{T.faq.rodapeLink.texto}</a>
     </p>
   </section>
 
-  <BaixeApp titulo={T.baixeApp.titulo} />
+  <BaixeApp titulo={T.baixeApp.titulo} texto={T.baixeApp.texto} />
 </Institucional>
