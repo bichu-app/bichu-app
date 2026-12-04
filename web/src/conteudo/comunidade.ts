@@ -13,10 +13,11 @@ export const COMUNIDADE = {
     sobretitulo: 'Mural',
     titulo: 'No Mural fica tudo que a comunidade publica.',
     lead: 'Conteúdo e atualização dos tutores: as publicações que a comunidade acompanha todos os dias, a começar pelo que o seu pet aprontou hoje.',
+    alt: 'Mulher de tranças sorrindo no sofá de casa com um gato rajado deitado no colo.',
     passos: [
-      { icone: 'photo_camera', titulo: 'Publique um momento', texto: 'Um texto curto e, se você quiser, uma foto. A foto mostra o que estiver nela: envie só o que você aceita que outras pessoas vejam.' },
-      { icone: 'person_add', titulo: 'Peça conexão', texto: 'Você pede, a outra pessoa aceita. São três caminhos: procurar a pessoa no Bichu, escanear o QR do perfil dela quando vocês se encontram, ou abrir um link de convite.' },
-      { icone: 'visibility', titulo: 'O que a conexão abre', texto: 'Sem conexão, o perfil mostra o nome, quantos pets a pessoa tem e quantas conexões. Depois do aceite, você vê as fotos dela. As publicações do Mural não dependem de conexão: quem validou o e-mail ou o telefone vê as de quem também validou.' },
+      { icone: 'camera', titulo: 'Publique um momento', texto: 'Um texto curto e, se você quiser, uma foto. A foto mostra o que estiver nela: envie só o que você aceita que outras pessoas vejam.' },
+      { icone: 'pessoa-mais', titulo: 'Peça conexão', texto: 'Você pede, a outra pessoa aceita. São três caminhos: procurar a pessoa no Bichu, escanear o QR do perfil dela quando vocês se encontram, ou abrir um link de convite.' },
+      { icone: 'olho', titulo: 'O que a conexão abre', texto: 'Sem conexão, o perfil mostra o nome, quantos pets a pessoa tem e quantas conexões. Depois do aceite, você vê as fotos dela. As publicações do Mural não dependem de conexão: quem validou o e-mail ou o telefone vê as de quem também validou.' },
     ],
   },
 
@@ -24,10 +25,11 @@ export const COMUNIDADE = {
     sobretitulo: 'Rede',
     titulo: 'Na Rede ficam os eventos na praça, com os pets do bairro',
     lead: 'A Rede é o que a comunidade recomenda e onde os tutores se encontram: passeios e eventos em praças e parques, criados pela equipe do Bichu e pela própria comunidade, e a busca por outros tutores para adicionar à sua rede.',
+    alt: 'Cinco vizinhos de idades diferentes conversando num parque, cada um com o seu cachorro na guia.',
     passos: [
-      { icone: 'event', titulo: 'Ache um evento perto de você', texto: 'Os eventos aparecem no app com data, horário, o nome da praça ou do parque e o bairro. Sem mapa e sem endereço de ninguém.' },
-      { icone: 'photo_library', titulo: 'Veja a galeria', texto: 'As fotos ficam reunidas na página do evento, sem o nome de quem enviou.' },
-      { icone: 'add_location_alt', titulo: 'Proponha um evento', texto: 'Quem tem conta no Bichu pode propor um evento numa praça ou num parque do bairro. Local público, sempre.' },
+      { icone: 'calendario', titulo: 'Ache um evento perto de você', texto: 'Os eventos aparecem no app com data, horário, o nome da praça ou do parque e o bairro. Sem mapa e sem endereço de ninguém.' },
+      { icone: 'galeria', titulo: 'Veja a galeria', texto: 'As fotos ficam reunidas na página do evento, sem o nome de quem enviou.' },
+      { icone: 'lugar', titulo: 'Proponha um evento', texto: 'Quem tem conta no Bichu pode propor um evento numa praça ou num parque do bairro. Local público, sempre.' },
     ],
     // O `exemplo` desta seção saiu em 28/11/2026, por decisão do cliente:
     // "pode tirar o exemplo ilustrativo". Ele descrevia um encontro inventado,
@@ -55,6 +57,9 @@ export const COMUNIDADE = {
     acontecendoAgora: 'Acontecendo agora',
     vazio: 'Ainda não há encontro público e gratuito marcado para os próximos dias. A agenda se enche com o que a comunidade marca, e quem tem conta no Bichu pode propor o próximo numa praça ou num parque do bairro.',
     vazioManuscrito: 'o próximo pode ser o seu',
+    conviteTitulo: 'O próximo pode ser o seu',
+    conviteTexto: 'Quem tem conta no Bichu pode propor um encontro numa praça ou num parque do bairro. Local público, sempre.',
+    alt: 'Um senhor e uma jovem conversam na calçada de uma rua arborizada enquanto os cachorros dos dois se cheiram.',
     indisponivel: 'A agenda não carregou agora. Atualize a página em alguns instantes.',
   },
 
@@ -63,10 +68,11 @@ export const COMUNIDADE = {
     titulo: 'Quem indica é o vizinho',
     lead: 'Veterinários, clínicas, hospitais, banhistas, creches, adestradores e passeadores indicados e avaliados por quem mora perto.',
     manuscrito: 'Vizinhos também cuidam de pets.',
+    alt: 'Banhista de avental secando com uma toalha um cachorrinho branco e cinza sobre a mesa do banho e tosa.',
     passos: [
-      { icone: 'person_add', titulo: 'Indique alguém em quem você confia', texto: 'Você indica e a equipe do Bichu confere. Depois disso o perfil passa a aparecer para toda a comunidade.' },
-      { icone: 'star', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional pode responder, mas não pode apagar.' },
-      { icone: 'verified', titulo: 'O que foi conferido', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
+      { icone: 'pessoa-mais', titulo: 'Indique alguém em quem você confia', texto: 'Você indica e a equipe do Bichu confere. Depois disso o perfil passa a aparecer para toda a comunidade.' },
+      { icone: 'estrela', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional não pode apagar.' },
+      { icone: 'conferido', titulo: 'O que foi conferido', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
     ],
     // O `exemplo` DESTA SEÇÃO SAIU EM 28/11/2026, por decisão do cliente:
     // "tira o exemplo de profissional também". Era o segundo e último cartão
@@ -84,6 +90,7 @@ export const COMUNIDADE = {
   faleConosco: {
     titulo: 'Tem uma ideia de evento no seu bairro?',
     texto: 'Proponha pelo app, ou escreva para a gente.',
+    canal: 'O e-mail da equipe do Bichu.',
   },
 
   baixeApp: {

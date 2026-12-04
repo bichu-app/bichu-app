@@ -97,7 +97,7 @@ export const TAG = {
   foraDoArTexto: 'Já estamos arrumando. Tente de novo daqui a pouco.',
 
   malformadoTitulo: 'Confira o código.',
-  malformadoTexto: 'Parece que faltou alguma coisa, ou entrou um caractere a mais. O código está impresso embaixo do QR, na plaquinha.',
+  malformadoTexto: 'Parece que faltou alguma coisa, ou entrou um caractere a mais. Encoste o celular na plaquinha de novo ou leia o QR com a câmera.',
   campoCodigo: 'Código da tag',
   ajudaCodigo: 'Pode digitar com ou sem hífen, em maiúscula ou minúscula. Se confundir I com 1 ou O com 0, a gente entende.',
   botaoProcurar: 'Procurar este código',

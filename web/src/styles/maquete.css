@@ -1,0 +1,51 @@
+/* AS PECAS QUE AS MAQUETES DIVIDEM: o cartao do aplicativo (superficie, fio de
+   contorno, raio lg), as linhas de texto, o botao primario e o glifo.
+   Importado pela home e por `para-profissionais`, as duas paginas que mostram
+   tela do aplicativo.
+
+   O GLIFO E O DO APLICATIVO (cliente, 03/12/2026: "por que nao esta
+   reaproveitando os icones oficiais que estao no app?"). Cada arquivo de
+   `assets/maquete/` foi tirado da fonte Material Icons que o Flutter embarca,
+   pelo MESMO ponto de codigo que a tela usa (`Icons.event_outlined`,
+   `Icons.place_outlined`...), por `scripts/gerar-glifos-da-maquete.mjs`. Os
+   desenhos feitos a mao que ficavam aqui sairam. Os cinco da barra sao os
+   de `assets/icones-da-barra/`, copia byte a byte de `design/`. */
+.m-cartao { overflow: hidden; background: var(--cor-surface); border: var(--border-hairline) solid var(--cor-outline); border-radius: var(--radius-lg); }
+.m-titulo { color: var(--cor-text-primary); font-weight: var(--font-weight-semibold); font-size: var(--type-label-size); line-height: var(--type-label-line); }
+.m-linhas { display: grid; gap: calc(var(--space-1) / 2); min-width: 0; }
+.m-linhas p, .m-acao { display: flex; align-items: center; gap: var(--space-1); }
+.m-linhas .g { width: var(--space-4); height: var(--space-4); }
+.m-linhas .g--estrela, .m-acao { color: var(--cor-primary); }
+.m-local, .m-pessoa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-3); }
+.m-local__figura { display: grid; place-items: center; width: var(--space-12); aspect-ratio: 1; background: var(--cor-surface-sunken); color: var(--cor-primary); border-radius: var(--radius-md); }
+.m-local__figura .g { width: var(--icon-size-default); height: var(--icon-size-default); }
+.m-acao { grid-column: 1 / -1; font-weight: var(--font-weight-semibold); }
+.g { display: inline-block; flex: none; width: var(--icon-size-inline); height: var(--icon-size-inline); background: currentColor; mask: center / contain no-repeat; }
+.g--lupa { mask-image: url("../assets/maquete/search.svg"); }
+.g--sino { mask-image: url("../assets/maquete/notifications_outlined.svg"); }
+.g--evento { mask-image: url("../assets/maquete/event_outlined.svg"); }
+.g--lugar { mask-image: url("../assets/maquete/place_outlined.svg"); }
+.g--pessoa-lupa { mask-image: url("../assets/maquete/person_search_outlined.svg"); }
+.g--estrela { mask-image: url("../assets/maquete/star.svg"); }
+.g--telefone { mask-image: url("../assets/maquete/call_outlined.svg"); }
+.g--pessoa-mais { mask-image: url("../assets/maquete/person_add_alt_1_outlined.svg"); }
+.g--coracao { mask-image: url("../assets/maquete/favorite_border.svg"); }
+.g--coracao-cheio { mask-image: url("../assets/maquete/favorite.svg"); }
+.g--comentario { mask-image: url("../assets/maquete/mode_comment_outlined.svg"); }
+.g--check { mask-image: url("../assets/maquete/check_circle.svg"); }
+.g--hospital { mask-image: url("../assets/maquete/local_hospital_outlined.svg"); }
+.g--banho { mask-image: url("../assets/maquete/shower_outlined.svg"); }
+.g--escola { mask-image: url("../assets/maquete/school_outlined.svg"); }
+.g--barra-pets { mask-image: url("../assets/icones-da-barra/pets.svg"); }
+.g--barra-rede { mask-image: url("../assets/icones-da-barra/rede.svg"); }
+.g--barra-mural { mask-image: url("../assets/icones-da-barra/mural.svg"); }
+.g--barra-loja { mask-image: url("../assets/icones-da-barra/loja.svg"); }
+.g--barra-auau { mask-image: url("../assets/icones-da-barra/auau.svg"); }
+
+/* O cartao do profissional, em `para-profissionais`: o mesmo `.m-local` da
+   maquete da Rede, sozinho num palco. */
+.palco-cartao { display: grid; place-items: center; align-self: stretch; width: 100%; padding: var(--space-12) var(--space-6); background: var(--butter-100); color: var(--cor-text-secondary); border-radius: var(--forma-cartao); font-size: var(--type-body-size); line-height: var(--type-body-line); }
+.palco-cartao .m-cartao { width: min(100%, calc(var(--space-16) * 7)); gap: var(--space-3) var(--space-4); padding: var(--space-6); box-shadow: var(--shadow-lg); transform: rotate(-2deg); }
+.palco-cartao .m-titulo { font-size: var(--type-title-lg-size); line-height: var(--type-title-lg-line); }
+.palco-cartao .m-local__figura { width: calc(var(--space-16) * 1.25); }
+.palco-cartao .m-local__figura .g { width: var(--space-8); height: var(--space-8); }

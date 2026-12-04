@@ -1,0 +1,51 @@
+---
+/**
+ * A PLAQUINHA DE VERDADE, frente e verso, que vira ao toque.
+ *
+ * AS DUAS FOTOS SÃO AS DO CLIENTE: `design/marca/referencia/04-tag-frente.png`
+ * e `05-tag-verso-qr.png`. Aqueles dois arquivos NÃO foram tocados. Os daqui,
+ * `assets/plaquinha/frente.webp` e `verso.webp`, são derivados pela mesma
+ * receita com que o aplicativo derivou
+ * `app/assets/ilustracoes/plaquinha-da-coleira.webp` (está em
+ * `app/pubspec.yaml`), mudando só o tamanho:
+ *
+ *   sharp(referencia).trim({ threshold: 1 }).resize({ width: 720 })
+ *     .webp({ lossless: true, effort: 6 })
+ *
+ * O QR DO VERSO NÃO ABRE NADA: `design/marca/README.md` registra que o cliente
+ * o marcou como não escaneável, e por isso ele pode aparecer num site público.
+ *
+ * VIRAR É UMA CAIXA DE MARCAR, e não um botão com JavaScript: ela cobre a
+ * plaquinha inteira, recebe foco, responde a Espaço e é anunciada com o estado
+ * marcado ou não. O CSS (`.plaquinha` em institucional.css) lê `:checked`.
+ *
+ * O CELULAR AO LADO é desenho, com as ondas do NFC: a plaquinha tem NFC além
+ * do QR (cliente, 03/12/2026). Nada aqui diz mais do que isso.
+ */
+import { Image } from 'astro:assets';
+import frente from '../assets/plaquinha/frente.webp';
+import verso from '../assets/plaquinha/verso.webp';
+import Ic from './Ic.astro';
+import { PLAQUINHA } from '../conteudo/comum.ts';
+
+interface Props {
+  /** Uma página pode ter mais de uma plaquinha: o `id` da caixa precisa ser único. */
+  id: string;
+  dica?: string;
+}
+const { id, dica = PLAQUINHA.dica } = Astro.props;
+---
+<div class="plaquinha">
+  <input class="plaquinha__virar" type="checkbox" id={id} aria-label={PLAQUINHA.virar} />
+  <span class="plaquinha__faces">
+    <Image class="plaquinha__face" src={frente} alt={PLAQUINHA.frente} widths={[240, 480]} sizes="(min-width: 905px) 260px, 50vw" format="webp" quality={80} loading="lazy" />
+    <Image class="plaquinha__face plaquinha__face--verso" src={verso} alt={PLAQUINHA.verso} widths={[240, 480]} sizes="(min-width: 905px) 260px, 50vw" format="webp" quality={80} loading="lazy" />
+  </span>
+  <svg class="plaquinha__fone" viewBox="0 0 96 150" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <rect x="30" y="8" width="60" height="134" rx="12" />
+    <path d="M52 20h16" />
+    <path class="plaquinha__onda" d="M18 60a22 22 0 0 0 0 30" />
+    <path class="plaquinha__onda plaquinha__onda--2" d="M6 50a40 40 0 0 0 0 50" />
+  </svg>
+  <p class="plaquinha__dica"><Ic nome="toque" />{dica}</p>
+</div>

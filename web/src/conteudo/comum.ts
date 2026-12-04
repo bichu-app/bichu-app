@@ -88,3 +88,16 @@ export const RODAPE_ACHADOR = {
 };
 
 export const AVISO_RECOMPENSA = 'Nunca pague recompensa por um pet. O Bichu não intermedeia pagamento.';
+
+// A PLAQUINHA DE VERDADE (cliente, 03/12/2026). As duas descricoes dizem so o
+// que as duas fotos dele mostram.
+export const PLAQUINHA = {
+  frente: 'Frente da plaquinha do Bichu: medalha amarela com o desenho de um bichinho piscando e o nome Bichu, presa a uma argola de metal.',
+  verso: 'Verso da plaquinha do Bichu: a mesma medalha amarela, com um QR no centro.',
+  virar: 'Virar a plaquinha para ver o outro lado',
+  dica: 'Toque na plaquinha para ver o verso, onde fica o QR.',
+};
+
+export const BAIXE_APP = {
+  alt: 'Casal passeando com dois cachorros numa alameda de parque, no fim da tarde.',
+};

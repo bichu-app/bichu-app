@@ -14,7 +14,10 @@ import Icone from '../componentes/Icone.astro';
 import IconeEmail from '../componentes/IconeEmail.astro';
 import Ilustracao from '../componentes/Ilustracao.astro';
 import Manuscrito from '../componentes/Manuscrito.astro';
-import Passos from '../componentes/Passos.astro';
+import Linhas from '../componentes/Linhas.astro';
+import Ic from '../componentes/Ic.astro';
+import Foto from '../componentes/Foto.astro';
+import CabecalhoDaSecao from '../componentes/CabecalhoDaSecao.astro';
 import Instagram from '../componentes/Instagram.astro';
 import BaixeApp from '../componentes/BaixeApp.astro';
 import { clienteDaApi, executar } from '../api/chamar.ts';
@@ -49,6 +52,10 @@ if (midia) Astro.csp?.insertDirective(`img-src 'self' ${midia}`);
 const agenda = blocoDaAgenda(resposta, (url) => fotoPermitida(url, midia));
 
 const ag = T.proximosEncontros;
+// A fileira da agenda fecha sempre: com menos de tres encontros, o convite
+// para propor o proximo ocupa o que sobraria vazio.
+const comConvite = agenda.bloco === 'cartoes' && agenda.cartoes.length < 3;
+const fileira = agenda.bloco === 'cartoes' && agenda.cartoes.length === 1 ? 'agenda--1' : 'grade--3';
 ---
 <Institucional titulo={T.titulo} descricao={T.descricao} atual="/comunidade" temBaixeApp>
   <section class="hero hero--pagina" aria-labelledby="hero-titulo">
@@ -64,146 +71,116 @@ const ag = T.proximosEncontros;
   </section>
 
   <section class="secao mural" id="mural" aria-labelledby="mural-titulo">
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.mural.sobretitulo}</p>
-      <h2 class="titulo-secao" id="mural-titulo">{T.mural.titulo}</h2>
-      <p class="secao__lead texto-grande">{T.mural.lead}</p>
+    <div class="duo">
+      <div class="duo__texto">
+        <div class="secao__cabecalho">
+          <p class="secao__sobretitulo sobretitulo"><Ic nome="mural" /> {T.mural.sobretitulo}</p>
+          <h2 class="titulo-secao" id="mural-titulo">{T.mural.titulo}</h2>
+          <p class="secao__lead texto-grande">{T.mural.lead}</p>
+        </div>
+        <Linhas itens={T.mural.passos} />
+      </div>
+      <div class="duo__imagem">
+        <Foto nome="gato" alt={T.mural.alt} forma="retrato" />
+      </div>
     </div>
-    <Passos passos={T.mural.passos} />
   </section>
 
   <span class="divisor-onda" aria-hidden="true"></span>
   <section class="secao secao--comunidade rede" id="eventos" aria-labelledby="eventos-titulo">
-    <span class="blob blob--3" aria-hidden="true"></span>
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.eventos.sobretitulo}</p>
-      <h2 class="titulo-secao" id="eventos-titulo">{T.eventos.titulo}</h2>
-      <p class="secao__lead texto-grande">{T.eventos.lead}</p>
+    <div class="duo duo--inverso">
+      <div class="duo__texto">
+        <div class="secao__cabecalho">
+          <p class="secao__sobretitulo sobretitulo"><Ic nome="rede" /> {T.eventos.sobretitulo}</p>
+          <h2 class="titulo-secao" id="eventos-titulo">{T.eventos.titulo}</h2>
+          <p class="secao__lead texto-grande">{T.eventos.lead}</p>
+        </div>
+        <Linhas itens={T.eventos.passos} />
+      </div>
+      <div class="duo__imagem">
+        <Foto nome="encontro" alt={T.eventos.alt} />
+      </div>
     </div>
-    <Passos passos={T.eventos.passos} />
-    {/*
-      O CARTAO DE EXEMPLO SAIU EM 28/11/2026, por decisao do cliente: "pode
-      tirar o exemplo ilustrativo". Ele existia porque a pagina nao tinha
-      encontro de verdade para mostrar; com a agenda real logo abaixo, um
-      cartao marcado "Exemplo ilustrativo" ao lado de tres encontros que vao
-      acontecer confunde em vez de explicar.
-    */}
   </section>
 
   <section class="secao" id="proximos-encontros" aria-labelledby="agenda-titulo">
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{ag.sobretitulo}</p>
-      <h2 class="titulo-secao" id="agenda-titulo">{ag.titulo}</h2>
-      <p class="secao__lead texto-grande">
-        {agenda.bloco === 'cartoes' ? ag.lead : agenda.bloco === 'vazio' ? ag.vazio : ag.indisponivel}
-      </p>
-      {agenda.bloco === 'vazio' && <Manuscrito variante="frase">{ag.vazioManuscrito}</Manuscrito>}
-    </div>
-
-    {/*
-      `passos` e `passo` aqui sao A GRADE, e nao a semantica de passo a passo:
-      e a unica grade do site que ja faz o que estes cartoes precisam, que e
-      uma coluna no telefone e tres a partir de 905 px. Reusar poupa CSS novo,
-      e `web/src/styles/institucional.css` nao esta ao alcance desta frente
-      (ele e da frente do menu fixo). Os cartoes continuam sendo
-      `.cartao-evento`, o mesmo que a pagina do encontro usa nas linhas dela.
-
-      O numero daquele pedido de mesclagem NAO vai escrito aqui com cerquilha:
-      o varredor de valor solto le cerquilha seguida de tres digitos como cor
-      hexadecimal e reprova o arquivo inteiro. Medido na esteira em 28/11/2026,
-      e nao deduzido: foi assim que este arquivo reprovou uma vez. E o CORPO do
-      template que o varredor le desta forma; no cabecalho, em comentario de
-      duas barras, a mesma cerquilha passa. Conferido com isca nos dois lugares.
-    */}
-    {agenda.bloco === 'cartoes' && (
-      <ul class="passos" aria-label={ag.listaRotulo}>
-        {agenda.cartoes.map((c) => (
-          <li class="passo">
-            <article class="cartao-evento" aria-labelledby={`encontro-${c.slug}`}>
-              {c.capa && (
-                <img class="recorte recorte--encontro" src={c.capa} alt={c.alt} loading="lazy" />
-              )}
-              {c.quando && <p class="cartao-evento__data">{c.quando}</p>}
-              <h3 class="titulo-item" id={`encontro-${c.slug}`}>{c.titulo}</h3>
-              <p class="cartao-evento__linha">
-                <Icone nome="location_on" />
-                <span>{c.lugar}</span>
-              </p>
-              <p class="cartao-evento__linha">
-                <Icone nome="info" />
-                <span>{c.entrada}</span>
-              </p>
-              {c.acontecendoAgora && (
+    {agenda.bloco === 'cartoes' ? (
+      <>
+        <CabecalhoDaSecao id="agenda-titulo" sobretitulo={ag.sobretitulo} titulo={ag.titulo} lead={ag.lead} />
+        <ul class:list={['grade', 'agenda', fileira]} aria-label={ag.listaRotulo}>
+          {agenda.cartoes.map((c) => (
+            <li>
+              <article class="cartao-evento" aria-labelledby={`encontro-${c.slug}`}>
+                {/*
+                  A capa tem reserva: o conteiner pinta a faixa da marca com o
+                  calendario, e a foto, quando existe e carrega, cobre. Encontro
+                  sem imagem no contrato fica com a reserva, sem `img` nenhuma.
+                */}
+                <div class="cartao-evento__capa">
+                  {c.capa && (
+                    <img class="recorte recorte--encontro" src={c.capa} alt={c.alt} loading="lazy" />
+                  )}
+                </div>
+                {c.quando && <p class="cartao-evento__data">{c.quando}</p>}
+                <h3 class="titulo-item" id={`encontro-${c.slug}`}>{c.titulo}</h3>
                 <p class="cartao-evento__linha">
-                  <Icone nome="schedule" />
-                  <span>{ag.acontecendoAgora}</span>
+                  <Icone nome="location_on" />
+                  <span>{c.lugar}</span>
                 </p>
-              )}
-              <a class="link" href={c.href}>{ag.verEncontro}<Icone nome="chevron_right" /></a>
-            </article>
-          </li>
-        ))}
-      </ul>
+                <p class="cartao-evento__linha">
+                  <Icone nome="info" />
+                  <span>{c.entrada}</span>
+                </p>
+                {c.acontecendoAgora && (
+                  <p class="cartao-evento__linha">
+                    <Icone nome="schedule" />
+                    <span>{ag.acontecendoAgora}</span>
+                  </p>
+                )}
+                <a class="link" href={c.href}>{ag.verEncontro}<Icone nome="chevron_right" /></a>
+              </article>
+            </li>
+          ))}
+          {comConvite && (
+            <li class="cartao agenda__convite">
+              <Ic nome="calendario" selo />
+              <h3 class="titulo-item">{ag.conviteTitulo}</h3>
+              <p class="cartao__texto">{ag.conviteTexto}</p>
+            </li>
+          )}
+        </ul>
+      </>
+    ) : (
+      <div class="duo duo--7-5">
+        <div class="duo__texto">
+          <p class="secao__sobretitulo sobretitulo">{ag.sobretitulo}</p>
+          <h2 class="titulo-secao" id="agenda-titulo">{ag.titulo}</h2>
+          <p class="texto-grande">{agenda.bloco === 'vazio' ? ag.vazio : ag.indisponivel}</p>
+          {agenda.bloco === 'vazio' && <Manuscrito>{ag.vazioManuscrito}</Manuscrito>}
+        </div>
+        <div class="duo__imagem">
+          <Foto nome="passeio" alt={ag.alt} />
+        </div>
+      </div>
     )}
   </section>
 
   <section class="secao profissionais" id="profissionais" aria-labelledby="profissionais-titulo">
-    <div class="secao__cabecalho">
-      <p class="secao__sobretitulo sobretitulo">{T.profissionais.sobretitulo}</p>
-      <h2 class="titulo-secao" id="profissionais-titulo">{T.profissionais.titulo}</h2>
-      <p class="secao__lead texto-grande">{T.profissionais.lead}</p>
-      <Manuscrito variante="frase">{T.profissionais.manuscrito}</Manuscrito>
+    <div class="duo">
+      <div class="duo__imagem">
+        <Foto nome="banho" alt={T.profissionais.alt} class="foto--b" />
+        <Manuscrito>{T.profissionais.manuscrito}</Manuscrito>
+      </div>
+      <div class="duo__texto">
+        <div class="secao__cabecalho">
+          <p class="secao__sobretitulo sobretitulo">{T.profissionais.sobretitulo}</p>
+          <h2 class="titulo-secao" id="profissionais-titulo">{T.profissionais.titulo}</h2>
+          <p class="secao__lead texto-grande">{T.profissionais.lead}</p>
+        </div>
+        <Linhas itens={T.profissionais.passos} />
+        <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
+      </div>
     </div>
-    <Passos passos={T.profissionais.passos} />
-
-    {/*
-      O LUGAR DOS MELHOR AVALIADOS, reservado em 28/11/2026.
-
-      A outra metade do pedido do cliente do mesmo dia: "e vamos trazer os
-      profissionais/estabelecimentos com melhores avaliações". Ela nao entrou
-      nesta frente porque depende de mudanca no contrato, que estava ocupado por
-      outra frente: a leitura publica do diretorio nao tem ordem por nota.
-
-      O CARTAO ILUSTRATIVO QUE OCUPAVA ESTE LUGAR SAIU EM 28/11/2026, mais
-      tarde no mesmo dia, por decisao do cliente: "tira o exemplo de
-      profissional também". Ele era o segundo e ultimo cartao marcado "Exemplo
-      ilustrativo" da pagina, e o da Rede tinha saido algumas horas antes. NAO
-      foi esquecimento: o lugar continua reservado, e o bloco real entra aqui
-      quando a operacao existir. Nada do que esta pronto precisa ser refeito:
-
-        1. a maquina de estados e `blocoDeCartoes` de
-           `src/dominio/blocos-da-comunidade.ts`, que ja e generica. Chame com o
-           resultado da operacao nova e com o extrator dos cartoes, e os tres
-           estados (cartoes, vazio, indisponivel) saem iguais aos da agenda;
-        2. o texto vai em `COMUNIDADE.melhoresAvaliados` de
-           `src/conteudo/comunidade.ts`, na forma do `proximosEncontros`: um
-           texto para cada um dos tres estados, e o vazio sem parecer defeito;
-        3. o desenho reusa `.cartao-profissional`, `.cartao-profissional__linha`,
-           `.cartao-profissional__icone`, `.cartao-profissional__selo` e
-           `.estrelas`. Elas continuam em `web/src/styles/institucional.css` e
-           ficaram SEM USO NO DOM quando o cartao ilustrativo saiu, em
-           28/11/2026. Ficaram de proposito, para este bloco: nenhum CSS novo,
-           e aquele arquivo nao precisa ser tocado;
-        4. a chamada entra no mesmo frontmatter desta pagina, que ja e do
-           servidor (`prerender = false`) e ja tem cliente da API, cabecalho de
-           cache e a origem da midia na CSP;
-        5. a medicao: cenario novo em `web/tests/mock/cenarios.mjs` com a
-           operacao nova, e o orcamento de `/comunidade` ja esta na tabela de
-           `web/scripts/orcamento.mjs`.
-
-      O QUE A OPERACAO PRECISA TRAZER, para o cartao nao afirmar o que o dado
-      nao prova: a nota media, quantas avaliacoes a sustentam e o que foi
-      verificado no perfil. Nota media sem a contagem faz um unico cinco
-      estrelas parecer reputacao.
-    */}
-
-    {/*
-      AQUI FICAVA O CARTAO ILUSTRATIVO, e ele saiu em 28/11/2026 por decisao do
-      cliente: "tira o exemplo de profissional também". A secao nao ficou
-      vazia: ficaram o cabecalho, o manuscrito, os tres passos e o botao logo
-      abaixo. O que saiu foi o unico elemento inventado dela.
-    */}
-    <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
   </section>
 
   <section class="secao secao--alternada" aria-labelledby="instagram-titulo">
@@ -211,9 +188,17 @@ const ag = T.proximosEncontros;
   </section>
 
   <section class="secao fale-conosco" aria-labelledby="fale-titulo">
-    <h2 class="titulo-secao" id="fale-titulo">{T.faleConosco.titulo}</h2>
-    <p class="texto-grande">{T.faleConosco.texto}</p>
-    <a class="link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}><IconeEmail /><span>{CONTATO.email}</span></a>
+    <div class="faixa faixa--7-5">
+      <div class="faixa__texto">
+        <h2 class="titulo-secao" id="fale-titulo">{T.faleConosco.titulo}</h2>
+        <p class="texto-grande">{T.faleConosco.texto}</p>
+      </div>
+      <div class="cartao cartao--linha canal">
+        <Ic nome="carta" selo />
+        <p class="cartao__texto">{T.faleConosco.canal}</p>
+        <a class="link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}><IconeEmail /><span>{CONTATO.email}</span></a>
+      </div>
+    </div>
   </section>
 
   <BaixeApp titulo={T.baixeApp.titulo} texto={T.baixeApp.texto} />

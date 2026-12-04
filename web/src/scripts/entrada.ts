@@ -1,5 +1,8 @@
 // ENTRADA DAS SECOES AO ROLAR (cliente, 28/11/2026: "crie umas animacoes
-// legais, movimentos"). E o unico JavaScript do site institucional.
+// legais, movimentos") e O CABECALHO QUE ENCOLHE (cliente, 03/12/2026: "crie
+// alguns efeitos, algumas interacoes"). E o unico JavaScript do site
+// institucional: o resto do movimento, inclusive a plaquinha que vira e as
+// abas da Rede que se escolhem, e CSS.
 //
 // A REGRA QUE ESTE ARQUIVO PROTEGE: sem JavaScript, TODO o conteudo aparece.
 // Por isso nada no CSS esconde elemento por conta propria. Quem esconde e este
@@ -19,10 +22,8 @@
 // CSP: modulo empacotado pelo Astro, servido de 'self' ou com hash na
 // politica. So troca classe; nao escreve `style`, nao cria elemento.
 const ALVOS = [
-  '.secao__cabecalho', '.pilar', '.passo', '.vantagem', '.garantia', '.ficha', '.mapa__item', '.mapa-arte',
-  '.demo', '.rede__abas', '.rede__maquete', '.contato__item', '.faixa-privacidade', '.chamada-loja',
-  '.chamada-profissionais', '.instagram', '.indicacao__conteudo', '.lista-marcada', '.faq-cabecalho__ilustracao',
-  '.baixe-app', '.fale-conosco',
+  '.secao__cabecalho', '.cartao', '.demo', '.mapa__item', '.duo > *', '.faixa', '.rede__abas', '.rede__maquete',
+  '.instagram', '.cartao-evento', '.faq__rodape', '.nota-larga',
 ].join(',');
 
 const parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,4 +46,15 @@ if (!parado && 'IntersectionObserver' in window) {
     { rootMargin: '0px 0px -8% 0px' },
   );
   for (const alvo of document.querySelectorAll('main ' + ALVOS.split(',').join(', main '))) observador.observe(alvo);
+}
+
+// O CABECALHO ENCOLHE DEPOIS DOS PRIMEIROS PIXELS DE ROLAGEM. So troca uma
+// classe, e o CSS dela so mexe em `transform` e sombra: a altura que o layout
+// enxerga nao muda, e por isso a pagina nao pula. Com movimento reduzido o
+// cabecalho fica do tamanho de sempre.
+const cabecalho = document.querySelector('.cabecalho');
+if (!parado && cabecalho) {
+  const medir = () => cabecalho.classList.toggle('cabecalho--rolado', window.scrollY > 24);
+  window.addEventListener('scroll', medir, { passive: true });
+  medir();
 }

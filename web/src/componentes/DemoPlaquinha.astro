@@ -1,31 +1,34 @@
 ---
 /**
- * DEMONSTRAÇÃO DA PLAQUINHA: a câmera lê o QR da coleira, a página do pet abre
- * e o botão "Avisar o tutor" é tocado.
+ * (d) A PLAQUINHA DE VERDADE EM CENA. O celular encosta na plaquinha (NFC),
+ * ela vira e mostra o QR do verso, a linha da câmera passa, e a página do pet
+ * sobe com o botão "Avisar o tutor", que é tocado.
  *
- * O CARTÃO QUE SOBE copia a página `/t/` DESTE site, que é o que quem achou vê
- * de verdade, sem aplicativo: o nome do pet, "Este pet está perdido", o botão
- * "Avisar o tutor" e, depois do toque, "Pronto. O tutor de ... foi avisado.".
- * As quatro frases são as de `src/conteudo/tag.ts`.
+ * AS DUAS FOTOS SÃO AS DO CLIENTE, as mesmas de `Plaquinha.astro`, onde está a
+ * receita da derivação. O desenho feito à mão que ficava aqui
+ * (`plaquinha-qr.svg`) saiu em 03/12/2026: "por que na plaquinha do seu pet
+ * você não traz o exemplo da imagem da plaquinha com o nfc".
  *
- * O QR DESENHADO NÃO É UM CÓDIGO: `../assets/maquete/plaquinha-qr.svg` tem os
- * três cantos de um QR e módulos soltos, sem formato nem dado. Câmera nenhuma
- * o lê, e é de propósito: código de verdade numa página pública levaria gente
- * a um endereço que ninguém escolheu.
- *
- * Sem animação, o que se vê é o fim: a plaquinha, e o cartão com o aviso já
- * dado.
+ * É figura (`role="img"`) com a descrição em texto: nada aqui recebe foco. A
+ * plaquinha que o visitante vira com a mão é a de `Plaquinha.astro`, mais
+ * abaixo na página. Os três textos do cartão são os de `src/conteudo/tag.ts`,
+ * que é a página `/t/` deste site.
  */
-import plaquinha from '../assets/maquete/plaquinha-qr.svg';
+import { Image } from 'astro:assets';
+import frente from '../assets/plaquinha/frente.webp';
+import verso from '../assets/plaquinha/verso.webp';
 import { HOME } from '../conteudo/home.ts';
 
 const M = HOME.maquetes.plaquinha;
 ---
 <div class="palco palco--plaquinha" role="img" aria-label={M.descricao}>
-  <div class="leitor">
-    <img class="leitor__plaquinha" src={plaquinha.src} alt="" width="160" height="190" loading="lazy" />
-    <span class="leitor__mira"></span>
-    <span class="leitor__linha"></span>
+  <div class="cena">
+    <span class="cena__tag">
+      <Image class="cena__face" src={frente} alt="" widths={[160, 320]} sizes="150px" format="webp" quality={80} loading="lazy" />
+      <Image class="cena__face cena__face--verso" src={verso} alt="" widths={[160, 320]} sizes="150px" format="webp" quality={80} loading="lazy" />
+    </span>
+    <span class="cena__linha"></span>
+    <span class="cena__fone"><span class="cena__onda"></span><span class="cena__onda cena__onda--2"></span></span>
   </div>
   <div class="m-cartao achado">
     <p class="m-titulo">{M.nome}</p>
