@@ -10,16 +10,16 @@
 //
 // As rotas do servidor sao renderizadas contra o mock gerado de api/openapi.yaml
 // (tests/mock/), em cada estado. ROTA SEM MEDICAO REPROVA: toda pagina de
-// src/pages precisa aparecer na tabela abaixo, ou o orcamento sai 1 dizendo qual.
+// src/pages precisa aparecer na tabela de `tests/rotas-do-site.mjs`, ou o
+// orcamento sai 1 dizendo qual.
 //
 // Pre-requisito: `npm run build`.
 
 import { spawn } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { CODIGOS, ENCONTROS, SENHAS, TOKENS } from '../tests/mock/cenarios.mjs';
+import { ROTAS_POR_PAGINA as MEDICOES, paginasSemRota } from '../tests/rotas-do-site.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const WEB = resolve(AQUI, '..');
@@ -29,65 +29,9 @@ const PORTA_MOCK = 4499;
 const PORTA_SITE = 4498;
 const BASE = `http://127.0.0.1:${PORTA_SITE}`;
 
-// arquivo de src/pages -> as URLs que o medem (um estado por URL nas rotas do servidor)
-const MEDICOES = {
-  'index.astro': ['/'],
-  'comunidade.astro': ['/comunidade'],
-  'como-funciona.astro': ['/como-funciona'],
-  'para-profissionais.astro': ['/para-profissionais'],
-  'sobre.astro': ['/sobre'],
-  'contato.astro': ['/contato'],
-  'termos.astro': ['/termos'],
-  'privacidade.astro': ['/privacidade'],
-  '404.astro': ['/nao-existe'],
-  '500.astro': ['/500.html'],
-  't/index.astro': ['/t'],
-  't/[code].astro': [
-    `/t/${CODIGOS.perdido}`,
-    `/t/${CODIGOS.semFoto}`,
-    `/t/${CODIGOS.malformado}`,
-    `/t/${CODIGOS.inexistente}`,
-    `/t/${CODIGOS.desativada}`,
-    `/t/${CODIGOS.muitasTentativas}`,
-    `/t/${CODIGOS.lento}`,
-    `/t/${CODIGOS.foraDoAr}`,
-    `/t/${CODIGOS.tipoInesperado}`,
-    ['POST', `/t/${CODIGOS.perdido}`],
-    ['POST', `/t/${CODIGOS.avisoLento}`],
-  ],
-  'verificar-email.astro': [`/verificar-email?token=${TOKENS.emailValido}`, ['POST', '/verificar-email', `token=${TOKENS.emailVencido}`]],
-  'redefinir-senha.astro': [
-    `/redefinir-senha?token=${TOKENS.senhaValido}`,
-    `/redefinir-senha?token=${TOKENS.senhaVencido}`,
-    // A senha vem da fixture do mock (SENHAS.vazada), fonte unica: e o valor que
-    // faz o mock responder 422 `weak-password`, o estado que esta rota mede. Nao
-    // repetir o literal aqui tambem evita que o gitleaks o leia como segredo.
-    ['POST', '/redefinir-senha', `token=${TOKENS.senhaValido}&new_password=${SENHAS.vazada}`],
-  ],
-  // `/encontro/{slug}`: a nona rota publica (emenda 4 do ADR-0017). Um estado
-  // por tela renderizada; as seis situacoes sem encontro desenham a mesma.
-  'encontro/[slug].astro': [
-    `/encontro/${ENCONTROS.publicado}`,
-    `/encontro/${ENCONTROS.indisponivel}`,
-    `/encontro/${ENCONTROS.muitasTentativas}`,
-    `/encontro/${ENCONTROS.foraDoAr}`,
-    `/encontro/${ENCONTROS.lento}`,
-    `/encontro/${ENCONTROS.tipoInesperado}`,
-  ],
-  'robots.txt.ts': ['/robots.txt'],
-  'sitemap.xml.ts': ['/sitemap.xml'],
-};
-
-function paginas(dir, base = dir) {
-  return readdirSync(dir).flatMap((n) => {
-    const c = join(dir, n);
-    return statSync(c).isDirectory() ? paginas(c, base) : [relative(base, c)];
-  });
-}
-
-const semMedicao = paginas(resolve(WEB, 'src/pages')).filter((p) => !MEDICOES[p]?.length);
+const semMedicao = paginasSemRota();
 if (semMedicao.length) {
-  console.error(`ERRO: rota sem medicao no orcamento: ${semMedicao.join(', ')}. Acrescente em scripts/orcamento.mjs; rota que o orcamento nao mede reprova.`);
+  console.error(`ERRO: rota sem medicao no orcamento: ${semMedicao.join(', ')}. Acrescente em tests/rotas-do-site.mjs; rota que o orcamento nao mede reprova.`);
   process.exit(1);
 }
 
