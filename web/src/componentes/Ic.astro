@@ -1,0 +1,27 @@
+---
+/**
+ * UM ÍCONE, como máscara de CSS pintada com `currentColor`.
+ *
+ * `nome` é um dos cinco oficiais da barra do aplicativo (pets, rede, mural,
+ * loja, auau, cópia byte a byte de `design/icones-da-barra/`) ou um ícone de
+ * traço do site, de `assets/icones/`. A regra `.i-<nome>` de cada um está em
+ * `styles/institucional.css`: nome sem regra sai em branco, e por isso o
+ * conjunto aceito é fechado aqui, para o erro aparecer no `astro check`.
+ *
+ * `selo` põe o desenho dentro do recorte de cor que os cartões usam.
+ * É sempre decoração: o texto ao lado diz o que o desenho diz.
+ */
+export type NomeDoIcone =
+  | 'pets' | 'rede' | 'mural' | 'loja' | 'auau'
+  | 'alerta' | 'aproximar' | 'cadeado' | 'calendario' | 'camera' | 'carta' | 'casa' | 'conferido' | 'cupom'
+  | 'estrela' | 'galeria' | 'info' | 'instagram' | 'lugar' | 'lupa' | 'nao' | 'olho' | 'pessoa-mais' | 'qr'
+  | 'relogio' | 'rg' | 'seta' | 'telefone' | 'toque';
+
+interface Props {
+  nome: NomeDoIcone;
+  selo?: boolean;
+  class?: string;
+}
+const { nome, selo = false, class: classe } = Astro.props;
+---
+<span class:list={[selo ? 'selo' : 'ic', `i-${nome}`, classe]} aria-hidden="true"></span>
