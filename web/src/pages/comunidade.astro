@@ -111,9 +111,16 @@ const fileira = agenda.bloco === 'cartoes' && agenda.cartoes.length === 1 ? 'age
           {agenda.cartoes.map((c) => (
             <li>
               <article class="cartao-evento" aria-labelledby={`encontro-${c.slug}`}>
-                {c.capa && (
-                  <img class="recorte recorte--encontro" src={c.capa} alt={c.alt} loading="lazy" />
-                )}
+                {/*
+                  A capa tem reserva: o conteiner pinta a faixa da marca com o
+                  calendario, e a foto, quando existe e carrega, cobre. Encontro
+                  sem imagem no contrato fica com a reserva, sem `img` nenhuma.
+                */}
+                <div class="cartao-evento__capa">
+                  {c.capa && (
+                    <img class="recorte recorte--encontro" src={c.capa} alt={c.alt} loading="lazy" />
+                  )}
+                </div>
                 {c.quando && <p class="cartao-evento__data">{c.quando}</p>}
                 <h3 class="titulo-item" id={`encontro-${c.slug}`}>{c.titulo}</h3>
                 <p class="cartao-evento__linha">

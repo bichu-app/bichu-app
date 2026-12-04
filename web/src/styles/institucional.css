@@ -28,13 +28,22 @@
   --forma-cartao: calc(var(--radius-xl) + var(--radius-lg)) calc(var(--radius-xl) + var(--radius-sm)) calc(var(--radius-xl) * 2) var(--radius-xl);
   --forma-cartao-b: calc(var(--radius-xl) + var(--radius-sm)) calc(var(--radius-xl) + var(--radius-lg)) var(--radius-xl) calc(var(--radius-xl) * 2);
   --forma-selo: 46% 54% 52% 48% / 54% 46% 56% 44%;
-  --onda: var(--space-12);
+  /* O RITMO VERTICAL: `--respiro` e o que cada secao deixa em cima e embaixo,
+     e `--onda` e a altura da onda entre duas secoes. No telefone os dois sao
+     menores: com 64 + 64 + 48 a passagem de uma secao a outra somava de 200 a
+     244 px sem conteudo numa tela de 844 (medido em 03/12/2026). */
+  --onda: var(--space-8);
+  --respiro: var(--space-12);
+  --respiro-apos-onda: var(--space-12);
+  --respiro-do-fim: var(--space-12);
   /* Folga de rolagem do cabecalho fixo no desktop. NAO e a altura dele: de
      1000 px para cima ele tem 72 px, e de 905 a 999 tem 92, porque "Baixar o
      app" vai para duas linhas. --space-16 + --space-12 da 112 px e cobre os
      dois sem media query (905 a 999 nao e ponto de quebra). */
   --cabecalho-folga-de-rolagem: calc(var(--space-16) + var(--space-12));
 }
+@media (min-width: 600px) { :root { --onda: var(--space-12); --respiro: var(--space-16); --respiro-apos-onda: var(--space-16); --respiro-do-fim: calc(var(--space-16) * 1.25); } }
+@media (min-width: 905px) { :root { --respiro: calc(var(--space-16) * 1.5); } }
 
 .cabecalho, .secao, .hero, .rodape {
   --margem: var(--web-grid-margem-compact);
@@ -114,8 +123,7 @@
 
 /* ---------------------------------------------------------------- a secao */
 /* `overflow-x: clip` segura o blob que passa da borda sem cortar as ondas, que saem por cima e por baixo. */
-.secao { position: relative; padding-block: var(--space-16); overflow-x: clip; }
-@media (min-width: 905px) { .secao { padding-block: calc(var(--space-16) * 1.5); } }
+.secao { position: relative; padding-block: var(--respiro); overflow-x: clip; }
 .secao__cabecalho { position: relative; z-index: 1; display: grid; gap: var(--space-3); max-width: var(--layout-coluna-max); margin-bottom: var(--space-10); }
 .secao__lead, .hero__lead { color: var(--cor-text-secondary); max-width: var(--layout-coluna-max); }
 .secao__sobretitulo { color: var(--cor-primary); }
@@ -152,7 +160,7 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .secao--alternada::after, .secao--comunidade:not(:last-child):not(:has(+ .secao--alternada))::after { bottom: calc(var(--border-hairline) - var(--onda)); transform: scaleY(-1); z-index: 2; }
 .secao--comunidade:not(:last-child):not(:has(+ .secao--alternada))::after { mask-image: url("../assets/formas/onda-1.svg"); }
 .secao--alternada + .secao:not(.secao--alternada):not(.secao--comunidade),
-.secao--comunidade + .secao:not(.secao--alternada) { padding-top: calc(var(--space-16) + var(--onda)); }
+.secao--comunidade + .secao:not(.secao--alternada) { padding-top: calc(var(--respiro-apos-onda) + var(--onda)); }
 
 /* ENFEITE NUNCA FICA POR CIMA DE CONTEUDO (cliente, 28/11/2026). `.blob` e
    `position: absolute`, e elemento posicionado pinta depois de irmao nao
@@ -202,7 +210,7 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .hero {
   position: relative; overflow: clip;
   display: grid; gap: var(--space-10);
-  padding-block: var(--space-10) var(--space-16);
+  padding-block: var(--space-10) var(--respiro);
 }
 .hero__texto { position: relative; z-index: 1; display: grid; gap: var(--space-5); align-content: center; justify-items: start; }
 .hero__titulo { position: relative; }
@@ -389,9 +397,9 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 }
 .faixa__texto { display: grid; gap: var(--space-3); align-content: center; justify-items: start; }
 .faixa__texto > .texto-grande { color: var(--cor-text-secondary); }
-.faixa__nota { padding: var(--space-4); background: var(--cor-surface); border-radius: var(--radius-xl); color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
+.faixa__nota { grid-column: 1 / -1; display: flex; gap: var(--space-2); align-items: flex-start; padding-top: var(--space-4); border-top: var(--border-hairline) solid var(--cor-outline); color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
+.faixa__nota .ic { margin-top: calc(var(--space-1) / 2); color: var(--cor-primary); }
 .faixa .selo { background: var(--cor-surface); }
-@media (min-width: 905px) { .faixa__nota { padding: var(--space-5) var(--space-6); } }
 
 /* --------------------------------------------------------- a plaquinha
    A PLAQUINHA DE VERDADE (cliente, 03/12/2026: "por que na plaquinha do seu
@@ -458,21 +466,33 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 
 /* BAIXE O APP: o fecho de tres paginas. Texto e selos de um lado, foto do
    outro, dentro de uma faixa. Os selos das lojas seguem sem link. */
-.baixe-app { padding-bottom: calc(var(--space-16) * 1.25); }
+.baixe-app { padding-bottom: var(--respiro-do-fim); }
 .baixe-app .lojas { margin-top: var(--space-2); }
 @media (min-width: 905px) { .baixe-app .titulo-secao { font-size: var(--type-display-lg-size); line-height: var(--type-display-lg-line); } }
 .fale-conosco .link { margin-top: var(--space-1); }
 
 /* ------------------------------------------- a agenda e a pagina do encontro */
 .cartao-evento {
-  display: grid; gap: var(--space-3); align-content: start; justify-items: start;
+  display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start;
   height: 100%; padding: var(--space-6);
   background: var(--cor-surface-sunken); color: var(--cor-text-primary);
   border-radius: var(--forma-cartao);
 }
 .agenda > :nth-child(even) .cartao-evento { border-radius: var(--forma-cartao-b); }
 .cartao-evento :is(h3, h4) { color: var(--cor-text-primary); }
-.cartao-evento .recorte--encontro { mask: none; aspect-ratio: 16 / 9; border-radius: var(--radius-xl); }
+/* A CAPA DO CARTAO, e a reserva dela. Encontro sem foto, ou cuja foto nao
+   carrega, mostra a faixa da marca com o calendario na MESMA proporcao da
+   foto, para os cartoes da fileira comecarem o texto na mesma altura. A
+   reserva e o fundo do conteiner, e por isso vale sem JavaScript. Foto que
+   falha ainda deixaria o icone de imagem quebrada do navegador por cima: os
+   dois pseudo-elementos da propria `img`, que so sao pintados quando a imagem
+   nao carregou, repetem a reserva por cima dele, e `color: transparent`
+   esconde o texto alternativo, que continua valendo para o leitor de tela. */
+.cartao-evento__capa { position: relative; display: grid; place-items: center; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--sage-100); border-radius: var(--radius-xl); }
+.cartao-evento__capa::before, .cartao-evento__capa .recorte::after { content: ""; width: var(--space-12); height: var(--space-12); background: var(--cor-primary); mask: url("../assets/icones/calendario.svg") center / contain no-repeat; }
+.cartao-evento__capa .recorte { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; mask: none; color: transparent; }
+.cartao-evento__capa .recorte::before { content: ""; position: absolute; inset: 0; background: var(--sage-100); }
+.cartao-evento__capa .recorte::after { position: absolute; inset: 0; margin: auto; }
 .cartao-evento .link { margin-top: auto; }
 .nota-exemplo { font-weight: var(--font-weight-semibold); color: var(--cor-text-secondary); }
 .cartao-evento__data { font-weight: var(--font-weight-semibold); color: var(--cor-primary); font-variant-numeric: tabular-nums; }
