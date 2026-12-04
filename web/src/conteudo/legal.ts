@@ -82,6 +82,8 @@ export const LEGAL = {
   // portao leia o valor pela porta da frente -- pelo modulo que o site
   // realmente publica -- em vez de reconhecer a prosa por expressao regular.
   versaoRegistrada: PUBLICADA_EM,
+  // O indice lateral das paginas legais, no computador. Os itens sao os titulos do proprio documento.
+  indice: { rotulo: 'Seções do documento', titulo: 'Neste documento' },
   termos: {
     titulo: 'Termos de Uso do Bichu',
     tituloDaPagina: 'Termos de uso',

@@ -5,7 +5,7 @@ export const HOME = {
   hero: {
     titulo: 'A rede dos pets.',
     manuscrito: 'Pets conectam pessoas.',
-    lead: 'Em Pets fica tudo do seu pet, começando pelo dia em que ele some. Na Rede estão os eventos do bairro, os profissionais que os vizinhos indicam e os outros tutores. No Mural, o que a comunidade publica.',
+    lead: 'O Bichu junta no mesmo lugar quem ama pet e mora perto. Em Pets fica tudo do seu pet, começando pelo dia em que ele some. Na Rede estão os eventos do bairro, os profissionais que os vizinhos indicam e os outros tutores. No Mural, o que a comunidade publica.',
     alt: 'Ilustração de três pessoas abraçadas a um cachorro e a um gato, com árvores e prédios ao fundo.',
   },
 
@@ -21,42 +21,61 @@ export const HOME = {
    * três vezes, de propósito e com papéis diferentes: aqui o resumo, em
    * `vantagens` a demonstração animada, em `mapa` onde cada coisa fica no app.
    *
-   * `icone` é o nome de um arquivo de `src/assets/icones-ilustrados/`.
+   * O DESENHO DE CADA CARTÃO (cliente, 03/12/2026: "esse logotipo do mural que
+   * você subiu no site é horrível, por que não está reaproveitando os ícones
+   * oficiais que estão no app?"). `secao` é a seção do aplicativo em que a
+   * funcionalidade mora, e o selo "No app" de cada cartão leva o desenho
+   * OFICIAL dela, de `design/icones-da-barra/`. `icone` é o desenho grande:
+   * quando o cartão É a seção (Mural, Loja, Pets), é o oficial também; nos
+   * três que são pedaços da Rede, é um ícone de traço de `src/assets/icones/`,
+   * na mesma gramática dos cinco.
    */
   pilares: {
     titulo: 'Uma comunidade para quem ama pets.',
+    lead: 'Seis coisas que os tutores do bairro fazem juntos no Bichu. Cada uma tem o lugar dela no aplicativo, com o mesmo desenho que você vê aqui.',
+    noApp: 'No app:',
     itens: [
       {
         chave: 'eventos',
-        icone: 'praca',
+        icone: 'calendario',
+        secao: 'rede',
+        secaoNome: 'Rede',
         titulo: 'Eventos no bairro',
         texto: 'Encontros em praças e parques, criados pela equipe do Bichu e pela própria comunidade, com galeria de fotos.',
         link: { href: '#rede', texto: 'Como funcionam os eventos' },
       },
       {
         chave: 'profissionais',
-        icone: 'profissionais',
+        icone: 'estrela',
+        secao: 'rede',
+        secaoNome: 'Rede',
         titulo: 'Profissionais indicados e avaliados',
         texto: 'Veterinários, clínicas, banhistas e adestradores indicados pelos vizinhos, com nota de 1 a 5.',
         link: { href: '/comunidade#profissionais', texto: 'Como funciona a indicação' },
       },
       {
         chave: 'perdido',
-        icone: 'alerta',
-        titulo: 'Pet perdido: alerta a 5 km e plaquinha com QR',
-        texto: 'Marcou como perdido, os tutores por perto recebem o alerta. Quem encontra lê o QR da coleira com a câmera, sem app.',
+        icone: 'pets',
+        secao: 'pets',
+        secaoNome: 'Pets',
+        titulo: 'Pet perdido: alerta a 5 km e plaquinha na coleira',
+        texto: 'Marcou como perdido, os tutores por perto recebem o alerta. Quem encontra encosta o celular na plaquinha (NFC) ou lê o QR com a câmera, sem app.',
         link: { href: '#alerta', texto: 'Ver o alerta e a plaquinha' },
       },
       {
         chave: 'mural',
-        icone: 'camera',
+        icone: 'mural',
+        secao: 'mural',
+        secaoNome: 'Mural',
         titulo: 'O Mural da comunidade',
         texto: 'Uma foto e um texto curto do que o seu pet aprontou hoje, para a comunidade acompanhar.',
         link: { href: '/comunidade#mural', texto: 'Conhecer o Mural' },
       },
       {
         chave: 'conexao',
-        icone: 'tutores',
+        icone: 'pessoa-mais',
+        secao: 'rede',
+        secaoNome: 'Rede',
         titulo: 'Conexão entre tutores',
         texto: 'Busque outro tutor pelo nome, peça conexão e espere o aceite.',
         link: { href: '#conexao', texto: 'Ver como se conectar' },
@@ -64,6 +83,8 @@ export const HOME = {
       {
         chave: 'loja',
         icone: 'loja',
+        secao: 'loja',
+        secaoNome: 'Loja',
         titulo: 'Loja com cupom',
         texto: 'Produtos de sites parceiros, escolhidos pela equipe, com cupom de desconto.',
         link: { href: '#loja', texto: 'Conhecer a Loja' },
@@ -89,23 +110,21 @@ export const HOME = {
   rede: {
     sobretitulo: 'Rede',
     titulo: 'Na Rede ficam os eventos, e os pets do bairro se encontram na praça.',
-    lead: 'A Rede é o que a comunidade recomenda e o lugar onde os tutores se encontram. São três abas no aplicativo:',
+    lead: 'A Rede é o que a comunidade recomenda e o lugar onde os tutores se encontram. São três abas no aplicativo. Escolha uma para ver a tela ao lado.',
+    mostrar: 'Mostrar na tela ao lado a aba',
     abas: [
       {
         chave: 'eventos',
-        icone: 'eventos',
         nome: 'Eventos',
         texto: 'Passeios e encontros em praças e parques. O lugar aparece pelo nome da praça e do bairro, sem mapa, e as fotos ficam na galeria do evento, sem o nome de quem enviou.',
       },
       {
         chave: 'comunidade',
-        icone: 'conferido',
         nome: 'Comunidade',
         texto: 'Veterinários, clínicas, hospitais e outros profissionais indicados por quem mora perto. O cartão mostra a média das notas e quantas avaliações a sustentam.',
       },
       {
         chave: 'usuarios',
-        icone: 'pedir-conexao',
         nome: 'Usuários',
         texto: 'A busca por outros tutores, pelo nome ou pelo apelido. Você pede conexão e a outra pessoa decide se aceita.',
       },
@@ -127,6 +146,7 @@ export const HOME = {
    */
   vantagens: {
     titulo: 'O que você faz no Bichu',
+    lead: 'Quatro telas do aplicativo, em movimento. É assim que fica na sua mão.',
     itens: [
       {
         chave: 'mural',
@@ -145,12 +165,12 @@ export const HOME = {
       },
       {
         chave: 'plaquinha',
-        titulo: 'Identidade com QR na coleira',
-        texto: 'Cada pet ganha uma página e um QR para a coleira. Quem encontrar lê com a câmera do celular, sem precisar de app.',
+        titulo: 'A plaquinha fala pelo seu pet',
+        texto: 'Cada pet ganha uma página e um código para a plaquinha da coleira. Quem encontrar encosta o celular na plaquinha (NFC) ou lê o QR com a câmera, sem precisar de app.',
       },
     ],
     rg: {
-      icone: 'rg-animal',
+      icone: 'rg',
       titulo: 'RG Animal guardado',
       texto: 'Já tem o RG Animal do SinPatinhas? Guarde o número no cadastro do pet. O Bichu só guarda o número: não consulta, não valida e não altera nada no registro oficial.',
     },
@@ -235,7 +255,7 @@ export const HOME = {
       botao: 'Avisar agora',
     },
     plaquinha: {
-      descricao: 'Demonstração da plaquinha: a câmera do celular lê o QR da coleira, abre a página do pet no navegador e o botão Avisar o tutor é tocado.',
+      descricao: 'Demonstração da plaquinha: o celular encosta na plaquinha amarela do Bichu, a plaquinha vira e mostra o QR do verso, a página do pet abre no navegador e o botão Avisar o tutor é tocado.',
       nome: 'Pipoca',
       estado: 'Este pet está perdido',
       botao: 'Avisar o tutor',
@@ -262,7 +282,16 @@ export const HOME = {
    */
   privacidade: {
     titulo: 'Quem acha seu pet avisa você. E nunca vê seu telefone nem seu endereço.',
-    texto: 'O aviso chega pelo Bichu, sem exigir conta de quem achou, e as mensagens ficam no Bichu, no AuAu. Antes de gravar cada uma, o servidor retira telefone, e-mail, endereço e link, nos dois sentidos, e avisa ali mesmo o que saiu: é o que fecha a porta do golpe do falso achador.',
+texto: 'O aviso chega pelo Bichu, sem exigir conta de quem achou, e as mensagens ficam no Bichu, no AuAu. Telefone, e-mail, endereço e link são retirados de cada mensagem antes de ela ser guardada, dos dois lados, e o Bichu avisa ali mesmo o que saiu. É o que fecha a porta do golpe do falso achador.',
+    // AS DUAS FORMAS DE AVISAR (cliente, 03/12/2026: a plaquinha tem NFC de
+    // verdade, alem do QR). O que ele confirmou foi so isso: nada aqui fala de
+    // alcance, de modelo de celular, de internet nem de como ligar o NFC.
+    formas: [
+      { icone: 'aproximar', titulo: 'Encoste o celular na plaquinha (NFC)', texto: 'A página do pet abre no navegador de quem achou.' },
+      { icone: 'qr', titulo: 'Ou leia o QR com a câmera', texto: 'O QR fica no verso da plaquinha.' },
+      { icone: 'toque', titulo: 'Um toque avisa você', texto: 'Sem conta, sem app e sem cadastro para quem achou.' },
+    ],
+    alt: 'Mulher de cabelo grisalho agachada na calçada, apontando o celular para um cachorro de coleira vermelha sentado ao lado dela.',
   },
 
   loja: {
@@ -276,6 +305,7 @@ export const HOME = {
     texto: 'No Bichu, quem indica é o vizinho. Veja como a comunidade leva o seu trabalho a quem mora perto.',
     manuscrito: 'Vizinhos também cuidam de pets.',
     botao: { href: '/para-profissionais', texto: 'Para profissionais' },
+    alt: 'Veterinária de uniforme verde sorrindo enquanto examina um cachorro caramelo na mesa do consultório.',
   },
 
   /*
@@ -329,9 +359,9 @@ export const HOME = {
         nome: 'Rede',
         texto: 'Tudo que a comunidade recomenda, e onde os tutores se encontram e se adicionam. São três abas:',
         abas: [
-          { icone: 'event', nome: 'Eventos', texto: 'Os encontros do bairro, em praças e parques.' },
-          { icone: 'location_on', nome: 'Comunidade', texto: 'Veterinários, clínicas e hospitais indicados por quem mora perto.' },
-          { icone: 'group', nome: 'Usuários', texto: 'Busque outros tutores e adicione à sua rede.' },
+          { icone: 'evento', nome: 'Eventos', texto: 'Os encontros do bairro, em praças e parques.' },
+          { icone: 'lugar', nome: 'Comunidade', texto: 'Veterinários, clínicas e hospitais indicados por quem mora perto.' },
+          { icone: 'pessoa-lupa', nome: 'Usuários', texto: 'Busque outros tutores e adicione à sua rede.' },
         ],
       },
       {
@@ -354,7 +384,6 @@ export const HOME = {
       manuscrito: 'Tudo num app só.',
       titulo: 'A plaquinha do seu pet é a porta de entrada.',
       texto: 'Logo depois do cadastro o app emite o código da coleira e mostra a imagem do QR, com o endereço legível embaixo para o caso de a leitura falhar.',
-      alt: 'Ilustração de um cachorro sorrindo numa praça, com árvores e prédios ao fundo.',
       botao: { href: '/como-funciona', texto: 'Ver como funciona' },
     },
   },
