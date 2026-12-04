@@ -81,14 +81,14 @@ A foto original fica num armazenamento fechado, que só você acessa, por link t
 
 **Aviso importante:** quando você apaga uma foto, um pet ou a conta, a foto some do Bichu, mas **o arquivo não é apagado do armazenamento**, e a versão tratada pode continuar acessível por quem já tiver o endereço exato dela. Isso não é uma pendência nossa: é uma decisão, e o arquivo fica. Se você quer que ele saia, peça a remoção pelo privacidade@bichu.app.
 
-### 4.5 A plaquinha (tag QR)
+### 4.5 A plaquinha (NFC e QR)
 
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
-| Código da plaquinha | Ligar a plaquinha ao seu pet | Execução de contrato | Guardado só como resumo criptográfico e, enquanto a tag estiver ativa, cifrado para você poder reimprimir. A cópia cifrada é apagada quando a tag é revogada |
+| Código da plaquinha | Ligar a plaquinha ao seu pet | Execução de contrato | Guardado só como resumo criptográfico e, enquanto a tag estiver ativa, cifrado para o app poder mostrar de novo a você a imagem do QR. A cópia cifrada é apagada quando a tag é revogada |
 | Leituras da plaquinha: data e hora, resumo do IP cortado e resumo do navegador | Contar as leituras e perceber clonagem ou abuso da plaquinha | Legítimo interesse (art. 7º, IX) | Enquanto a plaquinha existir no Bichu. A leitura é a própria evidência de clonagem e de abuso, e por isso ela fica: não há apagamento por prazo. A chave secreta que transforma o IP em código é trocada a cada 90 dias, e isso protege o dado (não é prazo de guarda) |
 
-O código impresso funciona como uma chave: quem está com a plaquinha consegue avisar você. Se perder a plaquinha, revogue a tag no app e emita outra.
+O código da plaquinha funciona como uma chave: quem está com a plaquinha consegue avisar você. Se perder a plaquinha, revogue a tag no app e emita outra.
 
 ### 4.6 Pet perdido e alerta da vizinhança
 
