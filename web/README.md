@@ -23,6 +23,7 @@ e renderizado no servidor nas rotas públicas, num container próprio (ADR-0028)
 | um texto | `src/conteudo/<página>.ts` | a página `.astro` |
 | uma cor, espaço ou tipo | `design/tokens.json` e `npm run generate:tokens` | `src/styles/tokens.g.css` |
 | o que a API devolve | `api/openapi.yaml` e `npm run generate:api` | `src/api/generated/` |
+| uma foto ou ilustração que aparece em rota do servidor | `scripts/gerar-imagens-prontas.mjs` e `npm run generate:imagens` | `<Image>`, `<Picture>` ou `getImage` nessas rotas: viram `/_image`, que o servidor não atende |
 | a tela de um estado | `src/dominio/` (decisão por `type`) e a página | o texto do `problem+json` |
 | Termos e Privacidade | `src/conteudo/juridico/*.md` | o `.astro` da página |
 
