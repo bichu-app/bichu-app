@@ -398,7 +398,7 @@ texto: 'O aviso chega pelo Bichu, sem exigir conta de quem achou, e as mensagens
     arte: {
       manuscrito: 'Tudo num app só.',
       titulo: 'A plaquinha do seu pet é a porta de entrada.',
-      texto: 'Logo depois do cadastro o app emite o código da coleira e mostra a imagem do QR, com o endereço legível embaixo para o caso de a leitura falhar.',
+      texto: 'De um lado a marca do Bichu, do outro o QR, e dentro dela o NFC. Quem encontrar encosta o celular na plaquinha ou lê o QR com a câmera, e a página do seu pet abre.',
       botao: { href: '/como-funciona', texto: 'Ver como funciona' },
     },
   },

@@ -64,7 +64,7 @@ export const COMO_FUNCIONA = {
     titulo: 'O que você encontra no Bichu',
     lead: 'Cada assunto tem o seu lugar. Os desenhos são os mesmos da barra do aplicativo, para você reconhecer quando abrir.',
     itens: [
-      { icone: 'pets', titulo: 'A identidade do seu pet', texto: 'Você cadastra o pet com foto, espécie, raça, porte, cor e os sinais que ajudam a reconhecê-lo, e escreve os cuidados que quem achar precisa saber. Logo depois do cadastro o app emite o código da coleira e mostra a imagem do QR, com o endereço legível embaixo para o caso de a leitura falhar. Os pets perdidos ficam na seção Pets.' },
+      { icone: 'pets', titulo: 'A identidade do seu pet', texto: 'Você cadastra o pet com foto, espécie, raça, porte, cor e os sinais que ajudam a reconhecê-lo, e escreve os cuidados que quem achar precisa saber. Os pets perdidos ficam na seção Pets.' },
       { icone: 'rede', titulo: 'A Rede, os eventos e os tutores', texto: 'Na Rede fica tudo que a comunidade recomenda e é onde os tutores se encontram: eventos em praças e parques, criados pela equipe do Bichu e pela comunidade, com o que levar, o que tem no local e quem pode ir, e a busca por outros tutores para adicionar à sua rede.' },
       { icone: 'lugar', titulo: 'Na Comunidade, quem os vizinhos indicam', texto: 'Veterinários, clínicas, hospitais, banhistas, adestradores e passeadores entram no Bichu pela indicação de quem já foi atendido. A nota é de quem mora perto.' },
       { icone: 'mural', titulo: 'O Mural, o que a comunidade publica', texto: 'Tudo que é conteúdo e atualização dos tutores: um texto de até 280 caracteres e, se você quiser, uma foto, com curtida e comentário. Nada do Mural é público nem alcançável sem conta, e quem validou o e-mail ou o telefone vê as publicações de quem também validou.' },
@@ -253,7 +253,7 @@ export const SOBRE = {
     titulo: 'Quem acha o seu pet não precisa de nada.',
     lead: 'Nenhum passo deste caminho pede app, cadastro ou senha de quem encontrou. Quem precisa de conta é você, porque é você que cadastra o pet.',
     itens: [
-      { icone: 'aproximar', titulo: 'O celular basta', texto: 'Encostar o celular na plaquinha (NFC) ou ler o QR com a câmera abre uma página deste site com o nome do pet, a foto, os sinais e os cuidados que você escreveu. Se a leitura falhar, o endereço vai impresso embaixo do código e pode ser digitado com ou sem hífen, em maiúscula ou minúscula.' },
+      { icone: 'aproximar', titulo: 'O celular basta', texto: 'Encostar o celular na plaquinha (NFC) ou ler o QR com a câmera abre uma página deste site com o nome do pet, a foto, os sinais e os cuidados que você escreveu.' },
       { icone: 'toque', titulo: 'Um toque avisa você', texto: 'Nenhum campo é obrigatório: a página tem um botão, e um toque nele basta. O aviso leva a hora da leitura e a região, que é bairro e cidade, nunca o endereço de ninguém.' },
       { icone: 'cadeado', titulo: 'O contato só passa com autorização', texto: 'Quem achou pode deixar nome, e-mail, telefone e um recado, e isso só chega a você se essa pessoa marcar a caixa de consentimento. Sem a caixa marcada o telefone não é aceito, e o aviso sai do mesmo jeito.' },
     ],
@@ -304,7 +304,7 @@ export const CONTATO_PAGINA = {
   socorro: {
     sobretitulo: 'Achou um pet?',
     titulo: 'Achou um pet com a plaquinha do Bichu?',
-    texto: 'Encoste o celular na plaquinha (NFC) ou leia o QR com a câmera, e toque em "Avisar o tutor". Se a leitura falhar, digite o endereço que está impresso na plaquinha, com ou sem hífen, em maiúscula ou minúscula. Não precisa escrever para a gente: o aviso chega direto ao tutor, e você não precisa de app nem de cadastro.',
+    texto: 'Encoste o celular na plaquinha (NFC) ou leia o QR com a câmera, e toque em "Avisar o tutor". Não precisa escrever para a gente: o aviso chega direto ao tutor, e você não precisa de app nem de cadastro.',
     urgente: 'Se o animal estiver machucado ou em perigo agora, procure uma clínica veterinária ou a autoridade local da sua cidade. O Bichu não atende emergência.',
     plaquinha: 'É esta a plaquinha: a marca do Bichu na frente e o QR no verso.',
   },

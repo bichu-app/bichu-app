@@ -71,7 +71,7 @@ export const COMUNIDADE = {
     alt: 'Banhista de avental secando com uma toalha um cachorrinho branco e cinza sobre a mesa do banho e tosa.',
     passos: [
       { icone: 'pessoa-mais', titulo: 'Indique alguém em quem você confia', texto: 'Você indica e a equipe do Bichu confere. Depois disso o perfil passa a aparecer para toda a comunidade.' },
-      { icone: 'estrela', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional pode responder, mas não pode apagar.' },
+      { icone: 'estrela', titulo: 'Avalie com nota', texto: 'Nota de 1 a 5 e um comentário. A avaliação é sua: o profissional não pode apagar.' },
       { icone: 'conferido', titulo: 'O que foi conferido', texto: 'O perfil diz o que foi conferido: CRMV, CNPJ ou telefone do estabelecimento.' },
     ],
     // O `exemplo` DESTA SEÇÃO SAIU EM 28/11/2026, por decisão do cliente:
