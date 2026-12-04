@@ -297,7 +297,22 @@ texto: 'O aviso chega pelo Bichu, sem exigir conta de quem achou, e as mensagens
   loja: {
     titulo: 'A Loja do Bichu, com cupom de desconto.',
     texto: 'Na Loja ficam os produtos de sites parceiros, escolhidos pela equipe. Ajude a mantermos o Bichu gratuito e ainda ganhe descontos.',
-    ressalva: 'A vitrine é escolhida a dedo pela equipe do Bichu e leva ao site da loja parceira. A compra é feita no site do parceiro: o Bichu não é o vendedor e não controla preço, estoque nem entrega. O valor que aparece é de referência, com a data em que alguém da equipe o leu na página do parceiro, e 30 dias depois dessa leitura o número deixa de aparecer, para ninguém ver preço velho como se fosse de hoje. Quando você compra pelo link, a loja parceira pode pagar comissão ao Bichu, e é ela que ajuda a manter o Bichu gratuito.',
+    /*
+     * OS TRES PONTOS E A LINHA DO PRECO dizem o que a ressalva de um paragrafo
+     * so dizia antes, sem tirar nada: vitrine escolhida pela equipe, compra no
+     * site do parceiro (o Bichu nao e o vendedor), comissao que pode vir da
+     * loja parceira, e o preco de referencia que o servidor deixa de mostrar
+     * 30 dias depois da leitura (`api/openapi.yaml`, "O preco de referencia, e
+     * o vencimento que o SERVIDOR aplica"). O terceiro titulo fala da COMPRA,
+     * e nao do cupom: quem pode pagar comissao e a loja, pela compra feita
+     * pelo link.
+     */
+    pontos: [
+      { icone: 'conferido', titulo: 'Escolhidos pela equipe', texto: 'A vitrine é montada a dedo pela equipe do Bichu, item por item.' },
+      { icone: 'seta', titulo: 'A compra é no site do parceiro', texto: 'O link leva à loja parceira. O Bichu não é o vendedor e não controla preço, estoque nem entrega.' },
+      { icone: 'cupom', titulo: 'Sua compra ajuda o Bichu a seguir gratuito', texto: 'Quando você compra pelo link, a loja parceira pode pagar comissão ao Bichu, e é ela que ajuda a manter o Bichu gratuito.' },
+    ],
+    preco: 'O valor que aparece é de referência, com a data em que alguém da equipe o leu na página do parceiro. Depois de 30 dias dessa leitura, o número deixa de aparecer, para ninguém ver preço velho como se fosse de hoje.',
   },
 
   profissionais: {

@@ -128,7 +128,8 @@ const GLIFOS_DAS_ABAS = ['evento', 'lugar', 'pessoa-lupa'] as const;
         <h2 class="titulo-secao" id="loja-titulo">{T.loja.titulo}</h2>
         <p class="texto-grande">{T.loja.texto}</p>
       </div>
-      <p class="faixa__nota">{T.loja.ressalva}</p>
+      <Linhas itens={T.loja.pontos} />
+      <p class="faixa__nota"><Ic nome="info" /><span>{T.loja.preco}</span></p>
     </div>
   </section>
 
