@@ -554,12 +554,10 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 
 /* ------------------------------------------------------------ texto legal
    A EXCECAO DECLARADA A REGRA DA LARGURA. Texto de leitura longa nao enche
-   1344 px: a coluna fica na medida de leitura, CENTRALIZADA na pagina, e no
-   computador o indice das secoes fica fixo ao lado. O texto juridico nao
-   mudou em uma palavra: o indice sai dos titulos que o proprio documento tem.
-
-   A grade tem tres colunas, indice, texto e um vazio da largura do indice,
-   para o texto cair no centro da PAGINA e nao no centro do que sobrou. */
+   1344 px: a coluna fica na medida de leitura, e no computador o indice das
+   secoes fica fixo ao lado dela. O PAR indice + coluna e centralizado na
+   pagina, com margens laterais iguais. O texto juridico nao mudou em uma
+   palavra: o indice sai dos titulos que o proprio documento tem. */
 .legal { display: grid; gap: var(--space-6); }
 .legal__cabeca { display: grid; gap: var(--space-6); }
 .legal__cabeca .titulo-display { text-wrap: wrap; }
@@ -581,7 +579,10 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .legal__texto table { width: 100%; border-collapse: collapse; font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); overflow-wrap: anywhere; hyphens: auto; }
 .legal__texto :is(th, td) { text-align: start; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: var(--border-hairline) solid var(--cor-outline); }
 @media (min-width: 905px) {
-  .legal { --indice: calc(var(--space-16) * 3.5); grid-template-columns: var(--indice) minmax(0, var(--layout-coluna-max)) var(--indice); justify-content: center; column-gap: var(--space-10); align-items: start; }
+  /* O PAR indice + coluna e que fica no centro da pagina, com margens iguais.
+     Com uma terceira coluna vazia espelhando o indice, quem ficava no centro
+     era so a coluna, e o conjunto parecia deslocado para a esquerda. */
+  .legal { --indice: calc(var(--space-16) * 3.5); grid-template-columns: var(--indice) minmax(0, var(--layout-coluna-max)); justify-content: center; column-gap: var(--space-10); align-items: start; }
   .legal__cabeca, .legal__texto { grid-column: 2; }
   .legal__indice {
     display: grid; gap: var(--space-2); grid-column: 1; grid-row: 1 / span 2;

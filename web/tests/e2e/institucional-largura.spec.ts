@@ -38,8 +38,11 @@
 //     toda linha tem a largura da mais larga, e os itens de uma mesma linha
 //     tem a mesma altura.
 //  5. TEXTO LEGAL (`.legal`) e a excecao declarada: no computador a coluna de
-//     leitura nao enche a largura, de proposito, e o que se cobra dela e estar
-//     CENTRALIZADA na pagina, com o indice das secoes ao lado.
+//     leitura nao enche a largura, de proposito, e o que se cobra e o PAR
+//     indice + coluna estar CENTRALIZADO na pagina, com margens laterais
+//     iguais. Centralizar so a coluna, com o indice a esquerda, deixava o
+//     conjunto deslocado: 135 px de um lado e 400 do outro (medido em
+//     03/12/2026 a 1440). Sem indice, o que se mede e a coluna sozinha.
 //
 // ENFEITE NAO E CONTEUDO: blob, onda e trilha de patinhas nao contam, e o
 // texto so para leitor de tela tambem nao.
@@ -166,7 +169,7 @@ async function medir(page: Page): Promise<Medida> {
       const largura = dir - esq;
 
       if (secao.matches('.legal')) {
-        // A EXCECAO DECLARADA: coluna de leitura centralizada, com o indice ao lado.
+        // A EXCECAO DECLARADA: o par indice + coluna de leitura, centralizado.
         const coluna = secao.querySelector('.legal__texto');
         if (!coluna) {
           achados.push(`${nome(secao)}: sem .legal__texto, a excecao do texto legal nao tem o que medir`);
@@ -174,10 +177,13 @@ async function medir(page: Page): Promise<Medida> {
         }
         if (innerWidth >= 905) {
           const c = coluna.getBoundingClientRect();
-          const desvio = Math.abs((c.left + c.right) / 2 - innerWidth / 2);
-          if (desvio > 16) achados.push(`${nome(secao)}: a coluna de leitura esta ${Math.round(desvio)} px fora do centro da pagina`);
           const indice = secao.querySelector('.legal__indice');
-          if (!indice || !indice.checkVisibility()) achados.push(`${nome(secao)}: sem indice lateral das secoes no computador`);
+          const caixaDoIndice = indice?.checkVisibility() ? indice.getBoundingClientRect() : null;
+          const temIndice = caixaDoIndice !== null;
+          const inicio = caixaDoIndice ? Math.min(caixaDoIndice.left, c.left) : c.left;
+          const desvio = Math.abs((inicio + c.right) / 2 - innerWidth / 2);
+          if (desvio > 16) achados.push(`${nome(secao)}: ${temIndice ? 'o par indice + coluna de leitura' : 'a coluna de leitura'} esta ${Math.round(desvio)} px fora do centro da pagina (${Math.round(inicio)} px a esquerda, ${Math.round(innerWidth - c.right)} px a direita)`);
+          if (!indice || !temIndice) achados.push(`${nome(secao)}: sem indice lateral das secoes no computador`);
           else {
             if (getComputedStyle(indice).position !== 'sticky') achados.push(`${nome(secao)}: o indice lateral nao e fixo (sticky)`);
             if (indice.getBoundingClientRect().right > c.left) achados.push(`${nome(secao)}: o indice invade a coluna de leitura`);
@@ -306,4 +312,15 @@ test('ISCA: cartoes de alturas diferentes na mesma fileira sao acusados', async 
   await page.addStyleTag({ content: '.pilares__lista { align-items: start !important; } .pilares__lista > :first-child { padding-bottom: 200px !important; }' });
   const r = await medir(page);
   expect(r.achados.filter((a) => a.includes('.pilares__lista') && a.includes('alturas diferentes')).length, 'a sonda deixou passar cartoes desalinhados').toBeGreaterThan(0);
+});
+
+test('ISCA: texto legal encostado a esquerda e acusado como fora do centro', async ({ page }) => {
+  // Sempre a 1440: no telefone a coluna enche a largura e nao ha par para centralizar.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/termos');
+  await page.addStyleTag({ content: '.legal { justify-content: start !important; }' });
+  const pegou = await page.locator('.legal').evaluate((e) => getComputedStyle(e).justifyContent);
+  expect(pegou, 'a injecao da isca nao pegou').toBe('start');
+  const r = await medir(page);
+  expect(r.achados.filter((a) => a.includes('.legal') && a.includes('fora do centro')).length, 'a sonda deixou passar o texto legal deslocado').toBeGreaterThan(0);
 });
