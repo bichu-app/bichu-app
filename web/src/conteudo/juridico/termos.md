@@ -10,7 +10,7 @@ O Bichu é uma plataforma desenvolvida e oferecida pela Tecla Consulting Ltda, C
 
 ## 2. O que é o Bichu
 
-O Bichu dá uma identidade digital ao seu pet, com uma plaquinha de QR que você imprime e prende na coleira. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
+O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC e QR que você prende na coleira. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
 
 ## 3. Quem pode usar
 
@@ -30,7 +30,6 @@ O Bichu dá uma identidade digital ao seu pet, com uma plaquinha de QR que você
 ## 5. Os seus pets e a plaquinha
 
 - Você é responsável pelas informações do seu pet e deve ter o direito de cadastrá-lo, como tutor ou com autorização de quem é.
-- **A plaquinha é impressa por você**, a partir do arquivo que o app gera. O Bichu não fabrica, não vende e não entrega plaquinhas.
 - **O código da plaquinha funciona como uma chave:** quem está com ela consegue abrir a página do seu pet e avisar você. Se perder a plaquinha, ou desconfiar que ela foi copiada, revogue a tag no app e imprima uma nova. Tag revogada deixa de funcionar e não volta.
 - O cartão de manejo é **público por natureza**: ele aparece para quem escaneia a plaquinha. Não escreva nele o que você não quer que um estranho leia.
 - Para transferir um pet a outra pessoa, use a transferência do app. A troca só vale depois que a outra pessoa aceita e do prazo de cancelamento.
