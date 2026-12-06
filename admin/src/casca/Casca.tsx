@@ -8,6 +8,7 @@ import { MenuDeAcoes } from '../componentes/MenuDeAcoes.tsx';
 import { useIndicacoesPendentes } from '../diretorio/fila.ts';
 import { useDenunciasPendentes } from '../moderacao/fila.ts';
 import { useDuvidasPendentes } from '../ajuda/fila.ts';
+import { useRecadosPendentes } from '../recados/fila.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 
 interface ItemDaNavegacao {
@@ -32,6 +33,7 @@ const ITENS: ItemDaNavegacao[] = [
   { para: '/plaquinhas', rotulo: 'Plaquinhas', icone: 'tick', ativo: (c) => c === '/plaquinhas' || c.startsWith('/plaquinhas/') },
   { para: '/moderacao', rotulo: 'Moderação', icone: 'error', ativo: (c) => c === '/moderacao' || c.startsWith('/moderacao/') },
   { para: '/ajuda', rotulo: 'Ajuda', icone: 'info', ativo: (c) => c === '/ajuda' || c.startsWith('/ajuda/') },
+  { para: '/recados', rotulo: 'Recados do site', icone: 'open', ativo: (c) => c === '/recados' || c.startsWith('/recados/') },
   { para: '/comunicados', rotulo: 'Comunicados', icone: 'info', ativo: (c) => c === '/comunicados' || c.startsWith('/comunicados/') },
 ];
 
@@ -40,10 +42,12 @@ function avisoDoItem(
   indicacoes: number | undefined,
   denuncias: number | undefined,
   duvidas: number | undefined,
+  recados: number | undefined,
 ): number | undefined {
   if (para === '/perto/indicacoes') return indicacoes ? indicacoes : undefined;
   if (para === '/moderacao') return denuncias ? denuncias : undefined;
   if (para === '/ajuda') return duvidas ? duvidas : undefined;
+  if (para === '/recados') return recados ? recados : undefined;
   return undefined;
 }
 
@@ -64,6 +68,7 @@ export function Casca() {
   const indicacoesPendentes = useIndicacoesPendentes(api);
   const denunciasPendentes = useDenunciasPendentes(api);
   const duvidasPendentes = useDuvidasPendentes(api);
+  const recadosPendentes = useRecadosPendentes(api);
   const { pathname } = useLocation();
   const [confirmarTodas, setConfirmarTodas] = useState(false);
   const [saindoDeTodas, setSaindoDeTodas] = useState(false);
@@ -84,6 +89,7 @@ export function Casca() {
               indicacoesPendentes,
               denunciasPendentes,
               duvidasPendentes,
+              recadosPendentes,
             );
             const rotulo = aviso === undefined ? item.rotulo : `${item.rotulo} (${aviso})`;
             return (

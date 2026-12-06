@@ -16,6 +16,7 @@ export const MODULES = [
   'sections',
   'support',
   'publications',
+  'public-forms',
 ];
 
 /** Um módulo só enxerga `ports/` de outro módulo. */

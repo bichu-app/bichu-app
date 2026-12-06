@@ -54,6 +54,8 @@ import * as caixaDeNotificacoes from '../../modules/notifications/adapters/http/
 import * as contadoresDeSecao from '../../modules/sections/adapters/http/section-counter-routes.js';
 import * as ajuda from '../../modules/support/adapters/http/help-request-routes.js';
 import * as filaDeAjuda from '../../modules/support/adapters/http/admin-help-request-routes.js';
+import * as formulariosPublicos from '../../modules/public-forms/adapters/http/rotas-publicas-do-site.js';
+import * as filaDoSite from '../../modules/public-forms/adapters/http/admin-rotas-do-site.js';
 import * as comunicadosAdministrativos from '../../modules/notifications/adapters/http/admin-comunicado-routes.js';
 import * as seguranca from '../../modules/safety/adapters/http/safety-routes.js';
 import * as vereditoDeVersao from '../../modules/app-release/adapters/http/version-status-routes.js';
@@ -107,6 +109,8 @@ const MODULOS: readonly Record<string, unknown>[] = [
   contadoresDeSecao,
   ajuda,
   filaDeAjuda,
+  formulariosPublicos,
+  filaDoSite,
   comunicadosAdministrativos,
   vereditoDeVersao,
 ];

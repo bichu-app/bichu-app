@@ -174,6 +174,10 @@ export const ACOES_ADMINISTRATIVAS = [
   'admin.network_join_request.approved',
   'admin.network_join_request.declined',
   'admin.help_request.attended',
+  /** 28/11/2026: a operadora marcou atendida uma mensagem do formulario de contato do site. */
+  'admin.site_contact_message.attended',
+  /** 28/11/2026: a operadora marcou atendido um pedido de estabelecimento do site. */
+  'admin.site_establishment_interest.attended',
   'admin.directory_entry.created',
   'admin.directory_entry.updated',
   'admin.directory_suggestion.approved',

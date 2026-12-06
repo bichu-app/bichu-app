@@ -8,6 +8,7 @@ import { rotasDoDiretorio } from './diretorio/rotas.tsx';
 import { rotasDasPlaquinhas } from './plaquinhas/rotas.tsx';
 import { rotasDaModeracao } from './moderacao/rotas.tsx';
 import { rotasDaAjuda } from './ajuda/rotas.tsx';
+import { rotasDosRecados } from './recados/rotas.tsx';
 import Carregando from './rotas/Carregando.tsx';
 import NaoEncontrada from './rotas/NaoEncontrada.tsx';
 import { ProvedorDeSessao, type PropsDoProvedor } from './sessao/ProvedorDeSessao.tsx';
@@ -34,6 +35,7 @@ export function criarRotas(opcoes: OpcoesDasRotas = {}): RouteObject[] {
         ...rotasDasPlaquinhas,
         ...rotasDaModeracao,
         ...rotasDaAjuda,
+        ...rotasDosRecados,
         { path: 'comunicados', children: [{ index: true, lazy: async () => ({ Component: (await import('./comunicados/ListaDeComunicados.tsx')).default }) }, { path: 'novo', lazy: async () => ({ Component: (await import('./comunicados/FormularioDeComunicado.tsx')).default }) }] },
         { path: '*', element: <NaoEncontrada /> },
       ],

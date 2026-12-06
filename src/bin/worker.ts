@@ -41,6 +41,10 @@ import { expurgarContasExcluidas } from '../modules/identity/application/expurga
 import { criarApagadorDeObjetosDaConta } from '../modules/media/application/apagar-objetos-da-conta.js';
 import { criarIdentityRepository } from '../modules/identity/adapters/persistence/kysely-identity-repository.js';
 import { criarLocalizacaoDeReferenciaRepository } from '../modules/identity/adapters/persistence/kysely-localizacao-de-referencia.js';
+import {
+  expurgarContatosDoSiteVencidos,
+  expurgarInteressesDoSiteVencidos,
+} from '../modules/public-forms/adapters/persistence/kysely-recados-do-site.js';
 import { criarRegistroDeAparelhos } from '../modules/notifications/adapters/persistence/kysely-registro-de-aparelhos.js';
 import { RegistroDeAparelhosService } from '../modules/notifications/application/registro-de-aparelhos-service.js';
 import { criarEntregaDoAlertaPorPush } from '../modules/notifications/adapters/external/entrega-do-alerta-por-push.js';
@@ -82,6 +86,15 @@ const INTERVALO_DA_VARREDURA_EM_MILISSEGUNDOS = 15 * 60 * 1000;
 const INTERVALO_DA_FILA_EM_MILISSEGUNDOS = 2000;
 
 const INTERVALO_DO_EXPURGO_DE_LOCALIZACAO_EM_MILISSEGUNDOS = 6 * 60 * 60 * 1000;
+
+/**
+ * A JANELA DE RETENCAO dos recados publicos do site (ADR-0034): 180 dias, e
+ * depois o worker apaga. E a unica retencao por prazo de dado pessoal de quem
+ * NAO tem conta, e existe porque o canal de volta (o e-mail) e dado pessoal que
+ * nao pode viver para sempre. O corte e sobre `created_at`.
+ */
+const DIAS_DE_RETENCAO_DO_RECADO_DO_SITE = 180;
+const INTERVALO_DO_EXPURGO_DOS_RECADOS_EM_MILISSEGUNDOS = 6 * 60 * 60 * 1000;
 
 const TRABALHOS_POR_PASSADA = 1;
 
@@ -452,6 +465,19 @@ export async function main(): Promise<void> {
     if (removidos > 0) console.info(JSON.stringify({ evento: 'network.join_request_purge', removidos }));
   };
 
+  const rodarExpurgoDosRecadosDoSite = async (): Promise<void> => {
+    const corte = new Date(systemClock.now() - DIAS_DE_RETENCAO_DO_RECADO_DO_SITE * 24 * 60 * 60 * 1000);
+    const [contatos, interesses] = await Promise.all([
+      expurgarContatosDoSiteVencidos(banco.db, corte),
+      expurgarInteressesDoSiteVencidos(banco.db, corte),
+    ]);
+    if (contatos > 0 || interesses > 0) {
+      console.info(
+        JSON.stringify({ evento: 'privacy.site_messages_purge', contatos, interesses, anteriores_a: corte.toISOString() }),
+      );
+    }
+  };
+
   const encerrar = (sinal: string): void => {
     if (vida.estaEncerrando) return;
     console.info(JSON.stringify({ evento: 'worker.shutdown', sinal }));
@@ -464,6 +490,7 @@ export async function main(): Promise<void> {
   await rodarExpurgoDeLocalizacao();
   await rodarExpurgoDeContas();
   await rodarExpurgoDePedidos();
+  await rodarExpurgoDosRecadosDoSite();
 
   const temporizadorDosPedidos = setInterval(() => {
     if (vida.estaEncerrando) return;
@@ -480,6 +507,14 @@ export async function main(): Promise<void> {
     });
   }, INTERVALO_DA_VARREDURA_EM_MILISSEGUNDOS);
   temporizadorDaVarredura.unref();
+
+  const temporizadorDosRecadosDoSite = setInterval(() => {
+    if (vida.estaEncerrando) return;
+    rodarExpurgoDosRecadosDoSite().catch((erro: unknown) => {
+      console.error(JSON.stringify({ evento: 'privacy.site_messages_purge_failed', erro: String(erro) }));
+    });
+  }, INTERVALO_DO_EXPURGO_DOS_RECADOS_EM_MILISSEGUNDOS);
+  temporizadorDosRecadosDoSite.unref();
 
   const temporizadorDasContas = setInterval(() => {
     if (vida.estaEncerrando) return;
