@@ -1,73 +1,83 @@
 ---
-import Institucional from '../layouts/Institucional.astro';
-import Ic from '../componentes/Ic.astro';
-import Ilustracao from '../componentes/Ilustracao.astro';
-import Manuscrito from '../componentes/Manuscrito.astro';
-import Foto from '../componentes/Foto.astro';
-import CabecalhoDaSecao from '../componentes/CabecalhoDaSecao.astro';
-import Cartoes from '../componentes/Cartoes.astro';
-import { SOBRE as T } from '../conteudo/institucional.ts';
+/** Página SOBRE, fiel a prototipo/Sobre.html. */
+import Site from '../layouts/Site.astro';
+import Ilustra from '../componentes/Ilustra.astro';
+import EnfeitesMarfim from '../componentes/site/EnfeitesMarfim.astro';
+import EnfeitesBloco from '../componentes/site/EnfeitesBloco.astro';
+import { ICONES } from '../componentes/site/icones.ts';
+import { SOBRE } from '../conteudo/site.ts';
+
+import iconeComunidade from '../assets/marca/icone-pilar-comunidade.svg';
+import iconeBairro from '../assets/marca/icone-pilar-bairro.svg';
+import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
+import iconeEncontros from '../assets/marca/icone-pilar-encontros.svg';
+
+const ICONES_PILAR = { comunidade: iconeComunidade, bairro: iconeBairro, proximidade: iconeProximidade, encontros: iconeEncontros };
+const ICONE_COMPROMISSO = { presente: ICONES.presente, cadeado: ICONES.cadeado, 'escudo-check': ICONES.escudoCheck, coracao: ICONES.coracao };
+const { abertura, crencas, compromissos, cta } = SOBRE;
 ---
-<Institucional titulo={T.titulo} descricao={T.descricao} atual="/sobre">
-  <section class="hero hero--pagina" aria-labelledby="hero-titulo">
-    <span class="blob blob--1" aria-hidden="true"></span>
-    <span class="blob blob--2" aria-hidden="true"></span>
-    <div class="hero__texto">
-      <h1 class="hero__titulo titulo-display" id="hero-titulo">{T.hero.titulo}</h1>
-      <Manuscrito>{T.hero.manuscrito}</Manuscrito>
-      <p class="hero__lead">{T.hero.lead}</p>
+<Site titulo={SOBRE.titulo} descricao={SOBRE.descricao} atual="sobre">
+  <section class="pagina-hero container">
+    <div class="pagina-hero__texto">
+      <span class="eyebrow">{abertura.eyebrow}</span>
+      <h1 class="display t-hero">{abertura.titulo}</h1>
+      {abertura.paragrafos.map((p) => <p class="lead">{p}</p>)}
     </div>
-    <div class="hero__ilustracao">
-      <Ilustracao recorte="encontro" alt={T.hero.alt} principal />
-    </div>
-  </section>
-
-  <section class="secao" aria-labelledby="porque-titulo">
-    <div class="duo duo--7-5">
-      <div class="duo__texto">
-        <p class="secao__sobretitulo sobretitulo">{T.porque.sobretitulo}</p>
-        <h2 class="titulo-secao" id="porque-titulo">{T.porque.titulo}</h2>
-        {T.porque.paragrafos.map((p) => <p class="texto-grande">{p}</p>)}
-      </div>
-      <div class="duo__imagem">
-        <Foto nome="senhora" alt={T.porque.alt} forma="quadrada" />
+    <div class="ilustra-caixa pagina-hero__arte sobre-arte">
+      <span class="mancha mancha--manteiga" aria-hidden="true"></span>
+      <Ilustra familia={abertura.familia} alt={abertura.alt} principal tamanhos="(min-width: 905px) 440px, 92vw" />
+      <div class="assinatura sobre-assinatura">
+        <span class="manuscrito">{abertura.manuscrito}</span>
+        <svg viewBox="0 0 200 24" aria-hidden="true" width="230" height="22"><path d="M6 17C50 9 110 5 194 7" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
       </div>
     </div>
   </section>
 
-  <span class="divisor-onda" aria-hidden="true"></span>
-  <section class="secao secao--comunidade" aria-labelledby="crencas-titulo">
-    <CabecalhoDaSecao id="crencas-titulo" sobretitulo={T.crencas.sobretitulo} titulo={T.crencas.titulo} lead={T.crencas.lead} />
-    <Cartoes itens={T.crencas.itens} />
-  </section>
-
-  <section class="secao" aria-labelledby="secoes-titulo">
-    <CabecalhoDaSecao id="secoes-titulo" sobretitulo={T.secoes.sobretitulo} titulo={T.secoes.titulo} lead={T.secoes.lead} />
-    <Cartoes itens={T.secoes.itens} />
-  </section>
-
-  <section class="secao secao--alternada" aria-labelledby="achador-titulo">
-    <CabecalhoDaSecao id="achador-titulo" sobretitulo={T.achador.sobretitulo} titulo={T.achador.titulo} lead={T.achador.lead} />
-    <Cartoes itens={T.achador.itens} />
-  </section>
-
-  <section class="secao" aria-labelledby="mensagens-titulo">
-    <CabecalhoDaSecao id="mensagens-titulo" sobretitulo={T.mensagens.sobretitulo} titulo={T.mensagens.titulo} lead={T.mensagens.lead}>
-      <p class="secao__lead">{T.mensagens.nota}</p>
-    </CabecalhoDaSecao>
-    <Cartoes itens={T.mensagens.itens} deitados />
-  </section>
-
-  <section class="secao nao-faz" aria-labelledby="naofaz-titulo">
-    <div class="faixa faixa--verde faixa--topo">
-      <div class="faixa__texto">
-        <Ic nome="cadeado" selo class="selo--grande" />
-        <h2 class="titulo-secao" id="naofaz-titulo">{T.naoFaz.titulo}</h2>
-        <p class="texto-grande">{T.naoFaz.texto}</p>
+  <section class="secao-marfim" aria-labelledby="crencas-titulo">
+    <EnfeitesMarfim />
+    <div class="secao-marfim__corpo">
+      <h2 class="display t-h2-sm crencas__titulo" id="crencas-titulo">{crencas.titulo}</h2>
+      <div class="grade-cartoes">
+        {crencas.itens.map((c) => {
+          const ic = ICONES_PILAR[c.icone as keyof typeof ICONES_PILAR];
+          return (
+          <div class="cartao-branco">
+            <img class="cartao-branco__icone" src={ic.src} alt="" width={ic.width} height={ic.height} />
+            <h3 class="cartao-branco__titulo">{c.titulo}</h3>
+            <p class="cartao-branco__texto">{c.texto}</p>
+          </div>
+          );
+        })}
       </div>
-      <ul class="linhas">
-        {T.naoFaz.itens.map((f) => <li class="linha linha--simples"><Ic nome="nao" selo /><p>{f}</p></li>)}
-      </ul>
     </div>
   </section>
-</Institucional>
+
+  <section class="compromissos container" aria-labelledby="compromissos-titulo">
+    <div class="compromissos__intro">
+      <h2 class="display t-h2-sm" id="compromissos-titulo">{compromissos.titulo}</h2>
+      <p class="lead">{compromissos.texto}</p>
+    </div>
+    <ul class="compromissos__lista">
+      {compromissos.itens.map((item) => (
+        <li class="compromissos__item">
+          <span class={`tile tile--${item.tom}`} aria-hidden="true" set:html={ICONE_COMPROMISSO[item.icone as keyof typeof ICONE_COMPROMISSO] ?? ''} />
+          <div class="compromissos__texto">
+            <h3 class="compromissos__titulo">{item.titulo}</h3>
+            <p class="compromissos__apoio">{item.texto}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="secao-cta">
+    <div class="bloco-cta bloco-cta--goiaba">
+      <EnfeitesBloco tom="goiaba" />
+      <div class="bloco-cta__texto">
+        <h2 class="bloco-cta__titulo">{cta.titulo}</h2>
+        <p class="bloco-cta__apoio">{cta.texto}</p>
+      </div>
+      <a class="btn btn--primario" href={cta.botao.href}>{cta.botao.texto}</a>
+    </div>
+  </section>
+</Site>

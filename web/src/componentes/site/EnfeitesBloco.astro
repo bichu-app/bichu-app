@@ -1,0 +1,24 @@
+---
+/**
+ * Camada decorativa dos BLOCOS COLORIDOS (bloco verde da Home, CTAs goiaba/verde
+ * de Sobre e Contato). Manchas, folhas, patinhas, onda pontilhada e um brilho no
+ * canto, como no handoff. Vai como primeiro filho de um bloco com `overflow:
+ * hidden` e `position: relative`. `tom` troca as cores das folhas e da mancha
+ * escura para combinar com a cor do bloco. Puramente decorativo (aria-hidden).
+ */
+interface Props { tom: 'verde' | 'goiaba'; }
+const { tom } = Astro.props;
+const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
+---
+<div class="enfeites bloco-deco" data-tom={tom} aria-hidden="true">
+  <span class="blob-claro"></span>
+  <span class="blob-escuro"></span>
+  <svg class="onda" viewBox="0 0 1200 80" preserveAspectRatio="none"><path d="M0 50C150 20 300 18 450 36C600 54 750 66 900 50C1020 38 1110 24 1200 30" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+  {['a', 'b', 'c', 'd', 'e', 'f'].map((k) => (
+    <svg class={`folha folha--${k}`} viewBox="0 0 24 24" fill="currentColor"><path d={FOLHA}/></svg>
+  ))}
+  {['a', 'b', 'c'].map((k) => (
+    <svg class={`patinha patinha--${k}`} viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="5.5" cy="9" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="18.5" cy="9" r="2.4"/></svg>
+  ))}
+  <svg class="brilho brilho-canto" viewBox="0 0 60 60"><path d="M14 30C18 20 24 12 32 6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M28 44C36 38 44 34 54 32" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+</div>

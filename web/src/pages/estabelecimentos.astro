@@ -1,0 +1,235 @@
+---
+/** Página PARA ESTABELECIMENTOS, fiel a prototipo/Estabelecimentos.html.
+ *  O cadastro envia para POST /public/establishment-interest. */
+export const prerender = false;
+
+import Site from '../layouts/Site.astro';
+import Ilustra from '../componentes/Ilustra.astro';
+import EnfeitesMarfim from '../componentes/site/EnfeitesMarfim.astro';
+import { ICONES } from '../componentes/site/icones.ts';
+import { ESTABELECIMENTOS } from '../conteudo/site.ts';
+import { clienteDaApi, executar } from '../api/chamar.ts';
+import { reduzirEnvio, type EnvioDoFormulario } from '../dominio/envio-do-formulario.ts';
+
+const { hero, beneficios, indicadosTitulo, indicados, indicadosNota, como, cadastro } = ESTABELECIMENTOS;
+const TIPOS = new Set(cadastro.tipos.map((t) => t.v));
+const CONTATO_TIPOS = new Set(cadastro.contatoTipos.map((t) => t.v));
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+let envio: EnvioDoFormulario | null = null;
+let v = { nome: '', tipo: '', ong: false, cidade: '', uf: '', bairro: '', cep: '', contatoTipo: 'website', contatoValor: '', email: '', recado: '' };
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData().catch(() => null);
+  const txt = (nome: string) => {
+    const x = f?.get(nome);
+    return typeof x === 'string' ? x.trim() : '';
+  };
+  v = {
+    nome: txt('nome'), tipo: txt('tipo'), ong: f?.get('ong') === 'on',
+    cidade: txt('cidade'), uf: txt('uf').toUpperCase(), bairro: txt('bairro'),
+    cep: txt('cep'), contatoTipo: txt('contatoTipo') || 'website', contatoValor: txt('contatoValor'),
+    email: txt('email'), recado: txt('recado'),
+  };
+
+  let cliente: string | undefined;
+  try { cliente = Astro.clientAddress; } catch { cliente = undefined; }
+  const api = clienteDaApi(Astro.request, cliente);
+
+  const cepLimpo = v.cep.replace(/\D/g, '');
+  const kind = (TIPOS.has(v.tipo as (typeof cadastro.tipos)[number]['v']) ? v.tipo : 'store') as (typeof cadastro.tipos)[number]['v'];
+  const contatoKind = (CONTATO_TIPOS.has(v.contatoTipo as (typeof cadastro.contatoTipos)[number]['v']) ? v.contatoTipo : 'website') as (typeof cadastro.contatoTipos)[number]['v'];
+
+  const r = await executar(() =>
+    api.POST('/public/establishment-interest', {
+      body: {
+        display_name: v.nome,
+        kind,
+        entity_kind: v.ong ? 'organization' : 'professional',
+        city: v.cidade,
+        state: v.uf,
+        ...(v.bairro ? { neighborhood: v.bairro } : {}),
+        ...(cepLimpo ? { postal_code: cepLimpo } : {}),
+        public_contact: { kind: contatoKind, value: v.contatoValor },
+        contact_email: v.email,
+        ...(v.recado ? { note: v.recado } : {}),
+      },
+    }),
+  );
+  envio = reduzirEnvio(r);
+
+  if (envio.estado === 'enviado') Astro.response.status = 202;
+  else if (envio.estado === 'muitas-tentativas') Astro.response.status = 429;
+  else if (envio.estado === 'fora-do-ar') { Astro.response.status = 503; Astro.response.headers.set('Retry-After', '20'); }
+  else Astro.response.status = 400;
+}
+
+const erros = envio?.estado === 'invalido' ? envio.erros : new Map<string, string>();
+const enviado = envio?.estado === 'enviado';
+const erroDe = (campo: string) => erros.get(campo);
+---
+<Site titulo={ESTABELECIMENTOS.titulo} descricao={ESTABELECIMENTOS.descricao} atual="estabelecimentos">
+  <section class="pagina-hero container">
+    <div class="pagina-hero__texto">
+      <span class="eyebrow">{hero.eyebrow}</span>
+      <h1 class="display t-hero">{hero.titulo}</h1>
+      <p class="lead pagina-hero__lead">{hero.texto}</p>
+      <div class="pagina-acoes">
+        <a class="btn btn--primario" href={hero.botaoPrimario.href}>{hero.botaoPrimario.texto}</a>
+        <a class="btn btn--secundario" href={hero.botaoSecundario.href}>{hero.botaoSecundario.texto}</a>
+      </div>
+    </div>
+    <div class="ilustra-caixa pagina-hero__arte estab-hero__arte">
+      <span class="mancha mancha--manteiga" aria-hidden="true"></span>
+      <Ilustra familia={hero.familia} alt={hero.alt} principal tamanhos="(min-width: 905px) 520px, 92vw" />
+      <div class="estab-hero__cartao">
+        <div class="mini-perfil">
+          <span class="mini-perfil__avatar" aria-hidden="true"></span>
+          <span class="canal__dados"><strong class="mini-perfil__nome">{hero.cartao.nome}</strong><span class="mini-perfil__sub">{hero.cartao.tipo}</span></span>
+        </div>
+        <span class="selo-mini selo-mini--verde">{hero.cartao.selo}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="beneficios" aria-labelledby="beneficios-titulo">
+    <h2 class="display t-h2 beneficios__titulo" id="beneficios-titulo">{beneficios.titulo}</h2>
+    <div class="beneficios__grade">
+      {beneficios.itens.map((b) => (
+        <div class="cartao-beneficio">
+          <div class="cartao-beneficio__corpo">
+            <h3 class="cartao-branco__titulo">{b.titulo}</h3>
+            <p class="cartao-branco__texto">{b.texto}</p>
+          </div>
+          <div class={`cartao-beneficio__faixa tom-${b.tom}`}></div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="indicados" aria-labelledby="indicados-titulo">
+    <div class="eventos__cab">
+      <div class="eventos__titulo">
+        <span class="eyebrow">{indicadosTitulo.eyebrow}</span>
+        <h2 class="display t-h2-sm" id="indicados-titulo">{indicadosTitulo.titulo}</h2>
+        <p class="lead indicados__lead">{indicadosTitulo.texto}</p>
+      </div>
+    </div>
+    <div class="indicados__grade">
+      {indicados.map((pro) => (
+        <div class="cartao-prof">
+          <div class="cartao-prof__cab">
+            <span class={`cartao-prof__avatar tom-${pro.tom}`} aria-hidden="true">{pro.iniciais}</span>
+            <span class="canal__dados"><strong class="cartao-prof__nome">{pro.nome}</strong><span class="pv-sub">{pro.tipo}</span></span>
+          </div>
+          <div class="cartao-prof__selos">
+            <span class="selo-indica"><span aria-hidden="true" set:html={ICONES.estrela} />{pro.indicacoes}</span>
+            <span class="selo-verificado">Verificado</span>
+          </div>
+          <p class="cartao-prof__quote">{pro.quote}</p>
+        </div>
+      ))}
+    </div>
+    <p class="nota-dinamica">{indicadosNota}</p>
+  </section>
+
+  <section class="secao-marfim" id="como" aria-labelledby="como-titulo">
+    <EnfeitesMarfim />
+    <div class="secao-marfim__corpo">
+      <div class="passos__cab">
+        <h2 class="display t-h2" id="como-titulo">{como.titulo}</h2>
+        <p class="lead cadastro__lead">{como.texto}</p>
+      </div>
+      <div class="passos__trilha">
+        <svg class="passos__onda" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M120 22C320 -6 480 50 600 22C720 -6 880 50 1080 22" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+        <ol class="passos__grade">
+          {como.passos.map((passo) => (
+            <li class="passo">
+              <span class="passo__num" aria-hidden="true">{passo.num}</span>
+              <div class="passo__mock">
+                {passo.num === '1' && (
+                  <>
+                    <span class="mock-rotulo">Nome do estabelecimento</span>
+                    <span class="mock-input">Pet Shop Amigo Fiel</span>
+                    <span class="mock-rotulo">Serviços</span>
+                    <span class="mock-chips"><span class="mock-chip">Banho e tosa</span><span class="mock-chip">Ração</span></span>
+                    <span class="mock-btn">Enviar cadastro</span>
+                  </>
+                )}
+                {passo.num === '2' && (
+                  <>
+                    <span class="selo-mini selo-mini--manteiga">Em revisão</span>
+                    <span class="mock-item"><span class="mock-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Endereço confirmado</span>
+                    <span class="mock-item"><span class="mock-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Site e contatos conferidos</span>
+                    <span class="mock-item mock-item--pendente"><span class="mock-check mock-check--vazio"></span>Fotos aprovadas</span>
+                  </>
+                )}
+                {passo.num === '3' && (
+                  <>
+                    <span class="mock-perfil"><span class="mock-perfil__avatar tom-verde"></span><span class="canal__dados"><strong class="mock-nome">Pet Shop Amigo Fiel</strong><span class="mock-sub">Banho e tosa · Aberto agora</span></span></span>
+                    <span class="selo-mini selo-mini--verde">Indicado por tutores</span>
+                    <span class="mock-quote">“Atendimento carinhoso, recomendo.”</span>
+                    <span class="selo-mini selo-mini--carmim">Publicado na Rede</span>
+                  </>
+                )}
+              </div>
+              <h3 class="passo__titulo">{passo.titulo}</h3>
+              <p class="passo__texto">{passo.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="cadastro" id="cadastro">
+    <div class="cadastro__intro">
+      <h2 class="display t-h2-sm">{cadastro.titulo}</h2>
+      <p class="lead">{cadastro.texto}</p>
+    </div>
+    <div class="cartao-form">
+      {enviado ? (
+        <div class="form-enviado" tabindex="-1">
+          <span class="form-enviado__selo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <h2 class="form-enviado__titulo">{cadastro.enviado.titulo}</h2>
+          <p class="form-enviado__texto">{cadastro.enviado.texto}</p>
+          <a class="btn btn--secundario" href="/estabelecimentos#cadastro">{cadastro.enviado.botao}</a>
+        </div>
+      ) : (
+        <form class="form form--grade" method="post" action="/estabelecimentos#cadastro">
+          {envio?.estado === 'muitas-tentativas' && (
+            <p class="form-aviso campo--largo" role="alert">Muitos envios em pouco tempo. Tente de novo mais tarde.</p>
+          )}
+          {envio?.estado === 'fora-do-ar' && (
+            <p class="form-aviso campo--largo" role="alert">Não conseguimos enviar agora. Tente de novo em instantes.</p>
+          )}
+          {envio?.estado === 'invalido' && envio.mensagemGeral && (
+            <p class="form-aviso campo--largo" role="alert">{envio.mensagemGeral}</p>
+          )}
+          <label class="campo campo--largo">Nome do estabelecimento<input type="text" name="nome" required maxlength="120" placeholder="Como aparece na fachada" value={v.nome} aria-invalid={erros.has('display_name') ? 'true' : undefined} />{erroDe('display_name') && <span class="campo-erro">{erroDe('display_name')}</span>}</label>
+          <label class="campo">Tipo de negócio
+            <select name="tipo" required aria-invalid={erros.has('kind') ? 'true' : undefined}>
+              <option value="" disabled selected={!v.tipo}>Selecione</option>
+              {cadastro.tipos.map((t) => <option value={t.v} selected={t.v === v.tipo}>{t.rotulo}</option>)}
+            </select>{erroDe('kind') && <span class="campo-erro">{erroDe('kind')}</span>}
+          </label>
+          <label class="campo campo--caixa"><input type="checkbox" name="ong" checked={v.ong} /><span>Somos uma ONG ou organização</span></label>
+          <label class="campo">Cidade<input type="text" name="cidade" required maxlength="120" placeholder="Ex.: São Paulo" value={v.cidade} aria-invalid={erros.has('city') ? 'true' : undefined} />{erroDe('city') && <span class="campo-erro">{erroDe('city')}</span>}</label>
+          <label class="campo">Estado (UF)<input type="text" name="uf" required maxlength="2" placeholder="Ex.: SP" value={v.uf} aria-invalid={erros.has('state') ? 'true' : undefined} />{erroDe('state') && <span class="campo-erro">{erroDe('state')}</span>}</label>
+          <label class="campo">Bairro<input type="text" name="bairro" maxlength="120" placeholder="Ex.: Vila Mariana" value={v.bairro} aria-invalid={erros.has('neighborhood') ? 'true' : undefined} />{erroDe('neighborhood') && <span class="campo-erro">{erroDe('neighborhood')}</span>}</label>
+          <label class="campo">CEP (opcional)<input type="text" name="cep" inputmode="numeric" maxlength="9" placeholder="Só números" value={v.cep} aria-invalid={erros.has('postal_code') ? 'true' : undefined} />{erroDe('postal_code') && <span class="campo-erro">{erroDe('postal_code')}</span>}</label>
+          <label class="campo">Contato público
+            <select name="contatoTipo">
+              {cadastro.contatoTipos.map((t) => <option value={t.v} selected={t.v === v.contatoTipo}>{t.rotulo}</option>)}
+            </select>{erroDe('public_contact.kind') && <span class="campo-erro">{erroDe('public_contact.kind')}</span>}
+          </label>
+          <label class="campo">Site ou @ do Instagram<input type="text" name="contatoValor" required placeholder="https://seunegocio.com.br ou @seunegocio" value={v.contatoValor} aria-invalid={erros.has('public_contact.value') ? 'true' : undefined} />{erroDe('public_contact.value') && <span class="campo-erro">{erroDe('public_contact.value')}</span>}</label>
+          <label class="campo campo--largo">E-mail de contato<input type="email" name="email" required maxlength="254" placeholder="voce@seunegocio.com.br" autocomplete="email" value={v.email} aria-invalid={erros.has('contact_email') ? 'true' : undefined} />{erroDe('contact_email') && <span class="campo-erro">{erroDe('contact_email')}</span>}</label>
+          <label class="campo campo--largo">Recado para a revisão (opcional)<textarea name="recado" rows="3" maxlength="2000" placeholder="Algo que ajude a conferir seu negócio.">{v.recado}</textarea>{erroDe('note') && <span class="campo-erro">{erroDe('note')}</span>}</label>
+          <button type="submit" class="btn btn--primario campo--largo">Enviar cadastro</button>
+        </form>
+      )}
+    </div>
+  </section>
+</Site>

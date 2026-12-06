@@ -1,0 +1,165 @@
+---
+/** Página RECURSOS, fiel a prototipo/Recursos.html. */
+import Site from '../layouts/Site.astro';
+import Ilustra from '../componentes/Ilustra.astro';
+import EnfeitesMarfim from '../componentes/site/EnfeitesMarfim.astro';
+import SelosLojas from '../componentes/site/SelosLojas.astro';
+import { ICONES } from '../componentes/site/icones.ts';
+import { RECURSOS } from '../conteudo/site.ts';
+
+const { topo, secoes, eventosTitulo, eventos, eventosNota, faq, ctaTurma } = RECURSOS;
+---
+<Site titulo={RECURSOS.titulo} descricao={RECURSOS.descricao} atual="recursos">
+  <section class="recursos-topo">
+    <div class="recursos-topo__titulo">
+      <span class="eyebrow">{topo.eyebrow}</span>
+      <h1 class="display t-hero">{topo.titulo}</h1>
+    </div>
+    <p class="recursos-topo__lead">{topo.lead}</p>
+  </section>
+
+  <section class="seletor" data-seletor>
+    <div class="seletor__abas" role="tablist" aria-label="Seções do app">
+      {secoes.map((s, i) => (
+        <button type="button" role="tab" class="aba" id={`aba-${s.id}`} data-aba={s.id} aria-controls={`painel-${s.id}`} aria-selected={i === 0 ? 'true' : 'false'}>{s.nome}</button>
+      ))}
+    </div>
+
+    {secoes.map((s, i) => (
+      <div class="seletor__painel" role="tabpanel" id={`painel-${s.id}`} data-painel={s.id} aria-labelledby={`aba-${s.id}`} hidden={i !== 0}>
+        <div class="seletor__info">
+          <span class={`seletor__chip fundo--${s.fundo}`}>{s.nome}</span>
+          <h2 class="seletor__chamada">{s.chamada}</h2>
+          <p class="lead">{s.texto}</p>
+          <ul class="seletor__lista">
+            {s.pontos.map((pt) => (
+              <li>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                {pt}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class={`seletor__previa fundo--${s.fundo}`}>
+          {s.previa === 'pets' && (
+            <div class="pv pv--estreito">
+              <div class="pv-cartao">
+                <Ilustra familia="cao-do-cartao" alt="Foto do perfil de um cão caramelo" class="pv-cartao__foto" tamanhos="360px" />
+                <div class="pv-cartao__corpo">
+                  <strong class="pv-nome">Paçoca</strong>
+                  <span class="pv-sub">Vira-lata · caramelo e branco · microchip cadastrado</span>
+                  <span class="selo-mini selo-mini--verde">Encontrado pela comunidade</span>
+                </div>
+              </div>
+            </div>
+          )}
+          {s.previa === 'rede' && (
+            <div class="pv pv--medio">
+              <div class="pv-cartao">
+                <Ilustra familia="evento" alt="Encontro de vizinhos e pets na praça" class="pv-evento__foto" tamanhos="380px" />
+                <div class="pv-cartao__corpo pv-cartao__corpo--evento">
+                  <strong class="pv-evento__titulo">Piquenique pet</strong>
+                  <span class="pv-sub">Sábado, 10h · Parque Ibirapuera</span>
+                </div>
+              </div>
+              <div class="pv-linha">
+                <span class="pv-stack pv-stack--g2"><strong class="pv-forte">Adestramento Bom Companheiro</strong><span class="pv-sub pv-sub--mini">Indicado por vizinhos</span></span>
+                <span class="pv-linha__acao">Ver perfil</span>
+              </div>
+            </div>
+          )}
+          {s.previa === 'mural' && (
+            <div class="pv pv--medio">
+              <div class="pv-post">
+                <div class="pv-post__cab">
+                  <span class="pv-avatar" aria-hidden="true"></span>
+                  <span class="pv-stack"><strong class="pv-forte">Marina</strong><span class="pv-sub pv-sub--mini">há 2 horas</span></span>
+                </div>
+                <p class="pv-post__texto">Primeiro passeio da Luna com a turma. Saiu cansada e feliz, obrigada a todo mundo que apareceu.</p>
+                <Ilustra familia="calcada" alt="Foto da publicação: tutores e cães na calçada" class="pv-post__foto" tamanhos="340px" />
+              </div>
+            </div>
+          )}
+          {s.previa === 'loja' && (
+            <div class="pv pv--estreito">
+              <div class="pv-cupom">
+                <span class="eyebrow">Cupom Bichu</span>
+                <strong class="pv-cupom__valor">15% de desconto</strong>
+                <span class="pv-sub">Em produtos de parceiros selecionados</span>
+              </div>
+              <div class="pv-linha">
+                <span class="pv-stack pv-stack--g2"><strong class="pv-forte">Ração premium 10 kg</strong><span class="pv-sub pv-sub--mini">Preço consultado hoje</span></span>
+                <span class="pv-linha__acao">Ir à loja</span>
+              </div>
+            </div>
+          )}
+          {s.previa === 'auau' && (
+            <div class="pv pv-chat">
+              <div class="pv-balao pv-balao--eles">Oi! Era você com a Nina no parque hoje cedo?</div>
+              <div class="pv-balao pv-balao--voce">Era sim! Ela adorou o Bob. Vamos juntos no sábado?</div>
+              <div class="pv-balao pv-balao--eles">Fechado, te encontro lá às 9h.</div>
+            </div>
+          )}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="eventos">
+    <div class="eventos__cab">
+      <div class="eventos__titulo">
+        <span class="eyebrow">{eventosTitulo.eyebrow}</span>
+        <h2 class="display t-h2-sm">{eventosTitulo.titulo}</h2>
+      </div>
+      <a class="link-sublinhado" href={eventosTitulo.link.href}>{eventosTitulo.link.texto}</a>
+    </div>
+    <div class="eventos__grade">
+      {eventos.map((e) => (
+        <a class="cartao-evento" href="/#baixar">
+          <span class={`data-selo data-selo--${e.tom}`} aria-hidden="true">
+            <span class="data-selo__dia">{e.dia}</span>
+            <span class="data-selo__num">{e.num}</span>
+            <span class="data-selo__dia">{e.mes}</span>
+          </span>
+          <span class="cartao-evento__corpo">
+            <span class="selo-mini selo-mini--verde">{e.selo}</span>
+            <strong class="cartao-evento__nome">{e.nome}</strong>
+            <span class="cartao-evento__local"><span aria-hidden="true" set:html={ICONES.pin} />{e.local}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+    <p class="nota-dinamica">{eventosNota}</p>
+  </section>
+
+  <section class="secao-marfim faq" aria-labelledby="faq-titulo">
+    <EnfeitesMarfim />
+    <div class="faq__corpo">
+      <div class="faq__intro">
+        <h2 class="display t-h2-sm" id="faq-titulo">{faq.titulo}</h2>
+        <p class="lead">Não achou a sua? <a href="/contato">Fale com a gente</a>.</p>
+        <div class="ilustra-caixa faq__arte">
+          <span class="mancha mancha--manteiga" aria-hidden="true"></span>
+          <Ilustra familia={faq.familia} alt={faq.alt} tamanhos="(min-width: 905px) 380px, 92vw" />
+          <div class="faq__balao">{faq.balao}</div>
+        </div>
+      </div>
+      <div class="acordeao">
+        {faq.itens.map((f, i) => (
+          <details open={i === 0}>
+            <summary>{f.p}</summary>
+            <p>{f.r}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-turma">
+    <h2 class="display t-h2-sm">{ctaTurma}</h2>
+    <SelosLojas />
+  </section>
+
+  <script src="../scripts/seletor-site.ts"></script>
+</Site>

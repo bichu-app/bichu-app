@@ -1,6 +1,6 @@
 ---
 export const prerender = false;
-import Publica from '../../layouts/Publica.astro';
+import Tag from '../../layouts/Tag.astro';
 import ProcurarCodigo from '../../componentes/ProcurarCodigo.astro';
 import { TAG } from '../../conteudo/tag.ts';
 
@@ -15,6 +15,6 @@ Astro.response.status = 400;
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ---
-<Publica titulo={TAG.tituloDaPagina} descricao={TAG.descricaoDaPagina}>
+<Tag titulo={TAG.tituloDaPagina} descricao={TAG.descricaoDaPagina}>
   <ProcurarCodigo codigo="" />
-</Publica>
+</Tag>

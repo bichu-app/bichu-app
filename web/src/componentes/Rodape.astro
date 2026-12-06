@@ -1,32 +1,53 @@
 ---
+/**
+ * O RODAPE DO PARQUE (handoff, 05/12/2026): a cena do parque sai do ceu claro,
+ * o logotipo fica no meio dela, e embaixo a faixa de terra carrega a frase, as
+ * colunas, os canais e a linha legal.
+ *
+ * A ilustracao entra pelas imagens PRONTAS (`imagens-prontas.ts`), nunca por
+ * `/_image`: o layout serve rota de servidor. Social so Instagram, e a linha
+ * legal com o aviso de recompensa, pelas razoes escritas em `comum.ts`.
+ */
+import Ilustra from './Ilustra.astro';
 import IconeInstagram from './IconeInstagram.astro';
-import IconeEmail from './IconeEmail.astro';
-import lockup from '../assets/marca/lockup-claro.svg';
+import logotipo from '../assets/marca/logo-horizontal.svg';
 import { CONTATO, MARCA, RODAPE } from '../conteudo/comum.ts';
 ---
-<span class="divisor-onda divisor-onda--carmim" aria-hidden="true"></span>
 <footer class="rodape">
-  <div class="rodape__colunas">
-    <div class="rodape__coluna">
-      <img class="rodape__lockup" src={lockup.src} alt={MARCA.nome} width={lockup.width} height={lockup.height} loading="lazy" />
-      <p class="texto-pequeno">{MARCA.descritor}</p>
-    </div>
-    {RODAPE.colunas.map((coluna) => (
-      <div class="rodape__coluna">
-        <h2 class="rodape__titulo sobretitulo">{coluna.titulo}</h2>
-        <ul>
-          {coluna.links.map((l) => <li><a class="link" href={l.href}>{l.texto}</a></li>)}
-        </ul>
+  <div class="rodape__parque">
+    <span class="rodape__onda" aria-hidden="true"></span>
+    <Ilustra familia="parque-rodape" alt={RODAPE.parqueAlt} tamanhos="100vw" class="rodape__cena" />
+    <img class="rodape__logo" src={logotipo.src} alt={MARCA.altLogotipo} width={logotipo.width} height={logotipo.height} loading="lazy" />
+  </div>
+
+  <div class="rodape__terra">
+    <div class="rodape__grade">
+      <div class="rodape__intro">
+        <p class="rodape__frase">{RODAPE.frase}</p>
+        <p class="rodape__apoio">{RODAPE.apoio}</p>
       </div>
-    ))}
+
+      <div class="rodape__navs">
+        {RODAPE.colunas.map((coluna) => (
+          <nav class="rodape__coluna" aria-label={coluna.titulo}>
+            <p class="rodape__titulo">{coluna.titulo}</p>
+            {coluna.links.map((l) => <a class="link rodape__link" href={l.href}>{l.texto}</a>)}
+          </nav>
+        ))}
+        <nav class="rodape__coluna" aria-label={RODAPE.socialTitulo}>
+          <p class="rodape__titulo">{RODAPE.socialTitulo}</p>
+          <a class="rodape__rede" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={RODAPE.instagramRotulo}>
+            <span class="rodape__rede-icone"><IconeInstagram /></span>
+            <span>Instagram</span>
+          </a>
+          <a class="link rodape__link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}>{CONTATO.email}</a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="rodape__base">
+      <p class="rodape__legal">{RODAPE.legal}</p>
+      <p class="rodape__manuscrito" aria-hidden="true">{RODAPE.manuscrito}</p>
+    </div>
   </div>
-  <div class="rodape__contato">
-    <a class="link" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={RODAPE.instagramRotulo}>
-      <IconeInstagram /><span>{CONTATO.instagram.usuario}</span>
-    </a>
-    <a class="link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}>
-      <IconeEmail /><span>{CONTATO.email}</span>
-    </a>
-  </div>
-  <p class="rodape__legal texto-pequeno">{RODAPE.legal}</p>
 </footer>

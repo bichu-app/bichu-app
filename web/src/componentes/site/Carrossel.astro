@@ -1,0 +1,54 @@
+---
+/**
+ * "O que a comunidade faz": faixa marfim decorada com um carrossel de cartoes.
+ * Circular, tres por vez no desktop (CSS), rolagem com scroll-snap no telefone.
+ * As setas e os pontos so aparecem com JS (atributo `data-sem-js` removido pelo
+ * script): sem JS, vale a rolagem nativa e nada fica morto. A ilustracao nunca
+ * carrega texto por cima (regra da marca): o titulo e o texto ficam na banda
+ * colorida abaixo.
+ */
+import Ilustra from '../Ilustra.astro';
+import EnfeitesMarfim from './EnfeitesMarfim.astro';
+import { HOME } from '../../conteudo/site.ts';
+const { titulo, lead, rotulo, link, itens } = HOME.comunidade;
+---
+<section class="comunidade" aria-labelledby="comunidade-titulo">
+  <EnfeitesMarfim />
+
+  <div class="comunidade__corpo carrossel" data-carrossel data-sem-js>
+    <div class="comunidade__topo">
+      <div class="comunidade__titulo">
+        <h2 class="display t-h2" id="comunidade-titulo">{titulo}</h2>
+        <p class="lead">{lead}</p>
+      </div>
+      <div class="setas">
+        <button type="button" class="seta seta--anterior" data-anterior aria-label="Ver cartões anteriores">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button type="button" class="seta seta--proximo" data-proximo aria-label="Ver próximos cartões">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="carrossel__janela" data-janela tabindex="0" role="group" aria-label={rotulo}>
+      <div class="carrossel__trilha" data-trilha>
+        {itens.map((c) => (
+          <a class="cartao-faz" href={link}>
+            <Ilustra familia={c.familia} alt={c.alt} class="cartao-faz__arte" tamanhos="(min-width: 905px) 24rem, 82vw" />
+            <span class={`cartao-faz__banda cartao-faz__banda--${c.cor}`}>
+              <span class="cartao-faz__titulo">{c.titulo}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </span>
+              <span class="cartao-faz__texto">{c.texto}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="pontos" data-pontos aria-hidden="true"></div>
+  </div>
+
+  <script src="../../scripts/carrossel-site.ts"></script>
+</section>

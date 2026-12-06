@@ -52,6 +52,27 @@ const FAMILIAS = [
   // Ilustracao.astro
   ilustracao('tres-pessoas', 'ilustracao-tres-pessoas'),
   ilustracao('encontro', 'ilustracao-evento-no-bairro'),
+  // Ilustracoes do handoff do cliente (05/12/2026): traco cheio, fundo
+  // transparente, assentadas sobre uma mancha organica. Mesma familia/receita.
+  ilustracao('piquenique', 'bichu-piquenique'),
+  ilustracao('seguranca', 'bichu-encontro'),
+  ilustracao('abraco', 'bichu-abraco'),
+  ilustracao('calcada', 'bichu-calcada'),
+  ilustracao('veterinaria-il', 'bichu-veterinaria'),
+  ilustracao('ajuda', 'bichu-ajuda'),
+  ilustracao('adocao', 'bichu-adocao'),
+  ilustracao('adestramento', 'bichu-adestramento'),
+  ilustracao('amigas-banco', 'bichu-amigas-banco'),
+  ilustracao('entrega', 'bichu-entrega'),
+  ilustracao('tres-amigas', 'bichu-tres-amigas'),
+  ilustracao('cao-do-cartao', 'bichu-cao-do-cartao'),
+  ilustracao('evento', 'bichu-evento'),
+  ilustracao('atendente', 'bichu-atendente'),
+  ilustracao('petshop', 'bichu-petshop'),
+  ilustracao('casa', 'bichu-casa'),
+  // A cena do parque do rodape e panoramica (1536x560) e aparece em largura
+  // cheia: larguras maiores, e fundo transparente para assentar sobre o ceu.
+  { familia: 'ilustracao-parque-rodape', fonte: 'ilustracoes/bichu-parque-rodape.png', larguras: [800, 1200, 1536], formatos: ['avif', 'webp'] },
   // Institucional.astro: a imagem da previa de link (og:image), 1200 x 630.
   { familia: 'previa', fonte: 'ilustracoes/ilustracao-tres-pessoas.png', larguras: [1200], altura: 630, formatos: ['jpeg'], qualidade: 80 },
 ];

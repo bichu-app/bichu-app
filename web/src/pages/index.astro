@@ -1,193 +1,151 @@
 ---
-import Institucional from '../layouts/Institucional.astro';
-import Icone from '../componentes/Icone.astro';
-import Ic, { type NomeDoIcone } from '../componentes/Ic.astro';
-import Ilustracao from '../componentes/Ilustracao.astro';
-import Manuscrito from '../componentes/Manuscrito.astro';
-import CabecalhoDaSecao from '../componentes/CabecalhoDaSecao.astro';
-import Foto from '../componentes/Foto.astro';
-import Plaquinha from '../componentes/Plaquinha.astro';
-import Linhas from '../componentes/Linhas.astro';
-import Instagram from '../componentes/Instagram.astro';
-import BaixeApp from '../componentes/BaixeApp.astro';
-import Lojas from '../componentes/Lojas.astro';
-import MaqueteRede from '../componentes/MaqueteRede.astro';
-import DemoMural from '../componentes/DemoMural.astro';
-import DemoConexao from '../componentes/DemoConexao.astro';
-import DemoAlerta from '../componentes/DemoAlerta.astro';
-import DemoPlaquinha from '../componentes/DemoPlaquinha.astro';
-import { HOME as T } from '../conteudo/home.ts';
-// As maquetes e as demonstracoes so existem nesta pagina, e o CSS delas vem so
-// para ca: as outras rotas institucionais nao pagam por ele no orcamento.
-import '../styles/maquete.css';
-import '../styles/home.css';
+/**
+ * HOME institucional, refeita do handoff (prototipo/Main.html, 05/12/2026).
+ * Layout e copy fieis ao prototipo; cores, tipografia e raios saem de
+ * `estilos/site.css` (tokens.css do handoff). As ilustracoes entram pelas
+ * imagens PRONTAS, nunca por `/_image`.
+ */
+import Site from '../layouts/Site.astro';
+import Ilustra from '../componentes/Ilustra.astro';
+import Carrossel from '../componentes/site/Carrossel.astro';
+import EnfeitesBloco from '../componentes/site/EnfeitesBloco.astro';
+import SelosLojas from '../componentes/site/SelosLojas.astro';
+import { HOME } from '../conteudo/site.ts';
 
-const DEMOS = { mural: DemoMural, conexao: DemoConexao, alerta: DemoAlerta, plaquinha: DemoPlaquinha };
-const GLIFOS_DAS_ABAS = ['evento', 'lugar', 'pessoa-lupa'] as const;
+import iconeComunidade from '../assets/marca/icone-pilar-comunidade.svg';
+import iconeBairro from '../assets/marca/icone-pilar-bairro.svg';
+import iconeProximidade from '../assets/marca/icone-pilar-proximidade.svg';
+import iconeEncontros from '../assets/marca/icone-pilar-encontros.svg';
+import iconeApp from '../assets/marca/icone-app.png';
+
+const ICONES_PILAR = {
+  comunidade: iconeComunidade,
+  bairro: iconeBairro,
+  proximidade: iconeProximidade,
+  encontros: iconeEncontros,
+};
+
+const { hero, pilares, seguranca, frase, estabelecimentos, baixar } = HOME;
+
+// Icones de traco dos chips da frase (herdam currentColor do `.ic-verde`).
+const CHIP_ICONE: Record<string, string> = {
+  coracao: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.4-7 11-7 11z"/></svg>',
+  escudo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
+  pessoas: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+};
 ---
-<Institucional titulo={T.titulo} descricao={T.descricao} atual="/" temBaixeApp>
-  <section class="hero hero--home" aria-labelledby="hero-titulo">
-    <span class="blob blob--1" aria-hidden="true"></span>
-    <span class="blob blob--2" aria-hidden="true"></span>
+<Site titulo={HOME.titulo} descricao={HOME.descricao} atual="home">
+  <!-- HERO -->
+  <section class="hero container">
     <div class="hero__texto">
-      <h1 class="hero__titulo titulo-display" id="hero-titulo">{T.hero.titulo}</h1>
-      <Manuscrito>{T.hero.manuscrito}</Manuscrito>
-      <p class="hero__lead">{T.hero.lead}</p>
-      <Lojas />
-    </div>
-    <div class="hero__ilustracao">
-      <Ilustracao recorte="tres-pessoas" alt={T.hero.alt} principal />
-    </div>
-  </section>
-
-  <section class="secao pilares" aria-labelledby="pilares-titulo">
-    <CabecalhoDaSecao id="pilares-titulo" titulo={T.pilares.titulo} lead={T.pilares.lead} />
-    <ul class="grade grade--6 pilares__lista">
-      {T.pilares.itens.map((p) => (
-        <li class={`cartao cartao--cor pilar pilar--${p.chave}`}>
-          <div class="pilar__topo">
-            <Ic nome={p.icone as NomeDoIcone} selo />
-            <p class="no-app"><span class="sr-only">{T.pilares.noApp}</span><Ic nome={p.secao} />{p.secaoNome}</p>
-          </div>
-          <h3 class="titulo-item">{p.titulo}</h3>
-          <p class="cartao__texto">{p.texto}</p>
-          <a class="link" href={p.link.href}>{p.link.texto}<Icone nome="chevron_right" /></a>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <span class="divisor-onda" aria-hidden="true"></span>
-  <section class="secao secao--comunidade rede rede--abas" id="rede" aria-labelledby="rede-titulo">
-    <span class="blob blob--3" aria-hidden="true"></span>
-    <div class="rede__texto">
-      <div class="secao__cabecalho">
-        <p class="secao__sobretitulo sobretitulo">{T.rede.sobretitulo}</p>
-        <h2 class="titulo-secao" id="rede-titulo">{T.rede.titulo}</h2>
-        <p class="secao__lead texto-grande">{T.rede.lead}</p>
+      <span class="selo selo--verde">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        {hero.selo}
+      </span>
+      <h1 class="display t-hero">{hero.tituloLinha1}<br />{hero.tituloLinha2}</h1>
+      <p class="lead hero__lead">{hero.lead}</p>
+      <div class="hero__acoes">
+        <SelosLojas />
+        <a class="link-sublinhado" href={hero.link.href}>{hero.link.texto}</a>
       </div>
-      <ul class="rede__abas">
-        {T.rede.abas.map((a, i) => (
-          <li class={`rede__aba ciclo ciclo--${i + 1}`}>
-            <input class="rede__escolha" type="radio" name="rede-aba" id={`rede-aba-${i + 1}`} aria-label={`${T.rede.mostrar} ${a.nome}`} />
-            <span class="rede__aba-icone" aria-hidden="true"><span class={`g g--${GLIFOS_DAS_ABAS[i]}`}></span></span>
-            <h3 class="titulo-item">{a.nome}</h3>
-            <p class="rede__aba-texto">{a.texto}</p>
+    </div>
+
+    <div class="hero__arte">
+      <span class="mancha mancha--verde" aria-hidden="true"></span>
+      <Ilustra familia={hero.familia} alt={hero.alt} principal class="hero__foto" tamanhos="(min-width: 905px) 560px, 92vw" />
+      <svg class="brilho hero__brilho" viewBox="0 0 60 60" aria-hidden="true"><path d="M14 30C18 20 24 12 32 6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M28 44C36 38 44 34 54 32" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+      <div class="assinatura hero__assinatura">
+        <span class="manuscrito">{hero.manuscrito}</span>
+        <svg viewBox="0 0 200 24" aria-hidden="true" width="240" height="22"><path d="M6 17C50 9 110 5 194 7" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILARES -->
+  <section class="pilares container" aria-label={pilares.rotulo}>
+    <div class="pilares__grade">
+      {pilares.itens.map((p) => {
+        const ic = ICONES_PILAR[p.icone as keyof typeof ICONES_PILAR];
+        return (
+        <div class="pilar">
+          <img class="pilar__icone" src={ic.src} alt="" width={ic.width} height={ic.height} />
+          <span class="pilar__texto"><strong>{p.titulo}</strong>{p.texto}</span>
+        </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- SEGURANCA -->
+  <section class="seguranca container" aria-labelledby="seguranca-titulo">
+    <div class="ilustra-caixa seguranca__arte">
+      <span class="mancha mancha--manteiga" aria-hidden="true"></span>
+      <Ilustra familia={seguranca.familia} alt={seguranca.alt} tamanhos="(min-width: 905px) 520px, 92vw" />
+    </div>
+    <div class="seguranca__texto">
+      <h2 class="display t-h2" id="seguranca-titulo">{seguranca.titulo}</h2>
+      <p class="lead">{seguranca.texto}</p>
+      <ul class="lista-check">
+        {seguranca.itens.map((item) => (
+          <li>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            {item}
           </li>
         ))}
       </ul>
-      <a class="botao botao--secundario" href={T.rede.botao.href}>{T.rede.botao.texto}</a>
-    </div>
-    <div class="rede__maquete">
-      <span class="trilha-patinhas" aria-hidden="true"></span>
-      <MaqueteRede />
     </div>
   </section>
 
-  <section class="secao secao--alternada vantagens" aria-labelledby="vantagens-titulo">
-    <span class="blob blob--1" aria-hidden="true"></span>
-    <CabecalhoDaSecao id="vantagens-titulo" titulo={T.vantagens.titulo} lead={T.vantagens.lead} />
-    <ul class="demos">
-      {T.vantagens.itens.map((v) => {
-        const Demo = DEMOS[v.chave];
-        return (
-          <li class={`demo demo--${v.chave}`} id={v.chave}>
-            <Demo />
-            <div class="demo__texto">
-              <h3 class="titulo-item">{v.titulo}</h3>
-              <p class="vantagem__texto">{v.texto}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-    <div class="cartao cartao--linha">
-      <Ic nome={T.vantagens.rg.icone} selo />
-      <h3 class="titulo-item">{T.vantagens.rg.titulo}</h3>
-      <p class="cartao__texto">{T.vantagens.rg.texto}</p>
-    </div>
-  </section>
+  <!-- O QUE A COMUNIDADE FAZ -->
+  <Carrossel />
 
-  <section class="secao privacidade-do-achado" aria-labelledby="privacidade-titulo">
-    <div class="duo duo--inverso">
-      <div class="duo__texto">
-        <h2 class="titulo-secao" id="privacidade-titulo">{T.privacidade.titulo}</h2>
-        <p class="texto-grande">{T.privacidade.texto}</p>
-        <Linhas itens={T.privacidade.formas} />
+  <!-- FRASE -->
+  <section class="frase" aria-label="O Bichu em uma frase">
+    <div class="frase__bloco">
+      <EnfeitesBloco tom="verde" />
+
+      <div class="frase__texto">
+        <p class="frase__manuscrito">{frase.manuscrito}</p>
+        <p class="frase__apoio">{frase.texto}</p>
+        <div class="frase__chips">
+          {frase.chips.map((chip) => (
+            <span class="chip-branco">
+              <span class="ic-verde" aria-hidden="true" set:html={CHIP_ICONE[chip.icone]} />
+              {chip.texto}
+            </span>
+          ))}
+        </div>
+        <a class="btn btn--escuro" href={frase.botao.href}>{frase.botao.texto}</a>
       </div>
-      <div class="duo__imagem">
-        <Foto nome="achado" alt={T.privacidade.alt} forma="achado" />
+
+      <div class="frase__arte">
+        <span class="mancha" aria-hidden="true"></span>
+        <Ilustra familia={frase.familia} alt={frase.alt} class="frase__foto" tamanhos="(min-width: 905px) 420px, 82vw" />
+        <svg class="brilho frase__brilho" viewBox="0 0 60 60" aria-hidden="true"><path d="M14 30C18 20 24 12 32 6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M28 44C36 38 44 34 54 32" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
       </div>
     </div>
   </section>
 
-  <section class="secao chamada-loja" id="loja" aria-labelledby="loja-titulo">
-    <div class="faixa faixa--verde">
-      <div class="faixa__texto">
-        <Ic nome="loja" selo class="selo--grande" />
-        <h2 class="titulo-secao" id="loja-titulo">{T.loja.titulo}</h2>
-        <p class="texto-grande">{T.loja.texto}</p>
+  <!-- ESTABELECIMENTOS -->
+  <section class="estab container">
+    <div class="estab__cartao">
+      <div class="estab__texto">
+        <span class="eyebrow">{estabelecimentos.eyebrow}</span>
+        <h2 class="estab__titulo">{estabelecimentos.titulo}</h2>
+        <p class="lead">{estabelecimentos.texto}</p>
       </div>
-      <Linhas itens={T.loja.pontos} />
-      <p class="faixa__nota"><Ic nome="info" /><span>{T.loja.preco}</span></p>
+      <a class="btn btn--primario" href={estabelecimentos.botao.href}>{estabelecimentos.botao.texto}</a>
     </div>
   </section>
 
-  <section class="secao chamada-profissionais" aria-labelledby="profissionais-titulo">
-    <div class="duo">
-      <div class="duo__imagem">
-        <Foto nome="veterinaria" alt={T.profissionais.alt} />
-      </div>
-      <div class="duo__texto">
-        <Manuscrito>{T.profissionais.manuscrito}</Manuscrito>
-        <h2 class="titulo-secao" id="profissionais-titulo">{T.profissionais.titulo}</h2>
-        <p class="texto-grande">{T.profissionais.texto}</p>
-        <a class="botao botao--secundario" href={T.profissionais.botao.href}>{T.profissionais.botao.texto}</a>
-      </div>
+  <!-- BAIXAR -->
+  <section class="baixar container" id="baixar">
+    <img class="baixar__icone" src={iconeApp.src} alt={baixar.alt} width={iconeApp.width} height={iconeApp.height} />
+    <div class="baixar__texto">
+      <h2 class="display t-h2-sm">{baixar.titulo}</h2>
+      <p class="lead">{baixar.texto}</p>
+      <SelosLojas />
     </div>
   </section>
-
-  <section class="secao secao--alternada mapa-do-app" aria-labelledby="mapa-titulo">
-    <span class="blob blob--3" aria-hidden="true"></span>
-    <CabecalhoDaSecao id="mapa-titulo" sobretitulo={T.mapa.sobretitulo} titulo={T.mapa.titulo} lead={T.mapa.lead} />
-    <ul class="mapa">
-      {T.mapa.itens.map((m) => (
-        <li class={`mapa__item mapa__item--${m.chave}`}>
-          <div class="mapa__topo">
-            <Ic nome={m.chave} selo />
-            <h3 class="titulo-item">{m.nome}</h3>
-          </div>
-          <p class="mapa__texto">{m.texto}</p>
-          {'abas' in m && (
-            <ul class="mapa__abas">
-              {m.abas.map((a) => (
-                <li class="mapa__aba">
-                  <span class={`g g--${a.icone}`} aria-hidden="true"></span>
-                  <p class="mapa__aba-nome">{a.nome}</p>
-                  <p class="mapa__aba-texto">{a.texto}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
-    <div class="duo duo--7-5 mapa-arte">
-      <div class="duo__texto">
-        <Manuscrito>{T.mapa.arte.manuscrito}</Manuscrito>
-        <h3 class="titulo-item">{T.mapa.arte.titulo}</h3>
-        <p class="texto-grande">{T.mapa.arte.texto}</p>
-        <a class="botao botao--secundario" href={T.mapa.arte.botao.href}>{T.mapa.arte.botao.texto}</a>
-      </div>
-      <div class="duo__imagem">
-        <Plaquinha id="plaquinha-da-home" />
-      </div>
-    </div>
-  </section>
-
-  <section class="secao faixa-instagram" aria-labelledby="instagram-titulo">
-    <Instagram nivel={2} />
-  </section>
-
-  <BaixeApp titulo={T.baixeApp.titulo} texto={T.baixeApp.texto} />
-</Institucional>
+</Site>

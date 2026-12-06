@@ -14337,6 +14337,360 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  # ======================================================================
+  # OS DOIS FORMULARIOS PUBLICOS DO SITE (cliente, 28/11/2026)
+  # ======================================================================
+  #
+  # Pedido dele, literal: "esta faltando tambem o formulario de contato geral
+  # do site, traga um campo de motivo com as principais sugestoes de contato",
+  # e, respondendo as duas perguntas: "sim, aceita sem conta, e os motivos
+  # estao bons". O mesmo vale para o "Quero cadastrar meu negocio".
+  #
+  # SAO IRMAOS DE `createMyHelpRequest`, E DIFERENTES EM TRES PONTOS QUE
+  # MUDAM TUDO:
+  #
+  # 1. **Sem conta** (`security: []`). Quem preenche o formulario do site nao
+  #    tem `Bearer` -- e, no caso do contato, muitas vezes e justamente quem
+  #    NAO CONSEGUE ENTRAR ("conta e acesso" e um dos oito motivos). A maquina
+  #    de ajuda exige conta e por isso nao serve a esta porta.
+  # 2. **O autor E um campo do corpo**, ao contrario de `HelpRequestInput`. Sem
+  #    sessao nao ha de quem juntar nome e e-mail: o e-mail de resposta e DADO
+  #    PESSOAL, e ele entra na linha. Isso obriga retencao declarada
+  #    (`src/tools/portao-de-retencao-declarada.ts`, ADR-0034) e paragrafo na
+  #    politica publicada (`privacidade.md`, item 4.20).
+  # 3. **O teto e por IP** (`dimension: [ip]`), e nao por conta: nao ha conta
+  #    para contar. E o mesmo desenho dos dois tetos do achador sem conta.
+  #
+  # O RECIBO E `reference` e nada mais (ADR-0010 item 6): sem `id`, sem eco do
+  # que foi escrito. Nao ha `GET` destes recados para quem os mandou -- nao ha
+  # historico, nao ha endereco para um `Location` -- e por isso a resposta e
+  # `202`, como em `createMyHelpRequest` e em `reportPublication`: o que foi
+  # aceito e um PEDIDO DE TRABALHO HUMANO, nao um recurso que o chamador va
+  # buscar depois.
+
+  /public/establishment-interest:
+    post:
+      operationId: submitEstablishmentInterest
+      tags: [public]
+      security: []
+      x-effects: [human_work, notifies]
+      x-rate-limit:
+        - dimension: [ip]
+          limit: 5
+          window: 1h
+          on_exceed: deny_429
+          note: "fila lida por gente, e sem conta para contar: o teto e por IP, o mesmo numero que `suggestDirectoryEntry` cobra por conta. Cinco numa hora da folga a quem preenche com cuidado e trava o robo"
+        - dimension: [ip]
+          limit: 20
+          window: 24h
+          on_exceed: deny_429
+          note: "o teto do dia, sobre a MESMA dimensao `ip`: o CGNAT da operadora pode por muita gente atras de um IP, entao o teto da hora nao pode ser o unico, e vinte no dia e folgado para a pessoa e apertado para o robo paciente"
+      summary: Dono de negocio pede para entrar no `Perto`, sem conta
+      description: |
+        O dono do estabelecimento ou o profissional pede, **pelo site e sem
+        conta**, para entrar no diretorio `Perto`. **Grava numa fila de revisao
+        e NAO publica nada**, nem agora nem depois automaticamente -- quem cria
+        a entrada do diretorio continua sendo o painel, pelo caminho de convite
+        e aceite do ADR-0011.
+
+        ## E O IRMAO SEM CONTA DE `suggestDirectoryEntry`, E A DIFERENCA E QUEM FALA
+
+        `suggestDirectoryEntry` e a COMUNIDADE indicando um TERCEIRO, de dentro
+        do app e com conta. Esta e o **proprio dono** falando de si, de fora e
+        sem conta. Por isso ela coleta o que aquela recusa: um **e-mail de
+        contato**, que e como a revisao responde a quem pediu. Sem conta, nao
+        ha outro canal de volta.
+
+        ## OS CAMPOS, E OS QUE NAO EXISTEM
+
+        `display_name`, `kind`, `city`/`state`, `neighborhood` e `postal_code`
+        opcionais, UM contato publico (site ou Instagram) e o `contact_email`.
+        **Nao ha documento** (CNPJ, CRMV) e **nao ha pessoa fisica de
+        terceiro**: documento e prova de verificacao, mora em
+        `entity_verifications` e so entra por quem o apresenta, no painel. Pedir
+        documento na porta publica seria coletar de um estranho o documento de
+        uma empresa.
+
+        **Sem foto e sem logotipo.** A versao com conta de `suggestDirectoryEntry`
+        aceita imagem porque o app tem a esteira de catalogo e a credencial de
+        envio; esta porta publica nao tem nem uma nem outra, e carregar imagem
+        de origem anonima para perto da superficie publica e risco que o pedido
+        do cliente nao cobre. Se ele pedir, e outra decisao, com esteira
+        propria.
+
+        ## O CEP E GUARDADO PARA O REVISOR, E NUNCA PUBLICADO
+
+        Mesma regra de `DirectorySuggestionInput.postal_code` (cliente, 18/10:
+        "pode armazenar o cep sim!"): o destinatario e a fila do painel, que
+        precisa achar o lugar para convida-lo. `postal_code` ja e nome proibido
+        em resposta sem conta (`src/tools/portao-contrato-publico.ts`), e o
+        recibo abaixo nao o traz de volta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EstablishmentInterestInput' }
+            examples:
+              clinicaDoBairro:
+                value:
+                  display_name: Clinica Veterinaria Pinto
+                  kind: clinic
+                  entity_kind: organization
+                  city: Sao Paulo
+                  state: SP
+                  neighborhood: Lapa
+                  postal_code: "05077000"
+                  public_contact: { kind: instagram, value: "@clinicapinto" }
+                  contact_email: contato@clinicapinto.com.br
+      responses:
+        '202':
+          description: |
+            O pedido foi registrado e esta **na fila de revisao**. Nada aparece
+            no `Perto` ate alguem olhar. O recibo nao devolve o que foi escrito.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicFormReceipt' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /public/contact:
+    post:
+      operationId: submitContactMessage
+      tags: [public]
+      security: []
+      x-effects: [human_work, notifies]
+      x-rate-limit:
+        - dimension: [ip]
+          limit: 5
+          window: 1h
+          on_exceed: deny_429
+          note: "sem conta para contar, o teto e por IP; cinco numa hora da folga a quem escreve com cuidado e trava o robo"
+        - dimension: [ip]
+          limit: 20
+          window: 24h
+          on_exceed: deny_429
+          note: "o teto do dia, sobre a MESMA dimensao `ip`, pelo mesmo motivo do CGNAT descrito em `submitEstablishmentInterest`"
+      summary: Fala com a gente pelo site, sem conta
+      description: |
+        O formulario de contato geral do site (cliente, 28/11/2026). **Grava
+        numa fila lida pelo painel e NAO avisa ninguem** -- sem e-mail, sem
+        push, como `createMyHelpRequest`. A ausencia de aviso e a decisao, e
+        nao um pedaco que faltou.
+
+        ## O MOTIVO E LISTA FECHADA, E O AUTOR E UM CAMPO
+
+        `reason` e um de OITO valores (`ContactReason`), e nao texto livre:
+        foi o pedido do cliente ("traga um campo de motivo com as principais
+        sugestoes de contato"), e a lista fechada e o que faz a fila do painel
+        poder filtrar por assunto. `name`, `email` e `message` sao os outros
+        tres. O `email` e DADO PESSOAL porque e sem conta: e como a equipe
+        responde, e sem ele a mensagem e um recado que ninguem consegue
+        devolver.
+
+        **Por que aqui o e-mail entra no corpo, e em `HelpRequestInput` nao:**
+        la existe sessao, e pedir de novo o que a conta ja tem seria pedir um
+        dado que o servidor erra menos. Aqui nao ha sessao, entao o canal de
+        volta so pode vir de quem escreve.
+
+        ## O TETO RECUSA, E NUNCA TRUNCA
+
+        `maxLength` em `ContactMessageInput` vira **400 com mensagem**. Truncar
+        em silencio foi recusado no mesmo lugar de `createMyHelpRequest`: quem
+        escreve o fim da mensagem conta o que ja tentou, e e o fim que o corte
+        comeria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactMessageInput' }
+            examples:
+              naoConsigoEntrar:
+                value:
+                  reason: account_access
+                  name: Maria Silva
+                  email: maria@exemplo.com
+                  message: |
+                    Troquei de celular e agora nao consigo mais entrar na minha
+                    conta. O e-mail de redefinicao nunca chega.
+      responses:
+        '202':
+          description: |
+            A mensagem foi registrada **na fila do painel**. O recibo nao
+            devolve o que foi escrito, de proposito.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicFormReceipt' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ----------------------------------------------------------------------
+  # AS DUAS FILAS NO PAINEL. Molde de `listAdminHelpRequests` /
+  # `attendAdminHelpRequest`: ler da mais nova para a mais velha, marcar
+  # atendida (MUDANCA DE ESTADO, nunca `DELETE`), contar as abertas no menu.
+  #
+  # DIFERENCA DELIBERADA EM RELACAO A FILA DE AJUDA: estas filas PROJETAM DADO
+  # PESSOAL -- o nome e o e-mail de quem escreveu -- porque sem conta nao ha
+  # como responder sem ele. Nao e a "segunda leitura de pessoa" que a D53
+  # proibe: aquela regra fala da conta do APP e do historico por pessoa; aqui
+  # cada recado e uma linha sem conta, sem `id` que volte, e as duas filas nao
+  # montam "todos os recados da Maria" -- os `ref` sao por recado.
+  # ----------------------------------------------------------------------
+
+  /admin/site-establishment-interest:
+    get:
+      operationId: listAdminEstablishmentInterest
+      tags: [admin]
+      x-effects: []
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de REQUISICOES, como `listAdminHelpRequests`; esta fila le o dado de contato porque a revisao precisa responder, e nao por `rows_returned`"
+      summary: A fila dos pedidos de estabelecimento do site
+      description: |
+        A porta de saida de `submitEstablishmentInterest`. Da mais nova para a
+        mais velha, em paginas. Sem o parametro `status`, vem a fila ABERTA.
+
+        **Projeta o contato de quem pediu** -- nome do negocio, e-mail, CEP --
+        porque a revisao existe para responder e para achar o lugar. O `ref`
+        e opaco (128 bits), nunca o `id`.
+      parameters:
+        - name: status
+          in: query
+          description: Sem o parametro vem a fila ABERTA, que e o trabalho que espera.
+          schema: { $ref: '#/components/schemas/AdminSiteMessageStatus' }
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Pagina da fila, da mais nova para a mais velha.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminEstablishmentInterestPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/site-establishment-interest/{requestRef}/attendance:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentInterestRef'
+    post:
+      operationId: attendAdminEstablishmentInterest
+      tags: [admin]
+      x-effects: []
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.site_establishment_interest.attended, resource_kind: site_establishment_interest }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      summary: Marca o pedido de estabelecimento como atendido
+      description: |
+        **MUDANCA DE ESTADO, E NUNCA `DELETE`** (regra desta casa): a linha fica
+        na tabela e so sai da aba `Na fila`. Idempotente -- marcar de novo
+        responde `200` com a linha como ela esta, e nao troca quem marcou nem
+        quando -- pelo mesmo motivo de `attendAdminHelpRequest`.
+      responses:
+        '200':
+          description: O pedido como ele ficou, com quem atendeu e quando.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminEstablishmentInterest' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/site-contact-messages:
+    get:
+      operationId: listAdminSiteContactMessages
+      tags: [admin]
+      x-effects: []
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de REQUISICOES, como `listAdminHelpRequests`"
+      summary: A fila das mensagens de contato do site
+      description: |
+        A porta de saida de `submitContactMessage`. Da mais nova para a mais
+        velha, em paginas, com filtro opcional por `status` e por `reason`.
+
+        **Projeta nome e e-mail de quem escreveu**, porque sem conta nao ha
+        como responder sem eles. O `ref` e opaco, nunca o `id`.
+      parameters:
+        - name: status
+          in: query
+          description: Sem o parametro vem a fila ABERTA.
+          schema: { $ref: '#/components/schemas/AdminSiteMessageStatus' }
+        - name: reason
+          in: query
+          description: |
+            Filtra por motivo. Ausente, nao filtra -- e a lista fechada
+            `ContactReason` e o que permite este filtro existir.
+          schema: { $ref: '#/components/schemas/ContactReason' }
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Pagina da fila, da mais nova para a mais velha.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSiteContactMessagePage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/site-contact-messages/{messageRef}/attendance:
+    parameters:
+      - $ref: '#/components/parameters/SiteContactMessageRef'
+    post:
+      operationId: attendAdminSiteContactMessage
+      tags: [admin]
+      x-effects: []
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.site_contact_message.attended, resource_kind: site_contact_message }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      summary: Marca a mensagem de contato como atendida
+      description: |
+        **MUDANCA DE ESTADO, E NUNCA `DELETE`.** Idempotente, pelo mesmo
+        desenho de `attendAdminHelpRequest`.
+      responses:
+        '200':
+          description: A mensagem como ela ficou.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSiteContactMessage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
 components:
 
   securitySchemes:
@@ -14421,6 +14775,22 @@ components:
         `x-admin-reauth-scope`. Nao e o `X-Reauth-Token` do app, que e preso ao
         `jti` do JWT movel.
   parameters:
+    EstablishmentInterestRef:
+      name: requestRef
+      in: path
+      required: true
+      description: |
+        O identificador opaco do pedido de estabelecimento
+        (`AdminEstablishmentInterest.ref`). **Nao e UUID** (ADR-0010 item 6).
+      schema: { type: string, minLength: 22, maxLength: 22, pattern: '^[A-Za-z0-9_-]+$' }
+    SiteContactMessageRef:
+      name: messageRef
+      in: path
+      required: true
+      description: |
+        O identificador opaco da mensagem de contato
+        (`AdminSiteContactMessage.ref`). **Nao e UUID** (ADR-0010 item 6).
+      schema: { type: string, minLength: 22, maxLength: 22, pattern: '^[A-Za-z0-9_-]+$' }
     NetworkEventQuery:
       name: q
       in: query
@@ -15413,6 +15783,258 @@ components:
         time_zone: America/Sao_Paulo
 
   schemas:
+
+    # ====================================================================
+    # OS FORMULARIOS PUBLICOS DO SITE (cliente, 28/11/2026). Ver os paths
+    # `submitEstablishmentInterest` e `submitContactMessage`.
+    # ====================================================================
+
+    ContactReason:
+      type: string
+      description: |
+        O MOTIVO do contato, **lista fechada** (cliente, 28/11/2026: os motivos
+        aprovados). Fechada e nao texto livre porque e isso que deixa a fila do
+        painel filtrar por assunto, e porque o cliente deu a lista pronta. Os
+        rotulos que o site mostra, na ordem, sao: *perdi meu pet*, *achei um
+        pet*, *plaquinha da coleira*, *conta e acesso*, *sou profissional e
+        quero entrar*, *denunciar algo*, *privacidade e meus dados*, *outro
+        assunto*. O rotulo mora no site; aqui ficam os valores estaveis.
+      enum:
+        - lost_pet
+        - found_pet
+        - collar_tag
+        - account_access
+        - professional_interest
+        - report_something
+        - privacy_data
+        - other
+
+    ContactMessageInput:
+      type: object
+      additionalProperties: false
+      required: [reason, name, email, message]
+      description: |
+        A mensagem de contato, em quatro campos. **O e-mail entra no corpo
+        porque e sem conta** -- e o unico canal de volta. Fechado
+        (`additionalProperties: false`) pela mesma razao de `HelpRequestInput`:
+        campo a mais num corpo aberto o Ajv do Fastify apaga em silencio, e
+        quem mandasse `telefone` acreditaria ter deixado um contato que nunca
+        foi gravado.
+      properties:
+        reason: { $ref: '#/components/schemas/ContactReason' }
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: Como a pessoa se chama, para a resposta ser dirigida a ela.
+        email:
+          type: string
+          format: email
+          minLength: 3
+          maxLength: 254
+          description: |
+            O e-mail para onde a equipe responde. **Dado pessoal**, guardado
+            pela retencao declarada (ADR-0034) e apagado por prazo. Nunca
+            aparece em superficie publica.
+        message:
+          type: string
+          minLength: 2
+          maxLength: 4000
+          description: |
+            A mensagem. 4000 e folgado de proposito, como em `HelpRequestInput`:
+            o teto recusa com `400` e **nunca trunca**.
+
+    EstablishmentInterestContact:
+      type: object
+      additionalProperties: false
+      required: [kind, value]
+      description: |
+        UM contato publico do negocio, e so um. **Site ou Instagram** (pedido
+        do cliente: "site ou Instagram") -- sem telefone, ao contrario de
+        `DirectorySuggestionContact`, porque o canal de resposta ja e o
+        `contact_email` e o que se quer aqui e o endereco publico que a revisao
+        abre para conferir o negocio.
+      properties:
+        kind:
+          type: string
+          enum: [website, instagram]
+          description: Qual tipo de contato publico foi informado; o servidor confere `value` contra ele.
+        value:
+          type: string
+          minLength: 3
+          maxLength: 120
+          description: |
+            Conforme `kind`: `website` e URL `https://` completa e `instagram`
+            e o perfil com `@`. Formato errado responde `400` com
+            `public_contact.value` nomeado.
+
+    EstablishmentInterestInput:
+      type: object
+      additionalProperties: false
+      required: [display_name, kind, city, state, public_contact, contact_email]
+      description: |
+        O pedido do proprio dono, sem conta. **O minimo que permite checar e
+        responder**, no espirito de `DirectorySuggestionInput`, com duas
+        diferencas: entra o `contact_email` (nao ha conta de onde tira-lo) e
+        **nao ha documento, foto nem logotipo** (ver a descricao da operacao).
+      properties:
+        display_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: O nome do negocio, como ele se anuncia. Mesmo teto de `DirectorySuggestionInput.display_name`.
+        kind: { $ref: '#/components/schemas/ProfessionalKind' }
+        entity_kind:
+          allOf:
+            - $ref: '#/components/schemas/EntityKind'
+          default: professional
+        city: { type: string, minLength: 2, maxLength: 80 }
+        state: { type: string, pattern: '^[A-Z]{2}$' }
+        neighborhood: { type: string, minLength: 2, maxLength: 80 }
+        postal_code:
+          type: string
+          pattern: '^[0-9]{8}$'
+          description: |
+            O CEP do negocio, **oito digitos, sem mascara**, a mesma forma de
+            `DirectorySuggestionInput.postal_code`. **Opcional.** Guardado para
+            o REVISOR e **nunca publicado**: ja e nome proibido em resposta sem
+            conta (`portao-contrato-publico.ts`), e o recibo nao o devolve.
+        public_contact: { $ref: '#/components/schemas/EstablishmentInterestContact' }
+        contact_email:
+          type: string
+          format: email
+          minLength: 3
+          maxLength: 254
+          description: |
+            O e-mail de quem pede, **para a revisao responder e convidar**.
+            Dado pessoal, guardado pela retencao declarada (ADR-0034) e apagado
+            por prazo. Nunca aparece em superficie publica.
+        note:
+          type: string
+          minLength: 2
+          maxLength: 280
+          description: Opcional, para quem revisa, um recado curto. Nao e publicado.
+
+    PublicFormReceipt:
+      type: object
+      additionalProperties: false
+      required: [reference, created_at]
+      description: |
+        O recibo dos dois formularios do site. **Nao e o que foi escrito**, de
+        proposito: devolver o conteudo faria a tela parecer que algo foi
+        publicado.
+      properties:
+        reference:
+          type: string
+          minLength: 22
+          maxLength: 22
+          pattern: '^[A-Za-z0-9_-]+$'
+          description: |
+            O identificador opaco do recado: 128 bits aleatorios em base64url,
+            22 simbolos. **Nao e UUID** (ADR-0010 item 6), e nao carrega o
+            instante de criacao dentro, ao contrario de um UUIDv7.
+        created_at: { type: string, format: date-time }
+
+    AdminSiteMessageStatus:
+      type: string
+      enum: [open, attended]
+      description: |
+        A situacao do recado na fila. `open` e o trabalho que espera; `attended`
+        e o que alguem do painel ja marcou. **Nao ha terceiro valor**, e em
+        particular nao ha `deleted`: o recado nao sai da tabela por este
+        caminho (o apagamento e so por PRAZO, no worker). Derivado de
+        `attended_at`, como em `AdminHelpRequestStatus`.
+
+    AdminEstablishmentInterest:
+      type: object
+      additionalProperties: false
+      required: [ref, display_name, kind, entity_kind, city, state, public_contact, contact_email, created_at, status]
+      description: |
+        Um pedido de estabelecimento na fila, **como o painel o le**. Projeta o
+        dado de contato (nome do negocio, e-mail, CEP) porque sem conta a
+        revisao nao tem outro jeito de responder e de achar o lugar -- e isso e
+        o contrario de `AdminHelpRequest`, que nada do autor projeta. `ref` e
+        opaco, nunca o `id`.
+      properties:
+        ref:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+          description: Identificador opaco do pedido, 128 bits em base64url. Nao e o UUID (SEC-001).
+        display_name: { type: string }
+        kind: { $ref: '#/components/schemas/ProfessionalKind' }
+        entity_kind: { $ref: '#/components/schemas/EntityKind' }
+        city: { type: string }
+        state: { type: string }
+        neighborhood: { type: [string, 'null'] }
+        postal_code:
+          type: [string, 'null']
+          description: O CEP guardado para a revisao. Sai AQUI, para o painel, e nunca em superficie publica.
+        public_contact: { $ref: '#/components/schemas/EstablishmentInterestContact' }
+        contact_email: { type: string }
+        note: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/AdminSiteMessageStatus' }
+        attended_at:
+          type: [string, 'null']
+          format: date-time
+          description: Quando alguem do painel marcou como atendido. Nulo enquanto esta na fila.
+        attended_by:
+          type: [string, 'null']
+          description: O nome de exibicao da OPERADORA que marcou, de `admin_accounts`. Nulo enquanto esta na fila.
+
+    AdminEstablishmentInterestPage:
+      type: object
+      required: [items, page, limit, total, pending_total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminEstablishmentInterest' }
+        page: { type: integer }
+        limit: { type: integer }
+        total:
+          type: integer
+          description: Quantas linhas o recorte desta chamada tem, com o filtro aplicado.
+        pending_total:
+          type: integer
+          description: |
+            **A contagem do aviso do menu**, que IGNORA o filtro: conta so
+            `open`. Mesma forma e mesma razao de `AdminHelpRequestPage.pending_total`.
+
+    AdminSiteContactMessage:
+      type: object
+      additionalProperties: false
+      required: [ref, reason, name, email, message, created_at, status]
+      description: |
+        Uma mensagem de contato na fila, **como o painel a le**. Projeta nome e
+        e-mail de quem escreveu porque sem conta nao ha como responder sem
+        eles. `ref` e opaco, nunca o `id`.
+      properties:
+        ref:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+          description: Identificador opaco da mensagem, 128 bits em base64url. Nao e o UUID.
+        reason: { $ref: '#/components/schemas/ContactReason' }
+        name: { type: string }
+        email: { type: string }
+        message: { type: string }
+        created_at: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/AdminSiteMessageStatus' }
+        attended_at: { type: [string, 'null'], format: date-time }
+        attended_by: { type: [string, 'null'], description: O nome de exibicao da operadora que marcou. }
+
+    AdminSiteContactMessagePage:
+      type: object
+      required: [items, page, limit, total, pending_total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminSiteContactMessage' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        pending_total:
+          type: integer
+          description: A contagem do aviso do menu, que ignora o filtro e conta so `open`.
 
     AppVersion:
       type: string

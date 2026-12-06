@@ -1,0 +1,59 @@
+---
+/**
+ * Layout do FLUXO DO ACHADOR (página da tag), refeito na linguagem do handoff
+ * (06/12/2026). Isolado do design system antigo, como o `Site.astro`: só carrega
+ * as fontes do handoff, os tokens e `estilos/tag.css`.
+ *
+ * É sempre `noindex` (rota com código, de uso único) e sempre claro (decisão do
+ * cliente 06/12: igual ao site, sem modo escuro). O cabeçalho é só a marca e o
+ * rodapé é o do achador, com o aviso de recompensa e os links legais.
+ */
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '../styles/tokens.g.css';
+import '../estilos/tag.css';
+
+import RodapeAchador from '../componentes/RodapeAchador.astro';
+import logotipo from '../assets/marca/logo-horizontal.svg';
+import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import { MARCA, NAVEGACAO } from '../conteudo/comum.ts';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+}
+const { titulo, descricao } = Astro.props;
+const tituloCompleto = `${titulo} · ${MARCA.nome}`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={MARCA.nome} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">{NAVEGACAO.pular}</a>
+    <header class="tag-topo">
+      <a class="tag-marca" href="/" aria-label={MARCA.rotuloInicio}>
+        <img src={logotipo.src} alt={MARCA.altLogotipo} width={logotipo.width} height={logotipo.height} class="tag-logo" />
+      </a>
+    </header>
+    <main id="conteudo" class="tag">
+      <slot />
+    </main>
+    <slot name="acao" />
+    <RodapeAchador />
+  </body>
+</html>

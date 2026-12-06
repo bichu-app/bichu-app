@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 
-import Publica from '../../layouts/Publica.astro';
+import Tag from '../../layouts/Tag.astro';
 import Estado from '../../componentes/Estado.astro';
 import Icone from '../../componentes/Icone.astro';
 import BotaoEnviar from '../../componentes/BotaoEnviar.astro';
@@ -131,7 +131,7 @@ const cuidados = frase(pet?.care_notes);
 const marcas = frase(pet?.distinctive_marks);
 const correlacao = tela.tela === 'erro' ? tela.correlationId : null;
 ---
-<Publica titulo={TAG.tituloDaPagina} descricao={TAG.descricaoDaPagina}>
+<Tag titulo={TAG.tituloDaPagina} descricao={TAG.descricaoDaPagina}>
   {tela.tela === 'pet' && pet && (
     <>
       {estaPerdido && (
@@ -287,4 +287,4 @@ const correlacao = tela.tela === 'erro' ? tela.correlationId : null;
   </Fragment>
   {/* O script so decora `form[data-envio]`; sem botao de avisar nao ha formulario para decorar. */}
   {((tela.tela === 'pet' && estaPerdido) || tela.tela === 'nao-avisou') && <ScriptDeEnvio />}
-</Publica>
+</Tag>

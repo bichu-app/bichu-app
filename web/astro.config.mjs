@@ -13,6 +13,13 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'never',
   adapter: node({ mode: 'middleware' }),
+  // Rotas antigas do site (design anterior), hoje absorvidas pelas páginas novas
+  // do handoff. Mantidas como redirecionamento para não quebrar links externos.
+  redirects: {
+    '/como-funciona': '/recursos',
+    '/comunidade': '/recursos',
+    '/para-profissionais': '/estabelecimentos',
+  },
   // Nenhuma pre-busca, nenhum script de terceiro: o que a pagina carrega e so dela.
   prefetch: false,
   devToolbar: { enabled: false },
@@ -50,6 +57,11 @@ export default defineConfig({
       directives: [
         "default-src 'none'",
         "img-src 'self'",
+        // As fontes do handoff (@fontsource) saem do proprio dominio, em
+        // `_astro/*.woff2`. Sem esta diretiva o `default-src 'none'` as bloqueia
+        // no build (o dev afrouxa a CSP) e o site inteiro cai para fonte de
+        // sistema, perdendo o Plus Jakarta Sans e o Caveat do handoff.
+        "font-src 'self'",
         "connect-src 'self'",
         "form-action 'self'",
         "base-uri 'none'",
