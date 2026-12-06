@@ -24,7 +24,7 @@ export const rotaDoInteresseDeEstabelecimento = defineRoute({
   operationId: 'submitEstablishmentInterest',
   method: 'post',
   path: '/public/establishment-interest',
-  effects: ['human_work'],
+  effects: ['human_work', 'notifies'],
   rateLimit: [
     { dimension: ['ip'], limit: 5, window: '1h', onExceed: 'deny_429' },
     { dimension: ['ip'], limit: 20, window: '24h', onExceed: 'deny_429' },
@@ -35,7 +35,7 @@ export const rotaDoContato = defineRoute({
   operationId: 'submitContactMessage',
   method: 'post',
   path: '/public/contact',
-  effects: ['human_work'],
+  effects: ['human_work', 'notifies'],
   rateLimit: [
     { dimension: ['ip'], limit: 5, window: '1h', onExceed: 'deny_429' },
     { dimension: ['ip'], limit: 20, window: '24h', onExceed: 'deny_429' },

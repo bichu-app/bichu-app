@@ -3,12 +3,28 @@ import type { ProblemFieldError } from '../../../shared/http/problem.js';
 import { errosDeModeracao } from '../../../shared/texto/moderacao.js';
 import { errosDoEnderecoCompleto } from '../../../shared/url/endereco-completo.js';
 import type { Clock } from '../../../shared/time/clock.js';
+import type { AvisoDeRecado } from '../ports/aviso-de-recado.js';
 import type {
   MotivoDoContato,
   RecadosDoSite,
   ReciboDoRecado,
   TipoDeContatoDoNegocio,
 } from '../ports/recados-do-site.js';
+
+/**
+ * O rotulo de cada motivo, para o assunto e o corpo do aviso por e-mail. Lista
+ * FECHADA, a mesma de `ContactReason` no contrato e a mesma que o painel mostra.
+ */
+const ROTULO_DO_MOTIVO: Record<MotivoDoContato, string> = {
+  lost_pet: 'Perdi meu pet',
+  found_pet: 'Achei um pet',
+  collar_tag: 'Plaquinha da coleira',
+  account_access: 'Conta e acesso',
+  professional_interest: 'Sou profissional e quero entrar',
+  report_something: 'Denunciar algo',
+  privacy_data: 'Privacidade e meus dados',
+  other: 'Outro assunto',
+};
 
 /** Os tetos, COPIADOS do contrato (`ContactMessageInput`, `EstablishmentInterestInput`). */
 const TETO_DO_NOME = 120;
@@ -115,6 +131,7 @@ export function criarRecadosDoSiteService(
   recados: RecadosDoSite,
   conferencias: ConferenciasDeTextoDoSite,
   relogio: Clock,
+  aviso: AvisoDeRecado,
 ): RecadosDoSiteService {
   return {
     async registrarContato(corpo: CorpoDoContato): Promise<ReciboDoRecado> {
@@ -132,10 +149,23 @@ export function criarRecadosDoSiteService(
 
       if (erros.length > 0) throw problemas.validacao(erros);
 
-      return recados.registrarContato(
+      // ENFILEIRA PRIMEIRO. O aviso vem depois e e melhor-esforco: se cair, o
+      // recado ja esta gravado e nao se perde (ver `AvisoDeRecado`).
+      const recibo = await recados.registrarContato(
         { motivo: corpo.reason, nome, email, mensagem },
         relogio.now(),
       );
+      await aviso.avisar({
+        assunto: `Novo contato: ${ROTULO_DO_MOTIVO[corpo.reason]}`,
+        linhas: [
+          `Motivo: ${ROTULO_DO_MOTIVO[corpo.reason]}`,
+          `Nome: ${nome}`,
+          `E-mail para responder: ${email}`,
+          '',
+          mensagem,
+        ],
+      });
+      return recibo;
     },
 
     async registrarInteresse(corpo: CorpoDoInteresse): Promise<ReciboDoRecado> {
@@ -165,7 +195,8 @@ export function criarRecadosDoSiteService(
 
       if (erros.length > 0) throw problemas.validacao(erros);
 
-      return recados.registrarInteresse(
+      const contatoValor = corpo.public_contact.value.trim();
+      const recibo = await recados.registrarInteresse(
         {
           nome,
           atividade: corpo.kind,
@@ -173,7 +204,7 @@ export function criarRecadosDoSiteService(
           cidade,
           uf,
           contatoTipo: corpo.public_contact.kind,
-          contatoValor: corpo.public_contact.value.trim(),
+          contatoValor,
           contatoEmail: email,
           ...(bairro === undefined ? {} : { bairro }),
           ...(cep === undefined ? {} : { cep }),
@@ -181,6 +212,22 @@ export function criarRecadosDoSiteService(
         },
         relogio.now(),
       );
+      const onde = `${bairro === undefined ? '' : `${bairro}, `}${cidade}/${uf}${
+        cep === undefined ? '' : ` (CEP ${cep})`
+      }`;
+      const canal = corpo.public_contact.kind === 'instagram' ? 'Instagram' : 'Site';
+      await aviso.avisar({
+        assunto: `Novo interesse de estabelecimento: ${nome}`,
+        linhas: [
+          `Negócio: ${nome}`,
+          `Tipo: ${corpo.kind}`,
+          `Onde: ${onde}`,
+          `${canal}: ${contatoValor}`,
+          `E-mail para responder: ${email}`,
+          ...(recado === undefined ? [] : ['', `Recado: ${recado}`]),
+        ],
+      });
+      return recibo;
     },
   };
 }

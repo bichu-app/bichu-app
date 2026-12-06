@@ -14373,7 +14373,7 @@ paths:
       operationId: submitEstablishmentInterest
       tags: [public]
       security: []
-      x-effects: [human_work]
+      x-effects: [human_work, notifies]
       x-rate-limit:
         - dimension: [ip]
           limit: 5
@@ -14458,7 +14458,7 @@ paths:
       operationId: submitContactMessage
       tags: [public]
       security: []
-      x-effects: [human_work]
+      x-effects: [human_work, notifies]
       x-rate-limit:
         - dimension: [ip]
           limit: 5
