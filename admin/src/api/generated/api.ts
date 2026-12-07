@@ -8549,10 +8549,402 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/establishment-interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dono de negocio pede para entrar no `Perto`, sem conta
+         * @description O dono do estabelecimento ou o profissional pede, **pelo site e sem
+         *     conta**, para entrar no diretorio `Perto`. **Grava numa fila de revisao
+         *     e NAO publica nada**, nem agora nem depois automaticamente -- quem cria
+         *     a entrada do diretorio continua sendo o painel, pelo caminho de convite
+         *     e aceite do ADR-0011.
+         *
+         *     ## E O IRMAO SEM CONTA DE `suggestDirectoryEntry`, E A DIFERENCA E QUEM FALA
+         *
+         *     `suggestDirectoryEntry` e a COMUNIDADE indicando um TERCEIRO, de dentro
+         *     do app e com conta. Esta e o **proprio dono** falando de si, de fora e
+         *     sem conta. Por isso ela coleta o que aquela recusa: um **e-mail de
+         *     contato**, que e como a revisao responde a quem pediu. Sem conta, nao
+         *     ha outro canal de volta.
+         *
+         *     ## OS CAMPOS, E OS QUE NAO EXISTEM
+         *
+         *     `display_name`, `kind`, `city`/`state`, `neighborhood` e `postal_code`
+         *     opcionais, UM contato publico (site ou Instagram) e o `contact_email`.
+         *     **Nao ha documento** (CNPJ, CRMV) e **nao ha pessoa fisica de
+         *     terceiro**: documento e prova de verificacao, mora em
+         *     `entity_verifications` e so entra por quem o apresenta, no painel. Pedir
+         *     documento na porta publica seria coletar de um estranho o documento de
+         *     uma empresa.
+         *
+         *     **Sem foto e sem logotipo.** A versao com conta de `suggestDirectoryEntry`
+         *     aceita imagem porque o app tem a esteira de catalogo e a credencial de
+         *     envio; esta porta publica nao tem nem uma nem outra, e carregar imagem
+         *     de origem anonima para perto da superficie publica e risco que o pedido
+         *     do cliente nao cobre. Se ele pedir, e outra decisao, com esteira
+         *     propria.
+         *
+         *     ## O CEP E GUARDADO PARA O REVISOR, E NUNCA PUBLICADO
+         *
+         *     Mesma regra de `DirectorySuggestionInput.postal_code` (cliente, 18/10:
+         *     "pode armazenar o cep sim!"): o destinatario e a fila do painel, que
+         *     precisa achar o lugar para convida-lo. `postal_code` ja e nome proibido
+         *     em resposta sem conta (`src/tools/portao-contrato-publico.ts`), e o
+         *     recibo abaixo nao o traz de volta.
+         */
+        post: operations["submitEstablishmentInterest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fala com a gente pelo site, sem conta
+         * @description O formulario de contato geral do site (cliente, 28/11/2026). **Grava
+         *     numa fila lida pelo painel e NAO avisa ninguem** -- sem e-mail, sem
+         *     push, como `createMyHelpRequest`. A ausencia de aviso e a decisao, e
+         *     nao um pedaco que faltou.
+         *
+         *     ## O MOTIVO E LISTA FECHADA, E O AUTOR E UM CAMPO
+         *
+         *     `reason` e um de OITO valores (`ContactReason`), e nao texto livre:
+         *     foi o pedido do cliente ("traga um campo de motivo com as principais
+         *     sugestoes de contato"), e a lista fechada e o que faz a fila do painel
+         *     poder filtrar por assunto. `name`, `email` e `message` sao os outros
+         *     tres. O `email` e DADO PESSOAL porque e sem conta: e como a equipe
+         *     responde, e sem ele a mensagem e um recado que ninguem consegue
+         *     devolver.
+         *
+         *     **Por que aqui o e-mail entra no corpo, e em `HelpRequestInput` nao:**
+         *     la existe sessao, e pedir de novo o que a conta ja tem seria pedir um
+         *     dado que o servidor erra menos. Aqui nao ha sessao, entao o canal de
+         *     volta so pode vir de quem escreve.
+         *
+         *     ## O TETO RECUSA, E NUNCA TRUNCA
+         *
+         *     `maxLength` em `ContactMessageInput` vira **400 com mensagem**. Truncar
+         *     em silencio foi recusado no mesmo lugar de `createMyHelpRequest`: quem
+         *     escreve o fim da mensagem conta o que ja tentou, e e o fim que o corte
+         *     comeria.
+         */
+        post: operations["submitContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-establishment-interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A fila dos pedidos de estabelecimento do site
+         * @description A porta de saida de `submitEstablishmentInterest`. Da mais nova para a
+         *     mais velha, em paginas. Sem o parametro `status`, vem a fila ABERTA.
+         *
+         *     **Projeta o contato de quem pediu** -- nome do negocio, e-mail, CEP --
+         *     porque a revisao existe para responder e para achar o lugar. O `ref`
+         *     e opaco (128 bits), nunca o `id`.
+         */
+        get: operations["listAdminEstablishmentInterest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-establishment-interest/{requestRef}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description O identificador opaco do pedido de estabelecimento
+                 *     (`AdminEstablishmentInterest.ref`). **Nao e UUID** (ADR-0010 item 6).
+                 */
+                requestRef: components["parameters"]["EstablishmentInterestRef"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca o pedido de estabelecimento como atendido
+         * @description **MUDANCA DE ESTADO, E NUNCA `DELETE`** (regra desta casa): a linha fica
+         *     na tabela e so sai da aba `Na fila`. Idempotente -- marcar de novo
+         *     responde `200` com a linha como ela esta, e nao troca quem marcou nem
+         *     quando -- pelo mesmo motivo de `attendAdminHelpRequest`.
+         */
+        post: operations["attendAdminEstablishmentInterest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-contact-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A fila das mensagens de contato do site
+         * @description A porta de saida de `submitContactMessage`. Da mais nova para a mais
+         *     velha, em paginas, com filtro opcional por `status` e por `reason`.
+         *
+         *     **Projeta nome e e-mail de quem escreveu**, porque sem conta nao ha
+         *     como responder sem eles. O `ref` e opaco, nunca o `id`.
+         */
+        get: operations["listAdminSiteContactMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-contact-messages/{messageRef}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description O identificador opaco da mensagem de contato
+                 *     (`AdminSiteContactMessage.ref`). **Nao e UUID** (ADR-0010 item 6).
+                 */
+                messageRef: components["parameters"]["SiteContactMessageRef"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca a mensagem de contato como atendida
+         * @description **MUDANCA DE ESTADO, E NUNCA `DELETE`.** Idempotente, pelo mesmo
+         *     desenho de `attendAdminHelpRequest`.
+         */
+        post: operations["attendAdminSiteContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description O MOTIVO do contato, **lista fechada** (cliente, 28/11/2026: os motivos
+         *     aprovados). Fechada e nao texto livre porque e isso que deixa a fila do
+         *     painel filtrar por assunto, e porque o cliente deu a lista pronta. Os
+         *     rotulos que o site mostra, na ordem, sao: *perdi meu pet*, *achei um
+         *     pet*, *plaquinha da coleira*, *conta e acesso*, *sou profissional e
+         *     quero entrar*, *denunciar algo*, *privacidade e meus dados*, *outro
+         *     assunto*. O rotulo mora no site; aqui ficam os valores estaveis.
+         * @enum {string}
+         */
+        ContactReason: "lost_pet" | "found_pet" | "collar_tag" | "account_access" | "professional_interest" | "report_something" | "privacy_data" | "other";
+        /**
+         * @description A mensagem de contato, em quatro campos. **O e-mail entra no corpo
+         *     porque e sem conta** -- e o unico canal de volta. Fechado
+         *     (`additionalProperties: false`) pela mesma razao de `HelpRequestInput`:
+         *     campo a mais num corpo aberto o Ajv do Fastify apaga em silencio, e
+         *     quem mandasse `telefone` acreditaria ter deixado um contato que nunca
+         *     foi gravado.
+         */
+        ContactMessageInput: {
+            reason: components["schemas"]["ContactReason"];
+            /** @description Como a pessoa se chama, para a resposta ser dirigida a ela. */
+            name: string;
+            /**
+             * Format: email
+             * @description O e-mail para onde a equipe responde. **Dado pessoal**, guardado
+             *     pela retencao declarada (ADR-0034) e apagado por prazo. Nunca
+             *     aparece em superficie publica.
+             */
+            email: string;
+            /**
+             * @description A mensagem. 4000 e folgado de proposito, como em `HelpRequestInput`:
+             *     o teto recusa com `400` e **nunca trunca**.
+             */
+            message: string;
+        };
+        /**
+         * @description UM contato publico do negocio, e so um. **Site ou Instagram** (pedido
+         *     do cliente: "site ou Instagram") -- sem telefone, ao contrario de
+         *     `DirectorySuggestionContact`, porque o canal de resposta ja e o
+         *     `contact_email` e o que se quer aqui e o endereco publico que a revisao
+         *     abre para conferir o negocio.
+         */
+        EstablishmentInterestContact: {
+            /**
+             * @description Qual tipo de contato publico foi informado; o servidor confere `value` contra ele.
+             * @enum {string}
+             */
+            kind: "website" | "instagram";
+            /**
+             * @description Conforme `kind`: `website` e URL `https://` completa e `instagram`
+             *     e o perfil com `@`. Formato errado responde `400` com
+             *     `public_contact.value` nomeado.
+             */
+            value: string;
+        };
+        /**
+         * @description O pedido do proprio dono, sem conta. **O minimo que permite checar e
+         *     responder**, no espirito de `DirectorySuggestionInput`, com duas
+         *     diferencas: entra o `contact_email` (nao ha conta de onde tira-lo) e
+         *     **nao ha documento, foto nem logotipo** (ver a descricao da operacao).
+         */
+        EstablishmentInterestInput: {
+            /** @description O nome do negocio, como ele se anuncia. Mesmo teto de `DirectorySuggestionInput.display_name`. */
+            display_name: string;
+            kind: components["schemas"]["ProfessionalKind"];
+            /** @default professional */
+            entity_kind: components["schemas"]["EntityKind"];
+            city: string;
+            state: string;
+            neighborhood?: string;
+            /**
+             * @description O CEP do negocio, **oito digitos, sem mascara**, a mesma forma de
+             *     `DirectorySuggestionInput.postal_code`. **Opcional.** Guardado para
+             *     o REVISOR e **nunca publicado**: ja e nome proibido em resposta sem
+             *     conta (`portao-contrato-publico.ts`), e o recibo nao o devolve.
+             */
+            postal_code?: string;
+            public_contact: components["schemas"]["EstablishmentInterestContact"];
+            /**
+             * Format: email
+             * @description O e-mail de quem pede, **para a revisao responder e convidar**.
+             *     Dado pessoal, guardado pela retencao declarada (ADR-0034) e apagado
+             *     por prazo. Nunca aparece em superficie publica.
+             */
+            contact_email: string;
+            /** @description Opcional, para quem revisa, um recado curto. Nao e publicado. */
+            note?: string;
+        };
+        /**
+         * @description O recibo dos dois formularios do site. **Nao e o que foi escrito**, de
+         *     proposito: devolver o conteudo faria a tela parecer que algo foi
+         *     publicado.
+         */
+        PublicFormReceipt: {
+            /**
+             * @description O identificador opaco do recado: 128 bits aleatorios em base64url,
+             *     22 simbolos. **Nao e UUID** (ADR-0010 item 6), e nao carrega o
+             *     instante de criacao dentro, ao contrario de um UUIDv7.
+             */
+            reference: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description A situacao do recado na fila. `open` e o trabalho que espera; `attended`
+         *     e o que alguem do painel ja marcou. **Nao ha terceiro valor**, e em
+         *     particular nao ha `deleted`: o recado nao sai da tabela por este
+         *     caminho (o apagamento e so por PRAZO, no worker). Derivado de
+         *     `attended_at`, como em `AdminHelpRequestStatus`.
+         * @enum {string}
+         */
+        AdminSiteMessageStatus: "open" | "attended";
+        /**
+         * @description Um pedido de estabelecimento na fila, **como o painel o le**. Projeta o
+         *     dado de contato (nome do negocio, e-mail, CEP) porque sem conta a
+         *     revisao nao tem outro jeito de responder e de achar o lugar -- e isso e
+         *     o contrario de `AdminHelpRequest`, que nada do autor projeta. `ref` e
+         *     opaco, nunca o `id`.
+         */
+        AdminEstablishmentInterest: {
+            /** @description Identificador opaco do pedido, 128 bits em base64url. Nao e o UUID (SEC-001). */
+            ref: string;
+            display_name: string;
+            kind: components["schemas"]["ProfessionalKind"];
+            entity_kind: components["schemas"]["EntityKind"];
+            city: string;
+            state: string;
+            neighborhood?: string | null;
+            /** @description O CEP guardado para a revisao. Sai AQUI, para o painel, e nunca em superficie publica. */
+            postal_code?: string | null;
+            public_contact: components["schemas"]["EstablishmentInterestContact"];
+            contact_email: string;
+            note?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            status: components["schemas"]["AdminSiteMessageStatus"];
+            /**
+             * Format: date-time
+             * @description Quando alguem do painel marcou como atendido. Nulo enquanto esta na fila.
+             */
+            attended_at?: string | null;
+            /** @description O nome de exibicao da OPERADORA que marcou, de `admin_accounts`. Nulo enquanto esta na fila. */
+            attended_by?: string | null;
+        };
+        AdminEstablishmentInterestPage: {
+            items: components["schemas"]["AdminEstablishmentInterest"][];
+            page: number;
+            limit: number;
+            /** @description Quantas linhas o recorte desta chamada tem, com o filtro aplicado. */
+            total: number;
+            /**
+             * @description **A contagem do aviso do menu**, que IGNORA o filtro: conta so
+             *     `open`. Mesma forma e mesma razao de `AdminHelpRequestPage.pending_total`.
+             */
+            pending_total: number;
+        };
+        /**
+         * @description Uma mensagem de contato na fila, **como o painel a le**. Projeta nome e
+         *     e-mail de quem escreveu porque sem conta nao ha como responder sem
+         *     eles. `ref` e opaco, nunca o `id`.
+         */
+        AdminSiteContactMessage: {
+            /** @description Identificador opaco da mensagem, 128 bits em base64url. Nao e o UUID. */
+            ref: string;
+            reason: components["schemas"]["ContactReason"];
+            name: string;
+            email: string;
+            message: string;
+            /** Format: date-time */
+            created_at: string;
+            status: components["schemas"]["AdminSiteMessageStatus"];
+            /** Format: date-time */
+            attended_at?: string | null;
+            /** @description O nome de exibicao da operadora que marcou. */
+            attended_by?: string | null;
+        };
+        AdminSiteContactMessagePage: {
+            items: components["schemas"]["AdminSiteContactMessage"][];
+            page: number;
+            limit: number;
+            total: number;
+            /** @description A contagem do aviso do menu, que ignora o filtro e conta so `open`. */
+            pending_total: number;
+        };
         /**
          * @description Versao de aplicativo em TRES numeros (`MAIOR.MENOR.CORRECAO`), sem
          *     sufixo e sem `v`.
@@ -18330,6 +18722,16 @@ export interface components {
     };
     parameters: {
         /**
+         * @description O identificador opaco do pedido de estabelecimento
+         *     (`AdminEstablishmentInterest.ref`). **Nao e UUID** (ADR-0010 item 6).
+         */
+        EstablishmentInterestRef: string;
+        /**
+         * @description O identificador opaco da mensagem de contato
+         *     (`AdminSiteContactMessage.ref`). **Nao e UUID** (ADR-0010 item 6).
+         */
+        SiteContactMessageRef: string;
+        /**
          * @description Busca por texto no **titulo, no nome do lugar e no bairro**, no servidor.
          *     **O encontro privado casa so pelo titulo**: casar pelo bairro entregaria
          *     onde ele e (ADR-0027 12.14).
@@ -26817,6 +27219,189 @@ export interface operations {
             202: components["responses"]["Accepted"];
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    submitEstablishmentInterest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstablishmentInterestInput"];
+            };
+        };
+        responses: {
+            /**
+             * @description O pedido foi registrado e esta **na fila de revisao**. Nada aparece
+             *     no `Perto` ate alguem olhar. O recibo nao devolve o que foi escrito.
+             */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormReceipt"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    submitContactMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactMessageInput"];
+            };
+        };
+        responses: {
+            /**
+             * @description A mensagem foi registrada **na fila do painel**. O recibo nao
+             *     devolve o que foi escrito, de proposito.
+             */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormReceipt"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAdminEstablishmentInterest: {
+        parameters: {
+            query?: {
+                /** @description Sem o parametro vem a fila ABERTA, que e o trabalho que espera. */
+                status?: components["schemas"]["AdminSiteMessageStatus"];
+                page?: components["parameters"]["AdminPage"];
+                limit?: components["parameters"]["AdminLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina da fila, da mais nova para a mais velha. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEstablishmentInterestPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendAdminEstablishmentInterest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description O identificador opaco do pedido de estabelecimento
+                 *     (`AdminEstablishmentInterest.ref`). **Nao e UUID** (ADR-0010 item 6).
+                 */
+                requestRef: components["parameters"]["EstablishmentInterestRef"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido como ele ficou, com quem atendeu e quando. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEstablishmentInterest"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAdminSiteContactMessages: {
+        parameters: {
+            query?: {
+                /** @description Sem o parametro vem a fila ABERTA. */
+                status?: components["schemas"]["AdminSiteMessageStatus"];
+                /**
+                 * @description Filtra por motivo. Ausente, nao filtra -- e a lista fechada
+                 *     `ContactReason` e o que permite este filtro existir.
+                 */
+                reason?: components["schemas"]["ContactReason"];
+                page?: components["parameters"]["AdminPage"];
+                limit?: components["parameters"]["AdminLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina da fila, da mais nova para a mais velha. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSiteContactMessagePage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendAdminSiteContactMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description O identificador opaco da mensagem de contato
+                 *     (`AdminSiteContactMessage.ref`). **Nao e UUID** (ADR-0010 item 6).
+                 */
+                messageRef: components["parameters"]["SiteContactMessageRef"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A mensagem como ela ficou. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSiteContactMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
