@@ -80,7 +80,7 @@ async function medir(page: Page): Promise<Medida> {
   // topo, fica fora de vista de novo: sem isto a sonda media uma secao de duas
   // colunas como se so tivesse a coluna de texto, e a partia em faixas estreitas.
   // Forca o carregamento e espera toda imagem terminar antes de medir.
-  await page.evaluate(() => { for (const img of document.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'; });
+  await page.evaluate(() => { for (const img of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) img.loading = 'eager'; });
   await page.waitForFunction(() => [...document.querySelectorAll('img')].every((i) => i.complete), null, { timeout: 5000 }).catch(() => {});
   await page.waitForLoadState('networkidle');
 
