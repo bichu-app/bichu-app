@@ -195,7 +195,7 @@ COMMENT ON COLUMN site_contact_messages.ref IS
   'O endereco opaco da mensagem: 128 bits de CSPRNG em base64url, 22 simbolos. E ELE que sai para o painel, e NUNCA o id (UUIDv7, SEC-001/SEC-002). Por recado e nao por pessoa: dois recados do mesmo e-mail tem refs sem relacao.';
 
 COMMENT ON COLUMN site_contact_messages.email IS
-  'O e-mail de resposta de quem escreveu. DADO PESSOAL, guardado porque e sem conta e e o unico canal de volta. Apagado por PRAZO (ADR-0034). Nunca aparece em superficie publica. ESTA COLUNA NAO LEVA A MARCA `NUNCA sai do servidor`: ela SAI, para o painel, para a revisao poder responder.';
+  'O e-mail de resposta de quem escreveu. DADO PESSOAL, guardado porque e sem conta e e o unico canal de volta. Apagado por PRAZO (ADR-0034). Nunca aparece em superficie publica. Ela SAI, para o painel, para a revisao poder responder, e por isso NAO recebe o marcador de coluna reservada ao servidor: a frase-marca de portao-colunas-que-nao-saem fica FORA deste comentario de proposito, porque aquele portao a casa por substring e nao le negacao (escreve-la aqui, mesmo negada, marcaria email e reprovaria toda projecao legitima do nome no contrato).';
 
 COMMENT ON COLUMN site_contact_messages.reason IS
   'O motivo do contato, lista FECHADA dada pelo cliente em 28/11/2026. Os oito valores sao os de ContactReason em api/openapi.yaml. Fechada e nao texto livre porque e isso que deixa a fila do painel filtrar por assunto.';
@@ -207,10 +207,10 @@ COMMENT ON TABLE site_establishment_interest IS
   'O "QUERO CADASTRAR MEU NEGOCIO" DO SITE (cliente, 28/11/2026). O proprio dono pede, sem conta, para entrar no Perto. E o irmao sem conta de suggestDirectoryEntry: aquela e a comunidade indicando um terceiro, com conta; esta e o dono falando de si, sem conta, e por isso coleta contact_email -- o canal de volta. NAO PUBLICA NADA: grava fila de revisao, e a entrada do diretorio continua sendo trabalho do painel (ADR-0011, convite e aceite). SEM documento (CNPJ/CRMV), SEM pessoa fisica de terceiro, SEM imagem. QUEM ESCREVE: qualquer um, por POST /v1/public/establishment-interest, com teto por IP. QUEM LE: o painel. DADO PESSOAL EM COLUNA (contact_email), apagado por PRAZO (ADR-0034). O CEP e guardado para o revisor e nunca publicado.';
 
 COMMENT ON COLUMN site_establishment_interest.postal_code IS
-  'O CEP do negocio, oito digitos sem mascara. OPCIONAL. Guardado para o REVISOR e NUNCA publicado (cliente, 18/10: "pode armazenar o cep sim!"). Mesma regra de directory_suggestions.postal_code. NAO LEVA A MARCA `NUNCA sai do servidor`, pelo mesmo motivo da 20261017000015: a marca reprovaria o corpo de requisicao, e o portao de colunas nao distingue entrada de saida. A regra de superficie publica continua inteira: postal_code ja e nome proibido em resposta sem conta.';
+  'O CEP do negocio, oito digitos sem mascara. OPCIONAL. Guardado para o REVISOR e NUNCA publicado (cliente, 18/10: "pode armazenar o cep sim!"). Mesma regra de directory_suggestions.postal_code. NAO recebe o marcador de coluna reservada ao servidor, pelo mesmo motivo da 20261017000015: esse marcador reprovaria o corpo de requisicao, e o portao de colunas nao distingue entrada de saida (a frase-marca fica FORA deste comentario de proposito, porque o portao a casa por substring e nao le negacao). A regra de superficie publica continua inteira: postal_code ja e nome proibido em resposta sem conta.';
 
 COMMENT ON COLUMN site_establishment_interest.contact_email IS
-  'O e-mail de quem pede, para a revisao responder e convidar. DADO PESSOAL, apagado por PRAZO (ADR-0034). Nunca aparece em superficie publica. SAI para o painel, entao nao leva a marca `NUNCA sai do servidor`.';
+  'O e-mail de quem pede, para a revisao responder e convidar. DADO PESSOAL, apagado por PRAZO (ADR-0034). Nunca aparece em superficie publica. SAI para o painel, entao NAO recebe o marcador de coluna reservada ao servidor (a frase-marca fica FORA deste comentario de proposito, porque o portao a casa por substring e nao le negacao).';
 
 COMMENT ON COLUMN site_establishment_interest.attended_at IS
   'Quando alguem do painel marcou como atendido. NULA = na fila. MUDANCA DE ESTADO E NUNCA DELETE pela porta do painel. Anda junto com attended_by_admin_id pelo CHECK site_establishment_interest_atendido_tem_autor.';
