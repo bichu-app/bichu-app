@@ -276,7 +276,7 @@ export const CONTATO_PAGINA = {
   alt: 'Tutora no sofá mandando mensagem com um gato no colo e um cão aos pés.',
   canais: [
     { tom: 'goiaba', icone: 'email', rotulo: 'E-mail', valor: 'oi@bichu.app', href: 'mailto:oi@bichu.app' },
-    { tom: 'manteiga', icone: 'instagram', rotulo: 'Instagram', valor: '@bichu.app', href: 'https://www.instagram.com/bichu.app/' },
+    { tom: 'manteiga', icone: 'instagram', rotulo: 'Instagram', valor: CONTATO.instagram.usuario, href: CONTATO.instagram.url },
     { tom: 'verde', icone: 'imprensa', rotulo: 'Imprensa', valor: 'oi@bichu.app', href: 'mailto:oi@bichu.app' },
   ],
   // Motivos do contato: os 8 valores de `ContactReason` do contrato (pedido do
