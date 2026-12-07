@@ -50,7 +50,7 @@ test('mapa do site e robots so em producao', () => {
   assert.equal(ehProducao(prod), true);
   assert.equal(ehProducao(hml), false);
   assert.equal(ehProducao(undefined), false);
-  assert.ok(mapaDoSite(prod).includes(`<loc>${url(HOSTS.producao, '/comunidade')}</loc>`));
+  assert.ok(mapaDoSite(prod).includes(`<loc>${url(HOSTS.producao, '/estabelecimentos')}</loc>`));
   assert.doesNotMatch(mapaDoSite(prod), /termos|privacidade|\/t\//);
   assert.ok(robots(prod, true).includes(`Sitemap: ${url(HOSTS.producao, '/sitemap.xml')}`));
   assert.doesNotMatch(robots(hml, false), /Disallow|Sitemap/);
