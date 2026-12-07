@@ -698,6 +698,44 @@ async function duvidaDeAjuda(): Promise<string> {
   return ref;
 }
 
+/** Um recado de contato ABERTO: `attended_at` nulo é o que o deixa na fila. */
+async function recadoDeContato(): Promise<string> {
+  const ref = refOpaca();
+  await banco.db
+    .insertInto('site_contact_messages')
+    .values({
+      id: idsDeTeste.uuidv7(),
+      ref,
+      reason: 'other',
+      name: 'Quem escreveu pelo site',
+      email: 'quem-escreveu@exemplo.invalid',
+      message: 'Recado gravado direto no banco; o painel é quem o marca como atendido.',
+    })
+    .execute();
+  return ref;
+}
+
+/** Um pedido "quero cadastrar meu negócio" ABERTO: `attended_at` nulo o deixa na fila. */
+async function interesseDeEstabelecimento(): Promise<string> {
+  const ref = refOpaca();
+  await banco.db
+    .insertInto('site_establishment_interest')
+    .values({
+      id: idsDeTeste.uuidv7(),
+      ref,
+      display_name: 'Negócio de teste do portão de rastro',
+      kind: 'vet',
+      entity_kind: 'organization',
+      city: 'São Paulo',
+      state: 'SP',
+      contact_kind: 'website',
+      contact_value: 'https://negocio.exemplo.invalid',
+      contact_email: 'dono@exemplo.invalid',
+    })
+    .execute();
+  return ref;
+}
+
 // ===========================================================================
 // OS EXERCÍCIOS, UM POR OPERAÇÃO
 // ===========================================================================
@@ -931,6 +969,18 @@ const EXERCICIOS: Record<string, Exercicio> = {
   // ---- Fila de ajuda ------------------------------------------------------
   attendAdminHelpRequest: async () => {
     return { caminho: `/admin/help-requests/${await duvidaDeAjuda()}/attendance` };
+  },
+
+  // ---- Filas dos dois formularios publicos do site -----------------------
+  // Ref no caminho, sem corpo, como a fila de ajuda: marcar atendido é o UPDATE
+  // de `attended_at`/`attended_by_admin_id`, e a trilha é `.attended`.
+  attendAdminSiteContactMessage: async () => {
+    return { caminho: `/admin/site-contact-messages/${await recadoDeContato()}/attendance` };
+  },
+  attendAdminEstablishmentInterest: async () => {
+    return {
+      caminho: `/admin/site-establishment-interest/${await interesseDeEstabelecimento()}/attendance`,
+    };
   },
 
   // ---- Comunicado --------------------------------------------------------
