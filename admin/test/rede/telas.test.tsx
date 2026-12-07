@@ -7,7 +7,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { encontroDeExemplo } from '../../src/rede/duble/massa.ts';
 import { criarDuble, type Duble } from '../../src/rede/duble/servidor.ts';
@@ -424,6 +424,22 @@ async function preencherObrigatorios(usuario: ReturnType<typeof userEvent.setup>
 }
 
 describe('Rede: formulário novo', () => {
+  // RELOGIO CONGELADO. O formulario de evento NOVO recusa `inicio` no passado
+  // ("O inicio precisa ser depois de agora.", formulario.ts), e estes casos
+  // usam datas fixas (2026-12-05). Sem congelar, o teste passava enquanto o
+  // relogio da maquina fosse anterior a 2026-12-05 e REPROVAVA depois -- um
+  // campo a mais no resumo ("Corrija 7" em vez de 6, "Corrija 2" em vez de 1).
+  // So o `Date` e falso; `setTimeout` continua real, para o user-event seguir
+  // funcionando. A data escolhida mantem 2026-12-05 no futuro e nao altera as
+  // assercoes de `starts_at` (o ISO vem da data digitada, nao do relogio).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T12:00:00-03:00'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('observação com telefone não sai do formulário (isca), e o resumo leva ao campo', async () => {
     const { duble, usuario } = montar('/rede/novo');
     await preencherObrigatorios(usuario);
