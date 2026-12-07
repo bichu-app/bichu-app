@@ -69,7 +69,10 @@
   --sombra-card: var(--web-site-sombra-card);
   --sombra-flutuante: var(--web-site-sombra-flutuante);
 
-  --alvo-min: var(--web-site-px-p44);
+  /* 48 px e o alvo de toque minimo (barra de a11y do cliente, SC 2.5.8), igual
+     ao site. O handoff usava 44 px por casar com a altura do logo; o minimo
+     funcional ganha, e a plaquinha e "igual ao site" (cliente 06/12). */
+  --alvo-min: 48px;
   --botao-h: var(--web-site-px-p56);
 }
 

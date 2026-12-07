@@ -75,9 +75,9 @@ test('toda imagem da origem citada no HTML existe e e imagem', async ({ request 
     const { html } = await pedir(request, item);
     for (const url of imagensDaOrigem(html)) imagens.add(url);
   }
-  // A `/comunidade` sozinha cita mais de 30 arquivos: menos que isso e o
-  // extrator que parou de enxergar, e nao um site sem imagem.
-  expect(imagens.size, 'o extrator de imagens achou menos do que a /comunidade tem').toBeGreaterThan(30);
+  // O conjunto das rotas institucionais cita bem mais de 30 arquivos: menos
+  // que isso e o extrator que parou de enxergar, e nao um site sem imagem.
+  expect(imagens.size, 'o extrator de imagens achou menos do que o site tem').toBeGreaterThan(30);
   const quebradas: string[] = [];
   for (const url of imagens) {
     const r = await request.get(url);
@@ -94,9 +94,9 @@ test('o servidor responde 404 em /_image, em qualquer grafia', async ({ request 
   // avif (o Astro decodifica o caminho antes de casar a rota), e as grafias
   // com barra no fim ja davam 404. A codificada e a que uma guarda ingenua,
   // de comparar texto, deixaria passar.
-  const { html } = await pedir(request, '/comunidade');
+  const { html } = await pedir(request, '/');
   const arquivo = imagensDaOrigem(html).find((url) => /^\/_astro\/[^?]+\.(png|webp)$/.test(url));
-  expect(arquivo, 'a /comunidade nao citou nenhum png ou webp de /_astro/').toBeDefined();
+  expect(arquivo, 'a home nao citou nenhum png ou webp de /_astro/').toBeDefined();
   expect((await request.get(arquivo ?? '')).status(), `${arquivo} tem de existir, ou o caso nao prova nada`).toBe(200);
   const consulta = `?href=${encodeURIComponent(arquivo ?? '')}&w=200&f=avif`;
   for (const caminho of ['/_image', '/_image/', '/%5Fimage', '/%5fimage/']) {

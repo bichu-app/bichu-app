@@ -15,7 +15,9 @@ const { hero, beneficios, indicadosTitulo, indicados, indicadosNota, como, cadas
 const TIPOS = new Set(cadastro.tipos.map((t) => t.v));
 const CONTATO_TIPOS = new Set(cadastro.contatoTipos.map((t) => t.v));
 
-Astro.response.headers.set('Cache-Control', 'no-store');
+// Página institucional indexável (decisão do cliente, 06/12/2026): o GET é
+// cacheável/indexável; só o POST do formulário fica no-store.
+Astro.response.headers.set('Cache-Control', Astro.request.method === 'POST' ? 'no-store' : 'public, max-age=0, must-revalidate');
 
 let envio: EnvioDoFormulario | null = null;
 let v = { nome: '', tipo: '', ong: false, cidade: '', uf: '', bairro: '', cep: '', contatoTipo: 'website', contatoValor: '', email: '', recado: '' };

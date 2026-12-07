@@ -202,7 +202,6 @@ Algumas partes do Bichu estão sendo construídas e **ainda não coletam nada**.
 - a conversa pelo site para quem achou um pet e não tem conta, em que a pessoa poderá deixar, se quiser, um nome e um e-mail para receber a resposta do tutor;
 - os eventos criados pela comunidade, com galeria de fotos;
 - as avaliações de profissionais do diretório;
-- os pontos, que serão só para quem tem conta;
 - a lista pública de pets perdidos da cidade.
 
 ### 4.20 Os formulários públicos do site

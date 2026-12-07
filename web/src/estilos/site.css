@@ -78,7 +78,10 @@
   --sombra-card: var(--web-site-sombra-card);
   --sombra-flutuante: var(--web-site-sombra-flutuante);
 
-  --alvo-min: var(--web-site-px-p44);
+  /* 48 px e o alvo de toque minimo (barra de a11y do cliente, SC 2.5.8 nivel do
+     projeto). O handoff usava 44 px por casar com a altura do logo; o minimo
+     funcional ganha. */
+  --alvo-min: 48px;
   --botao-h: var(--web-site-px-p56);
 }
 
@@ -150,9 +153,11 @@ button { font: inherit; }
 @media (prefers-reduced-motion: no-preference) { .btn:active { transform: scale(.97); } }
 
 .link-sublinhado {
-  align-self: flex-start; width: fit-content;
-  font-weight: 600; font-size: var(--space-4); text-decoration: none; color: var(--carmim);
-  border-bottom: var(--border-medium) solid var(--manteiga); padding-bottom: var(--border-medium);
+  align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--alvo-min);
+  font-weight: 600; font-size: var(--space-4); color: var(--carmim);
+  /* Sublinhado pelo texto (nao pela borda da caixa) para ficar junto das letras
+     mesmo com a caixa de 48 px de alvo de toque (a11y). */
+  text-decoration: underline; text-decoration-color: var(--manteiga); text-decoration-thickness: var(--border-medium); text-underline-offset: var(--space-1);
 }
 .link-sublinhado svg { display: inline; vertical-align: middle; }
 
@@ -209,6 +214,7 @@ picture { display: block; }
   max-width: var(--container); margin-inline: auto; padding: var(--web-site-px-p14) var(--gutter);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
 }
+.cabecalho__marca { display: inline-flex; align-items: center; min-height: var(--alvo-min); }
 .cabecalho__logo { height: var(--web-site-px-p44); width: auto; }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .nav__link {
@@ -307,8 +313,12 @@ picture { display: block; }
 .cartao-faz__titulo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 800; font-size: var(--t-h3); color: var(--ink); }
 .cartao-faz__texto { font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
 .pontos { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--web-site-px-p28); }
-.ponto { height: var(--web-site-px-p10); width: var(--web-site-px-p10); border-radius: var(--r-pill); border: 0; background: var(--carmim-300); cursor: pointer; padding: 0; transition: width .2s ease, background-color .2s ease; }
-.ponto[aria-current="true"] { width: var(--web-site-px-p28); background: var(--carmim); }
+/* O ponto visual segue 10 px (28 ativo), mas o botao tem 48 px de altura de
+   alvo de toque (a11y); o pontinho vai no `::before` centralizado. */
+.ponto { height: var(--alvo-min); width: var(--web-site-px-p10); border: 0; background: transparent; cursor: pointer; padding: 0; display: grid; place-items: center; }
+.ponto::before { content: ''; height: var(--web-site-px-p10); width: var(--web-site-px-p10); border-radius: var(--r-pill); background: var(--carmim-300); transition: width .2s ease, background-color .2s ease; }
+.ponto[aria-current="true"] { width: var(--web-site-px-p28); }
+.ponto[aria-current="true"]::before { width: var(--web-site-px-p28); background: var(--carmim); }
 /* No telefone, um cartao por vez; as setas somem e vale a rolagem com snap. */
 @media (max-width: 905px) { .cartao-faz { flex-basis: calc((100% - var(--space-6)) / 2); } }
 @media (max-width: 905px) {
@@ -379,11 +389,13 @@ picture { display: block; }
 .rodape__frase { font-family: var(--font-display); font-weight: 800; font-size: var(--web-site-px-p26); line-height: 1.2; }
 .rodape__apoio { font-size: var(--t-small); line-height: 1.6; color: var(--carmim-100); }
 .rodape__navs { display: flex; flex-wrap: wrap; gap: var(--space-12); }
-.rodape__coluna { display: flex; flex-direction: column; gap: var(--space-3); min-width: var(--web-site-px-p150); }
+.rodape__coluna { display: flex; flex-direction: column; min-width: var(--web-site-px-p150); }
 .rodape__titulo { font-family: var(--font-display); font-weight: 800; font-size: var(--t-small); color: var(--manteiga); margin-bottom: var(--space-1); }
-.rodape__link { color: var(--marfim); text-decoration: none; font-size: var(--t-small); }
+/* Links do rodape com 48 px de alvo de toque (a11y); o texto segue no mesmo
+   tamanho, so a area clicavel cresce. */
+.rodape__link { color: var(--marfim); text-decoration: none; font-size: var(--t-small); display: inline-flex; align-items: center; min-height: var(--alvo-min); }
 .rodape__link:hover { color: var(--marfim); text-decoration: underline; }
-.rodape__rede { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--marfim); text-decoration: none; font-size: var(--t-small); }
+.rodape__rede { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--marfim); text-decoration: none; font-size: var(--t-small); min-height: var(--alvo-min); }
 .rodape__rede-icone { width: var(--web-site-px-p36); height: var(--web-site-px-p36); border-radius: 50%; background: var(--terra-detalhe); color: var(--manteiga); display: flex; align-items: center; justify-content: center; flex: none; }
 .rodape__rede:hover { color: var(--marfim); text-decoration: underline; }
 .rodape__base { max-width: var(--container); margin-inline: auto; padding: var(--space-5) var(--gutter) var(--space-8); border-top: var(--border-hairline) solid var(--terra-detalhe); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
@@ -485,9 +497,9 @@ picture { display: block; }
 .form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .form legend { font-size: var(--web-site-px-p14); font-weight: 600; margin-bottom: var(--space-3); }
 .chips-assunto { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip-assunto { position: relative; display: inline-flex; align-items: center; min-height: var(--web-site-px-p44); padding: 0 var(--web-site-px-p18); border-radius: var(--r-pill); border: var(--border-medium) solid var(--borda-forte); background: var(--branco); color: var(--texto); font: 600 var(--web-site-px-p15) var(--font-body); cursor: pointer; }
+.chip-assunto { position: relative; display: inline-flex; align-items: center; min-height: var(--alvo-min); padding: 0 var(--web-site-px-p18); border-radius: var(--r-pill); border: var(--border-medium) solid var(--borda-forte); background: var(--branco); color: var(--texto); font: 600 var(--web-site-px-p15) var(--font-body); cursor: pointer; }
 /* O rádio nativo cobre o chip (SSR, sem JS): clicável e invisível. */
-.chip-assunto__radio { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.chip-assunto__radio { position: absolute; inset: 0; min-height: var(--alvo-min); margin: 0; opacity: 0; cursor: pointer; }
 .chip-assunto:has(.chip-assunto__radio:checked) { border-color: var(--carmim); background: var(--carmim-50); color: var(--carmim); }
 .chip-assunto:has(.chip-assunto__radio:focus-visible) { outline: var(--border-medium) solid var(--carmim); outline-offset: var(--border-medium); }
 /* Linha de checkbox (ex.: ONG) dentro de .campo. */
@@ -656,7 +668,7 @@ picture { display: block; }
 .canal { display: flex; gap: var(--space-4); align-items: center; background: var(--branco); border: var(--border-hairline) solid var(--borda); border-radius: var(--space-5); padding: var(--web-site-px-p18) var(--space-5); }
 .canal__dados { display: flex; flex-direction: column; gap: var(--border-medium); }
 .canal__rotulo { font-size: var(--web-site-px-p15); font-weight: 600; color: var(--ink); }
-.canal__valor { font-size: var(--web-site-px-p15); color: var(--texto); text-decoration: none; }
+.canal__valor { font-size: var(--web-site-px-p15); color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; min-height: var(--alvo-min); }
 .canal__valor:hover { color: var(--carmim); }
 
 /* =======================================================================

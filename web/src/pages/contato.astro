@@ -16,7 +16,9 @@ const ICONE_CANAL: Record<string, string> = { email: ICONES.email!, instagram: I
 const MOTIVOS = new Set(p.motivos.map((m) => m.v));
 const emailContato = p.canais[0]?.valor ?? 'oi@bichu.app';
 
-Astro.response.headers.set('Cache-Control', 'no-store');
+// Página institucional indexável (decisão do cliente, 06/12/2026): o GET é
+// cacheável/indexável; só o POST do formulário fica no-store.
+Astro.response.headers.set('Cache-Control', Astro.request.method === 'POST' ? 'no-store' : 'public, max-age=0, must-revalidate');
 
 let envio: EnvioDoFormulario | null = null;
 let valores = { reason: '', nome: '', email: '', mensagem: '' };

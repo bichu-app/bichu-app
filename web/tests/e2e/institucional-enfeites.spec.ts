@@ -26,7 +26,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
 
-const PAGINAS = ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato'];
+const PAGINAS = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato'];
 
 type Sonda = { enfeites: number; cegos: number; medidos: number; achados: string[] };
 
@@ -36,8 +36,8 @@ async function sondar(page: Page): Promise<Sonda> {
   const altura = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < altura; y += 600) await page.evaluate((v) => window.scrollTo(0, v), y);
   return page.evaluate(() => {
-    const ENFEITE = '.blob, .divisor-onda, .trilha-patinhas, .selo-manuscrito, .selo-frase';
-    const CARTAO = 'img, li, article, .m-cartao, .demo, .vantagem, .celular, .palco, .botao';
+    const ENFEITE = '.enfeites, .mancha, .brilho';
+    const CARTAO = 'img, li, article, .pilar, .cartao-branco, .bloco-cta, .estab__cartao, .chip-branco, .btn';
     const estilo = document.createElement('style');
     estilo.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
     document.head.append(estilo);
@@ -76,10 +76,16 @@ async function sondar(page: Page): Promise<Sonda> {
         const cima = document.elementFromPoint(x, y);
         if (!cima) continue;
         const enfeite = cima.closest(ENFEITE);
+        // Enfeite que e decoracao do PROPRIO bloco medido (o alvo o contem) nao e
+        // sobreposicao de conteudo alheio: e o fundo decorativo do bloco colorido
+        // (`.bloco-cta` tem a sua `.enfeites` como primeiro filho, e o centro do
+        // cartao cai no vao entre texto e botao, onde o topo e essa decoracao).
+        // Mesma logica que `secaoAlheia`: so conta a camada que NAO pertence ao alvo.
+        const enfeiteAlheio = enfeite && !alvo.contains(enfeite);
         // A onda de uma secao e pseudo-elemento, e responde pelo nome da secao
         // dona: secao que NAO contem o alvo, por cima dele, e onda de vizinha.
         const secaoAlheia = cima.matches('section, .hero, .secao') && !cima.contains(alvo);
-        if (enfeite || secaoAlheia) {
+        if (enfeiteAlheio || secaoAlheia) {
           achados.add(`${nome(alvo)} "${(alvo.textContent ?? '').trim().slice(0, 40)}" coberto por ${nome(enfeite ?? cima)}`);
           break;
         }
@@ -103,10 +109,11 @@ for (const rota of PAGINAS) {
 
 test('ISCA: um blob posto por cima de proposito e acusado', async ({ page }) => {
   await page.goto('/');
-  // O blob de vantagens esticado sobre a secao inteira e trazido para a frente:
-  // e o defeito de 28/11/2026, exagerado para nao depender de onde ele cai.
-  await page.addStyleTag({ content: '.vantagens .blob { z-index: 5 !important; inset: 0 !important; width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; }' });
+  // Uma mancha decorativa trazida para a frente e esticada sobre a tela inteira:
+  // e o defeito de 28/11/2026 (enfeite por cima do conteudo), exagerado para
+  // nao depender de onde ela cai.
+  await page.addStyleTag({ content: '.mancha { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; }' });
   const r = await sondar(page);
   expect(r.cegos).toBe(0);
-  expect(r.achados.filter((a) => a.includes('coberto por span.blob.blob--1')).length, 'a sonda deixou passar um blob por cima do conteudo').toBeGreaterThan(0);
+  expect(r.achados.filter((a) => a.includes('coberto por span.mancha')).length, 'a sonda deixou passar um enfeite por cima do conteudo').toBeGreaterThan(0);
 });

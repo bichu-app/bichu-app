@@ -25,8 +25,11 @@ const { topo, secoes, eventosTitulo, eventos, eventosNota, faq, ctaTurma } = REC
       ))}
     </div>
 
-    {secoes.map((s, i) => (
-      <div class="seletor__painel" role="tabpanel" id={`painel-${s.id}`} data-painel={s.id} aria-labelledby={`aba-${s.id}`} hidden={i !== 0}>
+    {secoes.map((s) => (
+      /* Sem `hidden` estatico: sem JS, todos os paineis aparecem em sequencia
+         (regra de 28/11/2026). O `seletor-site.ts` e quem aplica o `hidden`,
+         como o docstring dele declara. */
+      <div class="seletor__painel" role="tabpanel" id={`painel-${s.id}`} data-painel={s.id} aria-labelledby={`aba-${s.id}`}>
         <div class="seletor__info">
           <span class={`seletor__chip fundo--${s.fundo}`}>{s.nome}</span>
           <h2 class="seletor__chamada">{s.chamada}</h2>

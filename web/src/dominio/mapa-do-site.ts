@@ -1,4 +1,4 @@
-export const PAGINAS_INDEXAVEIS = ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato'] as const;
+export const PAGINAS_INDEXAVEIS = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato'] as const;
 
 /** Producao e so o host canonico; em qualquer outro host nao ha mapa (ADR-0029). */
 export function ehProducao(siteBaseUrl: string | undefined): boolean {

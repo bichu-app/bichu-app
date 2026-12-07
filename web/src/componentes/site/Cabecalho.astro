@@ -7,7 +7,7 @@ const links = NAV.links.map((l) => ({ ...l, atual: l.id === atual }));
 ---
 <header class="cabecalho">
   <div class="cabecalho__barra">
-    <a href="/" aria-label={MARCA.rotuloInicio}>
+    <a class="cabecalho__marca" href="/" aria-label={MARCA.rotuloInicio}>
       <img class="cabecalho__logo" src={logo.src} alt={MARCA.nome} width={logo.width} height={logo.height} />
     </a>
 
