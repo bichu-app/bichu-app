@@ -1423,6 +1423,25 @@ const CHAVES_ESTRANGEIRAS: Readonly<Record<string, ChaveDeclarada>> = {
       'titular retido depois do expurgo dele.',
   },
 
+  // OS DOIS FORMULARIOS PUBLICOS DO SITE (`20261206000001`). Quem MARCOU o
+  // recado como atendido: conta de `admin_accounts`, nunca de `users` (o caso
+  // "nenhuma tabela admin_* aponta para users" nao se aplica porque estas nao
+  // sao admin_*, mas a regra de autoria e a mesma). Sem `ON DELETE`, logo
+  // `NO ACTION`, pelo MESMO motivo de `help_requests_attended_by_admin_id_fkey`:
+  // conta do painel nao se apaga, desativa, e a trava faz um expurgo
+  // operacional parar em vez de apagar a autoria. Sem `levaJunto`: `NO ACTION`
+  // nao leva nada junto.
+  'public.site_contact_messages.site_contact_messages_attended_by_admin_id_fkey': {
+    colunas: ['attended_by_admin_id'],
+    referencia: 'public.admin_accounts',
+    aoApagar: 'NO ACTION',
+  },
+  'public.site_establishment_interest.site_establishment_interest_attended_by_admin_id_fkey': {
+    colunas: ['attended_by_admin_id'],
+    referencia: 'public.admin_accounts',
+    aoApagar: 'NO ACTION',
+  },
+
   'public.section_list_views.section_list_views_user_id_fkey': {
     colunas: ['user_id'],
     referencia: 'public.users',
