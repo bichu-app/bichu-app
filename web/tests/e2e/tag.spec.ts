@@ -268,7 +268,12 @@ test('/t/ COM consentimento: o corpo leva o ato, a versao e o telefone em E.164'
 });
 
 test('/t/ SEM JavaScript: o consentimento e o contato funcionam igual (D31)', async ({ browser, request }) => {
-  const contexto = await browser.newContext({ javaScriptEnabled: false });
+  // Viewport de celular EXPLICITO: `browser.newContext` NAO herda o `use` do
+  // projeto `celular` (so a `page` padrao herda). Sem isto o contexto nasce
+  // 1280x720, e nessa largura a barra de acao `sticky` cobre o alvo de 48px do
+  // consentimento -- o `.check()` reprova com "outside of viewport". A tag e
+  // mobile por construcao (scan de plaquinha), entao o teste tem de ser mobile.
+  const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const pagina = await contexto.newPage();
   try {
     await pagina.goto(`/t/${CODIGOS.perdido}`);
