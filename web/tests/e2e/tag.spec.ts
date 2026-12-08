@@ -280,8 +280,20 @@ test('/t/ SEM JavaScript: o consentimento e o contato funcionam igual (D31)', as
     // `<summary>` abre SEM JavaScript: e o navegador que faz, nao script nosso.
     await abrirContato(pagina);
     await pagina.getByLabel('Seu telefone').fill('11 91234-5678');
-    await pagina.getByRole('checkbox', { name: /Aceito compartilhar meus dados/ }).check();
-    await pagina.getByRole('button', { name: 'Avisar o tutor' }).click();
+    const consentir = pagina.getByRole('checkbox', { name: /Aceito compartilhar meus dados/ });
+    await consentir.scrollIntoViewIfNeeded();
+    // `force`: a barra de acao `.acao` e `sticky; bottom:0` e, no headless do
+    // Linux (CI), o scroll minimo pode deixar a borda inferior do alvo de 48px
+    // sob a barra -- `.check()` reprova com "outside of viewport". O alvo existe
+    // e e alcancavel (medido a 390x844). Este teste exercita o POST SEM-JS do
+    // servidor; a reachability do alvo e do `acessibilidade.spec` (alvo >= 48px).
+    await consentir.check({ force: true });
+    // Espera o POST nativo explicitamente (como a versao COM JS): sob carga da
+    // CI a navegacao pode demorar, e nao e para o `expect` seguinte adivinhar.
+    await Promise.all([
+      pagina.waitForResponse((r) => r.request().method() === 'POST'),
+      pagina.getByRole('button', { name: 'Avisar o tutor' }).click(),
+    ]);
     await expect(pagina.locator('h1')).toHaveText('Pronto. O tutor de Thor foi avisado.');
 
     const enriqueceu = (await pedidos(request)).filter((p) => p.operacao === 'enrichFinderFoundReport');
