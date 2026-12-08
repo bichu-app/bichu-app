@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { CODIGOS, TOKENS } from './apoio.ts';
 
 const PAGINAS = [
-  '/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato', '/termos', '/privacidade', '/nao-existe',
+  '/', '/sobre', '/recursos', '/estabelecimentos', '/contato', '/termos', '/privacidade', '/nao-existe',
   `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.semFoto}`, `/t/${CODIGOS.malformado}`, `/t/${CODIGOS.inexistente}`,
   `/t/${CODIGOS.desativada}`, `/t/${CODIGOS.muitasTentativas}`, `/t/${CODIGOS.lento}`, `/t/${CODIGOS.tipoInesperado}`,
   `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, `/redefinir-senha?token=${TOKENS.senhaVencido}`,
@@ -29,15 +29,16 @@ test('o primeiro Tab vai para "Pular para o conteudo", e o foco aparece', async 
 });
 
 test('todo link e botao visivel tem alvo de 48 px ou mais', async ({ page }) => {
-  for (const rota of ['/', '/comunidade', '/contato', `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.malformado}`, `/redefinir-senha?token=${TOKENS.senhaValido}`]) {
+  for (const rota of ['/', '/contato', `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.malformado}`, `/redefinir-senha?token=${TOKENS.senhaValido}`]) {
     await page.goto(rota);
     const pequenos = await page.evaluate(() =>
       [...document.querySelectorAll('a[href], button, summary, input:not([type="hidden"])')]
         .filter((e) => {
           const r = e.getBoundingClientRect();
           const visivel = r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
-          // Link dentro de paragrafo de texto corrido (termos) e excecao do SC 2.5.8.
-          const emTexto = e.closest('.legal__texto');
+          // Link inline numa frase de texto corrido (os termos e a nota de
+          // privacidade do formulario) e excecao do SC 2.5.8.
+          const emTexto = e.closest('.juridico__texto, .form__nota');
           return visivel && !emTexto && e.closest('.sr-only, .pular-para-conteudo') === null && r.height < 47.5;
         })
         .map((e) => `${e.tagName} "${(e.textContent ?? '').trim().slice(0, 30)}" ${Math.round(e.getBoundingClientRect().height)}px`),

@@ -1,361 +1,154 @@
-/* SO DA HOME: a Rede em duas colunas, a maquete do aplicativo, as quatro
-   demonstracoes de "O que voce faz no Bichu" e o mapa das cinco secoes. As
-   pecas de maquete que `para-profissionais` tambem usa estao em maquete.css. Importado so por
-   `src/pages/index.astro`, para as outras rotas nao pagarem por ele no
-   orcamento de 30 KB. Todo valor sai de tokens.g.css; duracao de animacao e
-   proporcao sao numeros sem unidade de distancia, que o varredor aceita.
+/* SO DA HOME, na composicao do handoff do cliente (05/12/2026): o selo do
+   heroi, a linha de quatro pilares, a secao "um lugar seguro", o carrossel "o
+   que a comunidade faz", o bloco verde, o cartao de estabelecimentos e a
+   secao de baixar. Importado so por `src/pages/index.astro`, para as outras
+   rotas nao pagarem por ele no orcamento de CSS.
 
-   AS TRES REGRAS DO MOVIMENTO, que valem para tudo daqui para baixo:
+   Todo valor sai de tokens.g.css. As pecas compartilhadas com as outras
+   paginas do handoff (a ilustracao plana `.ilustra`, a `.mancha`, o
+   `.botao--escuro` e o rodape do parque) estao em institucional.css. */
 
-   1. O ESTADO PARADO E O FINAL, e e ele que esta escrito fora de `@keyframes`.
-      Toda animacao parte dele e volta para ele. Com
-      `prefers-reduced-motion: reduce` o base.css desliga animacao e transicao
-      (`animation: none !important`), e o que sobra e uma tela legivel: a aba
-      Eventos, a publicacao ja curtida, o pedido ja enviado, o aviso ja dado.
-   2. NADA DEPENDE DE JAVASCRIPT. Aqui e so CSS.
-   3. NENHUMA ANIMACAO DESLOCA LAYOUT: so `transform`, `opacity` e cor. Quem
-      entra e sai de cena esta empilhado na mesma celula de grade, e a caixa
-      de cada palco tem altura fixa.
-   4. TEXTO NUNCA FICA MEIO TRANSPARENTE. Todo texto daqui ou esta inteiro ou
-      nao esta: a opacidade dele troca em degrau (`step-end`), e a suavidade
-      vem do `transform`, que anda numa segunda animacao. A razao e medida, nao
-      de gosto: na primeira subida desta frente a esteira reprovou o `axe` em
-      contraste, porque ele mediu um texto no meio de um fade. Contraste que
-      depende do instante em que alguem olha nao e contraste. So desenho sem
-      texto (o coracao, os aneis, a marca do toque) atravessa opacidade
-      parcial. */
-
-/* ---------------------------------------------------------------- a Rede */
-.rede { overflow-x: clip; }
-.rede--abas { display: grid; gap: var(--space-12); }
-@media (min-width: 905px) {
-  /* A coluna da maquete tem a largura da maquete: sem sobra dos dois lados dela. */
-  .rede--abas { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-12); align-items: center; }
-  .rede__maquete .celular { width: calc(var(--space-16) * 5.75); }
-  .rede__texto .secao__cabecalho, .rede__texto .secao__lead { max-width: none; }
-}
-.rede .blob--3 { display: none; width: 44vw; height: 38vw; max-width: calc(var(--layout-coluna-max) * 1.05); max-height: calc(var(--layout-coluna-max) * .9); right: -4vw; top: 12%; opacity: .55; }
-@media (min-width: 905px) { .rede .blob--3 { display: block; } }
-.rede__texto { display: grid; gap: var(--space-8); justify-items: start; }
-.rede__texto .secao__cabecalho { margin-bottom: 0; }
-.rede__abas { display: grid; gap: var(--space-2); width: 100%; }
-/* AS TRES ABAS SAO CLICAVEIS (cliente, 03/12/2026: "crie algumas interacoes").
-   Cada linha tem um botao de radio invisivel que a cobre inteira: clique,
-   toque, setas e Espaco no teclado. Escolhida uma, o ciclo automatico para e a
-   maquete ao lado mostra aquela aba. E so CSS (`:has(:checked)`), e por isso
-   funciona sem JavaScript. Dentro da maquete nao ha controle nenhum: la as
-   abas sao `label`, que so repassa o clique para o radio daqui. */
-.rede__aba {
-  position: relative;
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); align-items: start;
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-}
-.rede__aba.ciclo--1, .rede__aba:has(:checked) { background-color: var(--sage-100); }
-.rede:has(.rede__escolha:checked) .rede__aba:not(:has(:checked)) { background-color: transparent; }
-.rede__escolha { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.rede__aba:has(:focus-visible) { outline: var(--focus-width) solid var(--cor-on-community-fill); outline-offset: var(--focus-offset); }
-.rede__aba-icone { grid-row: span 2; display: grid; place-items: center; width: var(--space-12); aspect-ratio: 1; background: var(--cor-surface); color: var(--cor-primary); border-radius: var(--forma-selo); }
-.rede__aba-icone .g { width: var(--icon-size-default); height: var(--icon-size-default); }
-.rede__aba :is(h3, p) { color: var(--cor-on-community-fill); }
-.rede__maquete { display: grid; justify-items: center; gap: var(--space-4); }
-.rede__maquete .trilha-patinhas { justify-self: end; }
-
-/* ------------------------------------------------- a maquete do aplicativo */
-.celular {
-  width: min(100%, calc(var(--space-16) * 5.25));
-  padding: var(--space-2);
-  background: var(--cor-surface-inverse);
-  border-radius: calc(var(--radius-xl) * 1.75);
-  box-shadow: var(--shadow-lg);
-}
-.celular__tela {
-  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  aspect-ratio: 9 / 18; overflow: hidden;
-  background: var(--cor-surface-alt); color: var(--cor-text-secondary);
-  border-radius: calc(var(--radius-xl) * 1.45);
-  font-size: var(--type-caption-size); line-height: var(--type-caption-line);
-}
-.celular__titulo {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--space-5) var(--space-4) var(--space-1);
-  background: var(--cor-surface); color: var(--cor-text-primary);
-  font-family: var(--type-headline-family); font-weight: var(--type-headline-weight); font-size: var(--type-title-lg-size); line-height: var(--type-title-lg-line);
-}
-.celular__abas { display: flex; padding-inline: var(--space-2); background: var(--cor-surface); border-bottom: var(--border-hairline) solid var(--cor-outline); }
-.celular__aba {
-  padding: var(--space-2);
-  font-weight: var(--font-weight-semibold);
-  border-bottom: var(--border-medium) solid transparent;
-}
-.celular__aba label { display: flex; align-items: center; gap: var(--space-1); cursor: pointer; }
-.celular__aba.ciclo--1 { color: var(--cor-primary); border-bottom-color: var(--cor-primary); }
-/* A aba escolhida a mao: o ciclo para e vale a escolha. */
-.rede:has(.rede__escolha:checked) :is(.ciclo, .painel, .celular) { animation: none; }
-.rede:has(.rede__escolha:checked) .painel { opacity: 0; }
-.rede:has(.rede__escolha:checked) .celular__aba { color: var(--cor-text-secondary); border-bottom-color: transparent; }
-.rede:has(#rede-aba-1:checked) .painel--1, .rede:has(#rede-aba-2:checked) .painel--2, .rede:has(#rede-aba-3:checked) .painel--3 { opacity: 1; }
-.rede:has(#rede-aba-1:checked) .celular__aba.ciclo--1, .rede:has(#rede-aba-2:checked) .celular__aba.ciclo--2, .rede:has(#rede-aba-3:checked) .celular__aba.ciclo--3 { color: var(--cor-primary); border-bottom-color: var(--cor-primary); }
-.celular__aba .g { width: var(--space-4); height: var(--space-4); }
-.celular__busca {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
-  margin: var(--space-3); padding: var(--space-2) var(--space-3);
-  background: var(--cor-surface);
-  border: var(--border-hairline) solid var(--cor-outline-control); border-radius: var(--radius-md);
-}
-.celular__dica { grid-area: 1 / 2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.celular__corpo { display: grid; min-height: 0; }
-.celular__lista { grid-area: 1 / 1; display: grid; gap: var(--space-3); align-content: start; padding: 0 var(--space-3); }
-.painel { opacity: 0; }
-.painel--1 { opacity: 1; }
-.celular__barra {
-  display: flex; justify-content: space-around;
-  padding: var(--space-2) var(--space-1) var(--space-3);
-  background: var(--cor-surface); border-top: var(--border-hairline) solid var(--cor-outline);
-  font-size: var(--type-overline-size); line-height: var(--type-overline-line);
-}
-.celular__secao { display: grid; justify-items: center; gap: calc(var(--space-1) / 2); }
-.celular__secao .g { width: var(--icon-size-default); height: var(--icon-size-default); }
-.celular__secao--atual { color: var(--cor-primary); font-weight: var(--font-weight-bold); }
-
-.m-cartao--capa .m-titulo { padding: var(--space-3); }
-.m-capa { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
-.m-avatar { width: var(--space-12); height: var(--space-12); border-radius: var(--radius-full); object-fit: cover; }
-.m-botao {
-  position: relative; grid-column: 1 / -1;
-  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-height: var(--space-10); padding-inline: var(--space-4);
-  background: var(--cor-action-fill); color: var(--cor-on-action-fill);
+/* ------------------------------------------------------------- o heroi */
+/* O selo acima do titulo, e a frase manuscrita abaixo da ilustracao. */
+.selo-destaque {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: var(--cor-primary-container); color: var(--cor-primary);
   border-radius: var(--radius-full);
   font-weight: var(--font-weight-semibold); font-size: var(--type-label-size); line-height: var(--type-label-line);
 }
-.m-botao--contorno { min-height: var(--space-8); background: none; color: var(--cor-primary); border: var(--border-medium) solid var(--cor-primary); }
+.selo-destaque .ic { flex: none; width: var(--icon-size-inline); }
+.hero__titulo-linha { display: block; }
+.hero--home .hero__ilustracao { display: grid; gap: var(--space-4); justify-items: center; }
+.hero--home .hero__ilustracao .selo-manuscrito { justify-self: center; }
 
-/* --------------------------------------------------- as demonstracoes */
-.demos { display: grid; gap: var(--space-6); }
-@media (min-width: 905px) { .demos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.demo { display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: var(--cor-surface); border-radius: var(--forma-cartao); box-shadow: var(--shadow-sm); }
-.demo:nth-child(even) { border-radius: var(--forma-cartao-b); }
-.demo__texto { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-6); }
-.demo__texto p { color: var(--cor-text-secondary); }
-.vantagens .cartao--linha { margin-top: var(--space-6); }
-.vantagens .blob--1 { width: 78vw; height: 64vw; left: -30vw; bottom: calc(var(--space-16) * -1); opacity: .5; }
+/* ------------------------------------------------- os quatro pilares em linha
+   Borda em cima e embaixo (handoff). Uma coluna no telefone, duas a partir de
+   600 e quatro a partir de 905. Grade com `stretch`: a fileira tem altura
+   unica, sem celula orfa. */
+.pilares-linha__lista {
+  display: grid; gap: var(--space-6);
+  margin: 0; padding-block: var(--space-8); list-style: none;
+  border-block: var(--border-hairline) solid var(--cor-outline);
+}
+@media (min-width: 600px) { .pilares-linha__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 905px) { .pilares-linha__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-8); } }
+.pilar-linha { display: grid; gap: var(--space-2); align-content: start; justify-items: start; }
+.pilar-linha__icone { width: calc(var(--space-12) + var(--space-2)); height: auto; }
+.pilar-linha__texto { color: var(--cor-text-secondary); }
+.pilar-linha__texto strong {
+  display: block; margin-bottom: calc(var(--space-1) / 2);
+  color: var(--cor-text-primary);
+  font-family: var(--type-title-family); font-weight: var(--type-title-weight); font-size: var(--type-title-size); line-height: var(--type-title-line);
+}
+
+/* ---------------------------------------------------- o carrossel marfim */
+.secao--marfim { background: var(--web-cor-marfim); }
+.comunidade-faz__enfeite { width: 64vw; height: 54vw; right: -20vw; top: 8%; opacity: .5; }
 @media (min-width: 905px) {
-  .vantagens .blob--1 { width: 30vw; height: 26vw; max-width: calc(var(--layout-coluna-max) * .8); max-height: calc(var(--layout-coluna-max) * .7); left: -10vw; bottom: calc(var(--space-16) * -0.5); }
+  .comunidade-faz__enfeite { width: 28vw; height: 24vw; max-width: calc(var(--layout-coluna-max) * .9); max-height: calc(var(--layout-coluna-max) * .8); right: -6vw; }
 }
-.palco {
-  position: relative; display: grid; place-items: center; overflow: hidden;
-  height: calc(var(--space-16) * 6.75); padding: var(--space-5);
-  background: var(--sage-100); color: var(--cor-text-secondary);
-  font-size: var(--type-caption-size); line-height: var(--type-caption-line);
+/* AS SETAS so aparecem com JavaScript (o script tira o `hidden`); sem ele a
+   janela rola na mao. */
+.carrossel__setas { display: flex; gap: var(--space-2); }
+.seta {
+  display: grid; place-items: center; flex: none;
+  width: var(--space-12); height: var(--space-12);
+  background: var(--cor-surface); color: var(--cor-primary);
+  border: var(--border-medium) solid var(--cor-primary); border-radius: var(--radius-full);
+  cursor: pointer;
 }
-.palco--conexao { background: var(--guava-100); align-content: center; gap: var(--space-4); }
-.palco--alerta { background: var(--cor-primary-container); align-content: center; gap: var(--space-4); }
-.palco--plaquinha { background: var(--butter-100); align-items: start; padding-top: var(--space-5); }
-.palco > * { width: min(100%, calc(var(--space-16) * 4.75)); }
+.seta:hover { background: var(--cor-primary-container); }
+.seta .icone { width: var(--icon-size-default); height: var(--icon-size-default); }
+.seta--anterior .icone { transform: scaleX(-1); }
 
-/* O par que troca de lugar: `antes` e o estado de antes do toque, `depois` o
-   de depois. Parado, quem aparece e o `depois`. */
-.troca { grid-area: 1 / 1; }
-.troca--antes { opacity: 0; }
-.pedido, .curtir, .contagem { display: grid; }
-.pedido { grid-column: 1 / -1; align-items: center; }
-.toque { position: absolute; left: 50%; top: 50%; width: var(--space-10); height: var(--space-10); margin: calc(var(--space-5) * -1); border-radius: var(--radius-full); background: var(--cor-primary); opacity: 0; }
+.carrossel__janela {
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  padding-block: var(--space-3); scrollbar-width: none;
+}
+.carrossel__janela::-webkit-scrollbar { display: none; }
+.carrossel__trilha { display: flex; gap: var(--space-5); align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.carrossel-cartao { flex: 0 0 90%; display: flex; scroll-snap-align: start; }
+@media (min-width: 600px) { .carrossel-cartao { flex-basis: 46%; } }
+@media (min-width: 905px) { .carrossel__trilha { gap: var(--space-6); } .carrossel-cartao { flex-basis: calc((100% - 2 * var(--space-6)) / 3); } }
+.carrossel-cartao__link {
+  display: flex; flex-direction: column; width: 100%; overflow: hidden;
+  background: var(--cor-surface); border-radius: var(--forma-cartao); box-shadow: var(--shadow-sm);
+  color: var(--cor-text-primary); text-decoration: none;
+}
+.carrossel-cartao:nth-child(even) .carrossel-cartao__link { border-radius: var(--forma-cartao-b); }
+.carrossel-cartao__arte { display: block; overflow: hidden; background: var(--cor-surface-sunken); aspect-ratio: 4 / 3; }
+.carrossel-cartao__arte .ilustra { width: 100%; height: 100%; object-fit: cover; }
+.carrossel-cartao__banda {
+  display: flex; flex-direction: column; gap: var(--space-2); flex: 1;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border-top: var(--border-thick) solid var(--cor-accent-fill);
+}
+.carrossel-cartao__banda--goiaba { background: var(--guava-100); border-top-color: var(--guava-300); }
+.carrossel-cartao__banda--manteiga { background: var(--butter-100); border-top-color: var(--butter-400); }
+.carrossel-cartao__banda--verde { background: var(--sage-100); border-top-color: var(--sage-600); }
+.carrossel-cartao__titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--cor-text-primary); }
+.carrossel-cartao__titulo .icone { flex: none; width: var(--icon-size-default); color: var(--cor-primary); }
+.carrossel-cartao__texto { color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
 
-/* (a) Mural */
-.palco > .publicacao { width: min(100%, calc(var(--space-16) * 4.25)); }
-.publicacao { grid-area: 1 / 1; box-shadow: var(--shadow-md); background: var(--cor-surface); border-radius: var(--radius-lg); overflow: hidden; }
-.publicacao--2 { transform: translateY(130%); }
-.publicacao__midia { position: relative; }
-.publicacao__foto { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 0; }
-.publicacao__veu {
-  position: absolute; inset: 0 0 auto;
+.carrossel__pontos { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-6); }
+.carrossel__ponto { width: var(--space-2); height: var(--space-2); padding: 0; border: 0; border-radius: var(--radius-full); background: var(--cor-outline-control); cursor: pointer; }
+.carrossel__ponto--ativo { background: var(--cor-primary); }
+
+/* ------------------------------------------------------------ o bloco verde */
+.bloco-decorado {
+  position: relative; overflow: hidden;
+  display: grid; gap: var(--space-8); align-items: center;
+  padding: var(--space-8) var(--space-6);
+  border-radius: calc(var(--radius-xl) * 2) calc(var(--radius-xl) + var(--radius-lg)) calc(var(--radius-xl) * 2 + var(--radius-sm)) calc(var(--radius-xl) + var(--radius-md));
+}
+@media (min-width: 905px) { .bloco-decorado { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); padding: var(--space-12); } }
+.bloco-decorado--verde { background: var(--sage-100); }
+.bloco-decorado--verde .texto-grande { color: var(--cor-on-community-fill); }
+.bloco-decorado__texto { display: grid; gap: var(--space-5); align-content: center; justify-items: start; }
+.bloco-decorado__imagem { justify-self: center; width: 100%; max-width: calc(var(--space-16) * 6); }
+.bloco-frase {
+  font-family: var(--type-headline-family); font-style: italic; font-weight: var(--font-weight-bold);
+  font-size: var(--type-headline-size); line-height: var(--type-headline-line);
+  color: var(--cor-primary);
+}
+@media (min-width: 905px) { .bloco-frase { font-size: var(--type-display-size); line-height: var(--type-display-line); } }
+.chips { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: 100%; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 600px) { .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chip {
   display: flex; align-items: center; gap: var(--space-2);
-  height: var(--space-10); padding-inline: var(--space-3);
-  background: var(--cor-scrim); color: var(--cor-text-on-inverse);
-  font-weight: var(--font-weight-semibold); font-size: var(--type-label-size);
+  padding: var(--space-2) var(--space-4);
+  background: var(--cor-surface); color: var(--cor-text-primary);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold); font-size: var(--type-label-size); line-height: var(--type-label-line);
 }
-.publicacao__autor { flex: none; overflow: hidden; width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1)); border-radius: var(--radius-full); }
-.publicacao__autor img { width: 100%; height: 100%; transform: scale(1.9); transform-origin: 40% 33%; }
-.publicacao__acoes { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
-.publicacao__acoes .g { width: var(--icon-size-default); height: var(--icon-size-default); }
-.curtir { position: relative; }
-.curtir .troca--depois { color: var(--cor-primary); }
-.contagem { min-width: var(--space-6); }
-.publicacao__texto { padding: var(--space-2) var(--space-4) var(--space-4); color: var(--cor-text-primary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
+.chip .ic { flex: none; width: var(--icon-size-inline); color: var(--cor-primary); }
 
-/* (b) busca e pedido de conexao */
-.busca {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
-  min-height: var(--space-12); padding-inline: var(--space-3);
-  background: var(--cor-surface); border: var(--border-medium) solid var(--cor-primary); border-radius: var(--radius-md);
-}
-.busca__dica, .busca__termo { grid-area: 1 / 2; }
-.busca__dica { opacity: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.busca__termo { color: var(--cor-text-primary); font-size: var(--type-body-size); line-height: var(--type-body-line); }
-.letra { position: relative; }
-.letra::after { content: ""; position: absolute; left: 100%; top: 10%; bottom: 10%; width: var(--border-medium); background: var(--cor-primary); opacity: 0; }
-.resultado { display: grid; gap: var(--space-2); }
-.resultado .m-cartao { box-shadow: var(--shadow-md); }
-.pedido__enviado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--cor-text-primary); }
-.pedido__enviado > span:first-child { display: flex; align-items: center; gap: var(--space-1); }
-.pedido__enviado .g, .achado__pronto .g { color: var(--cor-success); }
+/* ------------------------------------------------ o cartao de estabelecimentos
+   Reaproveita a `.faixa` (padrao ja medido pela sonda de largura), com borda
+   carmim-clara e a ilustracao do pet shop do lado. */
+.faixa--estab { background: var(--cor-surface); border: var(--border-medium) solid var(--raspberry-200); }
 
-/* (c) alerta a 5 km. Parados, os tres aneis ficam em tres tamanhos. */
-.radar { position: relative; display: grid; place-items: center; width: calc(var(--space-16) * 3.5); aspect-ratio: 1; }
-.radar__anel { position: absolute; inset: 0; border-radius: var(--radius-full); background: var(--cor-accent-fill); border: var(--border-medium) solid var(--cor-primary); opacity: .18; }
-.radar__anel--1 { transform: scale(.48); opacity: .4; }
-.radar__anel--2 { transform: scale(.74); opacity: .28; }
-.radar__tutor { position: absolute; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-full); background: var(--cor-success); border: var(--border-medium) solid var(--cor-surface); }
-.radar__tutor--1 { left: 14%; top: 28%; }
-.radar__tutor--2 { left: 30%; top: 78%; }
-.radar__tutor--3 { left: 66%; top: 12%; }
-.radar__tutor--4 { left: 82%; top: 62%; }
-.radar__tutor--5 { left: 8%; top: 58%; }
-.radar__tutor--6 { left: 58%; top: 86%; }
-.radar__raio { position: absolute; right: calc(var(--space-4) * -1); top: 38%; padding: calc(var(--space-1) / 2) var(--space-2); background: var(--cor-surface); color: var(--cor-text-primary); border-radius: var(--radius-full); font-weight: var(--font-weight-bold); box-shadow: var(--shadow-sm); }
-.radar__pet { position: relative; width: calc(var(--space-16) * 1.4); aspect-ratio: 1; }
-.radar__pet img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full); border: var(--border-thick) solid var(--cor-surface); box-shadow: var(--shadow-md); }
-.radar__selo { position: absolute; left: 50%; bottom: calc(var(--space-2) * -1); transform: translateX(-50%); padding: 0 var(--space-2); background: var(--cor-urgency); color: var(--cor-on-urgency); border-radius: var(--radius-full); font-weight: var(--font-weight-bold); font-size: var(--type-overline-size); }
-.alcance { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-md); }
-.alcance .m-botao { margin-top: var(--space-1); }
+/* --------------------------------------------------------- baixar o app
+   Icone 160 px e texto. No telefone empilha e o icone fica baixo (menos de
+   128 px) para a sonda nao cobrar a linha dele sozinha; a partir de 600 fica
+   ao lado do texto, e a faixa enche a largura. */
+.baixar__caixa { display: grid; gap: var(--space-6); align-items: center; justify-items: center; text-align: center; }
+@media (min-width: 600px) { .baixar__caixa { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-10); justify-items: start; text-align: start; } }
+.baixar__icone { width: calc(var(--space-16) + var(--space-8)); height: auto; border-radius: calc(var(--radius-xl) + var(--radius-md)); box-shadow: var(--shadow-md); }
+@media (min-width: 600px) { .baixar__icone { width: calc(var(--space-16) * 2.5); } }
+.baixar__texto { display: grid; gap: var(--space-4); justify-items: center; }
+@media (min-width: 600px) { .baixar__texto { justify-items: start; } }
+.baixar__texto > .texto-grande { color: var(--cor-text-secondary); }
 
-/* (d) A PLAQUINHA DE VERDADE: o celular encosta (NFC), ela vira e mostra o QR,
-   a linha da camera passa, e a pagina do pet sobe. As duas fotos sao as do
-   cliente (ver Plaquinha.astro). Parada, e a frente da plaquinha com o celular
-   encostado e o aviso ja dado. */
-.cena { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); align-items: center; gap: var(--space-3); width: calc(var(--space-16) * 3.75); }
-.cena__tag { position: relative; display: grid; transform-style: preserve-3d; transform: rotate(-6deg); }
-.cena__face { grid-area: 1 / 1; display: block; width: 100%; height: auto; backface-visibility: hidden; }
-.cena__face--verso { transform: rotateY(180deg); }
-.cena__linha { position: absolute; left: 4%; width: 56%; top: 58%; height: var(--border-thick); border-radius: var(--radius-full); background: var(--cor-action-fill); opacity: 0; }
-.cena__fone { position: relative; display: block; aspect-ratio: 9 / 17; background: var(--cor-surface-inverse); border: var(--border-thick) solid var(--cor-surface-inverse); border-radius: var(--radius-md); box-shadow: var(--shadow-md); transform: rotate(8deg); }
-.cena__fone::before { content: ""; position: absolute; inset: 0; background: var(--cor-surface); border-radius: var(--radius-sm); }
-.cena__onda { position: absolute; right: 100%; top: 50%; width: var(--space-4); aspect-ratio: 1 / 2; margin-top: calc(var(--space-4) * -1); border: var(--border-thick) solid var(--cor-primary); border-right: 0; border-radius: var(--radius-full) 0 0 var(--radius-full); }
-.cena__onda--2 { width: var(--space-6); margin-top: calc(var(--space-6) * -1); margin-right: var(--space-1); opacity: .6; }
-.achado { position: absolute; left: 50%; bottom: var(--space-5); transform: translateX(-50%); display: grid; gap: var(--space-2); padding: var(--space-4); box-shadow: var(--shadow-lg); }
-.achado .troca--antes { display: grid; gap: var(--space-2); }
-.achado__pronto { display: flex; align-items: center; gap: var(--space-2); color: var(--cor-text-primary); font-weight: var(--font-weight-semibold); font-size: var(--type-label-size); }
-
-/* A faixa do Instagram, perto do rodape. */
-.faixa-instagram { padding-bottom: var(--space-8); }
-
-/* ------------------------------------------- onde fica cada coisa no Bichu
-   A grade tem SEIS colunas no desktop: `Pets` e `Rede` fecham a primeira
-   linha com 2 e 4, e `Mural`, `Loja` e `AuAu` fecham a segunda com 2 cada. A
-   Rede e a mais larga porque e a unica que carrega as tres abas de dentro
-   dela. Os cinco desenhos sao os da barra do aplicativo. */
-.mapa-do-app .blob--3 { width: 80vw; height: 68vw; right: -24vw; top: calc(var(--space-16) * 2); opacity: .55; }
-@media (min-width: 905px) {
-  .mapa-do-app .blob--3 { width: 34vw; height: 30vw; max-width: calc(var(--layout-coluna-max) * .9); max-height: calc(var(--layout-coluna-max) * .8); right: -8vw; top: calc(var(--space-16) * 1.5); }
-}
-.mapa { display: grid; gap: var(--space-4); }
-@media (min-width: 600px) { .mapa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); } }
-@media (min-width: 905px) { .mapa { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6); } }
-.mapa__item { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); background: var(--cor-surface); border-radius: var(--forma-cartao); box-shadow: var(--shadow-sm); }
-.mapa__item:nth-child(even) { border-radius: var(--forma-cartao-b); }
-/* De 600 a 904 sao duas colunas: Pets, Rede e AuAu ocupam a linha inteira, e Mural e Loja dividem uma. */
-@media (min-width: 600px) { .mapa__item--pets, .mapa__item--rede, .mapa__item--auau { grid-column: span 2; } }
-@media (min-width: 905px) {
-  .mapa__item, .mapa__item--auau { grid-column: span 2; }
-  .mapa__item--rede { grid-column: span 4; padding: var(--space-8); }
-}
-.mapa__topo { display: flex; align-items: center; gap: var(--space-4); }
-.mapa__item .selo { background: var(--cor-primary-container); }
-.mapa__texto { color: var(--cor-text-secondary); }
-/* As tres abas de DENTRO da Rede, com o glifo que a aba tem no aplicativo. */
-.mapa__abas { display: grid; gap: var(--space-3); margin-top: var(--space-1); }
-@media (min-width: 905px) { .mapa__abas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); } }
-.mapa__aba { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-4); background: var(--cor-surface-sunken); border-top: var(--border-thick) solid var(--cor-accent-fill); border-radius: var(--radius-md); }
-.mapa__aba .g { color: var(--cor-primary); }
-.mapa__aba-nome { font-family: var(--type-label-lg-family); font-weight: var(--type-label-lg-weight); font-size: var(--type-label-lg-size); line-height: var(--type-label-lg-line); }
-.mapa__aba-texto { color: var(--cor-text-secondary); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
-.mapa-arte { margin-top: var(--space-12); }
-@media (min-width: 905px) { .mapa-arte { margin-top: calc(var(--space-16) * 1.25); } }
-
-/* ------------------------------------------------------------ o movimento */
+/* ------------------------------------------------------------- o movimento
+   So `transform`/sombra, e sempre sob `prefers-reduced-motion: no-preference`;
+   o base.css ainda desliga animacao e transicao por cima. */
 @media (prefers-reduced-motion: no-preference) {
-  /* A Rede: 12 s, 4 s por aba. Texto da esquerda e tela da direita andam juntos. */
-  /* Em longhand de proposito: `animation: 12s infinite`, sem nome, sai do
-     minificador como `animation: none`, e a duracao some. Medido no CSS
-     construido em 28/11/2026: as abas ficaram paradas ate isto virar longhand. */
-  .ciclo, .painel { animation-duration: 12s; animation-iteration-count: infinite; }
-  .ciclo--2, .painel--2 { animation-delay: 4s; }
-  .ciclo--3, .painel--3 { animation-delay: 8s; }
-  .painel { animation-name: painel, deslizar; animation-timing-function: step-end, var(--easing-decelerate); }
-  .celular__aba { animation-name: aba; animation-timing-function: step-end; }
-  .rede__aba { animation-name: destaque; }
-  .celular { animation: flutuar 5s ease-in-out infinite alternate; }
-
-  /* As trocas: um so par de @keyframes, com o toque aos 14% do ciclo. Cada
-     demonstracao diz a duracao do ciclo dela e em que ponto dele o toque cai. */
-  .palco { --ciclo: 10s; --fase: 0s; }
-  .palco--mural { --ciclo: 12s; }
-  .publicacao--2 { --fase: -6.48s; }
-  .palco--conexao { --fase: -5.8s; }
-  .palco--plaquinha { --fase: -5.2s; }
-  .troca--antes { animation: antes var(--ciclo) var(--fase) step-end infinite; }
-  .troca--depois { animation: depois var(--ciclo) var(--fase) step-end infinite; }
-  /* O coracao cheio e desenho, nao texto: e o unico `depois` que cresce e
-     aparece aos poucos. */
-  .curtir .troca--depois { animation-name: pulsar; animation-timing-function: ease; }
-  .toque { animation: tocar var(--ciclo) var(--fase) infinite; }
-
-  .publicacao--1 { animation: rolar-1 12s var(--easing-standard) infinite; }
-  .publicacao--2 { animation: rolar-2 12s var(--easing-standard) infinite; }
-
-  .busca__dica { animation: dica 10s step-end infinite; }
-  .letra { animation: letra 10s step-end infinite; }
-  .letra::after { animation: cursor 10s step-end infinite; animation-delay: inherit; }
-  .letra:last-child::after { animation-name: cursor-fim; }
-  .letra:nth-child(1) { animation-delay: -9.8s; }
-  .letra:nth-child(2) { animation-delay: -9.6s; }
-  .letra:nth-child(3) { animation-delay: -9.4s; }
-  .letra:nth-child(4) { animation-delay: -9.2s; }
-  .letra:nth-child(5) { animation-delay: -9s; }
-  .letra:nth-child(6) { animation-delay: -8.8s; }
-  .resultado { animation: resultado 10s step-end infinite, resultado-sobe 10s var(--easing-decelerate) infinite; }
-
-  .radar__anel { animation: pulso 3.6s linear infinite; }
-  .radar__anel--2 { animation-delay: -1.2s; }
-  .radar__anel--3 { animation-delay: -2.4s; }
-  .radar__tutor { animation: aceno 3.6s ease-out infinite; }
-  .radar__tutor--2, .radar__tutor--5 { animation-delay: -.5s; }
-  .radar__tutor--3, .radar__tutor--6 { animation-delay: -1.1s; }
-  .radar__tutor--4 { animation-delay: -1.7s; }
-
-  .cena__tag { animation: tag-vira 10s var(--easing-standard) infinite; }
-  .cena__fone { animation: fone-chega 10s var(--easing-standard) infinite; }
-  .cena__onda { animation: onda-nfc 10s ease-out infinite; }
-  .cena__onda--2 { animation-delay: .25s; }
-  .cena__linha { animation: varrer 10s ease-in-out infinite; }
-  .achado { animation: achado 10s step-end infinite, achado-sobe 10s var(--easing-decelerate) infinite; }
+  .carrossel-cartao__link, .seta, .carrossel__ponto { transition: transform var(--motion-base) var(--easing-standard), box-shadow var(--motion-base) var(--easing-standard); }
+  .carrossel__janela { scroll-behavior: smooth; }
 }
-/* Com `step-end` o valor de cada quadro vale ATE o quadro seguinte, e a troca
-   e instantanea: e por isso que os quadros de opacidade abaixo tem um ponto so
-   por estado, sem par de entrada e saida. */
-@keyframes painel { 0% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
-@keyframes deslizar { 0% { transform: translateX(var(--space-4)); } 4%, 100% { transform: none; } }
-@keyframes aba { 0% { color: var(--cor-primary); border-bottom-color: var(--cor-primary); } 33.3%, 100% { color: var(--cor-text-secondary); border-bottom-color: transparent; } }
-@keyframes destaque { 0% { background-color: transparent; } 2%, 32% { background-color: var(--sage-100); } 34%, 100% { background-color: transparent; } }
-@keyframes flutuar { to { transform: translateY(calc(var(--space-2) * -1)); } }
-@keyframes antes { 0% { opacity: 1; } 14% { opacity: 0; } 49%, 100% { opacity: 1; } }
-@keyframes depois { 0% { opacity: 0; } 14% { opacity: 1; } 49%, 100% { opacity: 0; } }
-@keyframes pulsar { 0%, 13% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.45); } 18%, 48% { opacity: 1; transform: none; } 49%, 100% { opacity: 0; } }
-@keyframes tocar { 0%, 8% { opacity: 0; transform: scale(.3); } 12% { opacity: .35; transform: scale(1); } 16%, 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes rolar-1 { 0%, 44% { transform: none; } 48% { transform: translateY(-130%); animation-timing-function: step-end; } 49%, 92% { transform: translateY(130%); } 96%, 100% { transform: none; } }
-@keyframes rolar-2 { 0%, 44% { transform: translateY(130%); } 48%, 92% { transform: none; } 96% { transform: translateY(-130%); animation-timing-function: step-end; } 100% { transform: translateY(130%); } }
-@keyframes dica { 0% { opacity: 1; } 6% { opacity: 0; } 97%, 100% { opacity: 1; } }
-@keyframes letra { 0% { opacity: 0; } 4% { opacity: 1; } 94%, 100% { opacity: 0; } }
-@keyframes cursor { 0% { opacity: 0; } 4% { opacity: 1; } 6%, 100% { opacity: 0; } }
-@keyframes cursor-fim { 0% { opacity: 0; } 4% { opacity: 1; } 27%, 100% { opacity: 0; } }
-@keyframes resultado { 0% { opacity: 0; } 26% { opacity: 1; } 94%, 100% { opacity: 0; } }
-@keyframes resultado-sobe { 0%, 26% { transform: translateY(var(--space-5)); } 32%, 100% { transform: none; } }
-@keyframes pulso { from { transform: scale(.25); opacity: .5; } to { transform: scale(1.08); opacity: 0; } }
-@keyframes aceno { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.7); } }
-@keyframes varrer { 0%, 27% { opacity: 0; transform: translateY(calc(var(--space-12) * -1)); } 28% { opacity: 1; transform: translateY(calc(var(--space-12) * -1)); } 32% { opacity: 1; transform: translateY(var(--space-12)); } 36% { opacity: 1; transform: translateY(calc(var(--space-12) * -1)); } 37%, 100% { opacity: 0; transform: translateY(calc(var(--space-12) * -1)); } }
-@keyframes tag-vira { 0%, 20% { transform: rotate(-6deg) rotateY(0deg); } 27%, 90% { transform: rotate(-6deg) rotateY(180deg); } 97%, 100% { transform: rotate(-6deg) rotateY(0deg); } }
-@keyframes fone-chega { 0%, 3% { transform: translate(70%, 12%) rotate(16deg); } 11%, 92% { transform: rotate(8deg); } 100% { transform: translate(70%, 12%) rotate(16deg); } }
-@keyframes onda-nfc { 0%, 10% { opacity: 0; transform: scale(.5); } 14% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: scale(1.3); } }
-@keyframes achado { 0% { opacity: 0; } 37% { opacity: 1; } 96%, 100% { opacity: 0; } }
-@keyframes achado-sobe { 0%, 37% { transform: translate(-50%, 40%); } 43%, 92% { transform: translateX(-50%); } 96%, 100% { transform: translate(-50%, 40%); } }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .carrossel-cartao__link:hover { transform: translateY(calc(var(--space-1) * -1)); box-shadow: var(--shadow-md); }
+  .seta:hover { transform: scale(1.06); }
+}

@@ -206,6 +206,26 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   mask: url("../assets/formas/trilha-patinhas.svg") center / contain no-repeat;
 }
 
+/* ----------------------------------------- a ilustracao plana do handoff
+   Traco cheio, fundo transparente (ver `Ilustra.astro`), sobre uma `.mancha`
+   organica de cor. A mancha e enfeite: sai de fluxo (`absolute`) para nao
+   empurrar a imagem, e fica atras dela. O container empilha as duas. */
+.ilustra { display: block; width: 100%; height: auto; }
+.duo__imagem, .bloco-decorado__imagem { position: relative; }
+.duo__imagem > picture, .bloco-decorado__imagem > picture { position: relative; z-index: 1; }
+.mancha {
+  position: absolute; z-index: 0; inset: 6% -7% -5% -7%; pointer-events: none;
+  mask: url("../assets/formas/mancha-1.svg") center / 100% 100% no-repeat;
+}
+.mancha--manteiga { background: var(--butter-100); }
+.mancha--verde { background: var(--sage-100); }
+.mancha--guava { background: var(--guava-100); }
+
+/* O BOTAO ESCURO: pilula de tinta, texto claro. Vai sobre banda de cor clara
+   (bloco verde), onde o primario de manteiga perderia contraste. */
+.botao--escuro { background: var(--cor-surface-inverse); color: var(--cor-text-on-inverse); }
+.botao--escuro:hover { background: var(--cor-text-primary); }
+
 /* ---------------------------------------------------------------- o heroi */
 .hero {
   position: relative; overflow: clip;
@@ -600,29 +620,45 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
   .legal__indice a:is(:hover, :focus-visible) { background: var(--cor-surface); color: var(--cor-primary); text-decoration: underline; }
 }
 
-/* --------------------------------------------------------------- o rodape */
-.rodape {
-  position: relative;
-  display: grid; gap: var(--space-8);
-  padding-block: var(--space-12) var(--space-8);
-  background: var(--cor-primary); color: var(--cor-on-primary);
+/* --------------------------------------------------------------- o rodape
+   O RODAPE DO PARQUE (handoff, 05/12/2026). Sangra na largura toda: a cena do
+   parque sai do ceu claro, o logotipo fica no meio dela, e a faixa de terra
+   embaixo carrega a frase, as colunas, os canais e a linha legal. O rodape
+   fica FORA de `main`, entao a sonda de largura nao o mede: a composicao aqui
+   e livre. A margem do conteudo volta nas faixas internas. */
+.rodape { position: relative; padding-inline: 0; background: var(--web-cor-terra); color: var(--web-cor-marfim); }
+
+.rodape__parque { position: relative; background: var(--web-cor-ceu-rodape); }
+.rodape__onda {
+  display: block; width: 100%; height: var(--space-8);
+  background: var(--web-cor-ceu-rodape);
+  mask: url("../assets/formas/onda-topo-rodape.svg") top / 100% 100% no-repeat;
 }
-.rodape__colunas { display: grid; gap: var(--space-8); }
-@media (min-width: 600px) { .rodape__colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.rodape__coluna { display: grid; gap: var(--space-2); align-content: start; }
-.rodape__titulo { color: inherit; }
-.rodape .link { color: inherit; font-weight: var(--font-weight-regular); text-decoration-thickness: var(--border-hairline); }
-.rodape__contato { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
-.rodape .rodape__contato .link { font-weight: var(--font-weight-semibold); text-decoration-thickness: var(--border-medium); }
-.rodape :focus-visible { outline-color: currentColor; }
-.rodape__lockup { height: calc(var(--space-12) + var(--space-2)); width: auto; }
-.rodape__legal { border-top: var(--border-hairline) solid var(--raspberry-600); padding-top: var(--space-6); padding-right: var(--space-12); }
-.rodape::after {
-  content: ""; position: absolute; right: max(var(--space-4), calc((100% - var(--web-container-site-max)) / 2)); bottom: var(--space-8);
-  width: var(--icon-size-destaque); height: var(--icon-size-destaque);
-  background: var(--cor-action-fill);
-  mask: url("../assets/formas/patinha.svg") center / contain no-repeat;
-}
+.rodape__cena { display: block; width: 100%; height: auto; }
+.rodape__logo { position: absolute; left: 50%; top: var(--space-8); transform: translateX(-50%); height: calc(var(--space-12) + var(--space-4)); width: auto; }
+@media (min-width: 905px) { .rodape__logo { height: calc(var(--space-16) + var(--space-2)); } }
+
+.rodape__terra { position: relative; padding-block: var(--space-12) var(--space-8); }
+.rodape__grade, .rodape__base { width: min(calc(100% - var(--space-12)), var(--web-container-site-max)); margin-inline: auto; }
+.rodape__grade { display: grid; gap: var(--space-10); }
+@media (min-width: 905px) { .rodape__grade { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-12); } }
+.rodape__intro { display: grid; gap: var(--space-4); align-content: start; max-width: var(--layout-coluna-max); }
+.rodape__frase { font-family: var(--type-headline-family); font-weight: var(--font-weight-bold); font-size: var(--type-title-lg-size); line-height: var(--type-title-lg-line); }
+.rodape__apoio { color: var(--web-cor-ceu-rodape); }
+.rodape__navs { display: grid; gap: var(--space-8); }
+@media (min-width: 600px) { .rodape__navs { grid-template-columns: repeat(3, auto); gap: var(--space-10); } }
+.rodape__coluna { display: grid; gap: var(--space-3); align-content: start; }
+.rodape__titulo { color: var(--butter-400); font-family: var(--type-label-lg-family); font-weight: var(--font-weight-bold); font-size: var(--type-label-size); line-height: var(--type-label-line); margin-bottom: var(--space-1); }
+.rodape .rodape__link { color: var(--web-cor-marfim); font-weight: var(--font-weight-regular); text-decoration: none; }
+.rodape .rodape__link:is(:hover, :focus-visible) { text-decoration: underline; }
+.rodape__rede { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--web-cor-marfim); text-decoration: none; }
+.rodape__rede-icone { display: grid; place-items: center; flex: none; width: var(--space-10); height: var(--space-10); border-radius: var(--radius-full); background: var(--web-cor-terra-detalhe); color: var(--butter-400); }
+.rodape__rede-icone svg { width: var(--icon-size-default); height: var(--icon-size-default); }
+.rodape__rede:is(:hover, :focus-visible) { text-decoration: underline; }
+.rodape__base { margin-top: var(--space-10); padding-top: var(--space-6); border-top: var(--border-hairline) solid var(--web-cor-terra-detalhe); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.rodape__legal { color: var(--web-cor-ceu-rodape); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line); }
+.rodape__manuscrito { font-family: var(--type-headline-family); font-style: italic; font-weight: var(--font-weight-bold); font-size: var(--type-title-size); line-height: var(--type-title-line); color: var(--butter-400); }
+.rodape :focus-visible { outline-color: var(--cor-action-fill); }
 
 /* ------------------------------------------------------------------------
    MOVIMENTO (cliente, 03/12/2026: "crie alguns efeitos, algumas interacoes,

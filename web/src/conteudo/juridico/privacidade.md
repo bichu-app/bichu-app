@@ -202,8 +202,25 @@ Algumas partes do Bichu estão sendo construídas e **ainda não coletam nada**.
 - a conversa pelo site para quem achou um pet e não tem conta, em que a pessoa poderá deixar, se quiser, um nome e um e-mail para receber a resposta do tutor;
 - os eventos criados pela comunidade, com galeria de fotos;
 - as avaliações de profissionais do diretório;
-- os pontos, que serão só para quem tem conta;
 - a lista pública de pets perdidos da cidade.
+
+### 4.20 Os formulários públicos do site
+
+O site tem dois formulários que você pode enviar **sem ter conta**. Em ambos, o e-mail que você deixa é o que usamos para responder, e ele é um dado pessoal seu. Guardamos o mínimo para dar conta do pedido e por um prazo definido.
+
+**Fale com a gente (formulário de contato).** Nome, e-mail, mensagem e o motivo que você escolheu numa lista fechada.
+
+| O que | Para quê | Base legal | Por quanto tempo |
+|---|---|---|---|
+| Nome, e-mail, mensagem e motivo | Ler o seu recado, responder a você e encaminhar para quem resolve | Legítimo interesse, ou cumprimento de obrigação legal quando o motivo for sobre os seus dados | Guardamos por até 180 dias e, depois disso, apagamos automaticamente |
+
+**Quero cadastrar meu negócio (interesse de estabelecimento).** Se você tem um negócio pet e quer aparecer no Perto, pede a entrada pelo próprio site. Tratamos os dados do seu negócio e um e-mail de resposta.
+
+| O que | Para quê | Base legal | Por quanto tempo |
+|---|---|---|---|
+| Nome do negócio, tipo, cidade, estado, bairro, CEP, um contato público (site ou Instagram) e o e-mail de resposta | Avaliar se o negócio entra no diretório Perto e falar com você sobre isso | Legítimo interesse, como passo antes de um eventual contrato | Guardamos por até 180 dias e, depois disso, apagamos automaticamente |
+
+Nenhum dos dois pede foto, documento (CNPJ ou CRMV) ou dado de outra pessoa. O CEP do estabelecimento serve só para quem avalia o pedido e **não aparece em nenhuma página pública**. Enquanto o pedido espera atendimento, ele segue o mesmo prazo de 180 dias: atender é marcar que respondemos, não é apagar na hora.
 
 ## 5. O que fica público
 

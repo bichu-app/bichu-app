@@ -1032,6 +1032,103 @@ telas:
           - resp:attended_by
     nota: "NADA do autor aparece nesta tela, e a ausencia e a regra e nao recorte de quem a desenhou: o contrato afirma em TRES lugares que `listAdminNetworkJoinRequests` e a unica leitura de pessoa do backoffice v1 (D53 a D57). Consequencia escrita: o administrador LE a duvida e nao tem por onde responder -- o caminho de resposta e decisao aberta do cliente."
 
+  # ADR-0034: os dois formularios PUBLICOS do site (contato e interesse de
+  # estabelecimento), numa seccao `/recados` com duas abas. Ao contrario da
+  # fila de Ajuda, esta tela LE dado de pessoa sem conta (nome, e-mail, CEP do
+  # negocio): e a decisao do cliente de 28/11/2026, e e o unico jeito de
+  # responder a quem nao tem conta. Marcar atendido muda de aba e nunca apaga;
+  # o apagamento e so por PRAZO, no worker (180 dias).
+  - tela: "Recados do site - contato e interesse de estabelecimento (/recados)"
+    prototipo: nenhum
+    estados: [aba_contato, aba_estabelecimento, fila, atendidos, carregando, vazio, erro, recado_aberto, atendendo, atendido]
+    operacoes:
+      - operationId: listAdminSiteContactMessages
+        situacao: contrato
+        usa:
+          - query:status
+          - query:reason
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:page
+          - resp:limit
+          - resp:total
+          - resp:pending_total
+          - resp:items[].ref
+          - resp:items[].reason
+          - resp:items[].name
+          - resp:items[].email
+          - resp:items[].message
+          - resp:items[].created_at
+          - resp:items[].status
+          - resp:items[].attended_at
+          - resp:items[].attended_by
+          - enum:AdminSiteMessageStatus.open
+          - enum:AdminSiteMessageStatus.attended
+          - enum:ContactReason.lost_pet
+          - enum:ContactReason.found_pet
+          - enum:ContactReason.collar_tag
+          - enum:ContactReason.account_access
+          - enum:ContactReason.professional_interest
+          - enum:ContactReason.report_something
+          - enum:ContactReason.privacy_data
+          - enum:ContactReason.other
+      - operationId: attendAdminSiteContactMessage
+        situacao: contrato
+        usa:
+          - path:messageRef
+          - resp:ref
+          - resp:status
+          - resp:attended_at
+          - resp:attended_by
+      - operationId: listAdminEstablishmentInterest
+        situacao: contrato
+        usa:
+          - query:status
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:page
+          - resp:limit
+          - resp:total
+          - resp:pending_total
+          - resp:items[].ref
+          - resp:items[].display_name
+          - resp:items[].kind
+          - resp:items[].entity_kind
+          - resp:items[].city
+          - resp:items[].state
+          - resp:items[].neighborhood
+          - resp:items[].postal_code
+          - resp:items[].public_contact
+          - resp:items[].contact_email
+          - resp:items[].note
+          - resp:items[].created_at
+          - resp:items[].status
+          - resp:items[].attended_at
+          - resp:items[].attended_by
+          - enum:AdminSiteMessageStatus.open
+          - enum:AdminSiteMessageStatus.attended
+          - enum:ProfessionalKind.vet
+          - enum:ProfessionalKind.groomer
+          - enum:ProfessionalKind.walker
+          - enum:ProfessionalKind.sitter
+          - enum:ProfessionalKind.trainer
+          - enum:ProfessionalKind.clinic
+          - enum:ProfessionalKind.store
+          - enum:ProfessionalKind.hospital
+          - enum:ProfessionalKind.boarding
+          - enum:ProfessionalKind.daycare
+      - operationId: attendAdminEstablishmentInterest
+        situacao: contrato
+        usa:
+          - path:requestRef
+          - resp:ref
+          - resp:status
+          - resp:attended_at
+          - resp:attended_by
+    nota: "A tela mostra o CEP do negocio (`postal_code`) e o e-mail de quem pede, porque sem conta a revisao nao tem outro canal. Isso nao contradiz a nota da fila de Ajuda (que NADA do autor projeta): a leitura de pessoa sem conta aqui e a decisao de 28/11/2026, registrada na ADR-0034, e o `portao-contrato-publico` continua proibindo esses mesmos campos em RESPOSTA sem conta."
+
 correspondencias:
   # ====================================================================
   # `StoreCategory` SAIU DAQUI EM 17/10/2026, E A SAIDA E A DECISAO

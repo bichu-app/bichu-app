@@ -46,39 +46,54 @@ export const NAVEGACAO = {
   // 02/11/2026: sem ressalva de disponibilidade, pela mesma decisao que tirou o
   // "em breve" dos selos. Leva a secao que mostra os dois selos.
   acao: 'Baixar o app',
+  // IA do handoff (cliente, 05/12/2026): quatro paginas alem da Home.
   links: [
-    { href: '/comunidade', texto: 'Comunidade' },
-    { href: '/como-funciona', texto: 'Como funciona' },
-    { href: '/para-profissionais', texto: 'Para profissionais' },
     { href: '/sobre', texto: 'Sobre' },
+    { href: '/recursos', texto: 'Recursos' },
+    { href: '/estabelecimentos', texto: 'Estabelecimentos' },
     { href: '/contato', texto: 'Contato' },
   ],
 };
 
+// O RODAPE DO PARQUE (handoff, 05/12/2026): a cena do parque sobre o ceu, o
+// logotipo no meio, e a faixa de terra com a frase, as colunas e os canais.
+//
+// SOCIAL SO INSTAGRAM (decisao do cliente). O protótipo traz TikTok, Facebook
+// e YouTube, mas eles estao na lista de pendencias do handoff ("links reais")
+// e a regra do projeto e nao publicar link morto de rede: icone sem destino se
+// le como perfil que existe. Entram quando houver URL de verdade.
+//
+// A LINHA LEGAL e a aprovada, com o aviso de recompensa, e nao o "a rede dos
+// pets" do protótipo: o aviso protege contra o golpe do falso achador e nao
+// sai do rodape. O manuscrito do protótipo entra como enfeite, ao lado dela.
 export const RODAPE = {
+  frase: 'A comunidade de quem ama pet',
+  apoio: 'Gratuita, segura e aberta a qualquer tutor.',
+  parqueAlt: 'Parque com árvores, um banco, bandeirinhas e um cão e um gato descansando na grama.',
   colunas: [
     {
-      titulo: 'Produto',
+      titulo: 'Bichu',
       links: [
-        { href: '/comunidade', texto: 'Comunidade' },
-        { href: '/como-funciona', texto: 'Como funciona' },
-        { href: '/para-profissionais', texto: 'Para profissionais' },
-        { href: '/#baixe-app', texto: 'Baixar o app' },
+        { href: '/sobre', texto: 'Sobre' },
+        { href: '/recursos', texto: 'Recursos' },
+        { href: '/estabelecimentos', texto: 'Para estabelecimentos' },
+        { href: '/contato', texto: 'Contato' },
       ],
     },
     {
-      titulo: 'Institucional',
+      titulo: 'Confiança',
       links: [
-        { href: '/sobre', texto: 'Sobre' },
-        { href: '/contato', texto: 'Contato' },
         { href: '/termos', texto: 'Termos de uso' },
         { href: '/privacidade', texto: 'Política de privacidade' },
+        { href: '/contato', texto: 'Denunciar um problema' },
       ],
     },
   ],
+  socialTitulo: 'Siga o Bichu',
   instagramRotulo: 'Instagram do Bichu, @bichu.app (abre em nova aba)',
   emailRotulo: 'Escrever para o Bichu: oi@bichu.app',
   legal: '© 2026 Bichu. Nunca pague recompensa por um pet. O Bichu não intermedeia pagamento.',
+  manuscrito: 'feito por gente que ama pet',
 };
 
 export const RODAPE_ACHADOR = {

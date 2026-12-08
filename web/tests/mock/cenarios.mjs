@@ -250,6 +250,16 @@ export const CENARIOS = {
       },
     },
   },
+  // Os dois formulários públicos do site (06/12/2026). Sem parâmetro de
+  // caminho: a chave do mock é `''`, então `'*'` é o cenário de todas as
+  // chamadas. 202 com o recibo `PublicFormReceipt` (o corpo é sintetizado do
+  // schema; a tela só precisa saber que deu certo).
+  submitContactMessage: {
+    '*': { status: 202 },
+  },
+  submitEstablishmentInterest: {
+    '*': { status: 202 },
+  },
   confirmPasswordReset: {
     [`${TOKENS.senhaValido}|${SENHAS.vazada}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'breached' }] } },
     [`${TOKENS.senhaValido}|${SENHAS.parecida}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'similar_to_identity' }] } },

@@ -6,7 +6,7 @@ import { test, expect, type APIResponse } from '@playwright/test';
 import { CODIGOS, TOKENS } from './apoio.ts';
 
 const HML = 'http://127.0.0.1:4323';
-const INSTITUCIONAL = ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato'];
+const INSTITUCIONAL = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato'];
 const PUBLICAS = [`/t/${CODIGOS.perdido}`, `/t/${CODIGOS.desativada}`, `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`];
 
 function cspDe(r: APIResponse, html: string) {
@@ -113,7 +113,7 @@ test('robots.txt e mapa do site: libera tudo, mapa so com o institucional', asyn
 });
 
 test('homologacao: toda resposta com noindex, e sem mapa do site', async ({ request }) => {
-  for (const rota of ['/', '/comunidade', `/t/${CODIGOS.perdido}`, '/robots.txt']) {
+  for (const rota of ['/', '/sobre', `/t/${CODIGOS.perdido}`, '/robots.txt']) {
     const r = await request.get(`${HML}${rota}`);
     expect(r.headers()['x-robots-tag'], rota).toBe('noindex, nofollow');
   }

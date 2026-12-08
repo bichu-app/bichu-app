@@ -54,7 +54,7 @@ test('sem JS: confirmar o e-mail e criar a senha nova', async ({ page }) => {
 test('sem JS: o menu do celular abre (details)', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Menu', { exact: true }).click();
-  await expect(page.locator('.nav-celular__painel').getByRole('link', { name: 'Comunidade' })).toBeVisible();
+  await expect(page.locator('.nav-mobile__painel').getByRole('link', { name: 'Sobre' })).toBeVisible();
 });
 
 // A REGRA DO MOVIMENTO (28/11/2026): sem JavaScript, TODO o conteudo aparece.
@@ -72,12 +72,16 @@ test('sem JS: o menu do celular abre (details)', async ({ page }) => {
 // esse desenho na primeira vez que ele existiu; por isso a imagem sem
 // alternativa saiu do seletor, e so ela.
 test('sem JS: todo o conteudo das paginas institucionais aparece', async ({ page }) => {
-  for (const rota of ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato']) {
+  for (const rota of ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato']) {
     await page.goto(rota);
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
     const escondidos = await page.evaluate(() =>
       [...document.querySelectorAll('main :is(h1, h2, h3, h4, p, li, a, img:not([alt=""]), article)')]
-        .filter((e) => !e.closest('[role="img"], [aria-hidden="true"], .sr-only'))
+        // `details` fechado e acordeao NATIVO: sem JS o conteudo e alcancavel por
+        // clique no summary (este mesmo arquivo trata <details> como valido, no
+        // menu do celular). A regra de 28/11 proibe esconder por SCRIPT, nao o
+        // recolhimento nativo do FAQ de Recursos.
+        .filter((e) => !e.closest('[role="img"], [aria-hidden="true"], .sr-only, details:not([open])'))
         .filter((e) => !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
         .map((e) => `${e.tagName.toLowerCase()}.${e.className} "${(e.textContent ?? '').trim().slice(0, 30)}"`),
     );

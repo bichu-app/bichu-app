@@ -1871,6 +1871,62 @@ export interface HelpRequestsTable {
   attended_by_admin_id: string | null;
 }
 
+/**
+ * `site_contact_messages` -- o formulario de contato geral do site, sem conta
+ * (migracao `20261206000001`, cliente 28/11/2026). DADO PESSOAL em coluna
+ * (`name`, `email`), apagado por PRAZO (ADR-0034).
+ */
+export interface SiteContactMessagesTable {
+  /** UUIDv7 da aplicacao. Sem `Generated`: a coluna nao tem `DEFAULT`. */
+  id: string;
+  /** O endereco OPACO da mensagem, 22 simbolos base64url. */
+  ref: string;
+  /** Motivo de lista FECHADA; os oito valores de `ContactReason`. */
+  reason: string;
+  /** Dado pessoal, 2 a 120 por `CHECK`. */
+  name: string;
+  /** Dado pessoal, o canal de volta; apagado por prazo. */
+  email: string;
+  /** 2 a 4000 por `CHECK`. */
+  message: string;
+  created_at: CriadoEm;
+  /** Quando alguem do painel marcou como atendida. */
+  attended_at: Date | null;
+  /** Quem marcou, em `admin_accounts` e NUNCA em `users`. */
+  attended_by_admin_id: string | null;
+}
+
+/**
+ * `site_establishment_interest` -- o "Quero cadastrar meu negocio" do site,
+ * sem conta (migracao `20261206000001`, cliente 28/11/2026). DADO PESSOAL em
+ * coluna (`contact_email`), apagado por PRAZO (ADR-0034).
+ */
+export interface SiteEstablishmentInterestTable {
+  id: string;
+  /** O endereco OPACO do pedido, 22 simbolos base64url. */
+  ref: string;
+  display_name: string;
+  /** Uma atividade; os dez valores de `ProfessionalKind`. */
+  kind: string;
+  /** `professional` ou `organization`; `DEFAULT 'professional'`. */
+  entity_kind: string;
+  city: string;
+  /** A UF, duas maiusculas. */
+  state: string;
+  neighborhood: string | null;
+  /** Guardado para o revisor, nunca publicado. */
+  postal_code: string | null;
+  /** `website` ou `instagram`. */
+  contact_kind: string;
+  contact_value: string;
+  /** Dado pessoal, o canal de volta; apagado por prazo. */
+  contact_email: string;
+  note: string | null;
+  created_at: CriadoEm;
+  attended_at: Date | null;
+  attended_by_admin_id: string | null;
+}
+
 export interface Database {
   handles: HandlesTable;
   user_connections: UserConnectionsTable;
@@ -1963,6 +2019,8 @@ export interface Database {
   app_version_policy: AppVersionPolicyTable;
   site_page_availability: SitePageAvailabilityTable;
   help_requests: HelpRequestsTable;
+  site_contact_messages: SiteContactMessagesTable;
+  site_establishment_interest: SiteEstablishmentInterestTable;
   'audit.events': AuditEventsTable;
 }
 

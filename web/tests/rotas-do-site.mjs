@@ -16,10 +16,9 @@ const PAGINAS = resolve(dirname(fileURLToPath(import.meta.url)), '../src/pages')
 
 export const ROTAS_POR_PAGINA = {
   'index.astro': ['/'],
-  'comunidade.astro': ['/comunidade'],
-  'como-funciona.astro': ['/como-funciona'],
-  'para-profissionais.astro': ['/para-profissionais'],
   'sobre.astro': ['/sobre'],
+  'recursos.astro': ['/recursos'],
+  'estabelecimentos.astro': ['/estabelecimentos'],
   'contato.astro': ['/contato'],
   'termos.astro': ['/termos'],
   'privacidade.astro': ['/privacidade'],

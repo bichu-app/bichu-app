@@ -1,0 +1,43 @@
+---
+/**
+ * UMA ILUSTRACAO DO HANDOFF (cliente, 05/12/2026): traco cheio, fundo
+ * transparente, sem recorte de mascara (ao contrario de `Ilustracao.astro`,
+ * que mascara a foto). Entra pelas imagens PRONTAS (`/_astro/`), nunca por
+ * `/_image`, pelo mesmo motivo de `imagens-prontas.ts`: rota de servidor nao
+ * pode redimensionar na hora.
+ *
+ * Vai dentro de uma `.ilustra-caixa`, sobre uma `.mancha` organica de cor. A
+ * ilustracao NUNCA carrega texto por cima (regra da marca): a frase manuscrita,
+ * quando existe, fica abaixo, fora deste componente.
+ */
+import { maior, srcset } from './imagens-prontas.ts';
+
+interface Props {
+  /** Familia da imagem pronta, sem o prefixo `ilustracao-`. Ex.: 'piquenique'. */
+  familia: string;
+  alt: string;
+  /** Acima da dobra: carrega com prioridade (LCP). */
+  principal?: boolean;
+  /** `sizes` do srcset; o padrao serve a ilustracao ao lado de uma coluna de texto. */
+  tamanhos?: string;
+  class?: string;
+}
+const { familia, alt, principal = false, tamanhos = '(min-width: 905px) 48vw, 92vw', class: classe } = Astro.props;
+const nome = `ilustracao-${familia}`;
+const imagem = maior(nome, 'webp');
+---
+<picture>
+  <source srcset={srcset(nome, 'avif')} type="image/avif" sizes={tamanhos} />
+  <source srcset={srcset(nome, 'webp')} type="image/webp" sizes={tamanhos} />
+  <img
+    src={imagem.src}
+    alt={alt}
+    sizes={tamanhos}
+    loading={principal ? 'eager' : 'lazy'}
+    fetchpriority={principal ? 'high' : 'auto'}
+    decoding="async"
+    width={imagem.width}
+    height={imagem.height}
+    class:list={['ilustra', classe]}
+  />
+</picture>

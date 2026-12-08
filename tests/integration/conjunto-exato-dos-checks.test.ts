@@ -623,6 +623,50 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
     valores: ['pending', 'approved', 'declined'],
   },
   // ------------------------------------------------------------------
+  // OS DOIS FORMULARIOS PUBLICOS DO SITE (`20261206000001`, cliente de
+  // 28/11/2026). Quatro listas fechadas. `reason` espelha `ContactReason` do
+  // contrato -- os OITO motivos dados pelo cliente. `kind`, `entity_kind` e
+  // `contact_kind` sao os de `directory_suggestions`, o irmao COM conta, menos
+  // o `phone` do contato: o formulario publico so coleta site ou Instagram.
+  // Alargar qualquer um e mudar esta tabela junto com a migracao.
+  // ------------------------------------------------------------------
+  'public.site_contact_messages.site_contact_messages_motivo': {
+    coluna: 'reason',
+    valores: [
+      'lost_pet',
+      'found_pet',
+      'collar_tag',
+      'account_access',
+      'professional_interest',
+      'report_something',
+      'privacy_data',
+      'other',
+    ],
+  },
+  'public.site_establishment_interest.site_establishment_interest_atividade': {
+    coluna: 'kind',
+    valores: [
+      'vet',
+      'groomer',
+      'walker',
+      'sitter',
+      'trainer',
+      'clinic',
+      'store',
+      'hospital',
+      'boarding',
+      'daycare',
+    ],
+  },
+  'public.site_establishment_interest.site_establishment_interest_tipo_de_entidade': {
+    coluna: 'entity_kind',
+    valores: ['professional', 'organization'],
+  },
+  'public.site_establishment_interest.site_establishment_interest_contato_tipo': {
+    coluna: 'contact_kind',
+    valores: ['website', 'instagram'],
+  },
+  // ------------------------------------------------------------------
   // A AVALIACAO DO LOCAL E A DENUNCIA DELA (`20261017000017`).
   // ------------------------------------------------------------------
   // `published` e o DEFAULT, e isso e a decisao do cliente de 18/10: a
@@ -1312,6 +1356,29 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   // tamanho exato.
   'public.professional_reviews.professional_reviews_ref_formato':
     "CHECK ((ref ~ '^[A-Za-z0-9_-]{22}$'::text))",
+  // ------------------------------------------------------------------
+  // OS DOIS FORMULARIOS PUBLICOS DO SITE (`20261206000001`). Os CHECKs que
+  // MENCIONAM literal de texto e nao sao lista fechada: o `ref` (22 simbolos,
+  // a forma de `help_requests`), a UF, o CEP opcional (identico ao de
+  // `directory_suggestions`) e o PISO de e-mail. Os de faixa pura
+  // (`..._nome_tamanho`, `..._mensagem_tamanho`, `..._cidade_tamanho`,
+  // `..._bairro_tamanho`, `..._contato_tamanho`, `..._recado_tamanho`) e os
+  // `..._atendid*_tem_autor` (comparacao de NULL) nao tem literal e a
+  // classificacao nao os colhe. O piso `position('@' ...)` so cobra escrita
+  // fora da borda: o formato fino e do contrato (`format: email`).
+  // ------------------------------------------------------------------
+  'public.site_contact_messages.site_contact_messages_ref_forma':
+    "CHECK ((ref ~ '^[A-Za-z0-9_-]{22}$'::text))",
+  'public.site_contact_messages.site_contact_messages_email_tamanho':
+    "CHECK ((((char_length(email) >= 3) AND (char_length(email) <= 254)) AND (POSITION(('@'::text) IN (email)) > 1)))",
+  'public.site_establishment_interest.site_establishment_interest_ref_forma':
+    "CHECK ((ref ~ '^[A-Za-z0-9_-]{22}$'::text))",
+  'public.site_establishment_interest.site_establishment_interest_uf_forma':
+    "CHECK ((state ~ '^[A-Z]{2}$'::text))",
+  'public.site_establishment_interest.site_establishment_interest_cep_forma':
+    "CHECK (((postal_code IS NULL) OR (postal_code ~ '^[0-9]{8}$'::text)))",
+  'public.site_establishment_interest.site_establishment_interest_email_tamanho':
+    "CHECK ((((char_length(contact_email) >= 3) AND (char_length(contact_email) <= 254)) AND (POSITION(('@'::text) IN (contact_email)) > 1)))",
   // O corpo e OPCIONAL -- nota sem texto e avaliacao valida --, e quando vem
   // nao pode ser espaco em branco nem carregar `<` ou `>`. O segundo nao e
   // sanitizacao: e a recusa que sobra quando alguem escrever na tabela por

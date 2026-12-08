@@ -1,0 +1,19 @@
+---
+/**
+ * Camada decorativa das FAIXAS MARFIM (seção "O que a comunidade faz" da Home,
+ * "No que acreditamos" de Sobre, "Dúvidas comuns" de Recursos, "Como entrar" de
+ * Estabelecimentos). Duas manchas grandes, três folhas e três patinhas, como no
+ * handoff. Vai dentro de uma seção `position: relative; overflow: hidden`.
+ */
+const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
+---
+<div class="enfeites deco-marfim" aria-hidden="true">
+  <span class="blob-a"></span>
+  <span class="blob-b"></span>
+  {['a', 'b', 'c'].map((k) => (
+    <svg class={`folha folha--${k}`} viewBox="0 0 24 24" fill="currentColor"><path d={FOLHA}/></svg>
+  ))}
+  {['a', 'b', 'c'].map((k) => (
+    <svg class={`patinha patinha--${k}`} viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="5.5" cy="9" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="18.5" cy="9" r="2.4"/></svg>
+  ))}
+</div>

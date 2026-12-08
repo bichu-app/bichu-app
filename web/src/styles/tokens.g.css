@@ -250,6 +250,91 @@
   --web-grid-medianiz-large: var(--space-6); /* web.grid.medianiz.large */
   --web-container-medium-max: 560px; /* web.container.medium-max */
   --web-container-site-max: 1344px; /* web.container.site-max */
+  --web-site-cor-marfim: #FFF7E8; /* web.site.cor.marfim */
+  --web-site-cor-ceu-rodape: #FDF3DC; /* web.site.cor.ceu-rodape */
+  --web-site-cor-terra: #4F261B; /* web.site.cor.terra */
+  --web-site-cor-terra-detalhe: #6E3A2C; /* web.site.cor.terra-detalhe */
+  --web-site-cor-borda: #ECEBE6; /* web.site.cor.borda */
+  --web-site-cor-preto: #000000; /* web.site.cor.preto */
+  --web-site-cor-branco-30: #FFFFFF4D; /* web.site.cor.branco-30 */
+  --web-site-sombra-card: 0px 10px 30px 0px #1C1B190F; /* web.site.sombra.card */
+  --web-site-sombra-flutuante: 0px 12px 32px 0px #1C1B191A; /* web.site.sombra.flutuante */
+  --web-site-tipo-hero: 76px; /* web.site.tipo.hero */
+  --web-site-tipo-h2: 48px; /* web.site.tipo.h2 */
+  --web-site-tipo-h2-sm: 44px; /* web.site.tipo.h2-sm */
+  --web-site-tipo-h3: 22px; /* web.site.tipo.h3 */
+  --web-site-tipo-lead: 19px; /* web.site.tipo.lead */
+  --web-site-tipo-body: 17px; /* web.site.tipo.body */
+  --web-site-tipo-small: 15px; /* web.site.tipo.small */
+  --web-site-tipo-caption: 13px; /* web.site.tipo.caption */
+  --web-site-tipo-eyebrow: 14px; /* web.site.tipo.eyebrow */
+  --web-site-tipo-manuscrito: 38px; /* web.site.tipo.manuscrito */
+  --web-site-px-p6: 6px; /* web.site.px.p6 */
+  --web-site-px-p10: 10px; /* web.site.px.p10 */
+  --web-site-px-p13: 13px; /* web.site.px.p13 */
+  --web-site-px-p14: 14px; /* web.site.px.p14 */
+  --web-site-px-p15: 15px; /* web.site.px.p15 */
+  --web-site-px-p18: 18px; /* web.site.px.p18 */
+  --web-site-px-p19: 19px; /* web.site.px.p19 */
+  --web-site-px-p21: 21px; /* web.site.px.p21 */
+  --web-site-px-p22: 22px; /* web.site.px.p22 */
+  --web-site-px-p26: 26px; /* web.site.px.p26 */
+  --web-site-px-p28: 28px; /* web.site.px.p28 */
+  --web-site-px-p30: 30px; /* web.site.px.p30 */
+  --web-site-px-p34: 34px; /* web.site.px.p34 */
+  --web-site-px-p36: 36px; /* web.site.px.p36 */
+  --web-site-px-p38: 38px; /* web.site.px.p38 */
+  --web-site-px-p42: 42px; /* web.site.px.p42 */
+  --web-site-px-p44: 44px; /* web.site.px.p44 */
+  --web-site-px-p46: 46px; /* web.site.px.p46 */
+  --web-site-px-p52: 52px; /* web.site.px.p52 */
+  --web-site-px-p56: 56px; /* web.site.px.p56 */
+  --web-site-px-p60: 60px; /* web.site.px.p60 */
+  --web-site-px-p72: 72px; /* web.site.px.p72 */
+  --web-site-px-p73: 73px; /* web.site.px.p73 */
+  --web-site-px-p80: 80px; /* web.site.px.p80 */
+  --web-site-px-p84: 84px; /* web.site.px.p84 */
+  --web-site-px-p88: 88px; /* web.site.px.p88 */
+  --web-site-px-p96: 96px; /* web.site.px.p96 */
+  --web-site-px-p104: 104px; /* web.site.px.p104 */
+  --web-site-px-p120: 120px; /* web.site.px.p120 */
+  --web-site-px-p150: 150px; /* web.site.px.p150 */
+  --web-site-px-p160: 160px; /* web.site.px.p160 */
+  --web-site-px-p200: 200px; /* web.site.px.p200 */
+  --web-site-px-p240: 240px; /* web.site.px.p240 */
+  --web-site-px-p250: 250px; /* web.site.px.p250 */
+  --web-site-px-p280: 280px; /* web.site.px.p280 */
+  --web-site-px-p300: 300px; /* web.site.px.p300 */
+  --web-site-px-p320: 320px; /* web.site.px.p320 */
+  --web-site-px-p340: 340px; /* web.site.px.p340 */
+  --web-site-px-p360: 360px; /* web.site.px.p360 */
+  --web-site-px-p380: 380px; /* web.site.px.p380 */
+  --web-site-px-p400: 400px; /* web.site.px.p400 */
+  --web-site-px-p420: 420px; /* web.site.px.p420 */
+  --web-site-px-p440: 440px; /* web.site.px.p440 */
+  --web-site-px-p460: 460px; /* web.site.px.p460 */
+  --web-site-px-p480: 480px; /* web.site.px.p480 */
+  --web-site-px-p500: 500px; /* web.site.px.p500 */
+  --web-site-px-p520: 520px; /* web.site.px.p520 */
+  --web-site-px-p540: 540px; /* web.site.px.p540 */
+  --web-site-px-p560: 560px; /* web.site.px.p560 */
+  --web-site-px-p720: 720px; /* web.site.px.p720 */
+  --web-site-px-p760: 760px; /* web.site.px.p760 */
+  --web-site-px-p1200: 1200px; /* web.site.px.p1200 */
+  --web-site-px-p1_5: 1.5px; /* web.site.px.p1_5 */
+  --web-site-px-p2_4: 2.4px; /* web.site.px.p2_4 */
+  --web-site-px-n1: -1px; /* web.site.px.n1 */
+  --web-site-px-n2: -2px; /* web.site.px.n2 */
+  --web-site-px-n8: -8px; /* web.site.px.n8 */
+  --web-site-px-n16: -16px; /* web.site.px.n16 */
+  --web-site-px-n20: -20px; /* web.site.px.n20 */
+  --web-site-px-n48: -48px; /* web.site.px.n48 */
+  --web-site-px-n120: -120px; /* web.site.px.n120 */
+  --web-site-px-n140: -140px; /* web.site.px.n140 */
+  --web-site-px-n160: -160px; /* web.site.px.n160 */
+  --web-site-px-n170: -170px; /* web.site.px.n170 */
+  --web-site-px-n180: -180px; /* web.site.px.n180 */
+  --web-site-px-n200: -200px; /* web.site.px.n200 */
 }
 
 /* Tema escuro: so nas paginas que pedem (data-tema="automatico"). */

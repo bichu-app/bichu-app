@@ -91,6 +91,13 @@ void describe('o endereco do profissional NAO escorrega para outra superficie', 
       DirectorySuggestionInput: ['postal_code'],
       PostalCodeAddress: ['street'],
       DeliveryAddress: ['postal_code', 'street', 'street_number', 'complement'],
+      // ADR-0034: o CEP do PROPRIO negocio de quem pede para entrar no `Perto`
+      // pelo site, sem conta. So `postal_code`, nunca os outros tres: nao ha rua,
+      // numero nem complemento no formulario de interesse. E CEP de negocio, nao
+      // residencia de pessoa; guardado para a revisao e nunca publicado (o
+      // `portao-contrato-publico` ja o proibe em resposta sem conta).
+      EstablishmentInterestInput: ['postal_code'],
+      AdminEstablishmentInterest: ['postal_code'],
     });
   });
 

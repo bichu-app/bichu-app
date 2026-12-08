@@ -1,0 +1,54 @@
+---
+import Ilustra from '../Ilustra.astro';
+import SelosLojas from './SelosLojas.astro';
+import logotipo from '../../assets/marca/logotipo-horizontal.svg';
+import { MARCA, CONTATO, RODAPE } from '../../conteudo/site.ts';
+---
+<footer class="rodape">
+  <div class="rodape__parque">
+    <svg class="rodape__onda" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 34C120 10 240 8 360 26C480 44 600 60 720 46C840 32 960 6 1080 12C1200 18 1320 46 1440 38V48H0Z" fill="var(--ceu-rodape)"></path>
+    </svg>
+    <Ilustra familia="parque-rodape" alt={RODAPE.parqueAlt} tamanhos="100vw" class="rodape__cena" />
+    <img class="rodape__logo" src={logotipo.src} alt={MARCA.altLogotipo} width={logotipo.width} height={logotipo.height} loading="lazy" />
+  </div>
+
+  <div class="rodape__terra">
+    <div class="rodape__grade">
+      <div class="rodape__intro">
+        <p class="rodape__frase">{RODAPE.frase}</p>
+        <p class="rodape__apoio">{RODAPE.apoio}</p>
+        <SelosLojas />
+      </div>
+
+      <div class="rodape__navs">
+        {RODAPE.colunas.map((coluna) => (
+          <nav class="rodape__coluna" aria-label={coluna.titulo}>
+            <p class="rodape__titulo">{coluna.titulo}</p>
+            {coluna.links.map((l) => <a class="rodape__link" href={l.href}>{l.texto}</a>)}
+          </nav>
+        ))}
+        <nav class="rodape__coluna" aria-label={RODAPE.socialTitulo}>
+          <p class="rodape__titulo">{RODAPE.socialTitulo}</p>
+          <a class="rodape__rede" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={RODAPE.instagramRotulo}>
+            <span class="rodape__rede-icone" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>
+            </span>
+            <span>Instagram</span>
+          </a>
+          <a class="rodape__rede" href={`mailto:${CONTATO.email}`} aria-label={`E-mail ${CONTATO.email}`}>
+            <span class="rodape__rede-icone" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 7l9 6 9-6"></path></svg>
+            </span>
+            <span>{CONTATO.email}</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="rodape__base">
+      <p class="rodape__legal">{RODAPE.legal}</p>
+      <p class="rodape__assinatura" aria-hidden="true">{RODAPE.assinatura}</p>
+    </div>
+  </div>
+</footer>

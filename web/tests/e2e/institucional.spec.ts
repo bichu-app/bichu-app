@@ -1,7 +1,7 @@
 // O que o site institucional promete e o que ele nao pode prometer na v1.
 import { test, expect } from '@playwright/test';
 
-const PAGINAS = ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato', '/termos', '/privacidade'];
+const PAGINAS = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato', '/termos', '/privacidade'];
 
 // O que este caso garantia antes de 02/11/2026: que a promessa de plataforma
 // estava VISIVEL, na forma da frase "Em breve na App Store e no Google Play.".
@@ -12,7 +12,12 @@ test('nenhum link sem destino, e os dois icones das lojas presentes e nao clicav
     await page.goto(rota);
     await expect(page.locator('a[href="#"], a:not([href])'), rota).toHaveCount(0);
     await expect(page.locator('a[href*="apps.apple.com"], a[href*="play.google.com"]'), rota).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Baixar o app' }).first(), rota).toBeAttached();
+    // O CTA 'Baixar o app' do cabecalho existe em toda pagina; no telefone ele
+    // vive dentro do menu <details> fechado (fora da arvore de acessibilidade),
+    // por isso a presenca se confere pelo DOM (toBeAttached), nao por getByRole.
+    // No telefone a afordancia de baixar tambem aparece visivel no heroi, nos
+    // dois selos das lojas.
+    await expect(page.locator('header a[href*="#baixar"]').first(), rota).toBeAttached();
   }
   await page.goto('/');
   const lojas = page.getByRole('list', { name: 'Lojas de aplicativos' }).first();
@@ -41,14 +46,11 @@ test('decisoes do cliente: sem Grupos, sem pontos, rodape com Instagram e e-mail
     const texto = (await page.locator('main').textContent()) ?? '';
     expect(texto, rota).not.toMatch(/\bGrupos?\b/);
     expect(texto, rota).not.toMatch(/\bpontos\b/i);
-    // TODA conversa deste produto nasce de um aviso de plaquinha e de mais nada:
-    // `migrations/20260922000012_conversa-mediada.sql` faz `found_report_id` NOT
-    // NULL e UNIQUE, e o contrato nao declara `POST /conversations` -- sob
-    // `/conversations` so existe o `get`. Conversa entre pessoas NAO EXISTE, e o
-    // site nao pode convidar para ela. A conversa do ACHADO continua podendo ser
-    // dita, e por isso o que se proibe e o convite, nao a palavra.
-    expect(texto, rota).not.toMatch(/\bConverse\b/i);
-    expect(texto, rota).not.toMatch(/convers\w+\s+com\s+quem/i);
+    // CONVERSA ENTRE TUTORES EXISTE (decisao do cliente, 06/12/2026): agora ha o
+    // adicionar/conectar usuarios, e tutores conversam pela plataforma, alem da
+    // conversa de quem encontra o pet e aciona o tutor. O site anuncia isso na
+    // secao Mensagens (no app o rotulo da barra segue AuAu por causa do DPI).
+    // Reverte a regra de 28/11 que proibia o convite a conversa entre pessoas.
     const rodape = page.locator('footer');
     await expect(rodape.getByRole('link', { name: /Instagram do Bichu/ })).toHaveAttribute('href', 'https://www.instagram.com/bichu.app/');
     await expect(rodape.getByRole('link', { name: /oi@bichu\.app/ })).toHaveAttribute('href', 'mailto:oi@bichu.app');
@@ -57,8 +59,8 @@ test('decisoes do cliente: sem Grupos, sem pontos, rodape com Instagram e e-mail
 });
 
 test('navegacao: link da pagina atual com aria-current', async ({ page }) => {
-  await page.goto('/comunidade');
-  await expect(page.locator('a[aria-current="page"]').first()).toHaveText('Comunidade');
+  await page.goto('/sobre');
+  await expect(page.locator('a[aria-current="page"]').first()).toHaveText('Sobre');
 });
 
 test('hierarquia de titulos sem pular nivel', async ({ page }) => {

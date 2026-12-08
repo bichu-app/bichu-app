@@ -14,16 +14,20 @@
 //     uma faixa (texto de um lado e imagem do outro e UMA faixa; cabecalho em
 //     cima e grade embaixo sao DUAS). Secao com um unico filho de conteudo e
 //     medida pelos filhos dele.
-//  2. COBERTURA. Em cada faixa, a uniao das caixas do que e pintado de verdade
-//     (linha de texto, imagem, icone, maquete) precisa cobrir 85% da largura
-//     interna da secao. FUNDO DE CARTAO NAO CONTA: cartao largo com texto so
-//     na metade esquerda e o mesmo buraco, com moldura. Vao de ate 8% da
-//     largura entre dois conteudos (a calha e o respiro dos cartoes) conta
-//     como coberto. Nas pontas so fecha o respiro interno de UM cartao, ate
-//     40 px de cada lado: sem isso, cartao de uma coluna no telefone (358 px
-//     de largura, 24 px de respiro de cada lado) nasceria no limite dos 85%
-//     por causa da moldura, e nao por falta de conteudo. Margem vazia maior
-//     que isso nas pontas continua contando como buraco.
+//  2. METADES. A queixa de 03/12 e literal: "coluna de texto com a OUTRA METADE
+//     da largura em branco". Entao o que se mede em cada faixa e a cobertura de
+//     CADA metade da secao (esquerda e direita); se UMA delas fica quase vazia
+//     (abaixo de 15%), a secao esta meio vazia. Um VAO INTERNO nao reprova: o
+//     centro de um cartao space-between (texto a esquerda, botao a direita), a
+//     calha entre texto e ilustracao, o respiro do cartao -- em todos esses as
+//     DUAS metades tem conteudo. Recalibrado em 06/12/2026 para a linguagem do
+//     handoff 05/12 (duas colunas com respiro), sem abrir mao de pegar o defeito
+//     (a isca empurra o conteudo para uma metade e e acusada). FUNDO DE CARTAO
+//     continua nao contando: so o que e pintado de verdade (texto, imagem, icone).
+//     Vao de ate 8% fecha dentro de cada metade.
+//     FAIXA SO DE GRAFICO (imagem/icone/svg, sem texto) nao e medida: ilustracao
+//     nao tem de encher a largura (ex.: o icone do app sozinho na sua fileira no
+//     telefone). O defeito de 03/12 era COLUNA DE TEXTO vazia ao lado.
 //     TEXTO QUE QUEBROU DE LINHA conta a medida do bloco dele: a franja a
 //     direita de cada linha e de paragrafo, nao de layout. Texto de uma linha
 //     so conta o que esta escrito.
@@ -36,8 +40,10 @@
 //     fotografou tinha de 170 a 400 px de altura.
 //  4. GRADE DE ITENS (tres ou mais filhos iguais, em grid ou flex com quebra):
 //     toda linha tem a largura da mais larga, e os itens de uma mesma linha
-//     tem a mesma altura.
-//  5. TEXTO LEGAL (`.legal`) e a excecao declarada: no computador a coluna de
+//     tem a mesma altura. GRADE E DE CARTOES: uma fileira de chips/pilulas
+//     (baixa, larguras naturais diferentes, que quebra linha de proposito) fica
+//     de fora pela altura, e nao conta como celula orfa.
+//  5. TEXTO LEGAL (`.juridico`) e a excecao declarada: no computador a coluna de
 //     leitura nao enche a largura, de proposito, e o que se cobra e o PAR
 //     indice + coluna estar CENTRALIZADO na pagina, com margens laterais
 //     iguais. Centralizar so a coluna, com o indice a esquerda, deixava o
@@ -58,7 +64,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
 
-const PAGINAS = ['/', '/comunidade', '/como-funciona', '/para-profissionais', '/sobre', '/contato', '/termos', '/privacidade'];
+const PAGINAS = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato', '/termos', '/privacidade'];
 
 type Medida = { secoes: number; faixas: number; grades: number; achados: string[] };
 
@@ -69,14 +75,28 @@ async function medir(page: Page): Promise<Medida> {
   const altura = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < altura; y += 600) await page.evaluate((v) => window.scrollTo({ top: v, behavior: 'instant' }), y);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  // IMAGEM `loading="lazy"` abaixo da dobra pode nao carregar durante a rolagem
+  // programatica (o observer nao corre entre os saltos sincronos) e, de volta ao
+  // topo, fica fora de vista de novo: sem isto a sonda media uma secao de duas
+  // colunas como se so tivesse a coluna de texto, e a partia em faixas estreitas.
+  // Forca o carregamento e espera toda imagem terminar antes de medir.
+  await page.evaluate(() => { for (const img of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) img.loading = 'eager'; });
+  await page.waitForFunction(() => [...document.querySelectorAll('img')].every((i) => i.complete), null, { timeout: 5000 }).catch(() => {});
   await page.waitForLoadState('networkidle');
 
   return page.evaluate(() => {
-    const COBERTURA_MINIMA = 0.85;
+    // A QUEIXA DE 03/12 e literal: "coluna de texto com a OUTRA METADE da largura
+    // em branco". O defeito e uma das METADES da secao ficar vazia, nao um vao
+    // interno (o respiro de um cartao space-between, a calha entre texto e
+    // ilustracao, o centro de uma banda). Por isso a sonda mede a cobertura de
+    // CADA metade e reprova quando uma delas cai abaixo deste piso. A isca que
+    // encolhe o conteudo a 40% da largura deixa uma metade vazia e e acusada.
+    const COBERTURA_DE_METADE = 0.15;
+    const ALTURA_DE_CARTAO = 60; // grade de ITENS e de cartoes; fileira de chips/pilulas (mais baixa) nao e grade
     const VAO_QUE_FECHA = 0.08;
     const FAIXA_BAIXA = 128;
     const RESPIRO_DA_PONTA = 40;
-    const FORA = '.blob, .divisor-onda, .trilha-patinhas, .sr-only';
+    const FORA = '.enfeites, .mancha, .brilho, .sr-only';
     const FOLHA = 'img, svg, video, canvas, input, select, textarea, button, [role="img"]';
 
     type Caixa = { l: number; r: number; t: number; b: number };
@@ -168,16 +188,18 @@ async function medir(page: Page): Promise<Medida> {
       const dir = cx.right - parseFloat(estilo.paddingRight) - parseFloat(estilo.borderRightWidth);
       const largura = dir - esq;
 
-      if (secao.matches('.legal')) {
+      if (secao.matches('.juridico')) {
         // A EXCECAO DECLARADA: o par indice + coluna de leitura, centralizado.
-        const coluna = secao.querySelector('.legal__texto');
+        // O handoff (05/12/2026) renomeou `.legal*` para `.juridico*`, mesma
+        // estrutura e mesmo breakpoint de 905 px.
+        const coluna = secao.querySelector('.juridico__texto');
         if (!coluna) {
-          achados.push(`${nome(secao)}: sem .legal__texto, a excecao do texto legal nao tem o que medir`);
+          achados.push(`${nome(secao)}: sem .juridico__texto, a excecao do texto legal nao tem o que medir`);
           continue;
         }
         if (innerWidth >= 905) {
           const c = coluna.getBoundingClientRect();
-          const indice = secao.querySelector('.legal__indice');
+          const indice = secao.querySelector('.juridico__indice');
           const caixaDoIndice = indice?.checkVisibility() ? indice.getBoundingClientRect() : null;
           const temIndice = caixaDoIndice !== null;
           const inicio = caixaDoIndice ? Math.min(caixaDoIndice.left, c.left) : c.left;
@@ -225,9 +247,22 @@ async function medir(page: Page): Promise<Medida> {
         const env = envoltoria(cs);
         if (env.b - env.t < FAIXA_BAIXA) continue;
         faixasMedidas += 1;
-        const fracao = cobertura(cs, esq, dir, largura * VAO_QUE_FECHA);
-        if (fracao < COBERTURA_MINIMA) {
-          achados.push(`${nome(secao)}: a faixa de ${faixa.map((p) => nome(p.e)).join(' + ')} cobre ${Math.round(fracao * 100)}% da largura (${Math.round(env.b - env.t)} px de altura)`);
+        // Faixa cujo unico conteudo pintado e um grafico (imagem/icone/svg) sem
+        // texto nao e "secao meio vazia": e uma ilustracao, e nao tem de encher a
+        // largura (ex.: o icone do app na banda "Entre na rede", sozinho na sua
+        // fileira no telefone). O defeito de 03/12 era COLUNA DE TEXTO vazia ao lado.
+        const soGrafico = faixa.every((p) => p.e.matches(FOLHA) || (!!p.e.querySelector(FOLHA) && !p.e.textContent?.trim()));
+        if (soGrafico) continue;
+        // Mede cada metade da secao: alguma vazia e a "outra metade em branco" de
+        // 03/12. Vao interno (respiro do cartao, calha texto+ilustracao, centro de
+        // banda space-between) nao reprova, porque as duas metades tem conteudo.
+        const meio = (esq + dir) / 2;
+        const vao = largura * VAO_QUE_FECHA;
+        const esqFrac = cobertura(cs, esq, meio, vao);
+        const dirFrac = cobertura(cs, meio, dir, vao);
+        if (Math.min(esqFrac, dirFrac) < COBERTURA_DE_METADE) {
+          const vazia = esqFrac < dirFrac ? 'esquerda' : 'direita';
+          achados.push(`${nome(secao)}: a faixa de ${faixa.map((p) => nome(p.e)).join(' + ')} deixa a metade ${vazia} da largura quase vazia (esquerda ${Math.round(esqFrac * 100)}%, direita ${Math.round(dirFrac * 100)}%, ${Math.round(env.b - env.t)} px de altura)`);
         }
       }
     }
@@ -243,6 +278,11 @@ async function medir(page: Page): Promise<Medida> {
       if (itens.length < 3) continue;
       const marca = (e: Element) => `${e.tagName}.${e.classList[0] ?? ''}`;
       if (new Set(itens.map(marca)).size !== 1) continue;
+      // Grade de ITENS e de cartoes. Uma fileira de chips/pilulas (baixa, de
+      // larguras naturais diferentes) quebra linha de proposito e nao e uma
+      // grade de cartoes com celula orfa: fica de fora pela altura.
+      const alturas = itens.map((e) => e.getBoundingClientRect().height).sort((a, b) => a - b);
+      if (alturas[Math.floor(alturas.length / 2)]! < ALTURA_DE_CARTAO) continue;
       const linhas = new Map<number, DOMRect[]>();
       for (const item of itens) {
         const c = item.getBoundingClientRect();
@@ -277,50 +317,66 @@ for (const rota of PAGINAS) {
 }
 
 test('a sonda mede grades de itens na home (controle positivo)', async ({ page }) => {
+  // Sempre a 1440: a grade dos pilares e `auto-fit` e no telefone vira uma
+  // coluna (sem fileira de mais de um item), entao so no computador ha grade
+  // para o controle medir.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const r = await medir(page);
   expect(r.grades, 'a home tem grades de itens e a sonda nao achou nenhuma').toBeGreaterThan(0);
 });
 
-test('ISCA: coluna estreitada de proposito e acusada como secao meio vazia', async ({ page }) => {
+test('ISCA: metade da secao esvaziada de proposito e acusada', async ({ page }) => {
   await page.goto('/sobre');
-  await page.addStyleTag({ content: 'main section:nth-of-type(2) > * { max-width: 40% !important; }' });
+  // Empurra todo o conteudo para a METADE ESQUERDA e deixa a direita em branco: o
+  // defeito de 03/12 ("a outra metade da largura em branco"). A secao 2 do /sobre
+  // e a `.secao-marfim`, cujo corpo e CENTRADO (`margin-inline: auto`) e cuja grade
+  // e `auto-fit` (transborda um container estreito): por isso nao basta `max-width`
+  // + `margin-right: auto`. Mata a centralizacao (`margin-left: 0`) e forca a grade
+  // a UMA coluna que encolhe (`minmax(0, 1fr)`), senao os cartoes vazam para a
+  // direita e as duas metades ficam cobertas.
+  await page.addStyleTag({ content: 'main section:nth-of-type(2) { display: block !important; } main section:nth-of-type(2) .secao-marfim__corpo { max-width: 35% !important; margin-left: 0 !important; margin-right: auto !important; } main section:nth-of-type(2) .grade-cartoes { grid-template-columns: minmax(0, 1fr) !important; }' });
   const pegou = await page.evaluate(() => {
-    const filho = document.querySelector('main section:nth-of-type(2) > :not(.blob)');
-    return filho ? getComputedStyle(filho).maxWidth : '';
+    const corpo = document.querySelector('main section:nth-of-type(2) .secao-marfim__corpo');
+    const grade = document.querySelector('main section:nth-of-type(2) .grade-cartoes');
+    return {
+      maxWidth: corpo ? getComputedStyle(corpo).maxWidth : '',
+      colunas: grade ? getComputedStyle(grade).gridTemplateColumns.split(' ').length : 0,
+    };
   });
-  expect(pegou, 'a injecao da isca nao pegou').toBe('40%');
+  expect(pegou.maxWidth, 'a injecao da isca nao pegou (max-width do corpo)').toBe('35%');
+  expect(pegou.colunas, 'a injecao da isca nao pegou (grade em uma coluna)').toBe(1);
   const r = await medir(page);
-  expect(r.achados.filter((a) => a.includes('% da largura')).length, 'a sonda deixou passar uma secao com 60% da largura vazia').toBeGreaterThan(0);
+  expect(r.achados.filter((a) => a.includes('metade') && a.includes('vazia')).length, 'a sonda deixou passar uma secao com a metade direita vazia').toBeGreaterThan(0);
 });
 
 test('ISCA: grade com uma coluna a mais e acusada como celula orfa', async ({ page, viewport }) => {
   await page.goto('/');
-  // Uma coluna a mais do que os itens fecham: 6 itens em 4 colunas no
-  // computador, 6 itens em 4 colunas tambem no telefone.
-  await page.addStyleTag({ content: '.pilares__lista { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }' });
-  const colunas = await page.locator('.pilares__lista').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
-  expect(colunas, `a injecao da isca nao pegou (viewport ${viewport?.width})`).toBe(4);
+  // Uma fileira incompleta de proposito: os 4 pilares em 3 colunas caem como
+  // 3 + 1, e o segundo "linha" fica com uma celula orfa, nos dois viewports.
+  await page.addStyleTag({ content: '.pilares__grade { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }' });
+  const colunas = await page.locator('.pilares__grade').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+  expect(colunas, `a injecao da isca nao pegou (viewport ${viewport?.width})`).toBe(3);
   const r = await medir(page);
-  expect(r.achados.filter((a) => a.includes('.pilares__lista') && a.includes('celula orfa')).length, 'a sonda deixou passar uma grade com linha incompleta').toBeGreaterThan(0);
+  expect(r.achados.filter((a) => a.includes('.pilares__grade') && a.includes('celula orfa')).length, 'a sonda deixou passar uma grade com linha incompleta').toBeGreaterThan(0);
 });
 
 test('ISCA: cartoes de alturas diferentes na mesma fileira sao acusados', async ({ page }) => {
   // Sempre a 1440: no telefone a grade tem uma coluna, e nao ha fileira para comparar.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.addStyleTag({ content: '.pilares__lista { align-items: start !important; } .pilares__lista > :first-child { padding-bottom: 200px !important; }' });
+  await page.addStyleTag({ content: '.pilares__grade { align-items: start !important; } .pilares__grade > :first-child { padding-bottom: 200px !important; }' });
   const r = await medir(page);
-  expect(r.achados.filter((a) => a.includes('.pilares__lista') && a.includes('alturas diferentes')).length, 'a sonda deixou passar cartoes desalinhados').toBeGreaterThan(0);
+  expect(r.achados.filter((a) => a.includes('.pilares__grade') && a.includes('alturas diferentes')).length, 'a sonda deixou passar cartoes desalinhados').toBeGreaterThan(0);
 });
 
 test('ISCA: texto legal encostado a esquerda e acusado como fora do centro', async ({ page }) => {
   // Sempre a 1440: no telefone a coluna enche a largura e nao ha par para centralizar.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/termos');
-  await page.addStyleTag({ content: '.legal { justify-content: start !important; }' });
-  const pegou = await page.locator('.legal').evaluate((e) => getComputedStyle(e).justifyContent);
+  await page.addStyleTag({ content: '.juridico { justify-content: start !important; }' });
+  const pegou = await page.locator('.juridico').evaluate((e) => getComputedStyle(e).justifyContent);
   expect(pegou, 'a injecao da isca nao pegou').toBe('start');
   const r = await medir(page);
-  expect(r.achados.filter((a) => a.includes('.legal') && a.includes('fora do centro')).length, 'a sonda deixou passar o texto legal deslocado').toBeGreaterThan(0);
+  expect(r.achados.filter((a) => a.includes('.juridico') && a.includes('fora do centro')).length, 'a sonda deixou passar o texto legal deslocado').toBeGreaterThan(0);
 });

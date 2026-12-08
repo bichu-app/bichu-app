@@ -1,0 +1,63 @@
+---
+/**
+ * Layout do SITE INSTITUCIONAL refeito do handoff (05/12/2026). Isolado do
+ * design system antigo: so carrega as fontes do handoff e `estilos/site.css`.
+ * Os fluxos de produto continuam no `Base.astro`/`Institucional.astro`.
+ */
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/caveat/700.css';
+import '../styles/tokens.g.css';
+import '../estilos/site.css';
+
+import Cabecalho from '../componentes/site/Cabecalho.astro';
+import Rodape from '../componentes/site/Rodape.astro';
+import { maior } from '../componentes/imagens-prontas.ts';
+import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import { MARCA } from '../conteudo/site.ts';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+  atual: string;
+  indexar?: boolean;
+}
+const { titulo, descricao, atual, indexar = true } = Astro.props;
+const canonico = new URL(Astro.url.pathname, Astro.site).href;
+const tituloCompleto = titulo === MARCA.nome ? `${MARCA.nome}, ${MARCA.descritor}` : `${titulo} · ${MARCA.nome}`;
+const previa = maior('previa', 'jpeg');
+const imagemOg = new URL(previa.src, Astro.site).href;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <meta name="robots" content={indexar ? 'index, follow' : 'noindex, nofollow'} />
+    {indexar && <link rel="canonical" href={canonico} />}
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={MARCA.nome} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    {indexar && <meta property="og:url" content={canonico} />}
+    <meta property="og:image" content={imagemOg} />
+    <meta property="og:image:width" content={String(previa.width)} />
+    <meta property="og:image:height" content={String(previa.height)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <Cabecalho atual={atual} />
+    <main id="conteudo">
+      <slot />
+    </main>
+    <Rodape />
+  </body>
+</html>

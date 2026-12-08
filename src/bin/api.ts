@@ -42,6 +42,12 @@ import { criarDuvidaDeAjudaService } from '../modules/support/application/duvida
 import { criarDuvidasDeAjuda } from '../modules/support/adapters/persistence/kysely-duvidas-de-ajuda.js';
 import { registrarRotasDaFilaDeAjuda } from '../modules/support/adapters/http/admin-help-request-routes.js';
 import { criarFilaDeAjudaService } from '../modules/support/application/fila-de-ajuda-service.js';
+import { registrarRotasPublicasDoSite } from '../modules/public-forms/adapters/http/rotas-publicas-do-site.js';
+import { registrarRotasDaFilaDoSite } from '../modules/public-forms/adapters/http/admin-rotas-do-site.js';
+import { criarRecadosDoSite } from '../modules/public-forms/adapters/persistence/kysely-recados-do-site.js';
+import { criarRecadosDoSiteService } from '../modules/public-forms/application/recados-do-site-service.js';
+import { criarAvisoDeRecadoPorEmail } from '../modules/public-forms/adapters/external/aviso-de-recado-por-email.js';
+import { criarFilaDeRecadosService } from '../modules/public-forms/application/fila-de-recados-service.js';
 import { criarContadoresDeSecaoService } from '../modules/sections/application/contadores-de-secao-service.js';
 import { criarMarcadoresDeSecao } from '../modules/sections/adapters/persistence/kysely-marcadores-de-secao.js';
 import { criarContagemDePerdidosNovos } from '../modules/lostfound/adapters/persistence/kysely-contagem-de-perdidos-novos.js';
@@ -563,6 +569,28 @@ export async function main(): Promise<void> {
   const dependenciasDasRotasDaFilaDeAjuda = {
     fila: criarFilaDeAjudaService(duvidasDeAjuda, systemClock),
   };
+  const recadosDoSite = criarRecadosDoSite(db, ids, escritaAuditada);
+  const avisoDeRecadoDoSite = criarAvisoDeRecadoPorEmail({
+    mailer,
+    // Cliente, 06/12/2026: To = oi@bichu.app. Sem conta nao ha ator; e a caixa
+    // da equipe. Override por `MAIL_SITE_NOTICE_TO` se um dia mudar.
+    para: optionalEnv('MAIL_SITE_NOTICE_TO') ?? 'oi@bichu.app',
+    registrarOcorrencia: (dados, mensagem) => {
+      app.log.warn(dados, mensagem);
+    },
+  });
+  const dependenciasDasRotasPublicasDoSite = {
+    recados: criarRecadosDoSiteService(
+      recadosDoSite,
+      { errosDeTextoDeUsuario, handleDoInstagram },
+      systemClock,
+      avisoDeRecadoDoSite,
+    ),
+    contrato,
+  };
+  const dependenciasDasRotasDaFilaDoSite = {
+    fila: criarFilaDeRecadosService(recadosDoSite, systemClock),
+  };
   const dependenciasDasRotasDeAjuda = {
     duvidas: criarDuvidaDeAjudaService(duvidasDeAjuda, systemClock),
     autenticador: {
@@ -924,6 +952,7 @@ export async function main(): Promise<void> {
     registrarRotasDaCaixaDeNotificacoes(escopo, dependenciasDasRotasDaCaixa);
     registrarRotasDosContadoresDeSecao(escopo, dependenciasDasRotasDosContadores);
     registrarRotasDeAjuda(escopo, dependenciasDasRotasDeAjuda);
+    registrarRotasPublicasDoSite(escopo, dependenciasDasRotasPublicasDoSite);
     registrarRotasDeMidia(escopo, dependenciasDasRotasDeMidia);
     registrarRotasDaVitrineDeFotos(escopo, dependenciasDasRotasDaVitrineDeFotos);
     registrarRotasDoMural(escopo, dependenciasDasRotasDoMural);
@@ -1001,6 +1030,7 @@ export async function main(): Promise<void> {
             contrato,
           });
           registrarRotasDaFilaDeAjuda(administrativo, dependenciasDasRotasDaFilaDeAjuda);
+          registrarRotasDaFilaDoSite(administrativo, dependenciasDasRotasDaFilaDoSite);
           registrarRotasDaFilaDeIndicacoes(administrativo, {
             fila: filaDeIndicacoes,
             contrato,

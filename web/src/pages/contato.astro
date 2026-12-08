@@ -1,58 +1,133 @@
 ---
-import Institucional from '../layouts/Institucional.astro';
-import Ic from '../componentes/Ic.astro';
-import IconeEmail from '../componentes/IconeEmail.astro';
-import IconeInstagram from '../componentes/IconeInstagram.astro';
-import CabecalhoDaSecao from '../componentes/CabecalhoDaSecao.astro';
-import Cartoes from '../componentes/Cartoes.astro';
-import Plaquinha from '../componentes/Plaquinha.astro';
-import { CONTATO_PAGINA as T } from '../conteudo/institucional.ts';
-import { CONTATO, RODAPE } from '../conteudo/comum.ts';
-import { INSTAGRAM } from '../conteudo/instagram.ts';
+/** Página CONTATO, fiel a prototipo/Contato.html. Envia para POST /public/contact. */
+export const prerender = false;
+
+import Site from '../layouts/Site.astro';
+import Ilustra from '../componentes/Ilustra.astro';
+import EnfeitesBloco from '../componentes/site/EnfeitesBloco.astro';
+import { ICONES } from '../componentes/site/icones.ts';
+import { CONTATO_PAGINA } from '../conteudo/site.ts';
+import { clienteDaApi, executar } from '../api/chamar.ts';
+import { reduzirEnvio, type EnvioDoFormulario } from '../dominio/envio-do-formulario.ts';
+import simbolo from '../assets/marca/simbolo-reduzido.svg';
+
+const p = CONTATO_PAGINA;
+const ICONE_CANAL: Record<string, string> = { email: ICONES.email!, instagram: ICONES.instagram!, imprensa: ICONES.imprensa! };
+const MOTIVOS = new Set(p.motivos.map((m) => m.v));
+const emailContato = p.canais[0]?.valor ?? 'oi@bichu.app';
+
+// Página institucional indexável (decisão do cliente, 06/12/2026): o GET é
+// cacheável/indexável; só o POST do formulário fica no-store.
+Astro.response.headers.set('Cache-Control', Astro.request.method === 'POST' ? 'no-store' : 'public, max-age=0, must-revalidate');
+
+let envio: EnvioDoFormulario | null = null;
+let valores = { reason: '', nome: '', email: '', mensagem: '' };
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData().catch(() => null);
+  const txt = (nome: string) => {
+    const v = f?.get(nome);
+    return typeof v === 'string' ? v : '';
+  };
+  valores = { reason: txt('reason'), nome: txt('nome'), email: txt('email'), mensagem: txt('mensagem') };
+
+  let cliente: string | undefined;
+  try { cliente = Astro.clientAddress; } catch { cliente = undefined; }
+  const api = clienteDaApi(Astro.request, cliente);
+
+  const r = await executar(() =>
+    api.POST('/public/contact', {
+      body: {
+        reason: (MOTIVOS.has(valores.reason as (typeof p.motivos)[number]['v']) ? valores.reason : 'other') as (typeof p.motivos)[number]['v'],
+        name: valores.nome,
+        email: valores.email,
+        message: valores.mensagem,
+      },
+    }),
+  );
+  envio = reduzirEnvio(r);
+
+  if (envio.estado === 'enviado') Astro.response.status = 202;
+  else if (envio.estado === 'muitas-tentativas') Astro.response.status = 429;
+  else if (envio.estado === 'fora-do-ar') { Astro.response.status = 503; Astro.response.headers.set('Retry-After', '20'); }
+  else Astro.response.status = 400;
+}
+
+const erros = envio?.estado === 'invalido' ? envio.erros : new Map<string, string>();
+const enviado = envio?.estado === 'enviado';
+const reasonAtual = valores.reason;
 ---
-<Institucional titulo={T.titulo} descricao={T.descricao} atual="/contato">
-  <section class="hero hero--pagina hero--contato" aria-labelledby="hero-titulo">
-    <span class="blob blob--1" aria-hidden="true"></span>
-    <div class="hero__texto">
-      <h1 class="hero__titulo titulo-display" id="hero-titulo">{T.hero.titulo}</h1>
-      <p class="hero__lead">{T.hero.lead}</p>
-      <p class="secao__lead">{T.canaisTexto}</p>
+<Site titulo={p.titulo} descricao={p.descricao} atual="contato">
+  <section class="contato container">
+    <div class="contato__col">
+      <span class="eyebrow">{p.eyebrow}</span>
+      <h1 class="display t-hero">{p.tituloH1}</h1>
+      <p class="lead">{p.texto}</p>
+      <Ilustra familia={p.familia} alt={p.alt} class="contato__foto" tamanhos="(min-width: 905px) 540px, 92vw" />
+      <div class="canais">
+        {p.canais.map((c) => (
+          <div class="canal">
+            <span class={`tile tile--${c.tom}`} aria-hidden="true" set:html={ICONE_CANAL[c.icone] ?? ''} />
+            <span class="canal__dados">
+              <strong class="canal__rotulo">{c.rotulo}</strong>
+              <a class="canal__valor" href={c.href} {...(c.icone === 'instagram' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{c.valor}</a>
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
-    <div class="canais">
-      <h2 class="sobretitulo secao__sobretitulo" id="canais-titulo">{T.canaisTitulo}</h2>
-      <div class="cartao cartao--linha canal">
-        <Ic nome="carta" selo />
-        <h3 class="titulo-item">{T.canais.email.titulo}</h3>
-        <p class="cartao__texto">{T.canais.email.texto}</p>
-        <a class="link" href={`mailto:${CONTATO.email}`} aria-label={RODAPE.emailRotulo}><IconeEmail /><span>{CONTATO.email}</span></a>
-      </div>
-      <div class="cartao cartao--linha canal">
-        <Ic nome="instagram" selo />
-        <h3 class="titulo-item">{T.canais.instagram.titulo}</h3>
-        <p class="cartao__texto">{T.canais.instagram.texto}</p>
-        <a class="link" href={CONTATO.instagram.url} target="_blank" rel="noopener noreferrer" aria-label={INSTAGRAM.linkRotulo}><IconeInstagram /><span>{CONTATO.instagram.usuario}</span></a>
-      </div>
+
+    <div class="cartao-form">
+      {enviado ? (
+        <div class="form-enviado" tabindex="-1">
+          <img class="form-enviado__marca" src={simbolo.src} alt="" width={simbolo.width} height={simbolo.height} />
+          <h2 class="form-enviado__titulo">{p.enviado.titulo}</h2>
+          <p class="form-enviado__texto">{p.enviado.texto}</p>
+          <a class="btn btn--secundario" href="/contato">{p.enviado.botao}</a>
+        </div>
+      ) : (
+        <form class="form" method="post" action="/contato">
+          {envio?.estado === 'muitas-tentativas' && (
+            <p class="form-aviso" role="alert">Muitas mensagens em pouco tempo. Tente de novo mais tarde.</p>
+          )}
+          {envio?.estado === 'fora-do-ar' && (
+            <p class="form-aviso" role="alert">Não conseguimos enviar agora. Tente de novo em instantes ou escreva para {emailContato}.</p>
+          )}
+          {envio?.estado === 'invalido' && envio.mensagemGeral && (
+            <p class="form-aviso" role="alert">{envio.mensagemGeral}</p>
+          )}
+          <fieldset>
+            <legend>Sobre o que você quer falar?</legend>
+            <div class="chips-assunto">
+              {p.motivos.map((m) => (
+                <label class="chip-assunto">
+                  <input class="chip-assunto__radio" type="radio" name="reason" value={m.v} required checked={m.v === reasonAtual} />
+                  <span>{m.rotulo}</span>
+                </label>
+              ))}
+            </div>
+            {erros.has('reason') && <p class="campo-erro" role="alert">{erros.get('reason')}</p>}
+          </fieldset>
+          <div class="form--grade">
+            <label class="campo">Seu nome<input type="text" name="nome" autocomplete="name" required maxlength="120" value={valores.nome} aria-invalid={erros.has('name') ? 'true' : undefined} />{erros.has('name') && <span class="campo-erro">{erros.get('name')}</span>}</label>
+            <label class="campo">E-mail<input type="email" name="email" autocomplete="email" required maxlength="254" value={valores.email} aria-invalid={erros.has('email') ? 'true' : undefined} />{erros.has('email') && <span class="campo-erro">{erros.get('email')}</span>}</label>
+          </div>
+          <label class="campo">Mensagem<textarea name="mensagem" rows="6" required maxlength="4000" placeholder="Escreva com calma, a gente lê tudo." aria-invalid={erros.has('message') ? 'true' : undefined}>{valores.mensagem}</textarea>{erros.has('message') && <span class="campo-erro">{erros.get('message')}</span>}</label>
+          <button type="submit" class="btn btn--primario">Enviar mensagem</button>
+          <p class="form__nota">Usamos seus dados só para responder esta mensagem. Veja a <a href="/privacidade">política de privacidade</a>.</p>
+        </form>
+      )}
     </div>
   </section>
 
-  <span class="divisor-onda" aria-hidden="true"></span>
-  <section class="secao secao--comunidade" id="achou-um-pet" aria-labelledby="socorro-titulo">
-    <div class="duo duo--5-7">
-      <div class="duo__imagem">
-        <Plaquinha id="plaquinha-do-contato" dica={T.socorro.plaquinha} />
+  <section class="secao-cta">
+    <div class="bloco-cta bloco-cta--verde">
+      <EnfeitesBloco tom="verde" />
+      <div class="bloco-cta__texto">
+        <h2 class="bloco-cta__titulo">{p.cta.titulo}</h2>
+        <p class="bloco-cta__apoio">{p.cta.texto}</p>
       </div>
-      <div class="duo__texto">
-        <p class="secao__sobretitulo sobretitulo">{T.socorro.sobretitulo}</p>
-        <h2 class="titulo-secao" id="socorro-titulo">{T.socorro.titulo}</h2>
-        <p class="texto-grande socorro__texto">{T.socorro.texto}</p>
-        <p class="aviso-urgente"><Ic nome="alerta" /><span>{T.socorro.urgente}</span></p>
-      </div>
+      <a class="btn btn--escuro" href={p.cta.botao.href}>{p.cta.botao.texto}</a>
     </div>
   </section>
-
-  <section class="secao secao--alternada" aria-labelledby="resolvemos-titulo">
-    <CabecalhoDaSecao id="resolvemos-titulo" sobretitulo={T.resolvemos.sobretitulo} titulo={T.resolvemos.titulo} lead={T.resolvemos.lead} />
-    <Cartoes itens={T.resolvemos.itens} />
-    <p class="nota-larga">{T.resolvemos.naoPassa}</p>
-  </section>
-</Institucional>
+</Site>

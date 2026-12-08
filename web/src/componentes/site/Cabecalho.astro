@@ -1,0 +1,34 @@
+---
+import logo from '../../assets/marca/lockup-sem-descritor.svg';
+import { MARCA, NAV } from '../../conteudo/site.ts';
+interface Props { atual: string; }
+const { atual } = Astro.props;
+const links = NAV.links.map((l) => ({ ...l, atual: l.id === atual }));
+---
+<header class="cabecalho">
+  <div class="cabecalho__barra">
+    <a class="cabecalho__marca" href="/" aria-label={MARCA.rotuloInicio}>
+      <img class="cabecalho__logo" src={logo.src} alt={MARCA.nome} width={logo.width} height={logo.height} />
+    </a>
+
+    <nav class="nav" aria-label={NAV.rotulo}>
+      {links.map((l) => (
+        <a class="nav__link" href={l.href} aria-current={l.atual ? 'page' : undefined}>{l.texto}</a>
+      ))}
+      <a class="btn btn--primario nav__cta" href={NAV.cta.href}>{NAV.cta.texto}</a>
+    </nav>
+
+    <details class="nav-mobile">
+      <summary class="nav-mobile__botao">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        {NAV.menu}
+      </summary>
+      <nav class="nav-mobile__painel" aria-label={NAV.rotulo}>
+        {links.map((l) => (
+          <a class="nav__link" href={l.href} aria-current={l.atual ? 'page' : undefined}>{l.texto}</a>
+        ))}
+        <a class="btn btn--primario" href={NAV.cta.href}>{NAV.cta.texto}</a>
+      </nav>
+    </details>
+  </div>
+</header>

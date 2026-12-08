@@ -1,0 +1,15 @@
+---
+/**
+ * Selos oficiais das lojas (App Store e Google Play). Sao FIGURA, nao acao:
+ * sem link enquanto o app nao esta publicado (decisao do cliente, 02/11/2026),
+ * para nao virar clique morto. Sao o unico CTA de download do site. Entram
+ * intactos (marca de terceiro), por `<img>`, sem passar pelo otimizador.
+ */
+import appStore from '../../assets/lojas/app-store.svg';
+import googlePlay from '../../assets/lojas/google-play.png';
+import { LOJAS } from '../../conteudo/site.ts';
+---
+<ul class="selos-lojas" aria-label={LOJAS.rotuloDoGrupo}>
+  <li><img src={appStore.src} alt="Baixar na App Store" width={appStore.width} height={appStore.height} /></li>
+  <li><img class="selo-google" src={googlePlay.src} alt="Disponível no Google Play" width={googlePlay.width} height={googlePlay.height} /></li>
+</ul>

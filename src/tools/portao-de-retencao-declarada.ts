@@ -142,6 +142,20 @@ export const EXPURGOS_DECLARADOS: readonly ExpurgoDeclarado[] = [
     porque:
       'pedido de encontro vencido, decisão D54 do cliente registrada na ADR-0027. A decisão de 26/10 não o mencionou, e ele fica listado aqui para que a próxima leitura o encontre em vez de o descobrir.',
   },
+  {
+    tabela: 'site_contact_messages',
+    decisao: 'adr/ADR-0034-formularios-publicos-do-site.md',
+    trecho: 'as mensagens de contato do site são apagadas 180 dias',
+    porque:
+      'é dado pessoal (nome e e-mail) de quem NÃO tem conta, e o canal de volta não pode viver para sempre. A decisão do cliente de 28/11/2026 abriu esta retenção por prazo, a primeira de dado de pessoa sem conta.',
+  },
+  {
+    tabela: 'site_establishment_interest',
+    decisao: 'adr/ADR-0034-formularios-publicos-do-site.md',
+    trecho: 'os pedidos de estabelecimento do site são apagados 180 dias',
+    porque:
+      'mesmo motivo: contact_email é o dado pessoal de quem pede sem conta, e a decisão de 28/11/2026 definiu a janela. O CEP guardado para o revisor some junto.',
+  },
 ];
 
 const PADROES_DE_PRAZO: readonly RegExp[] = [
