@@ -5,24 +5,23 @@
 # existiu: ate agora o deploy era roteiro manual (infra/roteiro-provisionamento.md
 # passos 7 e 8). Este arquivo automatiza esses dois passos, com valores de prod.
 #
-# FASE 2 (agora): disparo so MANUAL (`workflow_dispatch`). O input `commit`
-# permite o teste no-op -- implantar o MESMO commit que producao ja roda
-# (c278e342): as imagens daquela arvore ja existem no registro, entao nada e
-# reconstruido, e o `implantar.sh` confere que os containers ja rodam aquele
-# digest (a borda sai "SEM MUDANCA"). Prova o encanamento sem mudar producao.
+# GATILHO: merge na `main` (`push`) implanta producao, e `workflow_dispatch`
+# permite disparo manual (o input `commit` escolhe o SHA; vazio = o ref do
+# disparo). Em ambos, o job declara `environment: producao`, entao PAUSA
+# esperando a aprovacao do revisor obrigatorio antes de tocar producao, e o
+# environment so aceita a branch `main`. O teste no-op (implantar o MESMO
+# commit que producao ja roda, c278e342) foi feito em 09/12 e provou o
+# encanamento de ponta a ponta.
 #
-# FASE 3 (depois): GitHub Environment `producao` com revisor obrigatorio, e o
-# gatilho `on: push: [main]` (apos a CI verde). A ligacao WIF da `bichu-cd` sera
-# apertada de `attribute.repository` para `attribute.ref/refs/heads/main`.
-#
-# COMO A CREDENCIAL FUNCIONA, E POR QUE SEM CHAVE. Igual a CI (ci.yml): Workload
-# Identity Federation troca o token OIDC do GitHub por credencial da conta de
-# servico `bichu-cd@bichu-app-508914`. Ela tem: artifactregistry.writer no repo
-# `bichu` (publicar imagem), recaptchaenterprise.viewer (buscar a chave de site
-# de prod pelo nome, como o passo 7.2 manda), e em `bichu-prod`
-# iap.tunnelResourceAccessor + compute.viewer + um papel custom com so
-# `compute.instances.setMetadata` (injetar a chave SSH efemera). Nenhuma chave
-# gravada no repositorio.
+# COMO A CREDENCIAL FUNCIONA, E POR QUE SEM CHAVE. Workload Identity Federation
+# troca o token OIDC do GitHub por credencial da conta de servico dedicada
+# `bichu-cd-prod@bichu-app-508914`, cuja ligacao WIF so aceita tokens de
+# `refs/heads/main` (a CI usa `bichu-cd`, que NAO tem acesso a producao). Ela
+# tem: artifactregistry.writer no repo `bichu` (publicar imagem),
+# recaptchaenterprise.viewer (buscar a chave de site de prod pelo nome, como o
+# passo 7.2 manda), e em `bichu-prod` iap.tunnelResourceAccessor +
+# compute.viewer + um papel custom com so `compute.instances.setMetadata`
+# (injetar a chave SSH efemera). Nenhuma chave gravada no repositorio.
 #
 # O SSH ENTRA COMO `leandropanegassi` -- o usuario que ja existe na VM, esta no
 # grupo `docker` e roda `implantar.sh` sem `sudo` (o script usa `docker compose`
@@ -32,6 +31,8 @@
 name: deploy-prod
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       commit:
@@ -52,6 +53,9 @@ jobs:
   implantar:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Portao humano: o deploy PAUSA aqui ate a aprovacao do revisor do
+    # environment `producao`, que so aceita a branch `main`.
+    environment: producao
     env:
       PROJETO_IMAGENS: bichu-app-508914
       REGISTRO: southamerica-east1-docker.pkg.dev/bichu-app-508914/bichu
@@ -73,7 +77,7 @@ jobs:
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: projects/469413493555/locations/global/workloadIdentityPools/github/providers/bichu-app
-          service_account: bichu-cd@bichu-app-508914.iam.gserviceaccount.com
+          service_account: bichu-cd-prod@bichu-app-508914.iam.gserviceaccount.com
 
       - name: o docker sabe pedir credencial ao gcloud
         run: |
