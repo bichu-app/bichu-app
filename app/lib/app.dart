@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 
+import 'analytics/analitica.dart';
+import 'analytics/na_tela.dart';
 import 'api/busca_de_cep.dart';
 import 'api/achados_api.dart';
 import 'api/api_client.dart';
@@ -68,6 +70,7 @@ class BichuApp extends StatefulWidget {
   const BichuApp({
     required this.config,
     super.key,
+    this.analitica,
     this.deposito,
     this.clienteHttp,
     this.camera,
@@ -91,6 +94,11 @@ class BichuApp extends StatefulWidget {
   });
 
   final AppConfig config;
+
+  /// A MEDICAO (GA4/Firebase). Injetavel para teste; em producao e
+  /// [AnaliticaPorFirebase] quando o Firebase inicializou, e [AnaliticaInerte]
+  /// quando nao. Nulo cai em [AnaliticaInerte].
+  final Analitica? analitica;
 
   /// Injetavel para teste. Em producao e `null`, e `ContadoresDeNaoLido` cai em
   /// [DistintivoInerte].
@@ -165,6 +173,7 @@ class BichuApp extends StatefulWidget {
 
 /// A raiz observa o ciclo de vida por causa da fila offline.
 class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
+  late final Analitica _analitica;
   late final ApiClient _api;
   late final AuthApi _auth;
   late final PetsApi _pets;
@@ -220,10 +229,12 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     _cidadeEscolhida = CidadeEscolhida(deposito: widget.depositoDaCidade);
     _cofreDoQr = widget.cofreDoQr ?? CofreDaImagemDoQr();
     _cacheDeImagens = widget.cacheDeImagens;
+    _analitica = widget.analitica ?? const AnaliticaInerte();
     _api = ApiClient(
       config: widget.config,
       cliente: widget.clienteHttp,
       tokenDeAcesso: () => _sessao.tokenValido(),
+      analitica: _analitica,
     );
     _auth = AuthApi(_api);
     _versao = VersaoApi(_api);
@@ -326,6 +337,8 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       ],
     );
     _roteador = criarRoteador(_sessao);
+    // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
+    ligarTelaVista(_roteador, _analitica);
     unawaited(
       _arrancar().catchError((Object erro) {
         debugPrint(
@@ -403,6 +416,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Escopo(
+      analitica: _analitica,
       api: _api,
       auth: _auth,
       passkeys: _passkeys,

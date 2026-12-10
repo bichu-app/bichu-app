@@ -2,12 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../acessibilidade/anunciar.dart';
+import '../analytics/na_tela.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'barra_do_teclado.dart';
 
 /// O campo de formulario do Bichu.
-class BichuField extends StatelessWidget {
+///
+/// **Medicao (GA4):** quando [erro] passa a valer uma mensagem, o campo
+/// registra `validacao_campo {tela, campo, regra}` -- UMA vez por mensagem
+/// nova, nunca por rebuild. E o ponto central: toda mensagem de validacao de
+/// campo do app aparece por aqui, entao nenhum formulario precisou ser tocado.
+/// Sem [Escopo] (teste isolado) o registro e no-op. A [regra] e o texto da
+/// mensagem (sem PII), nunca o que a pessoa digitou.
+class BichuField extends StatefulWidget {
   const BichuField({
     required this.rotulo,
     required this.controlador,
@@ -76,59 +84,97 @@ class BichuField extends StatelessWidget {
   final VoidCallback? aoPerderFoco;
 
   @override
+  State<BichuField> createState() => _BichuFieldState();
+}
+
+class _BichuFieldState extends State<BichuField> {
+  /// A ultima mensagem de erro JA registrada, para medir so a transicao: erro
+  /// novo mede uma vez; erro que some zera o registro; o mesmo erro reaparecer
+  /// depois de sumir mede de novo (foi exibido de novo).
+  String? _erroRegistrado;
+
+  void _talvezRegistrar() {
+    final erro = widget.erro;
+    if (erro == null || erro.isEmpty) {
+      _erroRegistrado = null;
+      return;
+    }
+    if (erro == _erroRegistrado) return;
+    _erroRegistrado = erro;
+    final campo = widget.rotulo;
+    // Depois do frame: evita tocar `Escopo`/rota durante didUpdateWidget.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      registrarValidacaoDeCampo(context, campo: campo, regra: erro);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _talvezRegistrar();
+  }
+
+  @override
+  void didUpdateWidget(BichuField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.erro != widget.erro) _talvezRegistrar();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
-    final temErro = erro != null && erro!.isNotEmpty;
+    final temErro = widget.erro != null && widget.erro!.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (rotuloVisivel) ...<Widget>[
+        if (widget.rotuloVisivel) ...<Widget>[
           Text(
-            opcional ? '$rotulo (opcional)' : rotulo,
+            widget.opcional ? '${widget.rotulo} (opcional)' : widget.rotulo,
             style: textos.labelLarge?.copyWith(color: cores.textPrimary),
           ),
           const SizedBox(height: BichuEspaco.e1),
         ],
-        if (ajuda != null) ...<Widget>[
+        if (widget.ajuda != null) ...<Widget>[
           Text(
-            ajuda!,
+            widget.ajuda!,
             style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
           ),
           const SizedBox(height: BichuEspaco.e2),
         ],
         _comAvisoDePerdaDeFoco(
-          aoPerderFoco: aoPerderFoco,
+          aoPerderFoco: widget.aoPerderFoco,
           filho: _comNomeAcessivel(
-            rotulo: rotulo,
-            visivel: rotuloVisivel,
+            rotulo: widget.rotulo,
+            visivel: widget.rotuloVisivel,
             filho: _comBarraDoTeclado(
-              textoCorrido: linhas > 1 && !obscurecer,
+              textoCorrido: widget.linhas > 1 && !widget.obscurecer,
               filho: TextField(
-            controller: controlador,
-            focusNode: foco,
-            enabled: habilitado,
-            maxLength: limite,
-            inputFormatters: formatadores,
-            maxLines: obscurecer ? 1 : linhas,
-            minLines: obscurecer ? 1 : linhas,
-            keyboardType: tipoDeTeclado,
-            autofillHints: autofill,
-            obscureText: obscurecer,
+            controller: widget.controlador,
+            focusNode: widget.foco,
+            enabled: widget.habilitado,
+            maxLength: widget.limite,
+            inputFormatters: widget.formatadores,
+            maxLines: widget.obscurecer ? 1 : widget.linhas,
+            minLines: widget.obscurecer ? 1 : widget.linhas,
+            keyboardType: widget.tipoDeTeclado,
+            autofillHints: widget.autofill,
+            obscureText: widget.obscurecer,
             enableInteractiveSelection: true,
-            autocorrect: correcaoAutomatica,
-            textCapitalization: capitalizacao,
-            textInputAction: acaoDeTeclado,
+            autocorrect: widget.correcaoAutomatica,
+            textCapitalization: widget.capitalizacao,
+            textInputAction: widget.acaoDeTeclado,
             onTapOutside: (PointerDownEvent _) =>
                 FocusManager.instance.primaryFocus?.unfocus(),
-            onSubmitted: aoEnviar,
-            onChanged: aoMudar,
+            onSubmitted: widget.aoEnviar,
+            onChanged: widget.aoMudar,
             style: textos.bodyLarge?.copyWith(color: cores.textPrimary),
             decoration: InputDecoration(
-              suffixIcon: sufixo,
-              errorText: temErro ? erro : null,
-              hintText: exemplo,
+              suffixIcon: widget.sufixo,
+              errorText: temErro ? widget.erro : null,
+              hintText: widget.exemplo,
               labelText: null,
               counterText: '',
             ),
@@ -136,19 +182,19 @@ class BichuField extends StatelessWidget {
             ),
           ),
         ),
-        if (limite != null) ...<Widget>[
+        if (widget.limite != null) ...<Widget>[
           const SizedBox(height: BichuEspaco.e1),
           Align(
             alignment: Alignment.centerRight,
             child: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controlador,
+              valueListenable: widget.controlador,
               builder: (context, valor, _) {
                 return Semantics(
-                  label: '${valor.text.characters.length} de $limite '
+                  label: '${valor.text.characters.length} de ${widget.limite} '
                       'caracteres',
                   excludeSemantics: true,
                   child: Text(
-                    '${valor.text.characters.length}/$limite',
+                    '${valor.text.characters.length}/${widget.limite}',
                     style: textos.bodySmall?.copyWith(color: cores.textMuted),
                   ),
                 );

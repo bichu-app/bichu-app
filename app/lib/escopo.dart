@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'analytics/analitica.dart';
 import 'api/busca_de_cep.dart';
 import 'api/api_client.dart';
 import 'api/auth_api.dart';
@@ -78,10 +79,16 @@ class Escopo extends InheritedWidget {
     required this.contadorDeAvisos,
     required super.child,
     this.cacheDeImagens,
+    this.analitica = const AnaliticaInerte(),
     super.key,
   });
 
   final ApiClient api;
+
+  /// A MEDICAO do app (GA4/Firebase). Padrao inerte para nao obrigar teste
+  /// nenhum a montar o Firebase. Lida pelos widgets compartilhados via
+  /// [talvezDe]; a de verdade entra no `main()`.
+  final Analitica analitica;
   final AuthApi auth;
 
   /// As quatro operacoes de passkey do contrato (BICHUS-301).
@@ -198,6 +205,12 @@ class Escopo extends InheritedWidget {
     return escopo;
   }
 
+  /// O [Escopo] se houver, ou `null`. Para widget compartilhado que pode ser
+  /// montado SEM o Escopo num teste isolado: a medicao vira no-op em vez de
+  /// lancar.
+  static Escopo? talvezDe(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Escopo>();
+
   @override
   bool updateShouldNotify(Escopo anterior) =>
       api != anterior.api ||
@@ -228,5 +241,6 @@ class Escopo extends InheritedWidget {
       avisoDeCadastro != anterior.avisoDeCadastro ||
       contadores != anterior.contadores ||
       contadorDeAvisos != anterior.contadorDeAvisos ||
-      cacheDeImagens != anterior.cacheDeImagens;
+      cacheDeImagens != anterior.cacheDeImagens ||
+      analitica != anterior.analitica;
 }

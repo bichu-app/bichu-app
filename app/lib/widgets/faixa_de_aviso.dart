@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../analytics/na_tela.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 
@@ -13,7 +14,14 @@ enum PesoDaFaixa {
 }
 
 /// A faixa de mensagem acima da acao.
-class FaixaDeAviso extends StatelessWidget {
+///
+/// **Medicao (GA4):** quando uma faixa de peso [PesoDaFaixa.erro] com texto
+/// aparece, registra `app_erro {contexto, mensagem_curta}` -- UMA vez por
+/// mensagem, nunca por rebuild. E o widget central de erro do app (usado em
+/// dezenas de telas), entao nenhuma tela precisou ser tocada. Faixa
+/// [PesoDaFaixa.informativo] NAO e erro e nao mede. Sem [Escopo] (teste
+/// isolado) o registro e no-op.
+class FaixaDeAviso extends StatefulWidget {
   const FaixaDeAviso({
     required this.texto,
     super.key,
@@ -29,10 +37,45 @@ class FaixaDeAviso extends StatelessWidget {
   final VoidCallback? aoTocarNaAcao;
 
   @override
+  State<FaixaDeAviso> createState() => _FaixaDeAvisoState();
+}
+
+class _FaixaDeAvisoState extends State<FaixaDeAviso> {
+  String? _erroRegistrado;
+
+  void _talvezRegistrar() {
+    if (widget.peso != PesoDaFaixa.erro || widget.texto.isEmpty) {
+      _erroRegistrado = null;
+      return;
+    }
+    if (widget.texto == _erroRegistrado) return;
+    _erroRegistrado = widget.texto;
+    final mensagem = widget.texto;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      registrarErroExibido(context, mensagem: mensagem);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _talvezRegistrar();
+  }
+
+  @override
+  void didUpdateWidget(FaixaDeAviso oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.texto != widget.texto || oldWidget.peso != widget.peso) {
+      _talvezRegistrar();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
-    final erro = peso == PesoDaFaixa.erro;
+    final erro = widget.peso == PesoDaFaixa.erro;
 
     final corDoTexto = erro ? cores.error : cores.textPrimary;
     final fundo = erro ? cores.errorContainer : cores.warningContainer;
@@ -64,24 +107,26 @@ class FaixaDeAviso extends StatelessWidget {
                   size: 24,
                   semanticLabel: '',
                 ),
-                if (texto.isNotEmpty) ...<Widget>[
+                if (widget.texto.isNotEmpty) ...<Widget>[
                   const SizedBox(width: BichuEspaco.e3),
                   Expanded(
                     child: Text(
-                      texto,
+                      widget.texto,
                       style: textos.bodyLarge?.copyWith(color: corDoTexto),
                     ),
                   ),
                 ],
               ],
             ),
-            if (rotuloDaAcao != null && aoTocarNaAcao != null) ...<Widget>[
-              if (texto.isNotEmpty) const SizedBox(height: BichuEspaco.e2),
+            if (widget.rotuloDaAcao != null &&
+                widget.aoTocarNaAcao != null) ...<Widget>[
+              if (widget.texto.isNotEmpty)
+                const SizedBox(height: BichuEspaco.e2),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  onPressed: aoTocarNaAcao,
-                  child: Text(rotuloDaAcao!),
+                  onPressed: widget.aoTocarNaAcao,
+                  child: Text(widget.rotuloDaAcao!),
                 ),
               ),
             ],

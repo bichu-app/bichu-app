@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../analytics/analitica.dart';
 import '../config/app_config.dart';
 import 'falhas.dart';
 import 'problem.dart';
@@ -17,10 +18,17 @@ class ApiClient {
     http.Client? cliente,
     this.tokenDeAcesso,
     this.tempoLimite = const Duration(seconds: 20),
+    this.analitica = const AnaliticaInerte(),
   }) : _cliente = cliente ?? http.Client();
 
   final AppConfig config;
   final http.Client _cliente;
+
+  /// A MEDICAO (GA4). Os eventos de SUCESSO de criacao nascem aqui, no unico
+  /// ponto por onde passam tanto o caminho online (via `XxxApi`) quanto a
+  /// drenagem da fila offline: um `POST` que retorna 2xx e a confirmacao real
+  /// do backend. Padrao inerte para nao obrigar teste a montar o Firebase.
+  final Analitica analitica;
 
   /// De onde sai o `Authorization: Bearer`.
   final Future<String?> Function()? tokenDeAcesso;
@@ -56,14 +64,19 @@ class ApiClient {
   }
 
   /// `POST`.
+  ///
+  /// Chegar ao fim sem lancar significa 2xx: [_enviar] lanca em qualquer
+  /// desfecho de falha. Por isso a medicao de criacao vai DEPOIS do `await`,
+  /// e so dispara para os caminhos de sucesso conhecidos (os demais `POST`
+  /// passam direto por [Analitica.criacaoConfirmada]).
   Future<Map<String, dynamic>> post(
     String caminho, {
     Object? corpo,
     String? idempotencyKey,
     String? ifMatch,
     bool exigeToken = true,
-  }) {
-    return _enviar(
+  }) async {
+    final json = await _enviar(
       'POST',
       caminho,
       corpo: corpo,
@@ -71,6 +84,8 @@ class ApiClient {
       ifMatch: ifMatch,
       exigeToken: exigeToken,
     );
+    analitica.criacaoConfirmada(caminho);
+    return json;
   }
 
   /// `PATCH`.
