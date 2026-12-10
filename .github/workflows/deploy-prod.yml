@@ -180,9 +180,16 @@ jobs:
       - name: verificacao externa (health pelos nomes de prod)
         run: |
           set -euo pipefail
-          for h in bichu.app api.bichu.app admin.bichu.app; do
+          # bichu.app e api.bichu.app servem a API (a borda roteia /v1 para o
+          # container api): /v1/health responde 200.
+          for h in bichu.app api.bichu.app; do
             code="$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 10 "https://$h/v1/health" || true)"
             echo "$h/v1/health -> $code"
             [ "$code" = "200" ] || { echo "::error::$h/v1/health devolveu $code"; exit 1; }
           done
-          echo "producao responde 200 pelos tres nomes de API"
+          # admin.bichu.app e um SPA estatico, sem passagem /v1: conferimos o
+          # index (200). Bater /v1/health aqui da 404 mesmo com o admin de pe.
+          code="$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 10 "https://admin.bichu.app/" || true)"
+          echo "admin.bichu.app/ -> $code"
+          [ "$code" = "200" ] || { echo "::error::admin.bichu.app/ devolveu $code"; exit 1; }
+          echo "producao saudavel: API 200 em bichu.app e api.bichu.app, admin 200 no index"
