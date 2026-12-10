@@ -335,6 +335,10 @@ extrair_release() { # tar commit -> copia compose.yaml (e infra/caddy, se pedido
   local tar="$1" commit="$2" com_borda="${3:-nao}"
   [[ -f "$tar" ]] || falha "o arquivo da release $tar nao existe"
   local destino="$CD/releases/$commit"
+  # Area de trabalho da extracao: recriamos do zero para ser idempotente.
+  # Re-implantar o mesmo commit (retry ou re-deploy) encontraria os arquivos
+  # ja extraidos e o `tar` recusaria sobrescrever ("Cannot open: File exists").
+  rm -rf "$destino"
   mkdir -p "$destino"
   tar -xf "$tar" -C "$destino"
   # A release fica guardada: e dela que a reversao da borda tira a configuracao.
@@ -552,7 +556,7 @@ implantar_borda() {
   conferir_imagem "$REF" "$ARVORE"
   [[ -f "$RELEASE" ]] || falha "o arquivo da release $RELEASE nao existe"
   local destino="$CD/releases/$COMMIT"
-  mkdir -p "$destino"; tar -xf "$RELEASE" -C "$destino"
+  rm -rf "$destino"; mkdir -p "$destino"; tar -xf "$RELEASE" -C "$destino"
   local novo atual; novo="$(hash_da_borda "$destino")"
   atual="$( { grep '|borda|' "$HISTORICO" 2>/dev/null || true; } | tail -1 | cut -d'|' -f7)"
   if [[ "$(estado_de edge)" == "$REF" && "$atual" == "$novo" ]]; then
