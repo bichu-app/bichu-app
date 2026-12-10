@@ -24,7 +24,7 @@ publish_to: 'none'
 # O build dos portoes sobrescreve os dois com `--build-name` e `--build-number`
 # (`verificar-apk.sh` e `verificar-ios.sh`), e `BUILD_NUMBER=` na linha de
 # comando do `make` e o que pede um numero diferente deste.
-version: 1.0.0+2005
+version: 1.0.0+2008
 
 environment:
   sdk: ^3.13.3
