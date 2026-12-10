@@ -1,0 +1,188 @@
+# CD de PRODUCAO: constroi/promove as imagens por digest e implanta na VM
+# `bichu-prod`, chamando `infra/cd/implantar.sh` na maquina por
+# `gcloud compute ssh --tunnel-through-iap`. E o workflow que o cabecalho do
+# `implantar.sh` sempre previu ("chamado pelo workflow cd.yml") e que nunca
+# existiu: ate agora o deploy era roteiro manual (infra/roteiro-provisionamento.md
+# passos 7 e 8). Este arquivo automatiza esses dois passos, com valores de prod.
+#
+# FASE 2 (agora): disparo so MANUAL (`workflow_dispatch`). O input `commit`
+# permite o teste no-op -- implantar o MESMO commit que producao ja roda
+# (c278e342): as imagens daquela arvore ja existem no registro, entao nada e
+# reconstruido, e o `implantar.sh` confere que os containers ja rodam aquele
+# digest (a borda sai "SEM MUDANCA"). Prova o encanamento sem mudar producao.
+#
+# FASE 3 (depois): GitHub Environment `producao` com revisor obrigatorio, e o
+# gatilho `on: push: [main]` (apos a CI verde). A ligacao WIF da `bichu-cd` sera
+# apertada de `attribute.repository` para `attribute.ref/refs/heads/main`.
+#
+# COMO A CREDENCIAL FUNCIONA, E POR QUE SEM CHAVE. Igual a CI (ci.yml): Workload
+# Identity Federation troca o token OIDC do GitHub por credencial da conta de
+# servico `bichu-cd@bichu-app-508914`. Ela tem: artifactregistry.writer no repo
+# `bichu` (publicar imagem), recaptchaenterprise.viewer (buscar a chave de site
+# de prod pelo nome, como o passo 7.2 manda), e em `bichu-prod`
+# iap.tunnelResourceAccessor + compute.viewer + um papel custom com so
+# `compute.instances.setMetadata` (injetar a chave SSH efemera). Nenhuma chave
+# gravada no repositorio.
+#
+# O SSH ENTRA COMO `leandropanegassi` -- o usuario que ja existe na VM, esta no
+# grupo `docker` e roda `implantar.sh` sem `sudo` (o script usa `docker compose`
+# direto). OS Login esta desligado na VM; a chave efemera e injetada por
+# metadata. O `implantar.sh` NAO mora na VM (a release so leva compose+Caddyfile);
+# por isso este workflow o copia para `infra/cd/implantar.sh` antes de chamar.
+name: deploy-prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit a implantar (SHA). Vazio = o ref deste disparo. Para o teste no-op use c278e342 (o que producao ja roda)."
+        required: false
+        default: ""
+
+# Nunca dois deploys de producao ao mesmo tempo: o segundo espera o primeiro.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write   # SEM esta linha o GitHub nao emite o token OIDC e o auth do GCP falha.
+
+jobs:
+  implantar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PROJETO_IMAGENS: bichu-app-508914
+      REGISTRO: southamerica-east1-docker.pkg.dev/bichu-app-508914/bichu
+      PROJETO_VM: bichu-prod
+      VM: bichu-prod
+      ZONA: southamerica-east1-a
+      USUARIO: leandropanegassi
+      BICHU_DIR: /home/leandropanegassi/bichu
+      HOST_SONDA: bichu.app
+      DESTINO: prod
+    steps:
+      - name: checkout do commit a implantar
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.commit || github.sha }}
+          fetch-depth: 0   # construir-imagem.sh le HEAD e HEAD^{tree}
+
+      - name: credencial do GCP por federacao, sem chave no repositorio
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: projects/469413493555/locations/global/workloadIdentityPools/github/providers/bichu-app
+          service_account: bichu-cd@bichu-app-508914.iam.gserviceaccount.com
+
+      - name: o docker sabe pedir credencial ao gcloud
+        run: |
+          set -euo pipefail
+          command -v docker-credential-gcloud > /dev/null || {
+            echo "::error::docker-credential-gcloud nao esta no PATH"; exit 1; }
+          gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+          gcloud auth print-access-token > /dev/null
+          echo "credencial do GCP resolve por federacao (token obtido, nao impresso)"
+
+      - name: build e promocao das imagens por digest
+        run: |
+          set -euo pipefail
+
+          # O commit e a ARVORE saem DAQUI (o checkout), nunca "o que estiver na
+          # VM". A arvore precisa estar limpa.
+          COMMIT="$(git rev-parse HEAD)"
+          test -z "$(git status --porcelain)" || { echo "::error::arvore suja, nao publique daqui"; exit 1; }
+
+          # A CHAVE DE SITE DO reCAPTCHA DE PROD SAI DO PROVEDOR, PELO NOME, e
+          # entra no build por NOME de variavel (nunca em argv/log). Passo 7.2.
+          nomes="$(gcloud recaptcha keys list --project="$PROJETO_IMAGENS" \
+            --filter='displayName=bichu-app' --format='value(name)')"
+          [ "$(printf '%s\n' "$nomes" | grep -c .)" = 1 ] || {
+            echo "::error::esperava exatamente 1 chave displayName=bichu-app no provedor, veio: $nomes"; exit 1; }
+          export VITE_CAPTCHA_SITE_KEY="$nomes"
+          # Confere a impressao contra a declaracao ANTES de gastar um build.
+          imp="$(printf '%s' "$VITE_CAPTCHA_SITE_KEY" | sha256sum | cut -c1-12)"
+          decl="$(awk '$1=="CHAVE"&&$2=="prod"&&$3=="VITE_CAPTCHA_SITE_KEY"{print $4}' infra/cd/chaves-de-site-por-destino.txt)"
+          [ "$imp" = "$decl" ] || {
+            echo "::error::impressao da chave de prod medida ($imp) difere da declarada ($decl) em infra/cd/chaves-de-site-por-destino.txt"; exit 1; }
+
+          # `construir-imagem.sh` escreve ref=/commit=/arvore= no $GITHUB_OUTPUT
+          # com chaves genericas; cinco chamadas colidiriam. Tiro o GITHUB_OUTPUT
+          # e leio a saida padrao (ele imprime la de todo jeito).
+          constroi() {
+            env -u GITHUB_OUTPUT \
+              REGISTRO="$REGISTRO" DESTINO="$DESTINO" VITE_CAPTCHA_SITE_KEY="$VITE_CAPTCHA_SITE_KEY" \
+              bash infra/cd/construir-imagem.sh "$@"
+          }
+          val() { grep "^$1=" <<<"$2" | tail -1 | cut -d= -f2-; }
+
+          out_app="$(constroi bichu-app       .           prod)";     printf '%s\n' "$out_app"
+          out_mig="$(constroi bichu-migrador  .           migrador)"; printf '%s\n' "$out_mig"
+          out_web="$(constroi bichu-web       web)";                  printf '%s\n' "$out_web"
+          out_adm="$(constroi bichu-admin-web admin)";                printf '%s\n' "$out_adm"
+          out_edg="$(constroi bichu-edge      infra/caddy)";          printf '%s\n' "$out_edg"
+
+          {
+            echo "COMMIT=$COMMIT"
+            echo "REF_APP=$(val ref "$out_app")"
+            echo "ARVORE_APP=$(val arvore "$out_app")"
+            echo "REF_MIGRADOR=$(val ref "$out_mig")"
+            echo "ARVORE_MIGRADOR=$(val arvore "$out_mig")"
+            echo "REF_WEB=$(val ref "$out_web")"
+            echo "ARVORE_WEB=$(val arvore "$out_web")"
+            echo "REF_ADMIN=$(val ref "$out_adm")"
+            echo "ARVORE_ADMIN=$(val arvore "$out_adm")"
+            echo "REF_EDGE=$(val ref "$out_edg")"
+            echo "ARVORE_EDGE=$(val arvore "$out_edg")"
+          } >> "$GITHUB_ENV"
+
+      - name: entrega a release e o implantar.sh na VM
+        run: |
+          set -euo pipefail
+          REL="release-${COMMIT}.tar.gz"
+          # A VM precisa de dois arquivos que NAO vao nas imagens: compose.yaml e
+          # a config da borda (o Caddyfile e MONTADO). So eles viajam.
+          tar -czf "/tmp/$REL" compose.yaml infra/caddy/Caddyfile infra/caddy/well-known
+          SSH=(gcloud compute ssh "$USUARIO@$VM" --project="$PROJETO_VM" --zone="$ZONA" --tunnel-through-iap --quiet)
+          SCP=(gcloud compute scp --project="$PROJETO_VM" --zone="$ZONA" --tunnel-through-iap --quiet)
+          "${SSH[@]}" --command "mkdir -p '$BICHU_DIR/.cd/releases' '$BICHU_DIR/infra/cd'"
+          "${SCP[@]}" "/tmp/$REL" "$USUARIO@$VM:$BICHU_DIR/.cd/releases/"
+          # O implantar.sh nao mora na VM; a release nao o carrega. Levamos ele.
+          "${SCP[@]}" infra/cd/implantar.sh "$USUARIO@$VM:$BICHU_DIR/infra/cd/implantar.sh"
+          "${SSH[@]}" --command "chmod +x '$BICHU_DIR/infra/cd/implantar.sh'"
+
+      - name: implanta por digest (api, midia, web, admin, borda)
+        run: |
+          set -euo pipefail
+          REL="$BICHU_DIR/.cd/releases/release-${COMMIT}.tar.gz"
+          vm() { gcloud compute ssh "$USUARIO@$VM" --project="$PROJETO_VM" --zone="$ZONA" --tunnel-through-iap --quiet --command "$1"; }
+
+          # api = migrador + api + worker (o worker para antes de migrar).
+          vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=api COMMIT='$COMMIT' \
+            REF_APP='$REF_APP' ARVORE_APP='$ARVORE_APP' \
+            REF_MIGRADOR='$REF_MIGRADOR' ARVORE_MIGRADOR='$ARVORE_MIGRADOR' \
+            RELEASE='$REL' bash infra/cd/implantar.sh"
+
+          # midia usa a MESMA imagem da api: tem de acompanhar o mesmo digest.
+          vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=midia COMMIT='$COMMIT' \
+            REF='$REF_APP' ARVORE='$ARVORE_APP' RELEASE='$REL' bash infra/cd/implantar.sh"
+
+          vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=web COMMIT='$COMMIT' \
+            REF='$REF_WEB' ARVORE='$ARVORE_WEB' RELEASE='$REL' bash infra/cd/implantar.sh"
+
+          vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=admin COMMIT='$COMMIT' \
+            REF='$REF_ADMIN' ARVORE='$ARVORE_ADMIN' RELEASE='$REL' bash infra/cd/implantar.sh"
+
+          # borda por ultimo (o site precisa estar saudavel antes; ADR-0028).
+          vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=borda COMMIT='$COMMIT' \
+            REF='$REF_EDGE' ARVORE='$ARVORE_EDGE' HOST_SONDA='$HOST_SONDA' RELEASE='$REL' bash infra/cd/implantar.sh"
+
+      - name: verificacao externa (health pelos nomes de prod)
+        run: |
+          set -euo pipefail
+          for h in bichu.app api.bichu.app admin.bichu.app; do
+            code="$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 10 "https://$h/v1/health" || true)"
+            echo "$h/v1/health -> $code"
+            [ "$code" = "200" ] || { echo "::error::$h/v1/health devolveu $code"; exit 1; }
+          done
+          echo "producao responde 200 pelos tres nomes de API"
