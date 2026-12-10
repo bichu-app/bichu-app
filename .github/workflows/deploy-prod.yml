@@ -161,10 +161,20 @@ jobs:
           REL="$BICHU_DIR/.cd/releases/release-${COMMIT}.tar.gz"
           vm() { gcloud compute ssh "$USUARIO@$VM" --project="$PROJETO_VM" --zone="$ZONA" --tunnel-through-iap --quiet --command "$1"; }
 
-          # api = migrador + api + worker (o worker para antes de migrar).
+          # api = migrador + api + worker (o worker para antes de migrar). A ORDEM
+          # importa: o migrador roda aqui, antes de api/worker/midia subirem no
+          # digest novo, entao a api PRECISA vir antes do midia (codigo novo so
+          # encosta no schema depois da migracao). Mas api e midia rodam a MESMA
+          # imagem, e o guarda `conferir_midia_acompanha` REPROVA se, ao fim do
+          # deploy da api, o midia ainda estiver no digest velho -- que e sempre o
+          # caso aqui, porque o midia so vai no passo seguinte. Declaramos
+          # MIDIA_IMPLANTADA_A_SEGUIR=sim: o guarda vira AVISO (o passo do midia,
+          # abaixo, e quem prova o alinhamento). Sem isto o deploy abortava bem no
+          # passo anterior ao que consertaria o midia (medido em 09/12).
           vm "cd '$BICHU_DIR' && BICHU_DIR='$BICHU_DIR' ACAO=implantar SERVICO=api COMMIT='$COMMIT' \
             REF_APP='$REF_APP' ARVORE_APP='$ARVORE_APP' \
             REF_MIGRADOR='$REF_MIGRADOR' ARVORE_MIGRADOR='$ARVORE_MIGRADOR' \
+            MIDIA_IMPLANTADA_A_SEGUIR=sim \
             RELEASE='$REL' bash infra/cd/implantar.sh"
 
           # midia usa a MESMA imagem da api: tem de acompanhar o mesmo digest.

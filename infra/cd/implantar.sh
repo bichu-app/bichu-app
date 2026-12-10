@@ -424,6 +424,15 @@ implantar_api() {
 #     nao bloqueia. Em 02/11 esse e o estado de fato, e converter uma condicao
 #     preexistente em deploy de api bloqueado seria decidir pelo operador uma
 #     coisa que ele nao pediu. O aviso diz o comando exato.
+#   - `midia` sob o CD, digest diferente, MAS o orquestrador vai implanta-lo a
+#     seguir (MIDIA_IMPLANTADA_A_SEGUIR=sim): AVISA e nao bloqueia. Quem liga o
+#     flag e o cd.yml, que no mesmo job roda `SERVICO=midia` logo apos a api; o
+#     passo da midia (com seu proprio conferir_container) e quem prova que elas
+#     ficaram no mesmo digest. Sem o flag, para quem roda `SERVICO=api` solto a
+#     mao, a regra continua REPROVANDO -- o 09/12 provou por que: qualquer mudanca
+#     no repo (ate em .github/) muda o digest da imagem `bichu-app`, e a api ia
+#     para o digest novo enquanto a midia ficava no velho, abortando o deploy
+#     bem no passo anterior ao que a consertaria.
 conferir_midia_acompanha() {
   local ref_app="$1" atual; atual="$(estado_de midia)"
   if [[ -z "$atual" ]]; then
@@ -436,7 +445,13 @@ conferir_midia_acompanha() {
     return
   fi
   [[ "$atual" == "$ref_app" ]] && { printf '  [ok] o midia acompanha a api (%s)\n' "$ref_app"; return; }
-  falha "o \`midia\` esta sob o CD no digest $atual, e a api acabou de ir para $ref_app. E a MESMA imagem (\`bichu-app\`) em dois digests: metade do backend num commit e metade em outro nao e estado que alguem escolheu. Implante o midia no mesmo digest (ACAO=implantar SERVICO=midia COMMIT=$COMMIT REF=$ref_app ARVORE=$ARVORE_APP RELEASE=<tar>) ou reverta a api"
+  if [[ "${MIDIA_IMPLANTADA_A_SEGUIR:-nao}" == sim ]]; then
+    printf '\n  [AVISO] o midia esta em %s, atras da api (%s), mas o orquestrador\n' "$atual" "$ref_app"
+    printf '          declarou MIDIA_IMPLANTADA_A_SEGUIR=sim: o passo da midia vem logo\n'
+    printf '          apos este, no mesmo job, e e quem prova o alinhamento dos digests.\n'
+    return
+  fi
+  falha "o \`midia\` esta sob o CD no digest $atual, e a api acabou de ir para $ref_app. E a MESMA imagem (\`bichu-app\`) em dois digests: metade do backend num commit e metade em outro nao e estado que alguem escolheu. Implante o midia no mesmo digest (ACAO=implantar SERVICO=midia COMMIT=$COMMIT REF=$ref_app ARVORE=$ARVORE_APP RELEASE=<tar>) ou reverta a api. Se for um orquestrador que implanta o midia a seguir no mesmo job, declare MIDIA_IMPLANTADA_A_SEGUIR=sim"
 }
 
 # REVERTER A API, e a regra da migracao (a volta e onde a simetria quebra):
