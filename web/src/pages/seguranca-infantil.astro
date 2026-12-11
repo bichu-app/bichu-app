@@ -1,0 +1,28 @@
+---
+/** Padrões do Bichu contra abuso e exploração sexual infantil (CSAE).
+ * Página institucional pública e indexável, exigida pelo Google Play. Reusa o
+ * layout e os estilos jurídicos, mas sem o aviso de rascunho das páginas de
+ * termos/privacidade: esta é uma declaração publicada, não um rascunho. O texto
+ * vem do markdown em conteudo/juridico/seguranca-infantil.md. */
+import Site from '../layouts/Site.astro';
+import { Content, getHeadings } from '../conteudo/juridico/seguranca-infantil.md';
+
+const TITULO_DA_PAGINA = 'Segurança infantil';
+const DESCRICAO =
+  'Padrões do Bichu contra abuso e exploração sexual infantil (CSAE), canais de denúncia e contato.';
+const secoes = getHeadings().filter((h) => h.depth === 2);
+---
+<Site titulo={TITULO_DA_PAGINA} descricao={DESCRICAO} atual="seguranca-infantil" indexar={true}>
+  <section class="juridico container" aria-labelledby="legal-titulo">
+    <div class="juridico__cabeca">
+      <h1 class="display t-h2-sm" id="legal-titulo">Padrões de segurança infantil</h1>
+    </div>
+    <nav class="juridico__indice" aria-label="Seções do documento">
+      <p class="juridico__indice-titulo eyebrow">Neste documento</p>
+      <ol>
+        {secoes.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}
+      </ol>
+    </nav>
+    <div class="juridico__texto"><Content /></div>
+  </section>
+</Site>

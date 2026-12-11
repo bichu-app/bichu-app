@@ -24,7 +24,7 @@ publish_to: 'none'
 # O build dos portoes sobrescreve os dois com `--build-name` e `--build-number`
 # (`verificar-apk.sh` e `verificar-ios.sh`), e `BUILD_NUMBER=` na linha de
 # comando do `make` e o que pede um numero diferente deste.
-version: 1.0.0+2005
+version: 1.0.0+2008
 
 environment:
   sdk: ^3.13.3
@@ -361,6 +361,12 @@ dependencies:
   # API 23, e o `minSdk` do projeto e 24 (medido: `FlutterExtension.minSdkVersion`
   # no Flutter 3.47.4, que e o que `app/android/app/build.gradle.kts` herda).
   passkeys: 2.23.1
+  # A MEDICAO do produto (GA4), primeira do app. Casa com o `firebase_core:
+  # ^4.3.0` acima (resolveu firebase_core 4.15.2, sem mexer no messaging). O
+  # `main()` so liga o Analytics quando o Firebase inicializa, pelo mesmo
+  # criterio do push. A propriedade GA4 precisa estar habilitada/linkada no
+  # console do projeto `bichu-app-508914` para os eventos virarem relatorio.
+  firebase_analytics: ^12.6.1
 
 dev_dependencies:
   flutter_test:

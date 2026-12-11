@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'analytics/analitica.dart';
+import 'analytics/analitica_firebase.dart';
 import 'api/cache_de_imagens.dart';
 import 'app.dart';
 import 'config/app_config.dart';
@@ -46,9 +48,15 @@ Future<void> arrancar({
 
   final avisos = await _avisos(inicializarPush, teto);
   final embarcado = avisos is AvisosPorFirebase;
+  // A medicao segue o MESMO criterio do push: so liga o Firebase Analytics
+  // quando o nucleo inicializou. Sem isso, `FirebaseAnalytics.instance`
+  // tocaria um Firebase que nao existe neste arranque.
+  final Analitica analitica =
+      embarcado ? AnaliticaPorFirebase() : const AnaliticaInerte();
   desenhar(
     BichuApp(
       config: config,
+      analitica: analitica,
       avisos: avisos,
       mensagensDePush: embarcado
           ? const MensagensDePushPorFirebase()
