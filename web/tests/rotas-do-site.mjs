@@ -22,6 +22,7 @@ export const ROTAS_POR_PAGINA = {
   'contato.astro': ['/contato'],
   'termos.astro': ['/termos'],
   'privacidade.astro': ['/privacidade'],
+  'seguranca-infantil.astro': ['/seguranca-infantil'],
   '404.astro': ['/nao-existe'],
   '500.astro': ['/500.html'],
   't/index.astro': ['/t'],
