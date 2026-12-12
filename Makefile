@@ -116,7 +116,7 @@ export BUILD_COMMIT
 FORMA_DE_COMMIT := ^[0-9a-f]{7,40}$$
 
 .DEFAULT_GOAL := ajuda
-.PHONY: verificar-tipos verificar-lint verificar-lint-do-painel verificar-lint-do-site verificar-passos-condicionais verificar-consulta-externa verificar-veredito-do-sonar-autoteste verificar-busca-do-veredito-autoteste verificar-suite-unitaria-autoteste verificar-suite-integracao-autoteste verificar-teste-fora-do-alcance-autoteste verificar-teste-fora-do-alcance verificar-colunas-que-nao-saem verificar-quebras-de-contrato-autoteste verificar-destinos verificar-armazenamento-por-destino verificar-boot-do-alvo-prod verificar-numero-de-adr verificar-numero-de-adr-autoteste verificar-carimbo-de-migracao verificar-carimbo-de-migracao-autoteste ajuda setup commit-de-build up portas down reset migrar migrar-baixo seed logs test test-int e2e cobertura verificar verificar-commit-de-build verificar-commit-de-build-autoteste verificar-versao-dos-termos verificar-versao-dos-termos-autoteste verificar-texto-do-consentimento verificar-texto-do-consentimento-autoteste verificar-variaveis verificar-portas verificar-portas-autoteste verificar-escolha-de-portas verificar-portabilidade verificar-associacao verificar-limite verificar-contrato-publico verificar-borda verificar-borda-local verificar-borda-local-autoteste verificar-cobertura verificar-dispensas verificar-marcador-de-migracao verificar-boot-do-alvo-prod-autoteste verificar-docs-fechada verificar-manifesto-do-aplicativo verificar-manifesto-do-aplicativo-autoteste apk verificar-apk-autoteste ios verificar-ios-autoteste verificar-subida-da-api verificar-subida-da-api-autoteste verificar-app verificar-tokens-gerados verificar-tokens-gerados-autoteste gerar-icones-da-barra fechar-integracao carimbar-fechamento verificar-recibo-de-fechamento-autoteste backup restore pin-digests livro repetir-integracao verificar-sorteio verificar-livro verificar-tokens-web verificar-site verificar-conformidade-do-app verificar-conformidade-do-app-autoteste verificar-segredos-do-gerenciador verificar-segredos-do-gerenciador-autoteste verificar-cd-autoteste verificar-cd-iscas
+.PHONY: verificar-tipos verificar-lint verificar-lint-do-painel verificar-lint-do-site verificar-passos-condicionais verificar-consulta-externa verificar-veredito-do-sonar-autoteste verificar-busca-do-veredito-autoteste verificar-suite-unitaria-autoteste verificar-suite-integracao-autoteste verificar-teste-fora-do-alcance-autoteste verificar-teste-fora-do-alcance verificar-colunas-que-nao-saem verificar-quebras-de-contrato-autoteste verificar-destinos verificar-armazenamento-por-destino verificar-boot-do-alvo-prod verificar-numero-de-adr verificar-numero-de-adr-autoteste verificar-carimbo-de-migracao verificar-carimbo-de-migracao-autoteste ajuda setup commit-de-build up portas down reset migrar migrar-baixo seed logs test test-int e2e cobertura verificar verificar-commit-de-build verificar-commit-de-build-autoteste verificar-versao-dos-termos verificar-versao-dos-termos-autoteste verificar-texto-do-consentimento verificar-texto-do-consentimento-autoteste verificar-variaveis verificar-portas verificar-portas-autoteste verificar-escolha-de-portas verificar-portabilidade verificar-associacao verificar-limite verificar-contrato-publico verificar-borda verificar-borda-local verificar-borda-local-autoteste verificar-cobertura verificar-dispensas verificar-marcador-de-migracao verificar-boot-do-alvo-prod-autoteste verificar-docs-fechada verificar-manifesto-do-aplicativo verificar-manifesto-do-aplicativo-autoteste apk aab verificar-apk-autoteste ios verificar-ios-autoteste verificar-subida-da-api verificar-subida-da-api-autoteste verificar-app verificar-tokens-gerados verificar-tokens-gerados-autoteste gerar-icones-da-barra fechar-integracao carimbar-fechamento verificar-recibo-de-fechamento-autoteste backup restore pin-digests livro repetir-integracao verificar-sorteio verificar-livro verificar-tokens-web verificar-site verificar-conformidade-do-app verificar-conformidade-do-app-autoteste verificar-segredos-do-gerenciador verificar-segredos-do-gerenciador-autoteste verificar-cd-autoteste verificar-cd-iscas
 
 ajuda: ## lista os alvos
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[1m%-22s\033[0m %s\n", $$1, $$2}'
@@ -635,6 +635,14 @@ verificar-manifesto-do-aplicativo: ## o XML que o build do aplicativo le esta be
 # segue a esperada quando ninguem declara a outra. Essa separacao e a mesma do
 # `API_BASE_URL_ESPERADO` -- controle positivo tirado da variavel que o build
 # usou compara o valor com ele mesmo e aprova qualquer coisa.
+#
+# DESDE 12/12/2026 O APK SAI COM `--split-debug-info`: os simbolos de debug do
+# Dart saem do `libapp.so` (11,08 MB -> 9,44 MB no arm64, medido) e vao para
+# `$$SIMBOLOS_DART_EM/<versionName>+<versionCode>/apk/<commit, 10 digitos>/`,
+# com `SIMBOLOS_DART_EM` valendo `$$HOME/bichu-simbolos-dart` quando ninguem
+# declara. O alvo imprime no fim a pasta e o `flutter symbolize` correspondente.
+# SEM OS SIMBOLOS DAQUELE BUILD, stack trace Dart de release e ilegivel: quem
+# entrega um APK guarda a pasta dele.
 # ---------------------------------------------------------------------------
 apk: verificar-apk-autoteste ## compila o APK de release de hml, confere o pacote, o VALOR das dart-define e o versionCode dentro dele (aceita BUILD_NUMBER= na linha de comando)
 	@test '$(origin BUILD_NUMBER)' != 'environment' || { \
@@ -646,6 +654,71 @@ apk: verificar-apk-autoteste ## compila o APK de release de hml, confere o pacot
 
 verificar-apk-autoteste: ## as iscas das tres conferencias do APK (pacote, valor das defines, literalidade do comando) precisam reprovar (nao compila nada)
 	sh infra/verificacao/verificar-apk.sh --autoteste
+
+# ---------------------------------------------------------------------------
+# `make aab` -- O BUNDLE DE LOJA (`.aab`), 12/12/2026
+#
+# ATE AQUI NENHUM COMANDO VERSIONADO GERAVA BUNDLE. O primeiro `.aab` de
+# producao (10/12/2026, versionCode 2008) saiu de um comando digitado a mao, e
+# o proximo dependeria de alguem lembrar as onze bandeiras. Este alvo e o mesmo
+# script do `apk` com `--aab`: as dart-define saem das MESMAS variaveis, e os
+# portoes de antes do build (literalidade, destino, numero, versao dos termos)
+# sao os mesmos. O que foi medido naquele bundle e o porque de cada escolha
+# estao no alto de `infra/verificacao/verificar-apk.sh`, em "O BUNDLE DE LOJA".
+#
+#   make aab API_BASE_URL=https://api.bichu.app ENVIRONMENT=prod BUILD_NUMBER=<n>
+#
+# `API_BASE_URL=` E `ENVIRONMENT=` NA LINHA DE COMANDO, OS DOIS, e o alvo recusa
+# em vez de escolher -- pela mesma razao escrita acima de `make ios`:
+#
+#   - `API_BASE_URL`: este Makefile atribui com `:=`, o ambiente nao sobrepoe, e
+#     herdar o padrao poria `http://localhost:<porta>` num binario de loja. O
+#     destino ESPERADO do bundle e `https://api.bichu.app` (ADR-0029, secao 7),
+#     e o script reprova qualquer outro que nao venha declarado duas vezes
+#     (`API_BASE_URL_ESPERADO=` no ambiente E `API_BASE_URL=` aqui).
+#   - `ENVIRONMENT`: o padrao do script e `hml`, que e o do APK. O valor que o
+#     app de loja deve carregar nao esta escrito em lugar nenhum que de para
+#     conferir, e nao deu para medir no bundle de 10/12 (o campo nao e lido pelo
+#     app e o compilador o descarta). O servidor de producao usa `prod`.
+#
+# `BUILD_NUMBER=` e opcional como no `apk`, e na pratica obrigatorio: a loja
+# recusa `versionCode` repetido, e o padrao e o `+N` do `pubspec`.
+#
+# O QUE ELE EXIGE NO DISCO: `app/android/key.properties`, que fica FORA do git e
+# aponta para o keystore de upload. Sem ele o Gradle assina com a chave de
+# debug e so avisa; o alvo reprova antes de compilar. Ele nao abre o arquivo.
+#
+# OS SIMBOLOS DE DEBUG DO DART saem do binario (`--split-debug-info`, o mesmo do
+# `apk`) e vao para
+#
+#   $$SIMBOLOS_DART_EM/<versionName>+<versionCode>/aab/<commit, 10 digitos>/
+#
+# com `SIMBOLOS_DART_EM` valendo `$$HOME/bichu-simbolos-dart` quando ninguem
+# declara. O alvo imprime no fim onde ficaram e o `flutter symbolize`
+# correspondente. GUARDE A PASTA DE CADA BUNDLE PUBLICADO: sem os simbolos
+# daquele build, stack trace Dart de release e so endereco, ilegivel, e simbolo
+# de outro build nao serve.
+#
+# O QUE ELE NAO CONFERE: a assinatura do bundle e o `versionCode` DENTRO dele
+# (`aapt2` nao le `.aab`). O script diz isso na saida, toda vez.
+# ---------------------------------------------------------------------------
+aab: verificar-apk-autoteste ## compila o BUNDLE DE LOJA (.aab) assinado com a chave de upload e confere o VALOR das dart-define dentro dele; EXIGE API_BASE_URL= e ENVIRONMENT= na linha de comando (aceita BUILD_NUMBER=)
+	@test '$(origin API_BASE_URL)' = 'command line' || { \
+	  echo 'REPROVA: `make aab` EXIGE `API_BASE_URL=` na LINHA DE COMANDO, e nao recebeu.' >&2; \
+	  echo '  Este Makefile atribui `API_BASE_URL := http://localhost:<porta>` com `:=`, entao o AMBIENTE NAO SOBREPOE. Herdar o padrao aqui poria o endereco da PROPRIA MAQUINA num bundle de loja.' >&2; \
+	  echo '  Rode:  make aab API_BASE_URL=https://api.bichu.app ENVIRONMENT=prod BUILD_NUMBER=<n>' >&2; \
+	  exit 1; }
+	@test '$(origin ENVIRONMENT)' = 'command line' || { \
+	  echo 'REPROVA: `make aab` EXIGE `ENVIRONMENT=` na LINHA DE COMANDO, e nao recebeu.' >&2; \
+	  echo '  O padrao do script e `hml`, que e o do APK de homologacao: herda-lo (ou herdar o `ENVIRONMENT` do servidor que estiver exportado nesta casca) estamparia o rotulo errado num binario de loja, em silencio.' >&2; \
+	  echo '  Rode:  make aab API_BASE_URL=https://api.bichu.app ENVIRONMENT=prod BUILD_NUMBER=<n>' >&2; \
+	  exit 1; }
+	@test '$(origin BUILD_NUMBER)' != 'environment' || { \
+	  echo 'REPROVA: `BUILD_NUMBER` chegou pelo AMBIENTE, e aqui ele tem de vir na LINHA DE COMANDO.' >&2; \
+	  echo '  Este Makefile atribui com `:=` (as cinco URLs da linha 57 em diante), e variavel de ambiente NAO sobrepoe `:=` -- quem exporta acha que pediu e o build usa outro numero. Aceitar o ambiente aqui e aceitar as duas formas, e uma delas falha em silencio.' >&2; \
+	  echo '  Rode:  make $@ API_BASE_URL=https://api.bichu.app ENVIRONMENT=prod BUILD_NUMBER=<n>' >&2; \
+	  exit 1; }
+	API_BASE_URL='$(API_BASE_URL)' ENVIRONMENT='$(ENVIRONMENT)' BUILD_NUMBER_ESPERADO='$(BUILD_NUMBER)' sh infra/verificacao/verificar-apk.sh --aab
 
 # ---------------------------------------------------------------------------
 # `make ios` -- E POR QUE ELE EXIGE `API_BASE_URL=` NA LINHA DE COMANDO
