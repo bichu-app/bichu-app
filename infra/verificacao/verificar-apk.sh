@@ -49,6 +49,7 @@
 #
 # Uso:
 #   sh infra/verificacao/verificar-apk.sh              # compila e confere
+#   sh infra/verificacao/verificar-apk.sh --aab        # o BUNDLE DE LOJA (.aab); ver "O BUNDLE DE LOJA" abaixo
 #   sh infra/verificacao/verificar-apk.sh --autoteste  # so as iscas, sem compilar
 #   sh infra/verificacao/verificar-apk.sh --conferir <apk>  # confere um APK ja pronto
 #   sh infra/verificacao/verificar-apk.sh --imprimir-versao-dos-termos
@@ -57,7 +58,42 @@
 set -eu
 
 APK="app/build/app/outputs/flutter-apk/app-release.apk"
+AAB="app/build/app/outputs/bundle/release/app-release.aab"
 PUBSPEC="app/pubspec.yaml"
+
+# ---------------------------------------------------------------------------
+# O BUNDLE DE LOJA (`--aab`), 12/12/2026.
+#
+# POR QUE MORA NESTE ARQUIVO, e nao num script ao lado. O primeiro `.aab` de
+# producao (10/12/2026, `bichu-prod-1.0.0-2008-e9320cf8.aab`) foi gerado A MAO:
+# nenhum comando versionado produz bundle. As dart-define moram AQUI, num lugar
+# so, justamente porque duas copias do comando divergem -- e um script de bundle
+# ao lado seria a segunda copia. Entao o bundle passa pelas MESMAS variaveis e
+# pelos MESMOS portoes de antes do build (literalidade, destino, numero, versao
+# dos termos), e so o comando e o que se confere depois mudam.
+#
+# O QUE FOI MEDIDO NAQUELE BUNDLE, com este mesmo conferidor: `api.bichu.app`
+# 1x, `1.0.0` 1x, os dois valores de `config/mapa.json` 1x e `2026-09-23` 1x em
+# cada um dos tres `base/lib/<abi>/libapp.so`, nenhum endereco local, e `1.0.0`
+# 1x no manifesto. Ou seja: as defines dele sao as DESTE arquivo, trocado so o
+# destino.
+#
+# O QUE NAO DEU PARA MEDIR, e por isso NAO tem padrao aqui: o valor de
+# `ENVIRONMENT`. `AppConfig.ambiente` nao e lido por ninguem em `app/lib`, o
+# compilador o descarta e ele nao aparece no binario. O `--aab` EXIGE que ele
+# seja declarado (ver `conferir_ambiente_do_bundle`).
+#
+# O QUE O `--aab` NAO CONFERE, dito para nao parecer coberto:
+#   - a ASSINATURA. Ele so cobra que `app/android/key.properties` exista; nao
+#     abre o arquivo e nao le o certificado do bundle.
+#   - o `versionCode` DENTRO do bundle. `aapt2 dump badging` nao le `.aab`, e o
+#     `bundletool` nao e dependencia deste repositorio. A loja recusa numero
+#     repetido na hora do envio, em voz alta.
+# ---------------------------------------------------------------------------
+ARTEFATO="apk"
+if [ "${1:-}" = "--aab" ]; then
+  ARTEFATO="aab"
+fi
 MAPA="app/config/mapa.json"
 CONFERIDOR_DE_VERSAO="infra/verificacao/verificar_versao_no_apk.py"
 
@@ -107,7 +143,17 @@ PISO_BYTES=1048576
 #
 # Duas declaracoes para um desvio e de proposito: o desvio fica escrito, e nao
 # herdado em silencio de quem exportou uma variavel tres comandos atras.
-API_BASE_URL_ESPERADO="${API_BASE_URL_ESPERADO:-https://hml.bichu.app}"
+#
+# O ESPERADO DO BUNDLE DE LOJA E PRODUCAO, e a fonte e versionada: a ADR-0029,
+# secao 7 ("`API_BASE_URL` do build do app": `https://api.bichu.app`), e a
+# ADR-0028 ("O app de loja compila com `API_BASE_URL=https://api.bichu.app`").
+# E o valor MEDIDO no bundle de 10/12/2026.
+if [ "$ARTEFATO" = "aab" ]; then
+  DESTINO_PADRAO="https://api.bichu.app"
+else
+  DESTINO_PADRAO="https://hml.bichu.app"
+fi
+API_BASE_URL_ESPERADO="${API_BASE_URL_ESPERADO:-$DESTINO_PADRAO}"
 API_BASE_URL="${API_BASE_URL:-$API_BASE_URL_ESPERADO}"
 
 # O CONTROLE NEGATIVO. Um endereco INVENTADO, que nao pode existir em binario
@@ -119,6 +165,9 @@ API_BASE_URL="${API_BASE_URL:-$API_BASE_URL_ESPERADO}"
 # Nao e um endereco de producao de verdade justamente para que ninguem o
 # "conserte" apontando para um host real.
 CONTROLE_NEGATIVO="${CONTROLE_NEGATIVO:-api-de-producao-que-nunca-existiu.bichu.invalido}"
+# Guardado ANTES do padrao: o `--aab` precisa saber se alguem DECLAROU o
+# ambiente, e depois da linha de baixo "declarado" e "padrao" sao iguais.
+AMBIENTE_DECLARADO="${ENVIRONMENT:-}"
 ENVIRONMENT="${ENVIRONMENT:-hml}"
 # A VERSAO DOS TERMOS NAO E ESCRITA AQUI, E ISSO NAO E ARRUMACAO.
 #
@@ -315,6 +364,188 @@ for par in "BUILD_NUMBER_ESPERADO=$BUILD_NUMBER_ESPERADO" "BUILD_NUMBER=$BUILD_N
 done
 
 # ---------------------------------------------------------------------------
+# OS SIMBOLOS DE DEBUG DO DART FORA DO BINARIO (`--split-debug-info`), 12/12/2026.
+#
+# MEDIDO em 11/12/2026, no build de release de `7d6f8a22`: o `libapp.so` de
+# arm64 cai de 11,08 MB para 9,44 MB com a bandeira, cerca de 0,8 MB a menos no
+# download. O que sai do binario sao os simbolos de debug do Dart, e eles vao
+# para um diretorio a parte, um arquivo por ABI (`app.android-arm64.symbols`,
+# `app.android-arm.symbols`, `app.android-x64.symbols`).
+#
+# O PRECO, E ELE NAO E PEQUENO: sem os simbolos DAQUELE build, stack trace Dart
+# de release e ilegivel -- linhas de endereco (`#00 abs 0x...`) em vez de nome
+# de funcao, arquivo e linha. Simbolo de OUTRO build nao serve: os enderecos
+# mudam a cada compilacao. Quem entrega um artefato guarda a pasta de simbolos
+# dele, e quem recebe um stack trace roda:
+#
+#   flutter symbolize -i <arquivo-com-o-stack-trace> -d <pasta>/app.android-arm64.symbols
+#
+# ONDE ELES FICAM. Fora de `app/build/`, que e apagado; fora do git; e num
+# caminho que diz de QUAL binario sao:
+#
+#   <base>/<versionName>+<versionCode>/<apk|aab>/<commit, 10 digitos>/
+#
+# O COMMIT ENTRA NO CAMINHO, e nao e enfeite: `make apk` roda a cada fechamento
+# com o MESMO `versionCode` do `pubspec`, e sem o commit o build de terca
+# apagaria os simbolos do APK entregue na segunda. Os dez digitos sao os mesmos
+# que o app mostra no pe da aba `Perfil` (`CarimboDoBuild`), entao da para achar
+# a pasta a partir do que esta na tela do aparelho.
+#
+# `<base>` e `SIMBOLOS_DART_EM`, e o padrao e `$HOME/bichu-simbolos-dart`: fora
+# de qualquer worktree, porque worktree de frente e recolhido e levaria os
+# simbolos junto. A pasta CRESCE a cada commit compilado (dezenas de MB por
+# build, tres ABIs); apagar as que nao sao de artefato entregue e seguro.
+#
+# NAO ACRESCENTE `--obfuscate`. MEDIDO em 11/12/2026: ganho de 0,06 MB, e
+# quebra `runtimeType.toString()` em `app/lib/dispositivo/localizacao.dart`.
+# ---------------------------------------------------------------------------
+SIMBOLOS_DART_EM="${SIMBOLOS_DART_EM:-}"
+# Preenchida por `preparar_destino_dos_simbolos`. Vazia ate la, de proposito:
+# o comando de build com ela vazia escreveria os simbolos dentro de `app/`.
+SIMBOLOS_DESTE_BUILD=""
+
+preparar_destino_dos_simbolos() {
+  base="$SIMBOLOS_DART_EM"
+  if [ -z "$base" ]; then
+    if [ -z "${HOME:-}" ]; then
+      echo "REPROVA: nem \`SIMBOLOS_DART_EM\` nem \`HOME\` estao definidos, e nao ha onde guardar os simbolos de debug do Dart. Declare \`SIMBOLOS_DART_EM=<diretorio absoluto e duravel>\`: sem os simbolos deste build, stack trace de release dele e ilegivel" >&2
+      return 1
+    fi
+    base="$HOME/bichu-simbolos-dart"
+  fi
+  # ABSOLUTO, porque o `flutter build` roda de dentro de `app/`: caminho
+  # relativo cairia la dentro, com o build saindo 0.
+  case "$base" in
+    /*) ;;
+    *)
+      echo "REPROVA: \`SIMBOLOS_DART_EM=$base\` nao e caminho ABSOLUTO. O build roda de dentro de \`app/\`, e caminho relativo poria os simbolos la" >&2
+      return 1
+      ;;
+  esac
+  raiz=$(pwd -P)
+  case "$base/" in
+    "$raiz/app/build/"*)
+      echo "REPROVA: \`SIMBOLOS_DART_EM=$base\` fica dentro de \`app/build/\`, que e apagado. Os simbolos sumiriam no proximo \`flutter clean\`, e o binario que depende deles continuaria na mao do cliente" >&2
+      return 1
+      ;;
+    "$raiz/"*)
+      # Dentro da arvore so quando o git IGNORA o lugar: dezenas de MB de
+      # simbolo aparecendo como arquivo novo acabam num commit por engano.
+      if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git check-ignore -q "$base/app.android-arm64.symbols" || {
+          echo "REPROVA: \`SIMBOLOS_DART_EM=$base\` fica DENTRO do repositorio, num caminho que o \`.gitignore\` nao ignora. Aponte para fora da arvore, ou para um caminho ignorado" >&2
+          return 1
+        }
+      fi
+      ;;
+  esac
+  commit_curto=$(printf '%s' "$BUILD_COMMIT" | cut -c1-10)
+  [ -n "$commit_curto" ] || commit_curto="sem-commit"
+  SIMBOLOS_DESTE_BUILD="$base/$BUILD_NAME+$BUILD_NUMBER/$ARTEFATO/$commit_curto"
+  mkdir -p "$SIMBOLOS_DESTE_BUILD" || {
+    echo "REPROVA: nao consegui criar $SIMBOLOS_DESTE_BUILD para os simbolos de debug do Dart" >&2
+    return 1
+  }
+  # `rm` antes, pelo mesmo motivo do `rm -f` do pacote: simbolo de uma execucao
+  # anterior nao pode ser confundido com o desta.
+  rm -f "$SIMBOLOS_DESTE_BUILD"/app.android-*.symbols
+  echo "os simbolos de debug do Dart desta execucao vao para $SIMBOLOS_DESTE_BUILD"
+}
+
+# `conferir_simbolos <pacote> <diretorio>`: para cada ABI que o pacote carrega,
+# o arquivo de simbolos dela tem de existir e nao estar vazio. Build que sai 0
+# sem escrever os simbolos entrega um binario cujo stack trace ninguem le.
+conferir_simbolos() {
+  pacote="$1"
+  diretorio="$2"
+
+  if [ -z "$diretorio" ]; then
+    echo "REPROVA [simbolos-sem-destino]: \`preparar_destino_dos_simbolos\` nao foi chamada antes do build. O \`--split-debug-info\` teria recebido um caminho vazio" >&2
+    return 1
+  fi
+  conteudo=$(unzip -l "$pacote" 2>/dev/null) || {
+    echo "REPROVA: $pacote nao abre como zip, e nao da para saber de quais ABIs cobrar os simbolos" >&2
+    return 1
+  }
+  cobradas=0
+  for par in "arm64-v8a=app.android-arm64.symbols" "armeabi-v7a=app.android-arm.symbols" "x86_64=app.android-x64.symbols"; do
+    abi=${par%%=*}
+    arquivo=${par#*=}
+    if printf '%s\n' "$conteudo" | grep -q "lib/$abi/libapp\.so"; then
+      cobradas=$((cobradas + 1))
+      if [ ! -s "$diretorio/$arquivo" ]; then
+        echo "REPROVA [simbolos-ausentes]: $pacote carrega \`lib/$abi/libapp.so\` e nao existe $diretorio/$arquivo (ou esta vazio). O binario saiu SEM os simbolos de debug do Dart guardados, e stack trace de release dele fica ilegivel para sempre -- simbolo de outro build nao serve" >&2
+        return 1
+      fi
+    fi
+  done
+  if [ "$cobradas" -eq 0 ]; then
+    echo "REPROVA: nao achei nenhuma das tres ABIs em $pacote, e nao ha de quem cobrar simbolo. Portao que confere zero coisas fica verde por vazio" >&2
+    return 1
+  fi
+  echo "APROVA: os simbolos de debug do Dart das $cobradas ABI(s) de $pacote estao em $diretorio"
+  return 0
+}
+
+# A ULTIMA COISA QUE O BUILD IMPRIME: onde os simbolos ficaram e como usa-los.
+anunciar_simbolos() {
+  echo ""
+  echo "SIMBOLOS DE DEBUG DO DART deste $ARTEFATO ($BUILD_NAME+$BUILD_NUMBER, commit $(printf '%s' "$BUILD_COMMIT" | cut -c1-10)):"
+  echo "  $SIMBOLOS_DESTE_BUILD"
+  echo "  GUARDE esta pasta junto do artefato entregue. Sem ela, stack trace Dart de release DESTE binario e ilegivel, e simbolo de outro build nao serve."
+  echo "  Para ler um stack trace (arm64; para as outras ABIs troque o arquivo por app.android-arm.symbols ou app.android-x64.symbols):"
+  echo "    flutter symbolize -i <arquivo-com-o-stack-trace> -d \"$SIMBOLOS_DESTE_BUILD/app.android-arm64.symbols\""
+}
+
+# ---------------------------------------------------------------------------
+# OS DOIS PORTOES QUE SO O BUNDLE DE LOJA TEM.
+# ---------------------------------------------------------------------------
+#
+# O AMBIENTE. Para o APK o padrao e `hml`, e esta certo: o APK e de
+# homologacao. Num bundle de LOJA o padrao `hml` seria um rotulo errado dentro
+# de um binario de producao, e o valor certo nao esta escrito em lugar nenhum
+# que de para conferir (ver "O QUE NAO DEU PARA MEDIR", no alto). O servidor de
+# producao usa `prod` (ADR-0029, secao 7); se o app usa o mesmo nome e decisao
+# de quem publica, e por isso aqui ela e DECLARADA, e nao herdada.
+conferir_ambiente_do_bundle() {
+  if [ -n "$AMBIENTE_DECLARADO" ]; then
+    echo "APROVA: o bundle vai carregar ENVIRONMENT='$ENVIRONMENT', declarado por quem compila"
+    return 0
+  fi
+  echo "REPROVA: o bundle de loja EXIGE \`ENVIRONMENT=\` declarado, e nao recebeu." >&2
+  echo "  O padrao deste script e \`hml\`, que e o do APK de homologacao: herda-lo estamparia \`hml\` num binario de producao, em silencio." >&2
+  echo "  Rode:  make aab API_BASE_URL=$API_BASE_URL_ESPERADO ENVIRONMENT=prod" >&2
+  return 1
+}
+
+# A CHAVE DE UPLOAD. `app/android/app/build.gradle.kts` assina o release com o
+# keystore de upload quando `app/android/key.properties` existe e, quando nao
+# existe, CAI PARA A CHAVE DE DEBUG imprimindo um aviso -- com o build saindo 0.
+# Para o APK de homologacao isso e o desejado. Para o bundle de loja e um
+# artefato que a loja recusa, entregue com "APROVA" na tela.
+#
+# Este portao so olha se o arquivo EXISTE. Ele nao o abre (e segredo) e nao le
+# o certificado do bundle depois: quem confere a assinatura e a loja.
+#
+# `AAB_SEM_CHAVE_DE_UPLOAD=1` deixa passar SEM a chave, para exercitar o caminho
+# onde nao ha segredo (esteira, worktree de frente). O bundle que sai dali e
+# assinado com a chave de debug e NAO serve para a loja -- e o script diz isso.
+conferir_chave_de_upload() {
+  if [ -f app/android/key.properties ]; then
+    echo "APROVA: app/android/key.properties existe, e e dele que o Gradle le o keystore de upload"
+    return 0
+  fi
+  if [ "${AAB_SEM_CHAVE_DE_UPLOAD:-}" = "1" ]; then
+    echo "AVISO [sem-chave-de-upload]: app/android/key.properties NAO existe e \`AAB_SEM_CHAVE_DE_UPLOAD=1\` foi declarado. O bundle sai assinado com a chave de DEBUG e NAO SERVE PARA A LOJA"
+    return 0
+  fi
+  echo "REPROVA [sem-chave-de-upload]: nao existe app/android/key.properties. Sem ele o Gradle assina o bundle com a chave de DEBUG, so avisa, e o build sai 0 -- com um artefato que a loja recusa." >&2
+  echo "  O arquivo fica FORA do git e aponta para o keystore de upload (Play App Signing). Compile o bundle de loja de onde ele existe." >&2
+  echo "  Para so exercitar o caminho, sem chave e sem servir para a loja: AAB_SEM_CHAVE_DE_UPLOAD=1" >&2
+  return 1
+}
+
+# ---------------------------------------------------------------------------
 # O QUE E "O ULTIMO APK ENTREGUE", E POR QUE ELE MORA NUM REGISTRO VERSIONADO.
 #
 # A regra nova e: o `versionCode` do artefato novo tem de ser MAIOR que o do
@@ -479,7 +710,7 @@ conferir_destino_do_build() {
     return 0
   fi
   echo "REPROVA: o build ia apontar para API_BASE_URL='$API_BASE_URL', e o destino ESPERADO declarado e API_BASE_URL_ESPERADO='$API_BASE_URL_ESPERADO'." >&2
-  echo "  Se isto veio de \`make\` sem \`API_BASE_URL=\` na LINHA DE COMANDO, o valor e o \`http://localhost:<porta>\` do proprio Makefile: ele atribui com \`:=\`, e o ambiente NAO sobrepoe. Rode \`make apk API_BASE_URL=https://hml.bichu.app\`." >&2
+  echo "  Se isto veio de \`make\` sem \`API_BASE_URL=\` na LINHA DE COMANDO, o valor e o \`http://localhost:<porta>\` do proprio Makefile: ele atribui com \`:=\`, e o ambiente NAO sobrepoe. Rode \`make $ARTEFATO API_BASE_URL=$API_BASE_URL_ESPERADO\`." >&2
   echo "  Se o desvio for DELIBERADO, declare os dois: \`API_BASE_URL_ESPERADO=<destino> API_BASE_URL=<destino>\`. Duas declaracoes para um desvio e de proposito -- o desvio fica escrito." >&2
   return 1
 }
@@ -679,7 +910,7 @@ conferir_numero_pedido_contra_a_base() {
   fi
   echo "REPROVA [regressao-pedida]: o build ia pedir versionCode=$BUILD_NUMBER_ESPERADO, e o ultimo APK entregue tem $BASE_VERSIONCODE ($BASE_DE)." >&2
   echo "  O Android recusa instalar por cima com \`INSTALL_FAILED_VERSION_DOWNGRADE\`, e a unica saida do cliente passaria a ser DESINSTALAR o aplicativo -- perdendo a sessao e os dados locais dele. Numero IGUAL tambem reprova aqui: dois artefatos diferentes com o mesmo numero nao se distinguem no aparelho." >&2
-  echo "  Peca um numero maior: \`make apk API_BASE_URL=<destino> BUILD_NUMBER=$((BASE_VERSIONCODE + 1))\`" >&2
+  echo "  Peca um numero maior: \`make $ARTEFATO API_BASE_URL=<destino> BUILD_NUMBER=$((BASE_VERSIONCODE + 1))\`" >&2
   echo "  Se o numero padrao vem do \`pubspec\` e ele ficou para tras, suba o \`+N\` de $PUBSPEC -- o \`1.0.0\` do produto NAO muda nisso, quem muda e o numero depois do \`+\`." >&2
   return 1
 }
@@ -828,6 +1059,11 @@ conferir_versao_dos_termos() {
 # nao casa, porque ela nao comeca com `#`.
 MARCO_INICIO='^[[:space:]]*# INICIO DO COMANDO DE BUILD'
 MARCO_FIM='^[[:space:]]*# FIM DO COMANDO DE BUILD'
+# O SEGUNDO COMANDO LITERAL deste arquivo, o do bundle de loja (12/12/2026),
+# tem marcos PROPRIOS. O texto e diferente de proposito: o padrao de cima nao
+# casa estes, entao "o PRIMEIRO par de marcos" continua sendo o do APK.
+MARCO_INICIO_DO_BUNDLE='^[[:space:]]*# INICIO DO COMANDO DO BUNDLE'
+MARCO_FIM_DO_BUNDLE='^[[:space:]]*# FIM DO COMANDO DO BUNDLE'
 
 # O TEXTO dos marcos, para o autoteste MONTAR as iscas em vez de carregar os
 # marcos escritos dentro de si.
@@ -860,8 +1096,12 @@ montar_isca_de_comando() {
   echo "$destino"
 }
 
+# `conferir_literalidade <arquivo> [<marco de abertura> <marco de fechamento>]`.
+# Sem os marcos, confere o comando do APK, como sempre conferiu.
 conferir_literalidade() {
   arquivo="$1"
+  marco_de_abertura="${2:-$MARCO_INICIO}"
+  marco_de_fechamento="${3:-$MARCO_FIM}"
 
   # `awk` e nao `sed -n '/A/,/B/p'`: o `sed` RECOMECA a faixa depois de `B` e
   # devolve TODOS os blocos marcados do arquivo. Este proprio script tem blocos
@@ -869,7 +1109,7 @@ conferir_literalidade() {
   # verdade com a isca que carrega `$DEFINES` de proposito, e o portao reprovava
   # a si mesmo. Aqui so o PRIMEIRO par de marcos conta, e os dois tem de
   # existir -- marco de abertura sem o de fechamento leria o resto do arquivo.
-  bloco=$(awk -v ini="$MARCO_INICIO" -v fim="$MARCO_FIM" '
+  bloco=$(awk -v ini="$marco_de_abertura" -v fim="$marco_de_fechamento" '
     !vistoini && $0 ~ ini { dentro = 1; vistoini = 1; next }
     dentro && $0 ~ fim { dentro = 0; fechou = 1; next }
     dentro { print }
@@ -887,12 +1127,13 @@ conferir_literalidade() {
   # linha onde o defeito aconteceu e o proprio defeito que ele diz pegar.
   #
   # Tira comentario, linha vazia, a barra de continuacao, o espaco das pontas e
-  # a linha do proprio `flutter build apk`.
+  # a linha do proprio `flutter build apk` (ou `flutter build appbundle`, no
+  # comando do bundle).
   lista=$(mktemp)
   printf '%s\n' "$bloco" \
     | sed 's/[[:space:]]*\\[[:space:]]*$//' \
     | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
-    | sed '/^#/d; /^$/d; /^)$/d; /flutter build apk/d' \
+    | sed '/^#/d; /^$/d; /^)$/d; /flutter build apk/d; /flutter build appbundle/d' \
     > "$lista"
 
   if [ ! -s "$lista" ]; then
@@ -907,6 +1148,7 @@ conferir_literalidade() {
   vistos=0
   achou_versao=0
   achou_numero=0
+  achou_simbolos=0
   problema=""
   # `set -f` porque a divisao de palavras abaixo e de proposito, e a expansao
   # de `*` nao e: um argumento com `*` viraria lista de arquivos do diretorio.
@@ -922,6 +1164,9 @@ conferir_literalidade() {
       esac
       case "$arg" in
         --build-number=*) achou_numero=1 ;;
+      esac
+      case "$arg" in
+        --split-debug-info=*) achou_simbolos=1 ;;
       esac
       case "$arg" in
         --*) ;;
@@ -941,7 +1186,7 @@ conferir_literalidade() {
     return 1
   fi
   if [ "$vistos" -lt 2 ]; then
-    echo "REPROVA: so achei $vistos argumento(s) no comando de build de $arquivo. O comando passa dez; este portao parou de enxergar e nao pode aprovar" >&2
+    echo "REPROVA: so achei $vistos argumento(s) no comando de build de $arquivo. O comando passa onze; este portao parou de enxergar e nao pode aprovar" >&2
     return 1
   fi
   if [ "$achou_versao" -ne 1 ]; then
@@ -953,7 +1198,15 @@ conferir_literalidade() {
     return 1
   fi
 
-  echo "APROVA: os $vistos argumentos do comando de build sao literais, e \`--dart-define=APP_VERSION\` e \`--build-number\` estao entre eles"
+  # A BANDEIRA DOS SIMBOLOS (12/12/2026). Perde-la nao quebra nada, e e por
+  # isso que ela e cobrada aqui: o build sai 0, o app funciona, e o
+  # `libapp.so` volta a carregar 1,6 MB de simbolo por ABI sem ninguem notar.
+  if [ "$achou_simbolos" -ne 1 ]; then
+    echo "REPROVA: o comando de build em $arquivo nao passa \`--split-debug-info=\`. Sem ela os simbolos de debug do Dart voltam para DENTRO do \`libapp.so\` -- medido em 11/12/2026: 11,08 MB contra 9,44 MB no arm64 --, com o build saindo 0 e o app funcionando igual" >&2
+    return 1
+  fi
+
+  echo "APROVA: os $vistos argumentos do comando de build sao literais, e \`--dart-define=APP_VERSION\`, \`--build-number\` e \`--split-debug-info\` estao entre eles"
   return 0
 }
 
@@ -1066,6 +1319,16 @@ autoteste() {
     falhou=1
   fi
 
+  # O comando do BUNDLE, deste mesmo arquivo, tambem tem de passar: ele e o
+  # segundo comando literal daqui, e so roda de verdade quando alguem publica.
+  # Conferido a cada autoteste, ele nao apodrece calado entre duas publicacoes.
+  if conferir_literalidade "$0" "$MARCO_INICIO_DO_BUNDLE" "$MARCO_FIM_DO_BUNDLE"; then
+    echo "isca aprovada como deveria: o comando do BUNDLE deste arquivo e literal"
+  else
+    echo "REPROVA: o comando do BUNDLE DESTE arquivo nao passa no portao de literalidade" >&2
+    falhou=1
+  fi
+
   esperar_reprova_literal() {
     motivo="$1"
     caminho="$2"
@@ -1123,6 +1386,68 @@ autoteste() {
   montar_isca_de_comando "$tmp/um-argumento.sh" \
     '--dart-define=APP_VERSION="$BUILD_NAME"' >/dev/null
   esperar_reprova_literal "comando com um argumento so (o portao parou de enxergar)" "$tmp/um-argumento.sh"
+
+  # Tudo o que os casos de cima cobram esta presente; falta SO a bandeira dos
+  # simbolos. Se esta isca passar, a bandeira pode sumir do comando sem aviso.
+  montar_isca_de_comando "$tmp/sem-simbolos.sh" \
+    '--build-name="$BUILD_NAME"' \
+    '--build-number="$BUILD_NUMBER"' \
+    '--dart-define=APP_VERSION="$BUILD_NAME"' \
+    '--dart-define-from-file=config/mapa.json' >/dev/null
+  esperar_reprova_literal "comando SEM --split-debug-info (os simbolos voltam para dentro do binario)" "$tmp/sem-simbolos.sh"
+
+  # E O CONTROLE DELA: a MESMA isca, com a bandeira, tem de passar. Sem este
+  # caso a de cima poderia estar reprovando por outro motivo qualquer.
+  montar_isca_de_comando "$tmp/com-simbolos.sh" \
+    '--build-name="$BUILD_NAME"' \
+    '--build-number="$BUILD_NUMBER"' \
+    '--dart-define=APP_VERSION="$BUILD_NAME"' \
+    '--split-debug-info="$SIMBOLOS_DESTE_BUILD"' \
+    '--dart-define-from-file=config/mapa.json' >/dev/null
+  if conferir_literalidade "$tmp/com-simbolos.sh" >/dev/null 2>&1; then
+    echo "isca aprovada como deveria: o mesmo comando COM --split-debug-info"
+  else
+    echo "REPROVA: a isca do comando COM --split-debug-info foi REPROVADA. A de cima reprova por outro motivo, e nao prova nada sobre a bandeira" >&2
+    falhou=1
+  fi
+
+  # --- as iscas dos SIMBOLOS DE DEBUG DO DART ----------------------------
+  echo "--- iscas da conferencia dos simbolos de debug do Dart ---"
+  mkdir -p "$tmp/simbolos-vazio" "$tmp/simbolos-so-arm64" "$tmp/simbolos-completo"
+  echo "isca" > "$tmp/simbolos-so-arm64/app.android-arm64.symbols"
+  echo "isca" > "$tmp/simbolos-completo/app.android-arm64.symbols"
+  : > "$tmp/simbolos-vazio/app.android-arm64.symbols"
+
+  esperar_reprova_de_simbolos() {
+    motivo="$1"
+    pacote="$2"
+    diretorio="$3"
+    if conferir_simbolos "$pacote" "$diretorio" >/dev/null 2>&1; then
+      echo "REPROVA: a isca de simbolos '$motivo' PASSOU. A conferencia dos simbolos parou de enxergar esta familia" >&2
+      falhou=1
+    else
+      echo "isca reprovada como deveria: $motivo"
+    fi
+  }
+  # `completo.apk` (montado la em cima) carrega so `lib/arm64-v8a/libapp.so`.
+  esperar_reprova_de_simbolos "diretorio de simbolos que nao existe" "$tmp/completo.apk" "$tmp/simbolos-que-nao-existe"
+  esperar_reprova_de_simbolos "arquivo de simbolos VAZIO" "$tmp/completo.apk" "$tmp/simbolos-vazio"
+  esperar_reprova_de_simbolos "destino dos simbolos nao preparado (caminho vazio)" "$tmp/completo.apk" ""
+  esperar_reprova_de_simbolos "pacote sem libapp.so de ABI nenhuma" "$tmp/sem-libapp.apk" "$tmp/simbolos-completo"
+
+  # Duas ABIs no pacote e simbolo de uma so: a que falta e a que nao se le.
+  mkdir -p "$tmp/duas-abis/lib/arm64-v8a" "$tmp/duas-abis/lib/armeabi-v7a"
+  echo "isca" > "$tmp/duas-abis/lib/arm64-v8a/libapp.so"
+  echo "isca" > "$tmp/duas-abis/lib/armeabi-v7a/libapp.so"
+  (cd "$tmp/duas-abis" && zip -q -0 -r "$tmp/duas-abis.apk" .)
+  esperar_reprova_de_simbolos "pacote com DUAS ABIs e simbolo de uma so" "$tmp/duas-abis.apk" "$tmp/simbolos-so-arm64"
+
+  if conferir_simbolos "$tmp/completo.apk" "$tmp/simbolos-completo" >/dev/null 2>&1; then
+    echo "isca aprovada como deveria: simbolo presente para a ABI que o pacote carrega"
+  else
+    echo "REPROVA: a isca dos simbolos completos foi REPROVADA. A conferencia reprova tudo, e nao diz nada sobre o build de verdade" >&2
+    falhou=1
+  fi
 
   # --- as iscas do NUMERO DO BUILD (versionCode) -------------------------
   #
@@ -1478,10 +1803,19 @@ command -v unzip >/dev/null 2>&1 || {
 # antes do build no workflow: reprovar na leitura do comando custa milissegundos,
 # e descobrir a mesma coisa depois custa o build inteiro.
 conferir_literalidade "$0"
+# Os DOIS comandos, seja qual for o artefato desta execucao: o do bundle so roda
+# de verdade quando alguem publica, e conferido aqui ele nao apodrece calado.
+conferir_literalidade "$0" "$MARCO_INICIO_DO_BUNDLE" "$MARCO_FIM_DO_BUNDLE"
 
 # O DESTINO ANTES DO BUILD: compilar um APK de 75 MB para o endereco errado e
 # so depois reprovar seria o portao certo na hora errada.
 conferir_destino_do_build
+
+# OS DOIS PORTOES QUE SO O BUNDLE DE LOJA TEM, tambem antes do build.
+if [ "$ARTEFATO" = "aab" ]; then
+  conferir_ambiente_do_bundle
+  conferir_chave_de_upload
+fi
 
 # O NUMERO DO BUILD ANTES DO BUILD, e pela mesma razao do destino: descobrir
 # depois que o pacote nao instala custa o build inteiro -- 40 minutos na
@@ -1491,6 +1825,58 @@ resolver_linha_de_base
 conferir_numero_pedido_contra_a_base
 
 conferir_versao_dos_termos
+
+# ONDE VAO OS SIMBOLOS, antes do build: o comando recebe o caminho pronto.
+preparar_destino_dos_simbolos
+
+# ---------------------------------------------------------------------------
+# O BUNDLE DE LOJA. Mesmas variaveis, mesmos portoes ate aqui; daqui em diante,
+# o comando e as conferencias dele. Vem ANTES do comando do APK no arquivo por
+# uma razao so: o do APK e a ultima coisa do script, e continua sendo.
+# ---------------------------------------------------------------------------
+if [ "$ARTEFATO" = "aab" ]; then
+  echo "compilando o BUNDLE DE LOJA de $ENVIRONMENT para $API_BASE_URL, versao $BUILD_NAME (de $PUBSPEC), versionCode $BUILD_NUMBER..."
+  rm -f "$AAB"
+
+  (
+    # INICIO DO COMANDO DO BUNDLE (o portao de literalidade le entre os marcos;
+    # as bandeiras sao as MESMAS do comando do APK, la embaixo, e as duas listas
+    # andam juntas)
+    cd app && flutter build appbundle --release \
+      --build-name="$BUILD_NAME" \
+      --build-number="$BUILD_NUMBER" \
+      --dart-define=APP_VERSION="$BUILD_NAME" \
+      --dart-define=API_BASE_URL="$API_BASE_URL" \
+      --dart-define=ENVIRONMENT="$ENVIRONMENT" \
+      --dart-define=TERMS_VERSION="$TERMS_VERSION" \
+      --dart-define=TERMS_URL="$TERMS_URL" \
+      --dart-define=PRIVACY_URL="$PRIVACY_URL" \
+      --dart-define=BUILD_COMMIT="$BUILD_COMMIT" \
+      --split-debug-info="$SIMBOLOS_DESTE_BUILD" \
+      --dart-define-from-file=config/mapa.json
+    # FIM DO COMANDO DO BUNDLE
+  ) || {
+    echo "REPROVA: \`flutter build appbundle --release\` falhou. Leia o erro acima" >&2
+    exit 1
+  }
+
+  # O envelope: a conferencia casa o FIM do caminho, entao
+  # `base/manifest/AndroidManifest.xml`, `base/dex/classes.dex` e
+  # `base/lib/<abi>/libapp.so` do bundle passam pela mesma funcao do APK.
+  conferir_apk "$AAB"
+  # O VALOR das defines dentro dos tres `libapp.so`, com o endereco local
+  # PROIBIDO: e a mesma conferencia do APK, e o conferidor le as duas formas.
+  conferir_versao_no_binario "$AAB"
+  conferir_simbolos "$AAB" "$SIMBOLOS_DESTE_BUILD"
+
+  echo ""
+  echo "NAO CONFERIDO neste bundle, e dito para nao parecer coberto:"
+  echo "  [versioncode-nao-medido] o versionCode DENTRO do bundle. \`aapt2 dump badging\` nao le .aab. O pedido foi $BUILD_NUMBER; a loja recusa numero repetido no envio."
+  echo "  [assinatura-nao-medida] o certificado que assinou o bundle. Este script so cobra que app/android/key.properties exista."
+  echo "bundle: $AAB"
+  anunciar_simbolos
+  exit 0
+fi
 
 echo "compilando o APK de release de $ENVIRONMENT, versao $BUILD_NAME (de $PUBSPEC), versionCode $BUILD_NUMBER..."
 
@@ -1512,6 +1898,7 @@ rm -f "$APK"
     --dart-define=TERMS_URL="$TERMS_URL" \
     --dart-define=PRIVACY_URL="$PRIVACY_URL" \
     --dart-define=BUILD_COMMIT="$BUILD_COMMIT" \
+    --split-debug-info="$SIMBOLOS_DESTE_BUILD" \
     --dart-define-from-file=config/mapa.json
   # FIM DO COMANDO DE BUILD
 ) || {
@@ -1532,3 +1919,9 @@ conferir_versao_no_binario "$APK"
 # cliente. Em 04/11/2026 este script terminava na linha de cima, com `exit 0`, e
 # o artefato saia com `versionCode=1` contra 2001 instalado.
 conferir_versioncode_no_apk "$APK"
+
+# OS SIMBOLOS, por ultimo: o pacote esta aprovado, e falta saber se o que saiu
+# de dentro dele foi guardado. Sem isto o `--split-debug-info` poderia escrever
+# em lugar nenhum e o APK seria entregue com stack trace que ninguem le.
+conferir_simbolos "$APK" "$SIMBOLOS_DESTE_BUILD"
+anunciar_simbolos
