@@ -101,9 +101,29 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
         _pet = pet;
         _fase = _Fase.carregado;
       });
-      await _carregarOQr(pet);
-      await _carregarOPedidoDaPlaquinha(pet);
-      await _carregarOCasoAberto(pet);
+      // AS TRES LEITURAS SECUNDARIAS SAEM JUNTAS (12/12/2026). Elas rodavam em
+      // fila, e o cartao do caso aberto -- o do pet perdido, com a acao de
+      // compartilhar -- so aparecia depois do QR e do pedido da plaquinha.
+      //
+      // Conferido antes de paralelizar: cada uma trata o proprio erro (as tres
+      // tem `on Object`), nenhuma le estado que outra escreve (QR: `_qr`,
+      // `_sufixoDaTag`, `_estadoDoQr`; pedido: `_temPedidoDePlaquinha`; caso:
+      // `_casoAberto`) e as tres so dependem de `pet`, que e argumento.
+      //
+      // **As tres sao CHAMADAS aqui, na mesma linha de tempo do `mounted` de
+      // cima**, e isso importa: o trecho sincrono de cada uma le o `Escopo`
+      // pelo `context`, e o do QR faz um `setState` antes do primeiro `await`.
+      // Quem trocar a lista por chamadas depois de um `await` reabre a leitura
+      // de `context` desmontado.
+      //
+      // `Future.wait` espera as tres mesmo que uma lance (`eagerError` fica
+      // desligado), e o `try` em volta continua recebendo o que escapar, como
+      // recebia na fila.
+      await Future.wait(<Future<void>>[
+        _carregarOQr(pet),
+        _carregarOPedidoDaPlaquinha(pet),
+        _carregarOCasoAberto(pet),
+      ]);
     } on FalhaDeChamada catch (falha) {
       if (!mounted) return;
       setState(() {
