@@ -234,11 +234,47 @@ class LeitorDeQrDeTeste implements LeitorDeQr {
 
   ValueChanged<LeituraDeQr>? _aoLer;
 
+  /// O `ativo` que a tela pediu, a cada vez que ele TROCOU -- o primeiro
+  /// pedido incluido (12/12/2026).
+  ///
+  /// `[true]` e o visor aberto e nunca coberto. `[true, false]` e a tela
+  /// mandando parar a camera; `[true, false, true]`, mandando retomar. E o que
+  /// a porta de verdade recebe: quem liga e desliga a camera e
+  /// `VisorAoVivo`, e a regra dele e medida em
+  /// `test/dispositivo/visor_ao_vivo_test.dart`.
+  final List<bool> pedidosDeAtivo = <bool>[];
+
+  /// Quantas vezes a tela mandou PARAR a camera (de ativo para inativo).
+  int get vezesQueMandouParar {
+    var vezes = 0;
+    for (var i = 1; i < pedidosDeAtivo.length; i++) {
+      if (pedidosDeAtivo[i - 1] && !pedidosDeAtivo[i]) vezes += 1;
+    }
+    return vezes;
+  }
+
+  /// Quantas vezes a tela mandou RETOMAR (de inativo para ativo).
+  int get vezesQueMandouRetomar {
+    var vezes = 0;
+    for (var i = 1; i < pedidosDeAtivo.length; i++) {
+      if (!pedidosDeAtivo[i - 1] && pedidosDeAtivo[i]) vezes += 1;
+    }
+    return vezes;
+  }
+
   @override
-  Widget visor({required ValueChanged<LeituraDeQr> aoLer}) {
-    if (!embarcado) return const LeitorDeQrNaoEmbarcado().visor(aoLer: aoLer);
+  Widget visor({
+    required ValueChanged<LeituraDeQr> aoLer,
+    required bool ativo,
+  }) {
+    if (!embarcado) {
+      return const LeitorDeQrNaoEmbarcado().visor(aoLer: aoLer, ativo: ativo);
+    }
     vezesQuePediuOVisor += 1;
     _aoLer = aoLer;
+    if (pedidosDeAtivo.isEmpty || pedidosDeAtivo.last != ativo) {
+      pedidosDeAtivo.add(ativo);
+    }
     // Cinza de camera apagada, e **nao** preto: o preto de borda a borda e o
     // vocabulario de visor que a BICHUS-220 tirou da tela, e o duble nao pode
     // ser quem o devolve por baixo. O escurecimento que da contraste a moldura
