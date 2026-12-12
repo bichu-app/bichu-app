@@ -1,8 +1,10 @@
 import { createHash, createHmac } from 'node:crypto';
+import { Readable } from 'node:stream';
 import type {
   AutorizacaoDeEnvio,
   Cabecalho,
   Classe,
+  LeituraEmFluxo,
   ObjectStorage,
   OperacaoDeRede,
   PedidoDeEnvio,
@@ -265,6 +267,53 @@ export function criarObjectStorage(config: ObjectStorageConfig): ObjectStorage {
         if (!resposta.ok) throw new Error(`GET ${String(resposta.status)} no armazenamento`);
         return Buffer.from(await resposta.arrayBuffer());
       });
+    },
+
+    async abrirLeitura(classe, chave, sinal): Promise<LeituraEmFluxo | null> {
+      const url = urlDoObjeto(classe, chave);
+      // UM prazo para a leitura inteira, como em `get`: o sinal entregue ao
+      // `fetch` continua valendo DEPOIS dos cabeçalhos e aborta o corpo em
+      // fluxo. Sem isso, um corpo que trava no meio (ou um cliente que parou
+      // de ler) seguraria a conexão com o armazenamento para sempre.
+      const prazo = AbortSignal.timeout(config.prazoDeTransferenciaMs);
+      const sinais = sinal === undefined ? prazo : AbortSignal.any([prazo, sinal]);
+
+      let resposta: Response;
+      try {
+        resposta = await fetch(url, {
+          method: 'GET',
+          headers: assinar('GET', url, undefined, new Date()),
+          signal: sinais,
+        });
+      } catch (erro) {
+        if (ehEstouroDePrazo(erro)) {
+          throw new PrazoDoArmazenamentoEsgotadoError('GET', config.prazoDeTransferenciaMs);
+        }
+        throw erro;
+      }
+
+      if (!resposta.ok) {
+        // O corpo de uma resposta de erro também é conexão aberta: sem
+        // cancelá-lo ela fica presa até o prazo.
+        await resposta.body?.cancel().catch(() => undefined);
+        if (resposta.status === 404) return null;
+        throw new Error(`GET ${String(resposta.status)} no armazenamento`);
+      }
+
+      // `fetch` descomprime sozinho uma resposta com `content-encoding`, e aí o
+      // `content-length` do cabeçalho é o tamanho COMPRIMIDO: repassá-lo seria
+      // prometer um número de bytes que não é o que sai deste fluxo.
+      const tamanho = resposta.headers.get('content-length');
+      const comprimida = resposta.headers.get('content-encoding') !== null;
+      return {
+        contentLength: tamanho === null || comprimida ? undefined : Number(tamanho),
+        contentType: resposta.headers.get('content-type') ?? undefined,
+        etag: resposta.headers.get('etag') ?? undefined,
+        corpo:
+          resposta.body === null
+            ? Readable.from([])
+            : Readable.fromWeb(resposta.body),
+      };
     },
 
     async put(classe, chave, bytes, contentType): Promise<void> {

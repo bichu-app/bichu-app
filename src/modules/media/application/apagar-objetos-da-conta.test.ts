@@ -29,6 +29,7 @@ function baldeDeMentira(quebrado = false): ObjectStorage & { readonly apagados: 
     getSignedReadUrl: () => Promise.resolve('https://exemplo.invalid/x' as AbsoluteUrl),
     head: () => Promise.resolve(null),
     get: () => Promise.resolve(Buffer.alloc(0)),
+    abrirLeitura: () => Promise.resolve(null),
     put: () => Promise.resolve(),
   };
 }

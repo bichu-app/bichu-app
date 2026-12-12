@@ -124,6 +124,83 @@ void describe('get e put — só o worker', () => {
   });
 });
 
+void describe('abrirLeitura — o leitor da mídia pública', () => {
+  async function juntar(corpo: AsyncIterable<Buffer>): Promise<Buffer> {
+    const pedacos: Buffer[] = [];
+    for await (const pedaco of corpo) pedacos.push(pedaco);
+    return Buffer.concat(pedacos);
+  }
+
+  void it('UMA ida ao armazenamento: um GET assinado devolve os cabeçalhos E o corpo em fluxo', async () => {
+    let idas = 0;
+    dublarFetch({
+      status: 200,
+      headers: { 'content-length': '3', 'content-type': 'image/jpeg', etag: '"abc"' },
+      corpo: Buffer.from([1, 2, 3]),
+    });
+    const fetchDublado = globalThis.fetch;
+    globalThis.fetch = (...argumentos: Parameters<typeof fetch>) => {
+      idas += 1;
+      return fetchDublado(...argumentos);
+    };
+
+    const leitura = await armazenamento.abrirLeitura('publico', comoObjectKey('pets/card/xyz.jpeg'));
+
+    assert.ok(leitura);
+    assert.equal(leitura.contentLength, 3);
+    assert.equal(leitura.contentType, 'image/jpeg');
+    assert.equal(leitura.etag, '"abc"');
+    assert.deepEqual([...(await juntar(leitura.corpo))], [1, 2, 3]);
+    assert.equal(idas, 1, 'tamanho e corpo têm de vir da MESMA resposta');
+    assert.equal(capturado?.metodo, 'GET');
+    assert.ok(capturado?.url.endsWith('/publico-de-teste/pets/card/xyz.jpeg'));
+    assert.match(capturado?.cabecalhos['authorization'] ?? '', /^AWS4-HMAC-SHA256 Credential=chave-de-teste\//);
+  });
+
+  void it('404 vira NULL, como no head: derivada que não existe é caso normal', async () => {
+    dublarFetch({ status: 404, corpo: Buffer.from('<Error>NoSuchKey</Error>') });
+    assert.equal(await armazenamento.abrirLeitura('publico', CHAVE), null);
+  });
+
+  void it('outro status vira erro: 503 não é "não existe"', async () => {
+    dublarFetch({ status: 503 });
+    await assert.rejects(() => armazenamento.abrirLeitura('publico', CHAVE), /GET 503/);
+  });
+
+  void it('resposta sem content-length: o tamanho fica indefinido, e não zero', async () => {
+    dublarFetch({ status: 200, corpo: Buffer.from([9]) });
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura);
+    // `new Response(corpo)` de um buffer não declara content-length sozinho.
+    assert.equal(leitura.contentLength, undefined);
+    assert.deepEqual([...(await juntar(leitura.corpo))], [9]);
+  });
+
+  void it('resposta com content-encoding: o tamanho declarado não vale para os bytes que saem', async () => {
+    dublarFetch({
+      status: 200,
+      headers: { 'content-length': '20', 'content-encoding': 'gzip' },
+      corpo: Buffer.from([1, 2, 3]),
+    });
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura);
+    assert.equal(
+      leitura.contentLength,
+      undefined,
+      'o `fetch` descomprime sozinho: repassar o tamanho comprimido seria prometer bytes que não saem',
+    );
+    leitura.corpo.destroy();
+  });
+
+  void it('objeto vazio: corpo em fluxo que termina sem byte nenhum', async () => {
+    dublarFetch({ status: 200, headers: { 'content-length': '0' } });
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura);
+    assert.equal(leitura.contentLength, 0);
+    assert.equal((await juntar(leitura.corpo)).length, 0);
+  });
+});
+
 void describe('delete', () => {
   void it('apaga', async () => {
     dublarFetch({ status: 204 });
