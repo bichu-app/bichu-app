@@ -29,10 +29,32 @@ void ligarTelaVista(GoRouter roteador, Analitica analitica) {
 }
 
 /// O `screen_name` normalizado da tela em que [context] esta, ou `''` quando
-/// nao ha roteador (teste de widget isolado). Nunca lanca.
+/// nao ha roteador (teste de widget isolado). Nunca lanca, **e nunca sobe a
+/// arvore em laco**.
+///
+/// Le a MESMA fonte que [ligarTelaVista] observa -- a localizacao atual do
+/// roteador --, entao o nome que sai daqui e o do `screen_view` da tela em que
+/// a pessoa esta. Sao duas leituras de custo fixo: o `InheritedGoRouter` mais
+/// proximo e o valor do provedor.
+///
+/// **Por que NAO `GoRouterState.of(context)`** (era isso ate 12/12/2026, e
+/// travou o app): no go_router 17.5.0 ele e um `while (true)` que troca o
+/// contexto pelo do `Navigator.maybeOf(context)` enquanto a rota nao resolve,
+/// e `Navigator.maybeOf` devolve o PROPRIO navegador quando o contexto ja e o
+/// dele. Sob o navegador de um ramo da casca (`StatefulShellRoute`), qualquer
+/// rota que nao seja `Page` -- folha (`showModalBottomSheet`), menu, rota
+/// empurrada com `Navigator.push` -- leva a subida ate o navegador do ramo; a
+/// rota acima dele e a `Page` da casca, que mora no registro do navegador
+/// RAIZ e nao no do ramo, que e o mais proximo; nao resolve, e o contexto nao
+/// sobe mais. O laco e sincrono e nao lanca: o `try` abaixo nao o
+/// interromperia. Um campo com erro numa folha aberta de uma das cinco abas
+/// congelava a tela. `test/analytics/nome_da_tela_atual_test.dart` prova a
+/// forma da arvore e cobra que esta funcao nao volte a depender dele.
 String nomeDaTelaAtual(BuildContext context) {
   try {
-    return nomeDaTela(GoRouterState.of(context).uri);
+    final roteador = GoRouter.maybeOf(context);
+    if (roteador == null) return '';
+    return nomeDaTela(roteador.routeInformationProvider.value.uri);
   } on Object {
     return '';
   }
