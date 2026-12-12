@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -10,12 +11,61 @@ import '../api/cache_de_imagens.dart';
 /// O QUE BUSCA OS BYTES PELA REDE quando o cache nao tem.
 typedef BuscadorDeBytes = Future<Uint8List?> Function(String url);
 
-Future<Uint8List?> _buscarPelaRede(String url) async {
-  final resposta = await http.get(Uri.parse(url));
-  if (resposta.statusCode != 200) return null;
-  if (resposta.bodyBytes.isEmpty) return null;
-  return resposta.bodyBytes;
+/// **UM CLIENTE HTTP PARA TODAS AS IMAGENS, E COM PRAZO** (12/12/2026).
+///
+/// Ate esta data cada imagem saia por `http.get` de nivel superior, que cria
+/// um cliente, faz a requisicao e o fecha: um aperto de mao TCP e TLS novo por
+/// miniatura, todas do mesmo servidor, e nenhuma com prazo. Conexao parada
+/// deixava a moldura esperando para sempre.
+///
+/// O cliente daqui vive enquanto o buscador vive, e e ele que guarda as
+/// conexoes abertas entre uma imagem e a seguinte. A forma e a do `ApiClient`:
+/// cliente injetavel, [tempoLimite] no construtor e o mesmo teto de 20
+/// segundos, contado ate o ultimo byte do corpo.
+///
+/// **Falha de rede e prazo estourado devolvem nulo**, como o status diferente
+/// de 200 ja devolvia. Nulo e o desfecho que [ImagemEmCache] trata por
+/// inteiro: tira a entrada do cache em memoria e deixa a proxima pintura
+/// tentar de novo. Uma excecao solta so teria esse tratamento enquanto o
+/// provedor estivesse embrulhado num `ResizeImage`.
+class BuscadorDeImagensPelaRede {
+  BuscadorDeImagensPelaRede({
+    http.Client? cliente,
+    this.tempoLimite = const Duration(seconds: 20),
+  }) : _cliente = cliente ?? http.Client();
+
+  final http.Client _cliente;
+
+  final Duration tempoLimite;
+
+  /// Os bytes de [url], ou **nulo** quando eles nao chegam, seja qual for o
+  /// motivo.
+  Future<Uint8List?> buscar(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) return null;
+    try {
+      final resposta = await _cliente.get(uri).timeout(tempoLimite);
+      if (resposta.statusCode != 200) return null;
+      if (resposta.bodyBytes.isEmpty) return null;
+      return resposta.bodyBytes;
+    } on TimeoutException {
+      return null;
+    } on SocketException {
+      return null;
+    } on TlsException {
+      return null;
+    } on http.ClientException {
+      return null;
+    }
+  }
 }
+
+/// O buscador de producao: **um so para o processo**, criado no primeiro uso.
+/// Mora aqui, e nao num campo do widget, porque o padrao de um construtor
+/// `const` tem de ser uma funcao de nivel superior.
+final BuscadorDeImagensPelaRede _buscadorDoAplicativo = BuscadorDeImagensPelaRede();
+
+Future<Uint8List?> _buscarPelaRede(String url) => _buscadorDoAplicativo.buscar(url);
 
 /// **O CACHE DE IMAGEM NO ESCOPO DA ARVORE.**
 class CacheDeImagensDoAplicativo extends InheritedWidget {
