@@ -272,6 +272,12 @@ enum DesfechoDoEnvio {
 
 /// POR QUE o envio não terminou — o que [DesfechoDoEnvio] não distingue.
 ///
+/// Local: a causa de um desfecho de envio, decidida no aparelho. Não trafega
+/// em requisição nem em resposta: quem a lê é o registro do aparelho
+/// ([DiagnosticoDoEnvio.linha], por `debugPrint`) e os casos de teste. O
+/// contrato não tem lista fechada que ela espelhe, pelo mesmo motivo de
+/// [DesfechoDoEnvio].
+///
 /// ## O defeito que este enum existe para não repetir
 ///
 /// Em 30/10/2026 o envio de foto ficou bloqueado em homologação e **três

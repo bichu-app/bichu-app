@@ -11,6 +11,8 @@ import {
   expurgarEventosVencidos,
 } from '../modules/audit/adapters/persistence/kysely-audit-log.js';
 import { criarJobQueue } from '../shared/queue/kysely-job-queue.js';
+import { drenarFila } from '../shared/queue/drenar-fila.js';
+import type { JobRecord } from '../shared/ports/job-queue.js';
 import { criarIdGenerator } from '../shared/id/uuidv7.js';
 import { criarMediaRepository } from '../modules/media/adapters/persistence/kysely-media-repository.js';
 import { criarObjectStorage } from '../modules/media/adapters/external/s3-object-storage.js';
@@ -96,7 +98,42 @@ const INTERVALO_DO_EXPURGO_DE_LOCALIZACAO_EM_MILISSEGUNDOS = 6 * 60 * 60 * 1000;
 const DIAS_DE_RETENCAO_DO_RECADO_DO_SITE = 180;
 const INTERVALO_DO_EXPURGO_DOS_RECADOS_EM_MILISSEGUNDOS = 6 * 60 * 60 * 1000;
 
-const TRABALHOS_POR_PASSADA = 1;
+/**
+ * UM trabalho por TOMADA, e a passada repete a tomada até a fila esvaziar
+ * (`drenarFila`). O `1` é a guarda de memória e não um ajuste de vazão: uma
+ * decodificação de imagem por vez (`compose.yaml`, serviço `worker`). Subir
+ * este número põe duas reservas na mão do mesmo processo, e a segunda fica
+ * `running` esperando a primeira, envelhecendo para a varredura de órfãos.
+ */
+const TRABALHOS_POR_TOMADA = 1;
+
+/**
+ * O TETO DE TEMPO DE UMA DRENAGEM: 30 s tomando trabalho novo, e a passada
+ * termina mesmo com a fila cheia. A seguinte começa no próximo tique
+ * (`INTERVALO_DA_FILA_EM_MILISSEGUNDOS`), então o custo do teto é no máximo 2 s
+ * de pausa a cada 30 s.
+ *
+ * Por que existe teto: sem ele, uma fila alimentada mais depressa do que é
+ * drenada seguraria UMA passada para sempre, e passada que não termina não
+ * registra nada. Com ele a passada tem fim, e o atraso aparece no registro
+ * (`fila.drenagem_no_teto`).
+ *
+ * Por que 30 s, e não outro número:
+ *
+ *  - é METADE da menor espera de retentativa da fila (60 s, em
+ *    `proximaTentativaEmMs`): um trabalho que falhou nesta passada não tem como
+ *    ficar pronto de novo dentro dela, e a drenagem não vira laço sobre o
+ *    mesmo trabalho;
+ *  - o pior trabalho medido é a foto de 50 megapixels, 4,2 s
+ *    (`worker-sobrevive-a-serie-e-nao-deixa-foto-presa.test.ts`): cabem sete
+ *    por passada, então uma série de dez fotos sai em duas passadas em vez de
+ *    dez.
+ *
+ * O teto é lido ENTRE trabalhos. Ele limita quando a drenagem para de tomar, e
+ * não interrompe o que está em curso: a passada pode passar dele pela duração
+ * de UM trabalho.
+ */
+const TETO_DE_TEMPO_DA_DRENAGEM_EM_MILISSEGUNDOS = 30_000;
 
 const FOTOS_DE_ACHADO_POR_VARREDURA = 20;
 
@@ -264,104 +301,130 @@ export async function main(): Promise<void> {
     contas: criarEmailVerificadoDoChamador(banco.db),
   };
 
-  const rodarFila = async (): Promise<void> => {
-    const trabalhos = await fila.claim(TRABALHOS_POR_PASSADA);
-    for (const trabalho of trabalhos) {
-      try {
-        if (trabalho.kind === 'alert.dispatch') {
-          const { caseId } = trabalho.payload as { caseId: string };
-          const desfecho = await disparoDoAlerta.disparar(caseId as CaseId);
-          await fila.complete(trabalho.id);
-          console.info(JSON.stringify({ evento: 'alert.dispatch', caso: caseId, ...desfecho }));
-          continue;
-        }
+  /**
+   * Trata UM trabalho do começo ao fim. Todo ramo termina em `fila.complete` ou
+   * `fila.fail`, e o `catch` devolve o que estourou à fila com espera: é isso
+   * que impede um trabalho ruim de voltar para a mesma drenagem.
+   */
+  const tratarTrabalho = async (trabalho: JobRecord): Promise<void> => {
+    try {
+      if (trabalho.kind === 'alert.dispatch') {
+        const { caseId } = trabalho.payload as { caseId: string };
+        const desfecho = await disparoDoAlerta.disparar(caseId as CaseId);
+        await fila.complete(trabalho.id);
+        console.info(JSON.stringify({ evento: 'alert.dispatch', caso: caseId, ...desfecho }));
+        return;
+      }
 
-        if (trabalho.kind === 'case.transfer_consummate') {
-          const { transferId } = trabalho.payload as { transferId: string };
-          const desfecho = await transferencias.consumar(transferId as TransferId);
-          await fila.complete(trabalho.id);
-          console.info(
-            JSON.stringify({
-              evento: 'transfer.consummate',
-              transferencia: transferId,
-              ...desfecho,
-            }),
-          );
-          continue;
-        }
-
-        if (trabalho.kind === TRABALHO_DE_AVISO_DE_APROVACAO) {
-          const { join_request_id: pedidoId } = trabalho.payload as { join_request_id: string };
-          const desfecho = await avisarPedidoAprovado(avisoDeAprovacao, pedidoId);
-          await fila.complete(trabalho.id);
-          console.info(JSON.stringify({ evento: 'network.approval_push', ...desfecho }));
-          continue;
-        }
-
-        if (trabalho.kind === TRABALHO_DE_AVISO_AO_TUTOR) {
-          const { found_report_id: avisoId } = trabalho.payload as { found_report_id: string };
-          const desfecho = await avisarTutorDoAchado(avisoAoTutor, avisoId, config.webBaseUrl);
-          await fila.complete(trabalho.id);
-          console.info(JSON.stringify({ evento: 'tag.scan_notify', ...desfecho }));
-          continue;
-        }
-
-        if (trabalho.kind === TRABALHO_DE_IMAGEM_DE_CATALOGO) {
-          const imagem = await processarImagemDeCatalogo(
-            dependenciasDaImagemDeCatalogo,
-            trabalho.payload as CargaDaImagemDeCatalogo,
-          );
-          await fila.complete(trabalho.id);
-          console.info(JSON.stringify({ evento: `catalogo.${imagem.tipo}`, imagem: imagem.imagemId }));
-          continue;
-        }
-
-        if (trabalho.kind === TRABALHO_DE_HIGIENE_DA_FOTO_DO_ACHADO) {
-          const higiene = await higienizarFotoDoAchado(
-            dependenciasDaHigieneDoAchado,
-            trabalho.payload as CargaDaHigiene,
-          );
-          await fila.complete(trabalho.id);
-          console.info(
-            JSON.stringify({ evento: `achado.foto_${higiene.tipo}`, envio: higiene.envioId }),
-          );
-          continue;
-        }
-
-        if (trabalho.kind === 'match.recompute') {
-          const { foundReportId: achado } = trabalho.payload as { foundReportId: string };
-          await fila.complete(trabalho.id);
-          console.warn(
-            JSON.stringify({
-              evento: 'match.recompute_sem_motor',
-              achado,
-              detalhe:
-                'achado concluido SEM cruzamento: o consumidor de match.recompute ' +
-                'ainda nao foi ligado (FoundReportService.cruzarAchado existe e ' +
-                'nao tem chamador). Conte este evento para dimensionar o pedido.',
-            }),
-          );
-          continue;
-        }
-
-        if (trabalho.kind !== 'media.process_upload') {
-          await fila.fail(trabalho.id, `tipo sem tratador neste worker: ${trabalho.kind}`);
-          continue;
-        }
-
-        const resultado = await processarFoto(dependenciasDaFoto, trabalho.payload as CargaDoTrabalho);
+      if (trabalho.kind === 'case.transfer_consummate') {
+        const { transferId } = trabalho.payload as { transferId: string };
+        const desfecho = await transferencias.consumar(transferId as TransferId);
         await fila.complete(trabalho.id);
         console.info(
           JSON.stringify({
-            evento: `media.${resultado.tipo}`,
-            foto: resultado.fotoId,
-            ...(resultado.tipo === 'pronta' ? { derivadas: resultado.derivadas } : {}),
+            evento: 'transfer.consummate',
+            transferencia: transferId,
+            ...desfecho,
           }),
         );
-      } catch (erro: unknown) {
-        await fila.fail(trabalho.id, String(erro));
-        console.error(JSON.stringify({ evento: 'media.process_failed', trabalho: trabalho.id, erro: String(erro) }));
+        return;
       }
+
+      if (trabalho.kind === TRABALHO_DE_AVISO_DE_APROVACAO) {
+        const { join_request_id: pedidoId } = trabalho.payload as { join_request_id: string };
+        const desfecho = await avisarPedidoAprovado(avisoDeAprovacao, pedidoId);
+        await fila.complete(trabalho.id);
+        console.info(JSON.stringify({ evento: 'network.approval_push', ...desfecho }));
+        return;
+      }
+
+      if (trabalho.kind === TRABALHO_DE_AVISO_AO_TUTOR) {
+        const { found_report_id: avisoId } = trabalho.payload as { found_report_id: string };
+        const desfecho = await avisarTutorDoAchado(avisoAoTutor, avisoId, config.webBaseUrl);
+        await fila.complete(trabalho.id);
+        console.info(JSON.stringify({ evento: 'tag.scan_notify', ...desfecho }));
+        return;
+      }
+
+      if (trabalho.kind === TRABALHO_DE_IMAGEM_DE_CATALOGO) {
+        const imagem = await processarImagemDeCatalogo(
+          dependenciasDaImagemDeCatalogo,
+          trabalho.payload as CargaDaImagemDeCatalogo,
+        );
+        await fila.complete(trabalho.id);
+        console.info(JSON.stringify({ evento: `catalogo.${imagem.tipo}`, imagem: imagem.imagemId }));
+        return;
+      }
+
+      if (trabalho.kind === TRABALHO_DE_HIGIENE_DA_FOTO_DO_ACHADO) {
+        const higiene = await higienizarFotoDoAchado(
+          dependenciasDaHigieneDoAchado,
+          trabalho.payload as CargaDaHigiene,
+        );
+        await fila.complete(trabalho.id);
+        console.info(
+          JSON.stringify({ evento: `achado.foto_${higiene.tipo}`, envio: higiene.envioId }),
+        );
+        return;
+      }
+
+      if (trabalho.kind === 'match.recompute') {
+        const { foundReportId: achado } = trabalho.payload as { foundReportId: string };
+        await fila.complete(trabalho.id);
+        console.warn(
+          JSON.stringify({
+            evento: 'match.recompute_sem_motor',
+            achado,
+            detalhe:
+              'achado concluido SEM cruzamento: o consumidor de match.recompute ' +
+              'ainda nao foi ligado (FoundReportService.cruzarAchado existe e ' +
+              'nao tem chamador). Conte este evento para dimensionar o pedido.',
+          }),
+        );
+        return;
+      }
+
+      if (trabalho.kind !== 'media.process_upload') {
+        await fila.fail(trabalho.id, `tipo sem tratador neste worker: ${trabalho.kind}`);
+        return;
+      }
+
+      const resultado = await processarFoto(dependenciasDaFoto, trabalho.payload as CargaDoTrabalho);
+      await fila.complete(trabalho.id);
+      console.info(
+        JSON.stringify({
+          evento: `media.${resultado.tipo}`,
+          foto: resultado.fotoId,
+          ...(resultado.tipo === 'pronta' ? { derivadas: resultado.derivadas } : {}),
+        }),
+      );
+    } catch (erro: unknown) {
+      await fila.fail(trabalho.id, String(erro));
+      console.error(JSON.stringify({ evento: 'media.process_failed', trabalho: trabalho.id, erro: String(erro) }));
+    }
+  };
+
+  /**
+   * A PASSADA DA FILA DRENA: toma um, trata, toma o seguinte, até a fila voltar
+   * vazia, o processo receber o sinal de parada ou o teto de tempo vencer. Um
+   * trabalho por vez, sempre (`drenar-fila.ts` diz por quê).
+   */
+  const rodarFila = async (): Promise<void> => {
+    const desfecho = await drenarFila({
+      tomar: () => fila.claim(TRABALHOS_POR_TOMADA),
+      tratar: tratarTrabalho,
+      deveParar: () => vida.estaEncerrando,
+      agora: () => systemClock.now(),
+      limites: { tetoDeTempoEmMs: TETO_DE_TEMPO_DA_DRENAGEM_EM_MILISSEGUNDOS },
+    });
+    if (desfecho.motivo === 'teto_de_tempo') {
+      console.warn(
+        JSON.stringify({
+          evento: 'fila.drenagem_no_teto',
+          tratados: desfecho.tratados,
+          teto_em_ms: TETO_DE_TEMPO_DA_DRENAGEM_EM_MILISSEGUNDOS,
+        }),
+      );
     }
   };
 

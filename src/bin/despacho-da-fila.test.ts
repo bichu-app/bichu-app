@@ -95,7 +95,13 @@ void describe('despacho da fila: nenhum tipo enfileirado sem tratador', () => {
   void it('o ramo de `match.recompute` CONCLUI o trabalho, e nao o reprova', () => {
     const worker = ler(DO_WORKER);
     const ramo = worker.slice(worker.indexOf("trabalho.kind === 'match.recompute'"));
-    const ate = ramo.slice(0, ramo.indexOf('continue;'));
+    const fimDoRamo = ramo.indexOf('return;');
+    assert.ok(
+      fimDoRamo > 0,
+      'o ramo de `match.recompute` nao termina mais em `return;`: este teste deixou ' +
+        'de saber onde o ramo acaba, e sem isso ele leria o resto do arquivo.',
+    );
+    const ate = ramo.slice(0, fimDoRamo);
     assert.match(
       ate,
       /fila\.complete\(trabalho\.id\)/,
@@ -115,6 +121,73 @@ void describe('despacho da fila: nenhum tipo enfileirado sem tratador', () => {
       /match\.recompute_sem_motor/,
       'o ramo de `match.recompute` ficou silencioso. Concluir sem registrar e ' +
         'a mesma familia do `owner_notified: true` sobre aviso que nao saiu.',
+    );
+  });
+});
+
+void describe('a passada da fila DRENA, um trabalho por vez', () => {
+  const worker = ler(DO_WORKER);
+
+  void it('a passada e `drenarFila`, e a tomada e de UM trabalho', () => {
+    assert.match(
+      worker,
+      /const TRABALHOS_POR_TOMADA = 1;/,
+      'a tomada deixou de ser de UM trabalho. O 1 e a guarda de memoria do worker ' +
+        '(uma decodificacao de imagem por vez, `compose.yaml`), e nao um ajuste de vazao.',
+    );
+    assert.match(
+      worker,
+      /drenarFila\(\{\s*tomar: \(\) => fila\.claim\(TRABALHOS_POR_TOMADA\),/,
+      'a passada da fila nao chama mais `drenarFila` com `fila.claim(TRABALHOS_POR_TOMADA)`: ' +
+        'ou voltou a um trabalho a cada 2 s, ou passou a reservar mais de um por vez.',
+    );
+    assert.equal(
+      [...worker.matchAll(/fila\.claim\(/g)].length,
+      1,
+      'ha mais de um `fila.claim(` no worker: uma segunda tomada fora da drenagem ' +
+        'escapa da guarda de um trabalho por vez.',
+    );
+  });
+
+  void it('a drenagem continua DENTRO da passada sem reentrada', () => {
+    assert.match(
+      worker,
+      /const passadaDaFila = criarPassadaSemReentrada\(rodarFila\);/,
+      'a passada da fila saiu de `criarPassadaSemReentrada`: dois tiques do ' +
+        'temporizador passam a drenar em paralelo, e duas decodificacoes ao mesmo ' +
+        'tempo matam o processo por memoria.',
+    );
+  });
+
+  void it('o sinal de parada chega a drenagem', () => {
+    assert.match(
+      worker,
+      /deveParar: \(\) => vida\.estaEncerrando,/,
+      'a drenagem nao le mais `vida.estaEncerrando`: com a fila cheia, o SIGTERM ' +
+        'so seria atendido depois do teto de tempo.',
+    );
+  });
+
+  void it('o teto de tempo e MENOR que a menor espera de retentativa da fila', () => {
+    const teto = /const TETO_DE_TEMPO_DA_DRENAGEM_EM_MILISSEGUNDOS = ([0-9_]+);/.exec(worker);
+    assert.ok(teto, 'o teto de tempo da drenagem sumiu do worker');
+    const tetoEmMs = Number(teto[1]!.replaceAll('_', ''));
+
+    const fila = ler('src/shared/queue/kysely-job-queue.ts');
+    const espera = /return Math\.min\(([0-9_]+) \* 5 \*\* \(tentativas - 1\)/.exec(fila);
+    assert.ok(
+      espera,
+      '`proximaTentativaEmMs` mudou de forma e este teste nao sabe mais ler a menor ' +
+        'espera de retentativa. Um portao que nao le precisa reprovar.',
+    );
+    const menorEsperaEmMs = Number(espera[1]!.replaceAll('_', ''));
+
+    assert.ok(tetoEmMs > 0);
+    assert.ok(
+      tetoEmMs < menorEsperaEmMs,
+      `o teto da drenagem (${String(tetoEmMs)} ms) nao e menor que a menor espera de ` +
+        `retentativa (${String(menorEsperaEmMs)} ms): um trabalho que falha pode ficar ` +
+        'pronto de novo dentro da mesma passada.',
     );
   });
 });

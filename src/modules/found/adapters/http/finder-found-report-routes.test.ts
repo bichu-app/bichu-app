@@ -151,6 +151,9 @@ function bancada(cenario: Cenario = {}): Bancada {
     get: () => {
       throw new Error('fora desta bancada');
     },
+    abrirLeitura: () => {
+      throw new Error('fora desta bancada');
+    },
     put: () => Promise.resolve(),
     delete: () => Promise.resolve(),
   };

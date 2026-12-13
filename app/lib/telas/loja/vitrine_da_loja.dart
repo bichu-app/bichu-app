@@ -14,6 +14,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_listagem.dart';
 import '../../widgets/carrossel_de_fotos.dart';
 import '../../widgets/faixa_de_aviso.dart';
+import '../../widgets/listagem_preservada.dart';
 import '../../widgets/rodape_da_paginacao.dart';
 import '../casca_com_abas.dart';
 
@@ -134,6 +135,24 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
 
   final List<ItemDaLoja> _itens = <ItemDaLoja>[];
 
+  /// A MESMA politica de `Pets`, `Rede` e `Comunidade`: voltar a aba dentro da
+  /// validade devolve a lista que ja estava na tela, sem ir a rede e sem
+  /// passar pelo esqueleto.
+  ///
+  /// O teto e o de CAPA, o mesmo da agenda: o cartao da vitrine abre com o
+  /// carrossel de fotos, e nao com miniatura.
+  final PreservacaoDaListagem _preservacao =
+      PreservacaoDaListagem(teto: tetoDeItensPreservadosComCapa);
+
+  /// A assinatura da pergunta que [recorte] faz.
+  ///
+  /// **Sem referencia da conta**: a vitrine nao ordena nem recorta por regiao,
+  /// entao mudar o endereco cadastrado nao envelhece esta lista.
+  String _assinaturaDe(RecorteDaLoja recorte) => assinaturaDaListagem(
+        pergunta: recorte.query,
+        referencia: null,
+      );
+
   bool _carregandoMais = false;
 
   String? _falhaDeMais;
@@ -149,7 +168,10 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
     super.dispose();
   }
 
-  /// Recarrega quando a tela volta a aparecer, pelo mesmo mecanismo de `Perto`.
+  /// Quando a tela volta a aparecer, pelo mesmo mecanismo de `Perto`: devolve
+  /// o que estava preservado, e so recarrega quando a preservacao nao vale
+  /// (primeira visita, lista vazia ou em falha, validade vencida, teto
+  /// estourado, pergunta trocada).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -159,8 +181,14 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
     }
     if (_visivel) return;
     _visivel = true;
-    _agendarCarga();
     unawaited(_carregarTaxonomia());
+    if (_preservacao.vale(
+      itens: _itens.length,
+      assinatura: _assinaturaDe(_recorte),
+    )) {
+      return;
+    }
+    _agendarCarga();
   }
 
   void _agendarCarga() {
@@ -190,6 +218,8 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
     if (!mounted) return;
     final escopo = Escopo.of(context);
     final recorte = _recorte.pagina == 1 ? _recorte : _recorte.com(pagina: 1);
+    _preservacao.descartar();
+    SlotDaRolagem.maybeOf(context)?.aListaFoiDescartada();
     setState(() {
       _recorte = recorte;
       _fase = _Fase.carregando;
@@ -209,6 +239,10 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
           ..addAll(pagina.itens);
         _fase = _Fase.lista;
       });
+      // A assinatura e a da pergunta QUE FOI FEITA, e nao a do recorte de
+      // agora: resposta que chega depois de o recorte ter sido trocado nao
+      // pode carimbar como atual a lista da pergunta antiga.
+      _preservacao.marcar(_assinaturaDe(recorte));
     } on FalhaDeChamada catch (falha) {
       if (!mounted) return;
       setState(() {
@@ -253,6 +287,7 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
         _itens.addAll(pagina.itens);
         _carregandoMais = false;
       });
+      _preservacao.marcar(_assinaturaDe(proximo));
     } on FalhaDeChamada catch (_) {
       if (!mounted) return;
       setState(() {

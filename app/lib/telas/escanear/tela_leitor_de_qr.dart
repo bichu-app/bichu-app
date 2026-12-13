@@ -454,7 +454,14 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
     return switch (_estado) {
       EstadoDoLeitor.consultando => const SizedBox.expand(),
       EstadoDoLeitor.procurando => _Visor(
-        visor: Escopo.of(context).leitorDeQr.visor(aoLer: _aoLer),
+        // `ativo` acompanha `_rotaSobreposta`: com a ficha do pet (ou o perfil
+        // do convite) por cima, a porta PARA a camera e a analise; a rota fecha
+        // e ela volta. A guarda de `_aoLer` continua valendo para o simbolo
+        // que ja estava a caminho quando a ordem de parar saiu.
+        visor: Escopo.of(context).leitorDeQr.visor(
+          aoLer: _aoLer,
+          ativo: !_rotaSobreposta,
+        ),
         aviso: _avisoEfemero,
         demorou: _demorou,
         resolvendo: _resolvendo,

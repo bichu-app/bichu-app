@@ -263,6 +263,24 @@ class ConviteEmitido {
 
 /// Por que o servidor recusou um pedido de conexão, quando a recusa é um
 /// **teto** e não um 404.
+///
+/// Local: não espelha nenhuma lista fechada de `api/openapi.yaml`, **e isso
+/// não quer dizer que o valor nasce no aparelho**. Os seis códigos VÊM do
+/// servidor, em `errors[].code` de um 400 `validation-failed`. O contrato
+/// declara esse `code` como texto solto (`type: string`, sem `enum`), então
+/// não há lista a que apontar: um ponteiro para ele reprovaria em
+/// `ancora-sem-lista-fechada`. É o mesmo motivo de `Castracao` em
+/// `modelos_pet.dart`, que também cruza o fio sem lista com nome na spec.
+///
+/// **O que fica SEM portão, dito em voz alta.** A fonte destes códigos é o
+/// servidor: os quatro tetos em
+/// `src/modules/connections/domain/teto-de-conexoes.ts`, o descanso e a
+/// corrida em `src/modules/connections/application/conexao-entre-pessoas.ts`.
+/// Código renomeado lá não reprova nada aqui, nem no portão de conformidade
+/// nem em teste: [porCodigo] devolve nulo e a tela cai na frase genérica.
+/// Fechar isso é o contrato declarar a lista; nesse dia este enum troca o
+/// `Local:` pelo ponteiro, e os literais abaixo já estão no formato que o
+/// portão lê.
 enum RecusaDoPedidoDeConexao {
   /// Quem pede já chegou ao teto de conexões aceitas.
   tetoDeConexoes('connection_limit_reached'),

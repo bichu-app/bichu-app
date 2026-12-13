@@ -32,7 +32,11 @@
 // |---|---|
 // | `catch (Object)` virando `catch (FalhaDeChamada)` | 1 -- so (c4b) |
 // | o `catch` removido (a falha sobe) | **7** |
-// | `_vereditos[bruto] ?? liberado` virando `?? bloqueado` | 1 |
+// | `VereditoDeVersao.porCodigo(bruto) ?? liberado` virando `?? bloqueado` | 1 |
+//
+// A terceira linha foi REMEDIDA em 12/12/2026, quando o mapa `_vereditos`
+// virou o codigo de fio do proprio enum (`VereditoDeVersao.porCodigo`): a
+// mesma troca continua reprovando 1, o caso do veredito desconhecido.
 //
 // A primeira linha e a mais informativa: `catch (FalhaDeChamada)` deixa passar
 // **exatamente (c4b)** e nenhum outro. E a prova de que os cinco casos nao

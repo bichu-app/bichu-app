@@ -104,6 +104,22 @@ import zipfile
 PADRAO_DO_LIBAPP = "libapp.so"
 MANIFESTO = "AndroidManifest.xml"
 
+# O BUNDLE DE LOJA (`.aab`), 12/12/2026. O mesmo conferidor mede os dois
+# pacotes, porque o que ele le e o MESMO `libapp.so`: so muda onde ele mora.
+#
+# MEDIDO no bundle de producao de 10/12/2026
+# (`bichu-prod-1.0.0-2008-e9320cf8.aab`): o Dart viaja em
+# `base/lib/<abi>/libapp.so`, nas mesmas tres ABIs, e o manifesto fica em
+# `base/manifest/AndroidManifest.xml`. Esse manifesto NAO e o XML binario do
+# APK: e protobuf, e as cadeias dele sao UTF-8 -- `1.0.0` aparece 1x em `utf-8`
+# e 0x em `utf-16-le`, o inverso exato do APK. Procurar UTF-16LE num bundle
+# reprovaria todo bundle correto.
+#
+# O pacote e tratado como bundle SO quando nao tem nenhum `lib/<abi>/libapp.so`
+# na raiz: APK continua sendo lido exatamente como era.
+PREFIXO_NO_AAB = "base/lib/"
+MANIFESTO_NO_AAB = "base/manifest/AndroidManifest.xml"
+
 
 # ---------------------------------------------------------------------------
 # A ARMADILHA DO `localhost` (03/11/2026), E AS DUAS PECAS QUE ELA EXIGIU AQUI
@@ -190,8 +206,9 @@ class Reprova(Exception):
     """Reprovacao com motivo legivel. Quem chama imprime e sai 1."""
 
 
-def _bytes_do_zip(apk: str) -> tuple[dict[str, bytes], bytes]:
-    """Devolve `{caminho: conteudo}` dos `libapp.so` e o manifesto bruto.
+def _bytes_do_zip(apk: str) -> tuple[dict[str, bytes], bytes, str, str]:
+    """Devolve `{caminho: conteudo}` dos `libapp.so`, o manifesto bruto, o
+    caminho do manifesto dentro do pacote e a codificacao das cadeias dele.
 
     **Reprova quando nao acha.** Portao que nao encontra o que conferir fica
     verde por vazio, e e assim que esta classe de defeito passa despercebida.
@@ -209,7 +226,19 @@ def _bytes_do_zip(apk: str) -> tuple[dict[str, bytes], bytes]:
                 for n in nomes
                 if n.startswith("lib/") and n.endswith("/" + PADRAO_DO_LIBAPP)
             }
-            manifesto = z.read(MANIFESTO) if MANIFESTO in nomes else b""
+            nome_do_manifesto, codificacao = MANIFESTO, "utf-16-le"
+            if not libapps:
+                libapps = {
+                    n: z.read(n)
+                    for n in nomes
+                    if n.startswith(PREFIXO_NO_AAB)
+                    and n.endswith("/" + PADRAO_DO_LIBAPP)
+                }
+                if libapps:
+                    nome_do_manifesto, codificacao = MANIFESTO_NO_AAB, "utf-8"
+            manifesto = (
+                z.read(nome_do_manifesto) if nome_do_manifesto in nomes else b""
+            )
     except zipfile.BadZipFile as erro:
         raise Reprova(
             f"{apk} nao abre como zip ({erro}). APK e um zip; o que esta ali "
@@ -217,16 +246,18 @@ def _bytes_do_zip(apk: str) -> tuple[dict[str, bytes], bytes]:
         ) from erro
     if not libapps:
         raise Reprova(
-            f"{apk} nao contem nenhum lib/<abi>/{PADRAO_DO_LIBAPP}. O codigo "
+            f"{apk} nao contem nenhum lib/<abi>/{PADRAO_DO_LIBAPP} (APK) nem "
+            f"{PREFIXO_NO_AAB}<abi>/{PADRAO_DO_LIBAPP} (bundle). O codigo "
             "Dart compilado nao entrou no pacote, e e nele que os valores de "
             "`--dart-define` moram"
         )
     if not manifesto:
         raise Reprova(
-            f"{apk} nao contem {MANIFESTO}. Sem ele nao ha como conferir que o "
-            "`versionName` estampado pelo Gradle e o mesmo que foi para o Dart"
+            f"{apk} nao contem {nome_do_manifesto}. Sem ele nao ha como "
+            "conferir que o `versionName` estampado pelo Gradle e o mesmo que "
+            "foi para o Dart"
         )
-    return libapps, manifesto
+    return libapps, manifesto, nome_do_manifesto, codificacao
 
 
 def _valores_do_mapa(caminho: str) -> dict[str, str]:
@@ -294,7 +325,7 @@ def conferir(
             "coisas fica verde por vazio"
         )
 
-    libapps, manifesto = _bytes_do_zip(apk)
+    libapps, manifesto, nome_do_manifesto, codificacao = _bytes_do_zip(apk)
     do_mapa = _valores_do_mapa(mapa)
     # As chaves do arquivo de `--dart-define-from-file` entram sempre: elas sao
     # defines como as outras, e o amontoado as engole igual.
@@ -505,19 +536,22 @@ def conferir(
             f"  {nome}: TERMS_VERSION {valor_dos_termos!r} {quantas_termos}x"
         )
 
-    # O MANIFESTO. XML binario, reserva de strings em UTF-16LE.
-    quantas_manifesto = manifesto.count(versao.encode("utf-16-le"))
+    # O MANIFESTO. No APK, XML binario com a reserva de strings em UTF-16LE;
+    # no bundle, protobuf com as cadeias em UTF-8 (ver `MANIFESTO_NO_AAB`).
+    quantas_manifesto = manifesto.count(versao.encode(codificacao))
     if quantas_manifesto == 0:
         raise Reprova(
-            f"a versao {versao!r} nao esta na reserva de strings de "
-            f"{MANIFESTO} ({len(manifesto)} bytes, UTF-16LE). O Dart recebeu "
+            f"a versao {versao!r} nao esta nas cadeias de "
+            f"{nome_do_manifesto} ({len(manifesto)} bytes, {codificacao}). O "
+            f"Dart recebeu "
             f"{versao!r} e o Gradle estampou OUTRO `versionName` -- que e "
             "precisamente a divergencia de duas origens que este portao existe "
             "para impedir. Olhe o `--build-name` do comando de build e o "
             "`version:` de app/pubspec.yaml"
         )
     laudo.append(
-        f"  {MANIFESTO}: versao {versao!r} {quantas_manifesto}x em UTF-16LE"
+        f"  {nome_do_manifesto}: versao {versao!r} {quantas_manifesto}x em "
+        f"{codificacao}"
     )
     return laudo
 
@@ -573,7 +607,11 @@ def _montar_apk(
     endereco_local_em: tuple[str, ...] = (),
     simbolo_localhost: bool = False,
     negativo: bool = False,
+    bundle: bool = False,
 ) -> str:
+    # `bundle=True` monta o pacote na forma do `.aab`: o Dart em
+    # `base/lib/<abi>/` e o manifesto em protobuf, com a versao em UTF-8.
+    raiz_das_libs = PREFIXO_NO_AAB if bundle else "lib/"
     with zipfile.ZipFile(destino, "w") as z:
         if not sem_libapp:
             for abi in abis:
@@ -595,8 +633,16 @@ def _montar_apk(
                         corpo += b"\x00" + v.encode()
                 if termos:
                     corpo += b"\x00" + termos.encode()
-                z.writestr(f"lib/{abi}/libapp.so", corpo)
-        if not sem_manifesto:
+                z.writestr(f"{raiz_das_libs}{abi}/libapp.so", corpo)
+        if not sem_manifesto and bundle:
+            # A forma MEDIDA no bundle de 10/12/2026: o nome do atributo, e
+            # logo depois o valor como cadeia UTF-8 com o comprimento na frente.
+            corpo = b"\x12\x0bversionName"
+            if versao_no_manifesto:
+                valor = versao_no_manifesto.encode("utf-8")
+                corpo += b"\x1a" + bytes([len(valor)]) + valor
+            z.writestr(MANIFESTO_NO_AAB, corpo)
+        elif not sem_manifesto:
             corpo = b"\x03\x00\x08\x00"
             if versao_no_manifesto:
                 corpo += versao_no_manifesto.encode("utf-16-le")
@@ -887,6 +933,83 @@ def autoteste() -> int:
     esperar_reprova(
         "controle NEGATIVO vazio", completo, negativo=""
     )
+
+    # --- as iscas do BUNDLE DE LOJA (12/12/2026) ---------------------------
+    # O `.aab` guarda o Dart em outro caminho e o manifesto em outra
+    # codificacao. Sem estas, o conferidor poderia "aprovar" um bundle sem ter
+    # aberto `libapp.so` nenhum -- ou reprovar todo bundle correto por procurar
+    # UTF-16LE num manifesto que e UTF-8.
+    esperar_reprova(
+        "BUNDLE com endereco de maquina local em uma das tres ABIs",
+        _montar_apk(
+            os.path.join(tmp, "bundle-endereco-local.aab"),
+            versao_no_dart=_VERSAO,
+            controle=True,
+            do_mapa=True,
+            versao_no_manifesto=_VERSAO,
+            abis=("arm64-v8a", "armeabi-v7a", "x86_64"),
+            endereco_local_em=("x86_64",),
+            bundle=True,
+        ),
+    )
+    esperar_reprova(
+        "BUNDLE com OUTRA versao no manifesto (protobuf, UTF-8)",
+        _montar_apk(
+            os.path.join(tmp, "bundle-manifesto-divergente.aab"),
+            versao_no_dart=_VERSAO,
+            controle=True,
+            do_mapa=True,
+            versao_no_manifesto="1.2.3",
+            abis=("arm64-v8a", "armeabi-v7a", "x86_64"),
+            bundle=True,
+        ),
+    )
+    esperar_reprova(
+        "BUNDLE sem o manifesto em base/manifest/",
+        _montar_apk(
+            os.path.join(tmp, "bundle-sem-manifesto.aab"),
+            versao_no_dart=_VERSAO,
+            controle=True,
+            do_mapa=True,
+            versao_no_manifesto=_VERSAO,
+            sem_manifesto=True,
+            bundle=True,
+        ),
+    )
+    bundle_completo = _montar_apk(
+        os.path.join(tmp, "bundle-completo.aab"),
+        versao_no_dart=_VERSAO,
+        controle=True,
+        do_mapa=True,
+        versao_no_manifesto=_VERSAO,
+        abis=("arm64-v8a", "armeabi-v7a", "x86_64"),
+        bundle=True,
+    )
+    try:
+        laudo_do_bundle = conferir(
+            bundle_completo, _VERSAO, _CONTROLE, mapa, _CHAVES, _TERMOS,
+            controle_negativo=_NEGATIVO, proibidos=_PROIBIDOS,
+        )
+        # Tres ABIs e o manifesto: laudo menor que isso e bundle "aprovado"
+        # sem ter sido aberto.
+        if len(laudo_do_bundle) < 4:
+            print(
+                "REPROVA: o bundle completo passou com laudo de "
+                f"{len(laudo_do_bundle)} linha(s). Conferencia que aprova sem "
+                "medir e o mesmo portao cego",
+                file=sys.stderr,
+            )
+            falhou = True
+        else:
+            print("isca aprovada como deveria: bundle completo nas tres ABIs")
+    except Reprova as erro:
+        print(
+            f"REPROVA: a isca do BUNDLE completo foi REPROVADA ({erro}). O "
+            "conferidor nao le a forma do `.aab`, e reprovaria todo bundle de "
+            "loja correto",
+            file=sys.stderr,
+        )
+        falhou = True
 
     # --- isca que PRECISA ser aprovada -------------------------------------
     # Sem esta, uma conferencia que reprovasse tudo passaria no autoteste

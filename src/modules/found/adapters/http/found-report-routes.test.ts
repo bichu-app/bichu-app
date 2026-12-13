@@ -175,6 +175,9 @@ const armazenamento: ObjectStorage = {
   get: () => {
     throw new Error('A rota HTTP não lê bytes de foto.');
   },
+  abrirLeitura: () => {
+    throw new Error('A rota HTTP não lê bytes de foto.');
+  },
   put: () => Promise.resolve(),
   delete: () => Promise.resolve(),
 };

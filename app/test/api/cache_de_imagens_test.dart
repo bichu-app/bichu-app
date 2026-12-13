@@ -26,6 +26,41 @@ import 'package:flutter_test/flutter_test.dart';
 /// Os dois interruptores da TELA -- o do cache e o da regra de privacidade --,
 /// com o que cada um reprova medido, estao no cabecalho de
 /// `test/telas/cache_de_imagens_na_tela_test.dart`.
+///
+/// ## O TOTAL EM MEMORIA E A MARCA BAIXA (12/12/2026)
+///
+/// Desde esta data o cache nao lista a pasta a cada gravacao: ele mantem o
+/// total em memoria e so despeja acima do teto, descendo ate 80% dele. Os
+/// casos do grupo `o TOTAL em memoria` comparam DOIS numeros de origem
+/// diferente: `bytesEmDisco()`, que e a conta do cache, e `bytesDeVerdade()`,
+/// que e este arquivo listando a pasta por conta propria. Um caso que so
+/// lesse o primeiro mediria a conta contra ela mesma.
+///
+/// Esses casos carimbam o ultimo uso A MAO (`usadoEm`) em vez de dormir 1,1 s
+/// entre gravacoes: a ordem fica exata e o grupo roda em milissegundos. Os
+/// dois casos antigos do teto continuam dormindo de proposito, porque sao
+/// eles que provam que a LEITURA avanca o carimbo no disco de verdade.
+///
+/// Interruptores medidos em 12/12/2026, cada um sozinho, em
+/// `lib/api/cache_de_imagens.dart`, com os casos que reprovam por nome:
+///
+/// - tirar o `- substituido` da conta de `gravar` reprova DOIS: `o total
+///   acompanha o disco ao gravar, SUBSTITUIR e despejar` e `gravacoes
+///   SIMULTANEAS da MESMA chave contam uma vez`;
+/// - trocar `marcaDeDespejo` por `tetoDeBytes` no laco de `_despejar` reprova
+///   TRES: `o despejo so roda ACIMA do teto, e desce ate a marca baixa`, `a
+///   ordem do despejo e a do ULTIMO USO, e nao a da gravacao` e `o despejo
+///   MEDE o disco de novo, e a conta volta a bater`;
+/// - tirar o `if (achado.caminho == poupar) continue;` reprova UM: `o arquivo
+///   recem-gravado nunca e o despejado`;
+/// - trocar `_total ??=` por `_total =` em `_totalConhecido`, que e voltar a
+///   varrer a cada gravacao, reprova DOIS: `o total NAO e medido de novo a
+///   cada gravacao` e `o despejo MEDE o disco de novo, e a conta volta a
+///   bater`;
+/// - trocar `_fila.then((_) => tarefa())` por `tarefa()` em `_emFila`, que e
+///   tirar a fila, reprova TRES: `gravacoes SIMULTANEAS nao corrompem o
+///   total`, `gravacoes SIMULTANEAS da MESMA chave contam uma vez` e `uma
+///   rajada que atravessa o teto termina dentro dele`.
 void main() {
   late Directory pasta;
   late CacheDeImagensNoAparelho cache;
@@ -44,6 +79,24 @@ void main() {
 
   Uint8List bytes(int quantos, [int valor = 7]) =>
       Uint8List.fromList(List<int>.filled(quantos, valor));
+
+  ChaveDeImagem chaveDe(Object nome) =>
+      ChaveDeImagem.publica('https://m.bichu.app/p/$nome/card.webp')!;
+
+  File arquivoDe(ChaveDeImagem chave) =>
+      File('${pasta.path}/imagens-bichu/${chave.caminhoRelativo}');
+
+  /// O que o DISCO tem, contado por este arquivo e nao pelo cache.
+  int bytesDeVerdade() => pasta
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => !f.path.endsWith('.parcial'))
+      .fold<int>(0, (soma, f) => soma + f.lengthSync());
+
+  /// Carimba o ultimo uso a mao, em segundos inteiros a partir de uma data
+  /// passada: qualquer gravacao feita agora fica mais nova que todas.
+  void usadoEm(ChaveDeImagem chave, int segundo) => arquivoDe(chave)
+      .setLastModifiedSync(DateTime(2026).add(Duration(seconds: segundo)));
 
   group('a chave e o CAMINHO da URL, e nunca a URL inteira', () {
     // O ACHADO QUE DECIDE O DESENHO, medido no servidor e nao suposto: a foto
@@ -295,6 +348,298 @@ void main() {
 
       expect(await cache.gravar(chave, bytes(200)), isFalse);
       expect(await cache.bytesEmDisco(), 0);
+    });
+  });
+
+  group('o TOTAL em memoria', () {
+    test('o total acompanha o disco ao gravar, SUBSTITUIR e despejar', () async {
+      bancada(teto: 1000);
+      final a = chaveDe('a');
+      final b = chaveDe('b');
+
+      await cache.gravar(a, bytes(100));
+      await cache.gravar(b, bytes(60));
+      expect(await cache.bytesEmDisco(), 160);
+      expect(bytesDeVerdade(), 160);
+
+      // SUBSTITUIR, para menor e depois para maior.
+      await cache.gravar(a, bytes(40));
+      expect(
+        await cache.bytesEmDisco(),
+        100,
+        reason: 'REPROVA: gravar de novo a MESMA chave contou em dobro. O '
+            'disco tem um arquivo so com aquele nome; uma conta que soma as '
+            'duas gravacoes enche sozinha e despeja imagem boa para abrir '
+            'espaco que nunca foi ocupado.',
+      );
+      expect(bytesDeVerdade(), 100);
+      await cache.gravar(a, bytes(300));
+      expect(await cache.bytesEmDisco(), 360);
+      expect(bytesDeVerdade(), 360);
+
+      // DESPEJAR: 360 + 400 + 300 = 1060 passa do teto; sai `a`, o de uso
+      // mais antigo, e 760 ja cabe na marca de 800.
+      usadoEm(a, 1);
+      usadoEm(b, 2);
+      final c = chaveDe('c');
+      await cache.gravar(c, bytes(400));
+      usadoEm(c, 3);
+      await cache.gravar(chaveDe('d'), bytes(300));
+
+      expect(arquivoDe(a).existsSync(), isFalse);
+      expect(
+        await cache.bytesEmDisco(),
+        bytesDeVerdade(),
+        reason: 'REPROVA: depois do despejo a conta em memoria e o disco '
+            'discordam. O que o despejo apaga tem de sair do total.',
+      );
+      expect(bytesDeVerdade(), 760);
+    });
+
+    test('o total NAO e medido de novo a cada gravacao', () async {
+      // O defeito que esta frente tira: uma listagem recursiva da pasta, mais
+      // uma consulta por arquivo, a CADA imagem gravada. O intruso posto por
+      // fora e a sonda: quem listar a pasta de novo o enxerga.
+      bancada(teto: 1000);
+      await cache.gravar(chaveDe(1), bytes(100));
+      File('${pasta.path}/imagens-bichu/publica/intruso')
+          .writeAsBytesSync(bytes(50));
+      await cache.gravar(chaveDe(2), bytes(100));
+
+      expect(
+        bytesDeVerdade(),
+        250,
+        reason: 'O CONTROLE POSITIVO: sem o intruso no disco, o 200 abaixo '
+            'nao distinguiria conta em memoria de pasta listada de novo.',
+      );
+      expect(
+        await cache.bytesEmDisco(),
+        200,
+        reason: 'REPROVA: a segunda gravacao enxergou um arquivo que so uma '
+            'nova varredura da pasta acharia. Varrer a cada gravacao e o '
+            'custo que travava a thread de UI com o cache cheio.',
+      );
+    });
+
+    test('o despejo MEDE o disco de novo, e a conta volta a bater', () async {
+      // O outro lado do caso acima: a conta em memoria pode se afastar do
+      // disco (o sistema limpa a pasta de cache quando quer), e o despejo e
+      // onde ela se acerta.
+      bancada(teto: 1000);
+      final primeira = chaveDe(1);
+      await cache.gravar(primeira, bytes(400));
+      usadoEm(primeira, 1);
+      final intruso = File('${pasta.path}/imagens-bichu/publica/intruso')
+        ..writeAsBytesSync(bytes(300));
+      intruso.setLastModifiedSync(DateTime(2026).add(const Duration(seconds: 2)));
+      final segunda = chaveDe(2);
+      await cache.gravar(segunda, bytes(400));
+      usadoEm(segunda, 3);
+
+      // Na conta: 800 + 300 = 1100, acima do teto. No disco: 1400.
+      await cache.gravar(chaveDe(3), bytes(300));
+
+      expect(await cache.bytesEmDisco(), bytesDeVerdade());
+      expect(bytesDeVerdade(), lessThanOrEqualTo(cache.marcaDeDespejo));
+    });
+
+    test('a primeira varredura conta o que JA estava no disco', () async {
+      // O processo novo: o total nao sobrevive ao aplicativo fechado, o disco
+      // sim. E `.parcial` que sobrou de uma escrita interrompida nao e imagem.
+      bancada(teto: 1000);
+      await cache.gravar(chaveDe(1), bytes(100));
+      await cache.gravar(chaveDe(2), bytes(60));
+      File('${arquivoDe(chaveDe(3)).path}.parcial').writeAsBytesSync(bytes(77));
+
+      final outroProcesso = CacheDeImagensNoAparelho(
+        pasta: () async => pasta,
+        tetoDeBytes: 1000,
+      );
+
+      expect(await outroProcesso.bytesEmDisco(), 160);
+      // 160 + 500 + 400 = 1060 (o `.parcial` de 77 nao conta): sem a
+      // varredura, o cache novo partiria de zero e deixaria o disco passar do
+      // teto sem despejar.
+      await outroProcesso.gravar(chaveDe(4), bytes(500));
+      await outroProcesso.gravar(chaveDe(5), bytes(400));
+      expect(bytesDeVerdade(), lessThanOrEqualTo(1000));
+      expect(await outroProcesso.bytesEmDisco(), bytesDeVerdade());
+    });
+
+    test('gravacoes SIMULTANEAS nao corrompem o total', () async {
+      bancada(teto: 1000);
+
+      final resultados = await Future.wait(<Future<bool>>[
+        for (var i = 0; i < 8; i++) cache.gravar(chaveDe(i), bytes(50)),
+      ]);
+
+      expect(resultados, everyElement(isTrue));
+      expect(
+        await cache.bytesEmDisco(),
+        400,
+        reason: 'REPROVA: oito gravacoes disparadas juntas perderam soma. '
+            'Cada uma leu o total antes de a outra escrever o dela.',
+      );
+      expect(bytesDeVerdade(), 400);
+    });
+
+    test('gravacoes SIMULTANEAS da MESMA chave contam uma vez', () async {
+      // Caso real, e nao de bancada: a mesma foto em duas larguras na mesma
+      // tela dispara duas cargas, e as duas gravam a mesma chave.
+      bancada(teto: 1000);
+      final mesma = chaveDe('mesma');
+
+      final resultados = await Future.wait(<Future<bool>>[
+        cache.gravar(mesma, bytes(70)),
+        cache.gravar(mesma, bytes(70)),
+        cache.gravar(mesma, bytes(70)),
+      ]);
+
+      expect(resultados, everyElement(isTrue));
+      expect(await cache.bytesEmDisco(), 70);
+      expect(bytesDeVerdade(), 70);
+      expect(await cache.ler(mesma), bytes(70));
+    });
+
+    test('uma rajada que atravessa o teto termina dentro dele', () async {
+      // Trinta gravacoes juntas, varios despejos no caminho. Se dois despejos
+      // corressem ao mesmo tempo, cada um descontaria os arquivos que o outro
+      // apagou e a conta terminaria abaixo do disco.
+      bancada(teto: 1000);
+
+      await Future.wait(<Future<bool>>[
+        for (var i = 0; i < 30; i++) cache.gravar(chaveDe(i), bytes(100)),
+      ]);
+
+      expect(bytesDeVerdade(), lessThanOrEqualTo(1000));
+      expect(bytesDeVerdade(), greaterThanOrEqualTo(cache.marcaDeDespejo));
+      expect(await cache.bytesEmDisco(), bytesDeVerdade());
+    });
+
+    test('`esquecerPessoa` nao deixa a conta acima do disco', () async {
+      bancada(teto: 1000);
+      final dela = ChaveDeImagem.dePessoa(
+        'https://m.bichu.app/u/4b2e/thumb.webp',
+        apelido: 'marina',
+      )!;
+      await cache.gravar(dela, bytes(300));
+      await cache.gravar(chaveDe(1), bytes(64));
+      expect(await cache.bytesEmDisco(), 364);
+
+      await cache.esquecerPessoa('marina');
+
+      expect(bytesDeVerdade(), 64);
+      expect(await cache.bytesEmDisco(), 64);
+    });
+
+    test('pasta apagada por fora: `ler` devolve NULO e `gravar` recria', () async {
+      // A pasta de cache e do sistema, que a limpa quando falta espaco.
+      bancada();
+      final chave = chaveDe(1);
+      await cache.gravar(chave, bytes(64));
+      Directory('${pasta.path}/imagens-bichu').deleteSync(recursive: true);
+
+      expect(await cache.ler(chave), isNull);
+      expect(await cache.gravar(chave, bytes(64)), isTrue);
+      expect(await cache.ler(chave), bytes(64));
+    });
+  });
+
+  group('a MARCA BAIXA do despejo', () {
+    test('o despejo so roda ACIMA do teto, e desce ate a marca baixa', () async {
+      bancada(teto: 1000);
+      expect(cache.marcaDeDespejo, 800);
+      final chaves = <ChaveDeImagem>[for (var i = 0; i < 13; i++) chaveDe(i)];
+
+      for (var i = 0; i < 10; i++) {
+        await cache.gravar(chaves[i], bytes(100));
+        usadoEm(chaves[i], i);
+      }
+      expect(
+        chaves.take(10).every((c) => arquivoDe(c).existsSync()),
+        isTrue,
+        reason: 'REPROVA: saiu imagem com o cache NO teto, e nao acima dele. '
+            'Mil bytes num teto de mil cabem.',
+      );
+      expect(await cache.bytesEmDisco(), 1000);
+
+      // A decima primeira passa do teto: 1100. Saem as TRES de uso mais
+      // antigo, e nao uma so, ate os 800 da marca.
+      await cache.gravar(chaves[10], bytes(100));
+      usadoEm(chaves[10], 10);
+
+      expect(
+        <bool>[for (final c in chaves.take(11)) arquivoDe(c).existsSync()],
+        <bool>[false, false, false, true, true, true, true, true, true, true, true],
+        reason: 'REPROVA: o despejo nao parou na marca baixa de 800 bytes. '
+            'Parando no proprio teto ele deixa o cache encostado nele, e '
+            'cada gravacao seguinte paga outro despejo, que e uma varredura '
+            'inteira da pasta.',
+      );
+      expect(await cache.bytesEmDisco(), 800);
+      expect(bytesDeVerdade(), 800);
+
+      // A FOLGA: as duas gravacoes seguintes nao tiram ninguem.
+      await cache.gravar(chaves[11], bytes(100));
+      usadoEm(chaves[11], 11);
+      await cache.gravar(chaves[12], bytes(100));
+
+      expect(
+        chaves.skip(3).every((c) => arquivoDe(c).existsSync()),
+        isTrue,
+        reason: 'REPROVA: uma gravacao logo depois do despejo despejou de '
+            'novo. A marca baixa existe para abrir folga entre um despejo e '
+            'o seguinte.',
+      );
+      expect(await cache.bytesEmDisco(), 1000);
+    });
+
+    test('a ordem do despejo e a do ULTIMO USO, e nao a da gravacao', () async {
+      bancada(teto: 500);
+      final chaves = <ChaveDeImagem>[for (var i = 0; i < 6; i++) chaveDe(i)];
+      for (var i = 0; i < 5; i++) {
+        await cache.gravar(chaves[i], bytes(100));
+      }
+      // Do uso mais antigo para o mais novo: 3, 0, 4, 1, 2.
+      usadoEm(chaves[3], 1);
+      usadoEm(chaves[0], 2);
+      usadoEm(chaves[4], 3);
+      usadoEm(chaves[1], 4);
+      usadoEm(chaves[2], 5);
+
+      // 600 passa de 500; a marca e 400, entao saem as DUAS de uso mais
+      // antigo: a 3 e a 0.
+      await cache.gravar(chaves[5], bytes(100));
+
+      expect(
+        <bool>[for (final c in chaves) arquivoDe(c).existsSync()],
+        <bool>[false, true, true, false, true, true],
+        reason: 'REPROVA: o despejo nao seguiu o carimbo de ultimo uso. A '
+            'ordem cobrada e 3, 0, 4, 1, 2, que nao e a da gravacao nem a '
+            'do nome do arquivo.',
+      );
+    });
+
+    test('o arquivo recem-gravado nunca e o despejado', () async {
+      // O recem-gravado (90) e maior que a marca (80). Sem poupa-lo, o laco
+      // tiraria o antigo, continuaria acima da marca e apagaria o arquivo
+      // sobre o qual `gravar` acabou de responder verdadeiro.
+      bancada(teto: 100);
+      final antigo = chaveDe('antigo');
+      final novo = chaveDe('novo');
+      await cache.gravar(antigo, bytes(50));
+      usadoEm(antigo, 1);
+
+      expect(await cache.gravar(novo, bytes(90)), isTrue);
+
+      expect(await cache.ler(antigo), isNull);
+      expect(
+        await cache.ler(novo),
+        isNotNull,
+        reason: 'REPROVA: `gravar` devolveu verdadeiro e o despejo apagou o '
+            'proprio arquivo gravado.',
+      );
+      expect(await cache.bytesEmDisco(), 90);
     });
   });
 
