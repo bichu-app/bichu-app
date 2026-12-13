@@ -602,3 +602,194 @@ void describe('o formulario "quero cadastrar meu negocio" do site', () => {
     assert.deepEqual(passos, []);
   });
 });
+
+/**
+ * A REGUA E O CARACTERE, como no contrato e no banco.
+ *
+ * O contrato conta `minLength`/`maxLength` em caracteres e o `CHECK` do banco
+ * usa `char_length`. O servico media `valor.length`, que conta unidades UTF-16:
+ * um emoji vale duas. Medido por HTTP em 13/12/2026, antes do conserto:
+ *
+ * - `name: " \u{1F600} "` respondia `500` (o aparo deixa UM caractere, que
+ *   valia 2 no servico e 1 no `CHECK site_contact_messages_nome_tamanho`), e o
+ *   mesmo em `message`, `city` e `neighborhood`;
+ * - um nome de 120 emojis, que o contrato aceita, era recusado com `too_long`.
+ *
+ * Cada caso daqui reprova com `valor.length` de volta em `erroDeTamanho`.
+ */
+void describe('a regua dos formularios do site e o CARACTERE, e nao a unidade UTF-16', () => {
+  /** Um caractere fora do plano basico: UM para o contrato e o banco, DOIS em `.length`. */
+  const EMOJI = '\u{1F600}';
+
+  void it('a premissa: o emoji e um caractere e duas unidades', () => {
+    assert.equal(EMOJI.length, 2);
+    assert.equal([...EMOJI].length, 1);
+  });
+
+  void it('PISO do contato: um emoji entre espacos reprova em `name` e em `message`, sem gravar', async () => {
+    const { servico, passos } = bancada();
+
+    assert.deepEqual(
+      await recusa(servico.registrarContato({ ...CONTATO_BOM, name: ` ${EMOJI} ` })),
+      [{ field: 'name', code: 'too_short' }],
+      'REPROVA: um nome de UM caractere passou pelo piso de 2. O `CHECK` do banco ' +
+        'conta caracteres e recusa a linha, e quem preencheu recebe 500.',
+    );
+    assert.deepEqual(await recusa(servico.registrarContato({ ...CONTATO_BOM, message: ` ${EMOJI} ` })), [
+      { field: 'message', code: 'too_short' },
+    ]);
+    assert.deepEqual(passos, [], 'REPROVA: o corpo recusado chegou a gravacao ou ao aviso.');
+  });
+
+  void it('CONTRAPESO do piso: dois emojis sao dois caracteres, e passam', async () => {
+    const { servico, passos } = bancada();
+
+    await servico.registrarContato({ ...CONTATO_BOM, name: ` ${EMOJI}${EMOJI} `, message: `${EMOJI}${EMOJI}` });
+
+    const gravado = passos[0];
+    assert.ok(gravado?.passo === 'gravar-contato');
+    assert.equal(gravado.contato.nome, `${EMOJI}${EMOJI}`);
+    assert.equal(gravado.contato.mensagem, `${EMOJI}${EMOJI}`);
+  });
+
+  void it('TETO do contato: 120 emojis no nome e 4000 na mensagem passam, e chegam inteiros', async () => {
+    const { servico, passos } = bancada();
+    const nome = EMOJI.repeat(120);
+    const mensagem = EMOJI.repeat(4000);
+
+    await servico.registrarContato({ ...CONTATO_BOM, name: nome, message: mensagem });
+
+    const gravado = passos[0];
+    assert.ok(
+      gravado?.passo === 'gravar-contato',
+      'REPROVA: 120 caracteres de nome ou 4000 de mensagem foram recusados. O ' +
+        'contrato e o banco aceitam; contar unidades UTF-16 dobra o emoji.',
+    );
+    assert.equal(gravado.contato.nome, nome);
+    assert.equal(gravado.contato.mensagem, mensagem);
+  });
+
+  void it('TETO do contato, do outro lado: 121 emojis no nome e 4001 na mensagem reprovam', async () => {
+    const { servico, passos } = bancada();
+
+    assert.deepEqual(
+      await recusa(
+        servico.registrarContato({ ...CONTATO_BOM, name: EMOJI.repeat(121), message: EMOJI.repeat(4001) }),
+      ),
+      [
+        { field: 'name', code: 'too_long' },
+        { field: 'message', code: 'too_long' },
+      ],
+    );
+    assert.deepEqual(passos, []);
+  });
+
+  void it('E-MAIL: o teto de 254 e em caracteres, nos dois lados', async () => {
+    const noTeto = `${EMOJI.repeat(238)}@exemplo.invalid`;
+    assert.equal([...noTeto].length, 254);
+
+    const aceito = bancada();
+    await aceito.servico.registrarContato({ ...CONTATO_BOM, email: noTeto });
+    const gravado = aceito.passos[0];
+    assert.ok(
+      gravado?.passo === 'gravar-contato',
+      'REPROVA: um e-mail de 254 caracteres foi recusado pelo tamanho. O `CHECK` do ' +
+        'banco (`char_length(email) BETWEEN 3 AND 254`) o aceita.',
+    );
+    assert.equal(gravado.contato.email, noTeto);
+
+    const recusado = bancada();
+    assert.deepEqual(
+      await recusa(recusado.servico.registrarContato({ ...CONTATO_BOM, email: `${EMOJI}${noTeto}` })),
+      [{ field: 'email', code: 'email_invalid' }],
+    );
+  });
+
+  void it('PISO do pedido: um emoji entre espacos reprova em `city` e em `neighborhood`', async () => {
+    const { servico, passos } = bancada();
+
+    assert.deepEqual(
+      await recusa(
+        servico.registrarInteresse({ ...INTERESSE_BOM, city: ` ${EMOJI} `, neighborhood: ` ${EMOJI} ` }),
+      ),
+      [
+        { field: 'city', code: 'too_short' },
+        { field: 'neighborhood', code: 'too_short' },
+      ],
+      'REPROVA: cidade ou bairro de UM caractere passou pelo piso de 2. Os `CHECK` ' +
+        '`site_establishment_interest_cidade_tamanho` e `..._bairro_tamanho` recusam.',
+    );
+    assert.deepEqual(passos, []);
+  });
+
+  void it('TETO do pedido: 80 emojis em cidade e bairro passam; 81 reprovam', async () => {
+    const noTeto = bancada();
+    await noTeto.servico.registrarInteresse({
+      ...INTERESSE_BOM,
+      city: EMOJI.repeat(80),
+      neighborhood: EMOJI.repeat(80),
+    });
+    const gravado = noTeto.passos[0];
+    assert.ok(gravado?.passo === 'gravar-interesse', 'REPROVA: 80 caracteres de cidade ou bairro foram recusados.');
+    assert.equal(gravado.interesse.cidade, EMOJI.repeat(80));
+    assert.equal(gravado.interesse.bairro, EMOJI.repeat(80));
+
+    const acima = bancada();
+    assert.deepEqual(
+      await recusa(
+        acima.servico.registrarInteresse({
+          ...INTERESSE_BOM,
+          city: EMOJI.repeat(81),
+          neighborhood: EMOJI.repeat(81),
+        }),
+      ),
+      [
+        { field: 'city', code: 'too_long' },
+        { field: 'neighborhood', code: 'too_long' },
+      ],
+    );
+  });
+
+  void it('CONTATO DO NEGOCIO, piso de 3: `@` mais um emoji sao dois caracteres, e reprovam pelo tamanho', async () => {
+    const { servico } = bancada();
+
+    assert.deepEqual(
+      await recusa(
+        servico.registrarInteresse({
+          ...INTERESSE_BOM,
+          public_contact: { kind: 'instagram', value: ` @${EMOJI} ` },
+        }),
+      ),
+      [{ field: 'public_contact.value', code: 'too_short' }],
+    );
+  });
+
+  void it('CONTATO DO NEGOCIO, teto de 120: um site de 120 caracteres com emoji passa; 121 reprova', async () => {
+    const site = `https://exemplo.invalid/${EMOJI.repeat(96)}`;
+    assert.equal([...site].length, 120);
+
+    const noTeto = bancada();
+    await noTeto.servico.registrarInteresse({
+      ...INTERESSE_BOM,
+      public_contact: { kind: 'website', value: site },
+    });
+    const gravado = noTeto.passos[0];
+    assert.ok(
+      gravado?.passo === 'gravar-interesse',
+      'REPROVA: um endereco de 120 caracteres foi recusado. O contrato e o `CHECK` ' +
+        '`site_establishment_interest_contato_tamanho` o aceitam.',
+    );
+    assert.equal(gravado.interesse.contatoValor, site);
+
+    const acima = bancada();
+    assert.deepEqual(
+      await recusa(
+        acima.servico.registrarInteresse({
+          ...INTERESSE_BOM,
+          public_contact: { kind: 'website', value: `${site}${EMOJI}` },
+        }),
+      ),
+      [{ field: 'public_contact.value', code: 'too_long' }],
+    );
+  });
+});
