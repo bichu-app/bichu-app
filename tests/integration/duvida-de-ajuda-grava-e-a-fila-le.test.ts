@@ -637,4 +637,78 @@ void describe('A duvida de ajuda grava em help_requests, e a fila do painel a le
         'e ela existe para o tutor receber um erro que ele consegue consertar.',
     );
   });
+
+  // -------------------------------------------------------------------------
+  // A REGUA E O CARACTERE. O contrato (`ucs2length` do Ajv) e o banco
+  // (`char_length`) contam caracteres; `valor.length` conta unidades UTF-16, e
+  // um emoji vale duas. Medido por HTTP contra a API da pilha efemera em
+  // 13/12/2026, antes do conserto: os dois casos de piso respondiam 500, com
+  // `help_requests_assunto_tamanho` e `help_requests_corpo_tamanho` no log, e
+  // o caso de teto respondia 400 `too_long`.
+  // -------------------------------------------------------------------------
+  void it('um emoji entre espacos e 400 em `subject` e em `body`, e nao 500', async () => {
+    const EMOJI = '\u{1F600}';
+    for (const campo of ['subject', 'body'] as const) {
+      const resposta = await chamar({
+        subject: 'Assunto suficiente',
+        body: 'Texto suficiente aqui.',
+        [campo]: ` ${EMOJI} `,
+      });
+      assert.equal(
+        resposta.status,
+        400,
+        `REPROVA: \`${campo}\` com um emoji entre espacos respondeu ${String(resposta.status)}. ` +
+          '500 significa que o servico mediu em unidades UTF-16: o aparo deixa UM ' +
+          'caractere, que vale 2 em `.length` e passa no piso de 2, e o `CHECK` do ' +
+          'banco, que conta com `char_length`, recusa a linha.',
+      );
+      assert.deepEqual(
+        (resposta.corpo as { errors?: { field: string; code: string }[] }).errors?.map((e) => ({
+          field: e.field,
+          code: e.code,
+        })),
+        [{ field: campo, code: 'too_short' }],
+        'REPROVA: a recusa nao tem o formato dos outros campos (`too_short` no campo).',
+      );
+    }
+  });
+
+  void it('o teto EXATO em emoji passa, e a linha chega inteira ao banco', async () => {
+    const EMOJI = '\u{1F600}';
+    // O assunto leva a marca no fim para ser achado, e fecha em 120 CARACTERES.
+    const marca = randomUUID().slice(0, 8);
+    const assunto = `${EMOJI.repeat(120 - marca.length)}${marca}`;
+    const texto = EMOJI.repeat(4000);
+    assert.equal([...assunto].length, 120);
+
+    const resposta = await chamar({ subject: assunto, body: texto });
+    assert.equal(
+      resposta.status,
+      202,
+      `REPROVA: 120 caracteres de assunto e 4000 de texto responderam ${String(resposta.status)}. ` +
+        'O contrato e os dois `CHECK` aceitam; 400 `too_long` e o servico contando ' +
+        `unidades UTF-16, em que o emoji vale duas. Corpo: ${JSON.stringify(resposta.corpo)}`,
+    );
+
+    const gravada = await banco.db
+      .selectFrom('help_requests')
+      .select(['subject', 'body'])
+      .where('author_user_id', '=', autor)
+      .executeTakeFirst();
+    assert.equal(gravada?.subject, assunto, 'REPROVA: o assunto gravado nao e o mandado.');
+    assert.equal(gravada?.body, texto, 'REPROVA: o texto gravado nao e o mandado, inteiro.');
+  });
+
+  void it('um caractere acima do teto, em emoji, e 400 e nada e gravado', async () => {
+    const EMOJI = '\u{1F600}';
+    const resposta = await chamar({ subject: EMOJI.repeat(121), body: 'Texto suficiente aqui.' });
+    assert.equal(resposta.status, 400);
+
+    const gravadas = await banco.db
+      .selectFrom('help_requests')
+      .select('ref')
+      .where('author_user_id', '=', autor)
+      .execute();
+    assert.equal(gravadas.length, 0, 'REPROVA: o 400 veio e a linha foi gravada mesmo assim.');
+  });
 });
