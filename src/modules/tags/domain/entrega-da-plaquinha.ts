@@ -41,13 +41,25 @@ export type SaneamentoDoRastreio =
   | { readonly ok: true; readonly pedido: RastreioPedido }
   | { readonly ok: false; readonly code: 'blank_tracking_code' | 'tracking_code_too_long' };
 
+/**
+ * O rastreio como o banco o aceita: APARADO, e de 3 a 64 CARACTERES.
+ *
+ * A regua e o caractere, e nao a unidade UTF-16. O contrato conta
+ * `minLength`/`maxLength` por caractere (o Ajv do Fastify usa `ucs2length`) e o
+ * `CHECK collar_tag_requests_rastreio_tamanho` usa `char_length`; `valor.length`
+ * conta unidades, e um caractere fora do plano basico (um emoji) vale DUAS.
+ * Medido por HTTP em 13/12/2026: 64 emojis, que o contrato e o banco aceitam,
+ * eram recusados com `tracking_code_too_long`. No piso, `" \u{1F600}a"` passa
+ * pelo contrato (tres caracteres), sobra com DOIS no aparo e valia 3 aqui.
+ */
 export function sanearRastreio(bruto: string | null | undefined): SaneamentoDoRastreio {
   if (bruto === undefined) return { ok: true, pedido: { tipo: 'manter' } };
   if (bruto === null) return { ok: true, pedido: { tipo: 'apagar' } };
 
   const limpo = bruto.trim();
-  if (limpo.length < TAMANHO_MINIMO_DO_RASTREIO) return { ok: false, code: 'blank_tracking_code' };
-  if (limpo.length > TAMANHO_MAXIMO_DO_RASTREIO) {
+  const tamanho = [...limpo].length;
+  if (tamanho < TAMANHO_MINIMO_DO_RASTREIO) return { ok: false, code: 'blank_tracking_code' };
+  if (tamanho > TAMANHO_MAXIMO_DO_RASTREIO) {
     return { ok: false, code: 'tracking_code_too_long' };
   }
   return { ok: true, pedido: { tipo: 'definir', codigo: limpo } };
