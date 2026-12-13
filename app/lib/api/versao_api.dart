@@ -1,16 +1,46 @@
 import 'api_client.dart';
 import 'falhas.dart';
 
-/// O veredito do servidor sobre ESTA versao do aplicativo.
+/// `#/components/schemas/AppVersionStatus/properties/verdict` do contrato: o
+/// veredito do servidor sobre ESTA versao do aplicativo.
+///
+/// ## Por que ANCORADO, e nao `/// Local:`
+///
+/// O valor VEM do servidor, no campo `verdict` de `getAppVersionStatus`, e a
+/// lista e fechada na spec. Ate 12/12/2026 este enum era pelado e a traducao
+/// morava num mapa solto em [VersaoApi]: o portao de conformidade nao via os
+/// tres literais, e um veredito renomeado no contrato nao reprovava nada. Aqui
+/// o custo do silencio e o pior possivel, porque veredito que o app nao
+/// reconhece vira [liberado]: `update_required` renomeado deixaria de fechar
+/// a versao que o servidor mandou fechar, sem erro em lugar nenhum.
+///
+/// O codigo de fio fica na constante porque o portao compara o primeiro
+/// literal de cada uma com a lista do contrato, e enum ancorado sem literal
+/// reprova em `enum-sem-valores-lidos`.
 enum VereditoDeVersao {
   /// Esta versao serve. **E o valor de toda ausencia e de toda falha.**
-  liberado,
+  liberado('supported'),
 
   /// Ha versao nova e esta ainda funciona.
-  recomendado,
+  recomendado('update_recommended'),
 
   /// Esta versao nao serve mais.
-  bloqueado,
+  bloqueado('update_required');
+
+  const VereditoDeVersao(this.codigo);
+
+  /// O valor que chega em `verdict`.
+  final String codigo;
+
+  /// Devolve **nulo para veredito desconhecido**, e nao um valor de queda:
+  /// quem decide o que o desconhecido significa e [VersaoApi.consultar], num
+  /// lugar so, e la ele e [liberado].
+  static VereditoDeVersao? porCodigo(String codigo) {
+    for (final veredito in VereditoDeVersao.values) {
+      if (veredito.codigo == codigo) return veredito;
+    }
+    return null;
+  }
 }
 
 /// O que o portao de versao recebeu do servidor.
@@ -50,12 +80,6 @@ class VersaoApi {
 
   static const String caminho = '/app/version-status';
 
-  static const Map<String, VereditoDeVersao> _vereditos = <String, VereditoDeVersao>{
-    'supported': VereditoDeVersao.liberado,
-    'update_recommended': VereditoDeVersao.recomendado,
-    'update_required': VereditoDeVersao.bloqueado,
-  };
-
   /// Pergunta o veredito. **Nunca lanca, e nunca bloqueia por falha.**
   Future<RespostaDeVersao> consultar({
     required String plataforma,
@@ -70,7 +94,8 @@ class VersaoApi {
       );
       final bruto = json['verdict'];
       if (bruto is! String) return const RespostaDeVersao.liberado();
-      final veredito = _vereditos[bruto] ?? VereditoDeVersao.liberado;
+      final veredito =
+          VereditoDeVersao.porCodigo(bruto) ?? VereditoDeVersao.liberado;
       if (veredito == VereditoDeVersao.liberado) {
         return const RespostaDeVersao.liberado();
       }
