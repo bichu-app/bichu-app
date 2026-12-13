@@ -41,6 +41,12 @@ const List<MotivoDeDenuncia> motivosDePublicacao = <MotivoDeDenuncia>[
 ];
 
 /// O que se denuncia. Tres alvos, tres listas, tres rotas.
+///
+/// Local: qual dos tres alvos a folha de denuncia esta mostrando, decidido no
+/// aparelho por quem abre a folha. O alvo nao trafega: ele nao e campo de
+/// corpo nenhum, e sim a ROTA que quem abre a folha escolhe ao enviar. O que
+/// vai ao contrato e o `valor` do [MotivoDeDenuncia] escolhido, e por isso
+/// este enum nao carrega codigo de fio.
 enum AlvoDaDenuncia {
   perfil,
   foto,
