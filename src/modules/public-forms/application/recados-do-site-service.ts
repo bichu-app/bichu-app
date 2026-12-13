@@ -82,23 +82,47 @@ export interface RecadosDoSiteService {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * O TAMANHO EM CARACTERES, que e a regua do contrato e do banco.
+ *
+ * `valor.length` conta unidades UTF-16, e um caractere fora do plano basico (um
+ * emoji) vale DUAS. O `minLength`/`maxLength` do contrato conta caracteres (o
+ * Ajv do Fastify usa `ucs2length`), e o `CHECK` do banco tambem (`char_length`).
+ * Medir aqui em unidades fazia este servico discordar dos dois, nos dois
+ * sentidos, e os dois foram medidos por HTTP em 13/12/2026:
+ *
+ * - no PISO: `" \u{1F600} "` passava pelo contrato (tres caracteres), virava UM
+ *   caractere no aparo, valia 2 aqui, passava, e o `CHECK` recusava -- `500`
+ *   em vez de `400`;
+ * - no TETO: um nome de 120 emojis, que o contrato e o banco aceitam, valia
+ *   240 aqui e era recusado com `too_long`.
+ *
+ * E a mesma conta de `errosDeTexto` (rede), que ja mede `display_name` e
+ * `note` deste formulario: `[...valor].length` itera por caractere.
+ */
+function tamanhoEmCaracteres(valor: string): number {
+  return [...valor].length;
+}
+
 function erroDeTamanho(
   valor: string,
   campo: string,
   minimo: number,
   maximo: number,
 ): ProblemFieldError | undefined {
-  if (valor.length < minimo) {
+  const tamanho = tamanhoEmCaracteres(valor);
+  if (tamanho < minimo) {
     return { field: campo, code: 'too_short', message: 'Escreva um pouco mais: tem de sobrar texto depois dos espacos.' };
   }
-  if (valor.length > maximo) {
+  if (tamanho > maximo) {
     return { field: campo, code: 'too_long', message: `Encurte para no maximo ${String(maximo)} caracteres.` };
   }
   return undefined;
 }
 
 function erroDeEmail(valor: string, campo: string): ProblemFieldError | undefined {
-  if (valor.length < PISO_DO_EMAIL || valor.length > TETO_DO_EMAIL || !EMAIL.test(valor)) {
+  const tamanho = tamanhoEmCaracteres(valor);
+  if (tamanho < PISO_DO_EMAIL || tamanho > TETO_DO_EMAIL || !EMAIL.test(valor)) {
     return { field: campo, code: 'email_invalid', message: 'Escreva um e-mail valido, assim: nome@exemplo.com.' };
   }
   return undefined;
@@ -113,7 +137,11 @@ function errosDoContato(
   const tamanho = erroDeTamanho(valor, campo, PISO_DO_CONTATO, TETO_DO_CONTATO);
   if (tamanho !== undefined) return [tamanho];
   if (contato.kind === 'website') {
-    return errosDoEnderecoCompleto(campo, valor, { prefixo: 'public_contact', teto: TETO_DO_CONTATO });
+    // SEM `teto` aqui, de proposito: o tamanho ja foi conferido na linha de
+    // cima, em caracteres. `errosDoEnderecoCompleto` mede o teto dele em
+    // unidades UTF-16, e passar 120 de novo recusaria com outro codigo o
+    // endereco de 120 caracteres que o contrato e o banco aceitam.
+    return errosDoEnderecoCompleto(campo, valor, { prefixo: 'public_contact' });
   }
   if (!valor.startsWith('@') || conferencias.handleDoInstagram(valor) === null) {
     return [
