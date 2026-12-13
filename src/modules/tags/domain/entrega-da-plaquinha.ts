@@ -51,6 +51,9 @@ export type SaneamentoDoRastreio =
  * Medido por HTTP em 13/12/2026: 64 emojis, que o contrato e o banco aceitam,
  * eram recusados com `tracking_code_too_long`. No piso, `" \u{1F600}a"` passa
  * pelo contrato (tres caracteres), sobra com DOIS no aparo e valia 3 aqui.
+ *
+ * `codigo` e o valor que vai para a coluna. Quem grava usa ELE, e nunca o texto
+ * que chegou: ver [rastreioAGravar].
  */
 export function sanearRastreio(bruto: string | null | undefined): SaneamentoDoRastreio {
   if (bruto === undefined) return { ok: true, pedido: { tipo: 'manter' } };
@@ -63,4 +66,20 @@ export function sanearRastreio(bruto: string | null | undefined): SaneamentoDoRa
     return { ok: false, code: 'tracking_code_too_long' };
   }
   return { ok: true, pedido: { tipo: 'definir', codigo: limpo } };
+}
+
+/**
+ * O que a escrita recebe: ausente MANTEM, `null` APAGA, texto DEFINE.
+ *
+ * O texto e o SANEADO. Medido por HTTP em 13/12/2026: o servico conferia o
+ * rastreio aparado e gravava o que tinha chegado, entao `" BR123456789XX "`
+ * passava pela conferencia e o banco recusava a linha em
+ * `collar_tag_requests_rastreio_sem_borda_em_branco` -- **500** para um codigo
+ * colado com um espaco, que o contrato promete aparar ("espaco nas bordas e
+ * removido antes de gravar").
+ */
+export function rastreioAGravar(pedido: RastreioPedido): string | null | undefined {
+  if (pedido.tipo === 'manter') return undefined;
+  if (pedido.tipo === 'apagar') return null;
+  return pedido.codigo;
 }
