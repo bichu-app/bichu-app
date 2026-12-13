@@ -21,6 +21,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bichu/analytics/analitica.dart';
 import 'package:bichu/api/cache_de_imagens.dart';
 // `BichuAlvoDeToque.critico` e `BichuEspaco.e2`: a altura da barra flutuante
 // que `desencostarDaBarraDeTopo` precisa vencer sai do MESMO token que a casca
@@ -814,6 +815,12 @@ Future<DepositoDeIntencaoEmMemoria> abrirOApp(
   /// e isso que mantem o portao do QR (`qr_na_tela_test.dart`, "a imagem nao
   /// encosta no disco do app") medindo o que ele sempre mediu.
   CacheDeImagensNoAparelho? cacheDeImagens,
+  /// A MEDICAO do app. Nulo cai na inerte, que e o padrao do `BichuApp`.
+  ///
+  /// Entra por aqui para o caso que precisa VER o que a arvore montada mandou
+  /// medir -- o nome de tela de um erro exibido, por exemplo -- sem montar o
+  /// Firebase (`test/analytics/nome_da_tela_atual_test.dart`).
+  Analitica? analitica,
 }) async {
   AppConfig.limparParaTeste();
   // O envelope de intencao vai EM MEMORIA aqui, sempre.
@@ -844,6 +851,7 @@ Future<DepositoDeIntencaoEmMemoria> abrirOApp(
         depositoDaCidade: depositoDaCidade ?? DepositoDaCidadeEmMemoria(),
         cofreDoQr: cofreDoQr,
         cacheDeImagens: cacheDeImagens,
+        analitica: analitica,
         depositoDaFila: depositoDaFila ?? DepositoDaFilaEmMemoria(),
         depositoDeFotos: depositoDeFotos ?? DepositoDeFotosEmMemoria(),
         camera: camera ?? const CameraNaoEmbarcada(),
