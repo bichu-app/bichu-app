@@ -23,15 +23,66 @@ ambientes:
   #
   # Repare que NAO ha subdominio `api.`: a API e servida na raiz do host, sob
   # `/v1`. `https://api.hml.bichu.app` nao resolve.
+  #
+  # MEDIDO EM 13/12/2026: ESTE AMBIENTE NAO REPROVA PELO CORTE DE DNS DE 09/12.
+  # O motivo de hoje e o mesmo que esta nos registros da esteira de 02/10, de
+  # 08/12 e de 12/12 (o ultimo verde deste fluxo e de 24/09). O endereco esta
+  # certo, `hml.bichu.app` nao mudou de maquina, e as assercoes 1 e 2 passam: os
+  # dois caminhos respondem 401 sem credencial, com `www-authenticate: Basic`
+  # da borda. O que reprova e a assercao 3: o job recebe `DOCS_USER` e
+  # `DOCS_PASSWORD` VAZIOS, porque os dois segredos nao existem no repositorio
+  # (`gh secret list` devolve so `SONAR_TOKEN`). O conserto nao e neste
+  # arquivo, e criar os dois segredos e so a primeira de tres camadas, medidas
+  # no repositorio na mesma data:
+  #   1. os segredos `DOCS_USER` e `DOCS_PASSWORD` nao existem (acima);
+  #   2. o `compose.yaml` nao entrega `DOCS_USER` nem `DOCS_PASSWORD_HASH` ao
+  #      servico `edge`, e sem eles `caddy adapt` do Caddyfile produz um
+  #      `http_basic` SEM CONTA NENHUMA: nao ha credencial que a borda aceite;
+  #   3. nenhum arquivo de `src/` registra `/v1/docs` nem `/v1/openapi.yaml`, e
+  #      o `package.json` nao tem visualizador: atras da borda nao ha o que
+  #      responder 200.
+  # A 2 e a 3 sao do repositorio; o que cada VM tem fora dele nao foi olhado.
+  # Enquanto as tres nao fecharem, esta reprovacao e a verdade: a documentacao
+  # de homologacao que o ADR-0018 item 2.2 promete nao abre para ninguem. A
+  # data nao se empurra para calar isto, pela regra escrita no ambiente de
+  # baixo.
   - nome: preprod
     base_url: "https://hml.bichu.app"
     esperado_a_partir_de: 2026-09-25
 
-  # `prod` continua sem endereco de proposito, e a data fica onde esta. Producao
-  # nao existe (docs/07-devops.md secao 1) e a escolha de dominio dela nao foi
-  # tomada. Se em 30/09 continuar assim, a reprovacao e legitima: significa que
-  # prometemos producao para o dia 30 e nao entregamos. Empurrar a data aqui
-  # trocaria "estamos atrasados" por "esta tudo bem".
+  # PREENCHIDO EM 13/12/2026. Producao existe desde o corte de DNS de 09/12/2026
+  # (ADR-0029, passo 10), e este campo continuava em
+  # `https://api.dominio-a-definir.com.br`. De 30/09 a 09/12 a reprovacao por
+  # "`base_url` ainda nao aponta para um dominio real" era a legitima, a que o
+  # texto de 19/09 descrevia: "prometemos producao para o dia 30 e nao
+  # entregamos". A partir de 09/12 ela virou reprovacao pelo motivo errado:
+  # producao estava no ar e o monitor seguia dizendo que nao tinha o que
+  # consultar, sem olhar para ela.
+  #
+  # Por que `api.bichu.app`, e nao o apex: o ADR-0018 item 2.1 cobra
+  # `{API_BASE_URL}/v1/docs`, e a base da API de producao e
+  # `https://api.bichu.app` (ADR-0029 secao 7: `PUBLIC_BASE_URL` de producao e
+  # `API_BASE_URL` do build do app). Conferido em 13/12:
+  # `https://api.bichu.app/v1/health` responde 200 e o nome resolve para
+  # `35.247.243.190`, o IP de `bichu-prod`.
+  #
+  # ESTE AMBIENTE REPROVA NO DIA EM QUE FOI PREENCHIDO, E A REPROVACAO ESTA
+  # CERTA. Medido de fora em 13/12/2026: `https://api.bichu.app/v1/docs` e
+  # `https://api.bichu.app/v1/openapi.yaml` respondem 401, com
+  # `www-authenticate: Basic realm="restricted"` e `server: Caddy`. O ADR-0018
+  # exige 404 em producao, sem 401 e sem 403: o 401 confirma a quem procura que
+  # a documentacao esta ali, atras de uma senha. A causa esta em
+  # `infra/caddy/Caddyfile`: o bloco `@docs` da origem da aplicacao aplica
+  # `basic_auth` e `reverse_proxy` em qualquer ambiente, e a variavel que o
+  # comentario dele promete para producao (`docs_upstream`) nao existe no
+  # arquivo. O conserto e na borda e numa implantacao dela, nao aqui.
+  #
+  # NAO TROQUE ESTE ENDERECO PARA CALAR O MONITOR. `https://bichu.app/v1/docs`
+  # responde 404 hoje, por outro trecho da borda
+  # (`documentacao_fora_do_host_da_api`, ADR-0028 item 5), e apontar para ele
+  # daria verde sobre o host errado enquanto o host da API segue respondendo
+  # 401. E a data fica onde esta, pela regra de 19/09 que continua valendo:
+  # empurrar a data aqui trocaria "estamos atrasados" por "esta tudo bem".
   - nome: prod
-    base_url: "https://api.dominio-a-definir.com.br"
+    base_url: "https://api.bichu.app"
     esperado_a_partir_de: 2026-09-30

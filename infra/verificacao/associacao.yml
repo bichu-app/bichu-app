@@ -21,37 +21,58 @@
 # alvo que passasse hoje passaria mentindo.
 dominio: tag.bichu.app
 
-# IP externo estatico da VM `bichu-hml` (passos 2 e 5 do roteiro), conferido em
-# 19/09: a maquina existe, o endereco e reservado, e `hml.bichu.app` e
-# `img-hml.bichu.app` ja resolvem para ele.
+# TROCADO EM 13/12/2026, POR CAUSA DO CORTE DE DNS DE 09/12/2026 (ADR-0029,
+# passo 10). Este campo e o IP estatico `bichu-prod-ip`, da VM de PRODUCAO
+# `bichu-prod` (projeto GCP `bichu-prod`).
 #
-# ATENCAO ao que este campo declara, porque ele engana quem le rapido: ele NAO
-# diz "o apex ja aponta para ca". Ele diz para onde `bichu.app` PRECISA apontar
-# depois do passo 9. Hoje o apex continua nos quatro registros A da Squarespace,
-# e e exatamente isso que a assercao 1 da secao 16.12 existe para dizer em voz
-# alta.
+# De 19/09 a 09/12 ele foi `35.247.247.16`, o IP estatico da VM `bichu-hml`
+# (projeto `bichu-app-508914`), a unica maquina que existia: ate o corte,
+# `bichu.app`, `tag.bichu.app` e `img.bichu.app` resolviam todos para ela
+# (ADR-0029, Contexto), e o portao passava com esse valor. Em 09/12 o DNS foi
+# cortado. `bichu.app`, `www`, `api`, `admin`, `tag` e `img`
+# passaram para a `bichu-prod`; `hml.bichu.app` e `img-hml.bichu.app` ficaram
+# na `bichu-hml`, que segue sendo a homologacao.
 #
-# Por que preencher agora nao cria falso verde: a assercao de IP so ACRESCENTA
-# achado, nunca transforma reprovacao em aprovacao, e so e avaliada a partir de
-# `esperado_a_partir_de` (20/09). O que muda e a qualidade do motivo. Vazia, a
-# partir de amanha o relatorio reclama da propria configuracao -- "a assercao
-# esta desligada, preencha" -- que e um achado sobre nos e nao sobre o mundo.
-# Preenchida, ele nomeia o bloqueio real: `bichu.app` resolve para os quatro
-# enderecos da Squarespace, esperado 35.247.247.16; ou seja, o passo 9 do
-# roteiro nao aconteceu. Reprova nos dois casos; so um dos dois diz a verdade
-# util para quem for destravar.
+# Conferido em 13/12 por duas fontes que nao dependem uma da outra:
+# `dig +short tag.bichu.app` devolve `35.247.243.190`, e
+# `gcloud compute addresses list --project bichu-prod` lista `bichu-prod-ip`
+# com esse endereco, `EXTERNAL`, `IN_USE`, em `southamerica-east1`.
 #
-# ATENCAO, achado de 19/09 que ficou em aberto de proposito: este IP e da NOSSA
-# VM, e o ADR-0017 entrega o host das paginas e o host da plaquinha ao OUTRO
-# TIME. Enquanto `tag.bichu.app` nao resolve, a assercao nem e avaliada. No dia
-# em que resolver, se o host for deles, esta linha passa a reprovar com o motivo
-# ERRADO -- "resolve para X, esperado 35.247.247.16" quando a verdade e que a
-# expectativa e que esta velha. Nao foi corrigida aqui porque corrigir exige
-# saber para onde `tag.bichu.app` vai apontar, que e conversa com o time web e
-# nao chute nosso; e o parser deste arquivo so le `ip_esperado` global, entao
-# hospedagens diferentes por alvo pedem mudanca no script. Decidir ate 22/09,
-# junto com a data dos alvos.
-ip_esperado: "35.247.247.16"
+# O QUE ACONTECEU ENTRE 09/12 E 13/12 e o desfecho que o achado de 19/09,
+# citado mais abaixo, deixou escrito: o portao reprovou em toda execucao com
+# "tag.bichu.app: resolve para 35.247.243.190, esperado 35.247.247.16", que e
+# reprovar pelo motivo ERRADO. O mundo estava certo e a expectativa e que
+# estava velha. O ultimo verde foi o de 09/12 as 19:10 UTC e o primeiro
+# vermelho o de 10/12 as 02:40 UTC. Em 13/12 os dois arquivos respondem 200 com
+# `application/json`, direto da nossa borda, e era so o IP que reprovava.
+#
+# POR QUE TROCAR O CAMPO GLOBAL E O CONSERTO INTEIRO, e quando deixa de ser. A
+# assercao de IP so e avaliada nos `alvos`, e os dois alvos moram em
+# `tag.bichu.app`, que e producao. O unico endereco de homologacao deste
+# arquivo e o de `bucket_privado_url`, e aquela assercao nao confere IP. Entao
+# hoje nao ha alvo em maquina diferente. O limite continua o mesmo de 19/09: o
+# parser so le `ip_esperado` global. No dia em que entrar aqui um alvo de
+# `hml.bichu.app`, o caminho e o script aceitar IP por alvo, e nao escolher um
+# dos dois enderecos e deixar o outro alvo reprovar pelo motivo errado.
+#
+# Continua valendo, do texto de 19/09: a assercao de IP so ACRESCENTA achado,
+# nunca transforma reprovacao em aprovacao, e so e avaliada a partir de
+# `esperado_a_partir_de`. Vazia, o relatorio reclama da propria configuracao
+# ("a assercao esta desligada, preencha"), que e um achado sobre nos e nao
+# sobre o mundo. Preenchida, ele nomeia o bloqueio real.
+#
+# O ACHADO DE 19/09, citado aqui porque descreve o defeito que este campo tem
+# por construcao, e que acabou acontecendo por outra porta (o host nao foi para
+# o outro time, foi para a nossa segunda maquina): "este IP e da NOSSA VM, e o
+# ADR-0017 entrega o host das paginas e o host da plaquinha ao OUTRO TIME.
+# [...] No dia em que resolver, se o host for deles, esta linha passa a
+# reprovar com o motivo ERRADO [...] quando a verdade e que a expectativa e
+# que esta velha. [...] o parser deste arquivo so le `ip_esperado` global,
+# entao hospedagens diferentes por alvo pedem mudanca no script." Vale de novo
+# para o proximo corte: quem mover `tag.bichu.app` de maquina troca este campo
+# NO MESMO DIA, ou o portao passa a acusar a mudanca certa como se fosse proxy
+# ligado por engano.
+ip_esperado: "35.247.243.190"
 
 # `esperado_a_partir_de` e 22/09 e nao 20/09 porque a data mudou de dono: o
 # ADR-0017 amarra dominio, conta Apple e impressao digital da chave num prazo
@@ -92,4 +113,19 @@ alvos:
 #
 # Trocar para `https://img.bichu.app/bichu-media-private/` no dia em que o
 # apex sair da Squarespace e a origem definitiva existir.
+#
+# 13/12/2026: ESSE DIA CHEGOU EM 09/12 E O ENDERECO NAO FOI TROCADO, DE
+# PROPOSITO. `img.bichu.app` e a origem de midia de producao desde o corte, mas
+# trocar o endereco aqui daria cobertura de producao so no nome. Medido de fora
+# em 13/12, nos dois hosts (`img.bichu.app` e `img-hml.bichu.app`):
+# `/bichu-media-private/` responde 404 e `/bichu-media-public/` TAMBEM responde
+# 404, com `text/plain` da borda. O 403 do bucket publico, que era o controle
+# positivo de 19/09, nao existe mais em nenhum dos dois: a leitura passou a ir
+# pelo servico `midia` (`infra/caddy/Caddyfile`, bloco da origem de midia), o
+# armazenamento passou para o gerenciado, e em producao os baldes nem tem esse
+# nome. Ou seja, esta assercao esta hoje no estado que o paragrafo de cima
+# avisou: responde 404 a tudo e passa sem ter verificado nada, em homologacao
+# e em producao. Ela precisa ser redesenhada para a origem como e agora (qual
+# caminho exporia um objeto privado pelo `midia`), e isso e trabalho proprio,
+# nao troca de endereco. Fica em homologacao ate la, e fica dito.
 bucket_privado_url: "https://img-hml.bichu.app/bichu-media-private/"
