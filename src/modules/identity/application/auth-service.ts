@@ -39,6 +39,7 @@ import type { ContextoDaRequisicao, DependenciasDeIdentidade } from './dependenc
 import { projetarSessao, type ParDeTokens, type SessionView } from './session-view.js';
 import { projetarFotoDoPerfil, type FotoProjetada } from '../domain/resposta-do-perfil.js';
 import type { Mensagem } from '../ports/mailer.js';
+import { montarEmailDeRedefinicaoDeSenha } from './email-de-redefinicao-de-senha.js';
 import { comoIso } from '../../../shared/time/clock.js';
 import { ligarPerfilPublicoExigeApelido } from '../../../shared/perfil-publico/perfil-publico-de-pessoa.js';
 
@@ -117,6 +118,7 @@ function montarMensagemDoToken(
   email: string,
   tokenBruto: string,
   base: string,
+  nomeDeExibicao: string | null | undefined,
 ): Mensagem {
   if (proposito === 'email_verify') {
     return {
@@ -143,15 +145,13 @@ function montarMensagemDoToken(
     };
   }
 
-  return {
+  return montarEmailDeRedefinicaoDeSenha({
     para: email,
-    assunto: 'Redefinir sua senha do Bichu',
-    corpo:
-      `Para escolher uma senha nova, abra:\n\n` +
-      `${base}/redefinir-senha?token=${tokenBruto}\n\n` +
-      `O link vale por 30 minutos e só pode ser usado uma vez.\n` +
-      `Se não foi você que pediu, ignore — a sua senha continua a mesma.`,
-  };
+    nomeDeExibicao,
+    baseDoSite: base,
+    tokenBruto,
+    validadeEmMs: VALIDADE_EM_MS.password_reset,
+  });
 }
 
 /** O aviso que sai para o endereço ANTIGO, e a razão de ele existir. */
@@ -200,6 +200,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     email: string,
     proposito: PropositoDoToken,
     contexto: ContextoDaRequisicao,
+    nomeDeExibicao?: string | null,
   ): Promise<void> {
     const agora = deps.clock.now();
     const tokenBruto = deps.ids.opaqueToken();
@@ -218,7 +219,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     });
 
     const base = deps.baseDaWeb.replace(/\/$/, '');
-    const mensagem = montarMensagemDoToken(proposito, email, tokenBruto, base);
+    const mensagem = montarMensagemDoToken(proposito, email, tokenBruto, base, nomeDeExibicao);
 
     await deps.mailer.enviar(mensagem);
 
@@ -1062,7 +1063,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     ): Promise<void> {
       const conta = await deps.repositorio.buscarContaPorEmail(normalizarEmail(email));
       if (conta === undefined) return;
-      await emitirEEnviarToken(conta.id, conta.email, 'password_reset', contexto);
+      await emitirEEnviarToken(conta.id, conta.email, 'password_reset', contexto, conta.displayName);
     },
 
     async conferirTokenDeRedefinicao(tokenBruto: string): Promise<void> {

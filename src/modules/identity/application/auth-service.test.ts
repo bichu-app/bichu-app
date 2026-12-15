@@ -22,6 +22,7 @@ import type {
   PropositoDoToken,
   RefreshArmazenado,
   TokenConsumido,
+  NovoTokenDeVerificacao,
   RedefinicaoGravada,
 } from '../ports/identity-repository.js';
 import type { Mailer, Mensagem } from '../ports/mailer.js';
@@ -142,6 +143,17 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
     this.rotacoes.push(sucessor);
     return Promise.resolve(true);
   }
+  public readonly tokensEmitidos: NovoTokenDeVerificacao[] = [];
+
+  override buscarContaPorEmail(): Promise<Conta | undefined> {
+    return Promise.resolve(this.conta);
+  }
+
+  override criarTokenDeVerificacao(novo: NovoTokenDeVerificacao): Promise<void> {
+    this.tokensEmitidos.push(novo);
+    return Promise.resolve();
+  }
+
   override buscarCredencialLocalPorEmail(email: string): Promise<CredencialLocal | undefined> {
     if (this.redefinicao !== undefined) {
       const dono = this.redefinicao.consumido?.enviadoPara;
@@ -1061,5 +1073,59 @@ void describe('o refresh emitido logo depois de uma revogação dupla renova (BI
     const erro = await capturar(bancada.servico.renovar('refresh-copiado', CONTEXTO));
     assert.equal(erro.status, 401);
     assert.deepEqual(bancada.repo.rotacoes, [], 'a recusa vem ANTES da rotação');
+  });
+});
+
+void describe('solicitarRedefinicaoDeSenha(): o e-mail do link (15/12/2026)', () => {
+  const TRINTA_MINUTOS = 30 * 60 * 1000;
+
+  async function pedir(displayName: string | null): Promise<{ bancada: Bancada; mensagem: Mensagem }> {
+    const bancada = montar({ conta: { ...contaAtiva(0 as Instant), displayName } });
+    await bancada.servico.solicitarRedefinicaoDeSenha('tutora@exemplo.test', CONTEXTO);
+    const mensagem = bancada.mensagens[0];
+    assert.ok(mensagem, 'o pedido de uma conta que existe manda um e-mail');
+    return { bancada, mensagem };
+  }
+
+  void it('sai em texto puro e em HTML, os dois com o nome e com o mesmo link', async () => {
+    const { mensagem } = await pedir('Marina Souza');
+
+    assert.equal(mensagem.assunto, 'Redefinir sua senha do Bichu');
+    assert.match(mensagem.corpo, /^Oi, Marina\.\n/);
+    const link = /https:\/\/bichu\.test\/redefinir-senha\?token=[^\s]+/.exec(mensagem.corpo)?.[0];
+    assert.ok(link, 'o texto puro traz o link por extenso');
+    assert.ok(mensagem.corpoHtml, 'o e-mail de redefinição leva HTML');
+    assert.match(mensagem.corpoHtml, /Oi, Marina\./);
+    assert.ok(mensagem.corpoHtml.includes(`href="${link}"`), 'o botão do HTML abre o MESMO link do texto');
+  });
+
+  void it('o prazo escrito é o do token gravado, e não um número solto', async () => {
+    const { bancada, mensagem } = await pedir('Marina');
+
+    const emitido = bancada.repo.tokensEmitidos[0];
+    assert.ok(emitido);
+    assert.equal(emitido.proposito, 'password_reset');
+    const minutos = (emitido.expiraEm - AGORA) / 60_000;
+    assert.equal(emitido.expiraEm - AGORA, TRINTA_MINUTOS);
+    assert.ok(mensagem.corpo.includes(`O link vale por ${String(minutos)} minutos`));
+    assert.ok(mensagem.corpoHtml?.includes(`O link vale por ${String(minutos)} minutos`));
+  });
+
+  void it('pede a invalidação dos links pendentes do mesmo propósito na emissão', async () => {
+    const { bancada } = await pedir('Marina');
+    assert.equal(bancada.repo.tokensEmitidos[0]?.invalidaPendentesDoPropositoEm, AGORA);
+  });
+
+  void it('conta sem nome recebe a saudação neutra', async () => {
+    const { mensagem } = await pedir(null);
+    assert.match(mensagem.corpo, /^Oi\.\n/);
+    assert.match(mensagem.corpoHtml ?? '', />Oi\.</);
+  });
+
+  void it('e-mail que não existe não manda nada e não emite token', async () => {
+    const bancada = montar({ conta: undefined });
+    await bancada.servico.solicitarRedefinicaoDeSenha('ninguem@exemplo.test', CONTEXTO);
+    assert.deepEqual(bancada.mensagens, []);
+    assert.deepEqual(bancada.repo.tokensEmitidos, []);
   });
 });
