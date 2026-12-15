@@ -22,6 +22,7 @@ import type {
   PropositoDoToken,
   RefreshArmazenado,
   TokenConsumido,
+  RedefinicaoGravada,
 } from '../ports/identity-repository.js';
 import type { Mailer, Mensagem } from '../ports/mailer.js';
 import type { ResultadoDaVerificacao, TokenSigner } from '../ports/token-signer.js';
@@ -95,6 +96,7 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
   public readonly invalidacoesDeTokens: { userId: UserId; agora: Instant }[] = [];
   public readonly credenciaisRegravadas: { identityId: string; agora: Instant }[] = [];
   public readonly consumosDeToken: Instant[] = [];
+  public readonly credenciaisCriadas: { userId: UserId; agora: Instant }[] = [];
   public readonly familiasAbertas: NovoRefresh[] = [];
   public readonly loginsRegistrados: { identityId: string; agora: Instant }[] = [];
 
@@ -189,6 +191,27 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
     if (this.redefinicao === undefined) return naoUsado('consumirTokenDeVerificacao');
     this.consumosDeToken.push(agora);
     return Promise.resolve(this.redefinicao.consumido);
+  }
+  /**
+   * O que o repositório de verdade faz numa transação: consome o link e grava a
+   * senha da conta dona dele, criando a credencial local quando ela não existe.
+   */
+  override redefinirSenhaPeloToken(
+    _hash: TokenHash,
+    _phc: string,
+    agora: Instant,
+  ): Promise<RedefinicaoGravada | undefined> {
+    if (this.redefinicao === undefined) return naoUsado('redefinirSenhaPeloToken');
+    this.consumosDeToken.push(agora);
+    const dono = this.redefinicao.consumido;
+    if (dono === undefined) return Promise.resolve(undefined);
+    const credencial = this.redefinicao.credencial;
+    if (credencial === undefined) {
+      this.credenciaisCriadas.push({ userId: dono.userId, agora });
+      return Promise.resolve({ ...dono, credencialCriada: true });
+    }
+    this.credenciaisRegravadas.push({ identityId: credencial.identityId, agora });
+    return Promise.resolve({ ...dono, credencialCriada: false });
   }
   override conferirTokenDeVerificacao(): Promise<TokenConsumido | undefined> {
     if (this.redefinicao === undefined) return naoUsado('conferirTokenDeVerificacao');
@@ -524,6 +547,65 @@ void describe('confirmarRedefinicaoDeSenha(): o gatilho que sobrou do critério 
     assert.deepEqual(bancada.repo.invalidacoesDeSessao, []);
     assert.deepEqual(bancada.repo.credenciaisRegravadas, []);
     assert.deepEqual(bancada.eventos, [], 'nada aconteceu, nada é registrado');
+  });
+});
+
+void describe('confirmarRedefinicaoDeSenha(): conta sem credencial local (15/12/2026)', () => {
+  const EMAIL_DA_CONTA = 'migrada@exemplo.test';
+  const LINK_DO_EMAIL = 'token-que-chegou-no-e-mail';
+  const SENHA_NOVA = 'chuva-de-marco-no-quintal';
+  const DONO: TokenConsumido = { userId: VITIMA, enviadoPara: EMAIL_DA_CONTA };
+
+  const contaSemCredencial = () =>
+    montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: undefined },
+    });
+
+  void it('grava a senha em vez de responder "link expirado" com o link já queimado', async () => {
+    const bancada = contaSemCredencial();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.credenciaisCriadas, [{ userId: VITIMA, agora: AGORA }]);
+    assert.deepEqual(bancada.repo.consumosDeToken, [AGORA], 'o link é gasto uma vez, junto da gravação');
+  });
+
+  void it('trata as sessões e os links pendentes como na redefinição normal', async () => {
+    const bancada = contaSemCredencial();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.invalidacoesDeSessao, [
+      { userId: VITIMA, barreira: AGORA, agora: AGORA },
+    ]);
+    assert.deepEqual(bancada.repo.invalidacoesDeTokens, [{ userId: VITIMA, agora: AGORA }]);
+    assert.equal(bancada.mensagens.length, 1, 'o aviso de senha alterada sai para o dono');
+    assert.equal(bancada.mensagens[0]?.para, EMAIL_DA_CONTA);
+  });
+
+  void it('a trilha diz que a credencial NASCEU na redefinição, e só nesse caso', async () => {
+    const criada = contaSemCredencial();
+    await criada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+    const eventoDaCriada = criada.eventos.find((e) => e.action === 'auth.password_reset_completed');
+    assert.deepEqual(eventoDaCriada?.metadata, { credential_created: true });
+
+    const regravada = montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: {
+        pendente: DONO,
+        consumido: DONO,
+        credencial: {
+          identityId: 'identidade-local-1',
+          userId: VITIMA,
+          passwordPhc: '$pbkdf2-sha512$i=210000$c2FsLWFudGlnbw$aGFzaC1hbnRpZ28',
+          mustChange: false,
+        },
+      },
+    });
+    await regravada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+    const eventoDaRegravada = regravada.eventos.find(
+      (e) => e.action === 'auth.password_reset_completed',
+    );
+    assert.equal(eventoDaRegravada?.metadata, undefined);
   });
 });
 

@@ -1085,16 +1085,16 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       const problemasDaSenha = validarSenha(senhaNova, { email: pendente.enviadoPara });
       if (problemasDaSenha.length > 0) throw problemas.senhaFraca(problemasDaSenha);
 
-      const consumido = await deps.repositorio.consumirTokenDeVerificacao(hash, 'password_reset', agora);
-      if (consumido === undefined) throw problemas.tokenDeVerificacaoVencido();
+      // O hash sai antes da transação: ela só consome o token e grava, sem
+      // segurar conexão durante a derivação.
+      const passwordPhc = await gerarHashDeSenha(senhaNova);
 
-      const credencial = await deps.repositorio.buscarCredencialLocalPorEmail(consumido.enviadoPara);
-      if (credencial === undefined) throw problemas.tokenDeVerificacaoVencido();
-      await deps.repositorio.regravarCredencial(
-        credencial.identityId,
-        await gerarHashDeSenha(senhaNova),
-        agora,
-      );
+      // Consumo do token e gravação da senha numa transação só. Até 15/12/2026
+      // o token era consumido ANTES de a credencial ser procurada, e a conta
+      // sem credencial local (as levadas para produção sem as tabelas de
+      // autenticação) recebia "link expirado" com o link já queimado.
+      const consumido = await deps.repositorio.redefinirSenhaPeloToken(hash, passwordPhc, agora);
+      if (consumido === undefined) throw problemas.tokenDeVerificacaoVencido();
 
       await deps.repositorio.invalidarTokensPendentes(consumido.userId, agora);
       await deps.repositorio.cancelarTrocaDeEmailPendente(consumido.userId, agora);
@@ -1108,6 +1108,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         action: 'auth.password_reset_completed',
         resourceKind: 'user',
         resourceId: consumido.userId,
+        ...(consumido.credencialCriada ? { metadata: { credential_created: true } } : {}),
       });
 
       await deps.mailer.enviar({
