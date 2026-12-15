@@ -212,6 +212,9 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       enviadoPara: email,
       expiraEm: (agora + VALIDADE_EM_MS[proposito]) as Instant,
       ipHmac: deps.hmacDeIp(contexto.ip),
+      // "Pedir de novo invalida o token anterior" é promessa de
+      // `requestPasswordReset` no contrato, e só dele.
+      ...(proposito === 'password_reset' ? { invalidaPendentesDoPropositoEm: agora } : {}),
     });
 
     const base = deps.baseDaWeb.replace(/\/$/, '');

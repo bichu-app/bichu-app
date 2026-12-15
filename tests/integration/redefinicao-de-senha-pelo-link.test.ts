@@ -19,6 +19,11 @@
  * - conta que deixou de estar viva: 410, e o consumo do token é DESFEITO, que
  *   é a prova de que consumo e gravação moram na mesma transação.
  *
+ * E a expiração por pedido novo, que o contrato de `requestPasswordReset`
+ * promete ("pedir de novo invalida o token anterior") e o código não cumpria:
+ * medido em 15/12/2026, o primeiro link continuava valendo depois do segundo
+ * pedido.
+ *
  * O servidor sobe dentro do processo do teste, com o repositório de verdade e
  * um carteiro que só guarda as mensagens. Cada caso cria a própria conta, com
  * endereço aleatório em domínio reservado, e todas são apagadas no fim.
@@ -150,16 +155,22 @@ async function vinculosDe(userId: string): Promise<{ provider: string; temCreden
   return linhas.map((l) => ({ provider: l.provider, temCredencial: l.credencial !== null }));
 }
 
-async function tokensDeRedefinicaoPendentes(userId: string): Promise<number> {
+async function tokensPendentes(
+  userId: string,
+  proposito: 'password_reset' | 'email_verify',
+): Promise<number> {
   const linha = await banco.db
     .selectFrom('verification_tokens')
     .select((eb) => eb.fn.countAll<string>().as('quantos'))
     .where('user_id', '=', userId)
-    .where('purpose', '=', 'password_reset')
+    .where('purpose', '=', proposito)
     .where('consumed_at', 'is', null)
     .executeTakeFirstOrThrow();
   return Number(linha.quantos);
 }
+
+const tokensDeRedefinicaoPendentes = (userId: string): Promise<number> =>
+  tokensPendentes(userId, 'password_reset');
 
 async function trilhaDaRedefinicao(userId: string): Promise<unknown[]> {
   const linhas = await banco.db
@@ -392,5 +403,62 @@ void describe('redefinição pelo link: a senha é gravada tenha a conta credenc
     assert.equal(await tokensDeRedefinicaoPendentes(conta.id), 1);
 
     assert.equal((await salvarSenha(token, SENHA_NOVA)).status, 204);
+  });
+});
+
+void describe('pedir de novo invalida o link anterior (promessa de requestPasswordReset)', () => {
+  void it('o primeiro link recusa na conferência e ao salvar; o segundo funciona', async () => {
+    const conta = await criarConta('dois-pedidos');
+    const primeiro = await pedirLink(conta);
+    assert.equal((await conferirLink(primeiro)).status, 200, 'antes do segundo pedido, o primeiro vale');
+
+    const segundo = await pedirLink(conta);
+    assert.notEqual(primeiro, segundo);
+
+    const conferencia = await conferirLink(primeiro);
+    assert.equal(
+      conferencia.status,
+      410,
+      'o primeiro link continuou valendo depois do segundo pedido: o contrato diz que ' +
+        'pedir de novo invalida o token anterior.',
+    );
+    assert.match(tipoDoProblema(conferencia), /verification-token-expired$/);
+
+    const salvarComOPrimeiro = await salvarSenha(primeiro, SENHA_NOVA);
+    assert.equal(salvarComOPrimeiro.status, 410);
+    assert.match(tipoDoProblema(salvarComOPrimeiro), /verification-token-expired$/);
+    assert.equal((await entrar(conta.email, SENHA_DO_CADASTRO)).status, 200, 'a senha não mudou');
+
+    assert.equal((await conferirLink(segundo)).status, 200);
+    assert.equal((await salvarSenha(segundo, SENHA_NOVA)).status, 204);
+    assert.equal((await entrar(conta.email, SENHA_NOVA)).status, 200);
+  });
+
+  void it('só um link de redefinição fica pendente por conta, e o de outro propósito não é tocado', async () => {
+    const conta = await criarConta('um-pendente');
+    assert.equal(await tokensPendentes(conta.id, 'email_verify'), 1, 'o cadastro emitiu a confirmação de e-mail');
+
+    await pedirLink(conta);
+    await pedirLink(conta);
+    await pedirLink(conta);
+
+    assert.equal(await tokensDeRedefinicaoPendentes(conta.id), 1);
+    assert.equal(
+      await tokensPendentes(conta.id, 'email_verify'),
+      1,
+      'pedir a redefinição não invalida o link de confirmação de e-mail: a promessa é ' +
+        'por propósito',
+    );
+  });
+
+  void it('pedidos simultâneos deixam um link vivo só', async () => {
+    const conta = await criarConta('simultaneos');
+    const respostas = await Promise.all(
+      [1, 2, 3].map(() =>
+        chamar('/auth/password-reset', { metodo: 'POST', corpo: { email: conta.email } }),
+      ),
+    );
+    assert.deepEqual(respostas.map((r) => r.status), [202, 202, 202]);
+    assert.equal(await tokensDeRedefinicaoPendentes(conta.id), 1);
   });
 });

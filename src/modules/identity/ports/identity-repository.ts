@@ -92,6 +92,13 @@ export interface NovoTokenDeVerificacao {
   readonly enviadoPara: string;
   readonly expiraEm: Instant;
   readonly ipHmac: Uint8Array | null;
+  /**
+   * Quando presente, os tokens ainda pendentes do MESMO propósito da MESMA
+   * conta são invalidados neste instante, na transação da emissão. É a promessa
+   * de `requestPasswordReset` no contrato: pedir de novo invalida o link
+   * anterior. Os outros propósitos não prometem isso e não mandam o campo.
+   */
+  readonly invalidaPendentesDoPropositoEm?: Instant | undefined;
 }
 
 export interface TokenConsumido {

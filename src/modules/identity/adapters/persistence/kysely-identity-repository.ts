@@ -740,18 +740,41 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
     },
 
     async criarTokenDeVerificacao(novo: NovoTokenDeVerificacao): Promise<void> {
-      await db
-        .insertInto('verification_tokens')
-        .values({
-          id: novo.id,
-          user_id: novo.userId,
-          purpose: novo.proposito,
-          token_hash: novo.tokenHash,
-          sent_to: novo.enviadoPara,
-          expires_at: new Date(novo.expiraEm),
-          created_ip_hmac: novo.ipHmac === null ? null : Buffer.from(novo.ipHmac),
-        })
-        .execute();
+      const inserir = (executor: DbExecutor) =>
+        executor
+          .insertInto('verification_tokens')
+          .values({
+            id: novo.id,
+            user_id: novo.userId,
+            purpose: novo.proposito,
+            token_hash: novo.tokenHash,
+            sent_to: novo.enviadoPara,
+            expires_at: new Date(novo.expiraEm),
+            created_ip_hmac: novo.ipHmac === null ? null : Buffer.from(novo.ipHmac),
+          })
+          .execute();
+
+      if (novo.invalidaPendentesDoPropositoEm === undefined) {
+        await inserir(db);
+        return;
+      }
+
+      const quando = new Date(novo.invalidaPendentesDoPropositoEm);
+      await db.transaction().execute(async (trx) => {
+        // A linha da conta fica trancada até o fim: dois pedidos simultâneos
+        // entram em fila, e o segundo invalida o token que o primeiro gravou.
+        // Sem a tranca, os dois invalidariam o mesmo conjunto e sobrariam dois
+        // links vivos.
+        await trx.selectFrom('users').select('id').where('id', '=', novo.userId).forUpdate().execute();
+        await trx
+          .updateTable('verification_tokens')
+          .set({ consumed_at: quando })
+          .where('user_id', '=', novo.userId)
+          .where('purpose', '=', novo.proposito)
+          .where('consumed_at', 'is', null)
+          .execute();
+        await inserir(trx);
+      });
     },
 
     async consumirTokenDeVerificacao(hash, proposito, agora): Promise<TokenConsumido | undefined> {
