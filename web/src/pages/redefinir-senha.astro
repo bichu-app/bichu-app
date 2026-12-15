@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 
-import Publica from '../layouts/Publica.astro';
+import Conta from '../layouts/Conta.astro';
 import Estado from '../componentes/Estado.astro';
 import Icone from '../componentes/Icone.astro';
 import BotaoEnviar from '../componentes/BotaoEnviar.astro';
@@ -42,7 +42,7 @@ if (tela.http >= 500) Astro.response.headers.set('Retry-After', '10');
 const mostraFormulario = tela.tela === 'formulario' || tela.tela === 'formulario-com-erro' || tela.tela === 'nao-salvou';
 const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
 ---
-<Publica titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
+<Conta titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
   {mostraFormulario && (
     <>
       <h1 class="estado__titulo">{T.titulo}</h1>
@@ -62,7 +62,7 @@ const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
               autocomplete="new-password" aria-describedby={erro ? 'senha-erro senha-regra' : 'senha-regra'}
               aria-invalid={erro ? 'true' : undefined} autofocus={erro ? true : undefined} />
             <button class="campo__revelar" type="button" data-revelar="senha" aria-pressed="false" aria-label={T.mostrar} hidden>
-              <Icone nome="visibility" />
+              <span class="campo__olho" aria-hidden="true"></span>
             </button>
           </div>
           {erro && (
@@ -118,4 +118,4 @@ const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
     )}
   </Fragment>
   {mostraFormulario && <ScriptDeEnvio />}
-</Publica>
+</Conta>

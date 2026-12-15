@@ -1,0 +1,108 @@
+---
+/**
+ * Layout das PÁGINAS DE CONTA (o link do e-mail que abre no navegador), na
+ * linguagem do handoff (15/12/2026). Pedido do cliente: a página de criar a
+ * senha nova estava "com a versão antiga". O molde é o `Tag.astro` (06/12):
+ * isolado do design system antigo, só carrega as fontes do handoff, os tokens e
+ * `estilos/conta.css`.
+ *
+ * É sempre `noindex` (rota com token, de uso único) e sempre claro, como o site
+ * (sem modo escuro). A página é DIRETA: uma tarefa só, num cartão. O calor da
+ * marca é a moldura: faixa Marfim com as manchas verde e goiaba, o símbolo do
+ * cão e gato no alto do cartão e, do tamanho de computador para cima, a
+ * ilustração da pessoa com os pets ao lado. Todo enfeite mora atrás do cartão
+ * ou ao lado dele, nunca por cima de texto.
+ *
+ * MESMO CONTRATO do `Publica.astro` (as props `titulo` e `descricao`, o slot
+ * padrão e o slot `acao`) e as mesmas classes de fluxo (`.estado`, `.campo`,
+ * `.botao`, `.acao`, `.alerta`), para que trocar as outras páginas que ainda
+ * estão no layout antigo seja mudar o import.
+ */
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/caveat/700.css';
+import '../styles/tokens.g.css';
+import '../estilos/conta.css';
+
+import Ilustra from '../componentes/Ilustra.astro';
+import logotipo from '../assets/marca/logo-horizontal.svg';
+import simbolo from '../assets/marca/simbolo-reduzido.svg';
+import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import { MARCA, NAVEGACAO, RODAPE_ACHADOR } from '../conteudo/comum.ts';
+import { RODAPE } from '../conteudo/site.ts';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+}
+const { titulo, descricao } = Astro.props;
+const tituloCompleto = `${titulo} · ${MARCA.nome}`;
+const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={MARCA.nome} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">{NAVEGACAO.pular}</a>
+    <header class="conta-topo">
+      <a class="conta-marca" href="/" aria-label={MARCA.rotuloInicio}>
+        <img src={logotipo.src} alt={MARCA.altLogotipo} width={logotipo.width} height={logotipo.height} class="conta-logo" />
+      </a>
+    </header>
+    <main id="conteudo" class="conta">
+      <div class="conta-enfeites" aria-hidden="true">
+        <span class="conta-mancha conta-mancha--a"></span>
+        <span class="conta-mancha conta-mancha--b"></span>
+        {['a', 'b', 'c'].map((k) => (
+          <svg class={`conta-folha conta-folha--${k}`} viewBox="0 0 24 24" fill="currentColor"><path d={FOLHA}/></svg>
+        ))}
+        {['a', 'b', 'c'].map((k) => (
+          <svg class={`conta-pata conta-pata--${k}`} viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="5.5" cy="9" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="18.5" cy="9" r="2.4"/></svg>
+        ))}
+      </div>
+      <div class="conta-palco">
+        <div class="conta-arte" aria-hidden="true">
+          <span class="conta-arte__mancha"></span>
+          <Ilustra familia="casa" alt="" class="conta-arte__foto" tamanhos="(min-width: 905px) 480px, 1px" />
+          <svg class="conta-arte__brilho" viewBox="0 0 60 60"><path d="M14 30C18 20 24 12 32 6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M28 44C36 38 44 34 54 32" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+        </div>
+        <div class="conta-cartao">
+          <span class="conta-emblema" aria-hidden="true">
+            <img class="conta-emblema__simbolo" src={simbolo.src} alt="" width={simbolo.width} height={simbolo.height} />
+          </span>
+          <slot />
+          <slot name="acao" />
+        </div>
+      </div>
+    </main>
+    <footer class="conta-rodape">
+      <svg class="conta-rodape__onda" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 34C120 10 240 8 360 26C480 44 600 60 720 46C840 32 960 6 1080 12C1200 18 1320 46 1440 38V48H0Z"></path>
+      </svg>
+      <div class="conta-rodape__terra">
+        <p class="conta-rodape__marca">{RODAPE_ACHADOR.assinatura}</p>
+        <p class="conta-rodape__links">
+          <a class="conta-rodape__link" href="/termos">{RODAPE_ACHADOR.termos}</a>
+          <span aria-hidden="true">·</span>
+          <a class="conta-rodape__link" href="/privacidade">{RODAPE_ACHADOR.privacidade}</a>
+        </p>
+        <p class="conta-rodape__assinatura" aria-hidden="true">{RODAPE.assinatura}</p>
+      </div>
+    </footer>
+  </body>
+</html>
