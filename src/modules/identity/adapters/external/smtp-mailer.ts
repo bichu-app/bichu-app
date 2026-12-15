@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createConnection, type Socket } from 'node:net';
 import type { Mailer, Mensagem } from '../../ports/mailer.js';
 import type { MailConfig } from '../../../../shared/config/app-config.js';
@@ -30,19 +31,67 @@ export function escaparPontos(corpo: string): string {
   return corpo.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
 }
 
+/** A fronteira entre as partes de uma mensagem com texto e HTML. */
+export function sortearFronteira(): string {
+  return `bichu-${randomBytes(18).toString('hex')}`;
+}
+
+/** Base64 em linhas de 76 caracteres (RFC 2045). */
+function emBase64(texto: string): string {
+  const tudo = Buffer.from(texto, 'utf8').toString('base64');
+  return (tudo.match(/.{1,76}/g) ?? []).join('\r\n');
+}
+
+/**
+ * O corpo `multipart/alternative`: o texto puro primeiro e o HTML depois, que é
+ * a ordem em que o cliente de e-mail escolhe a ÚLTIMA parte que sabe mostrar.
+ *
+ * O HTML viaja em base64 por dois motivos: uma linha de SMTP não passa de 998
+ * octetos, e o modelo tem linhas de estilo mais longas que isso; e em base64
+ * nenhuma linha do HTML começa com ponto nem repete a fronteira.
+ */
+function montarAlternativas(texto: string, html: string, fronteira: string): string {
+  if (texto.includes(fronteira)) {
+    throw new Error('a fronteira do multipart aparece no corpo de texto');
+  }
+  return [
+    `--${fronteira}`,
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: 8bit',
+    '',
+    escaparPontos(texto),
+    `--${fronteira}`,
+    'Content-Type: text/html; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    emBase64(html),
+    `--${fronteira}--`,
+  ].join('\r\n');
+}
+
 /** Monta o bloco de DATA inteiro: cabeçalhos, corpo escapado e o terminador. */
-export function montarMensagem(config: MailConfig, m: Mensagem): string {
+export function montarMensagem(
+  config: MailConfig,
+  m: Mensagem,
+  fronteira: string = sortearFronteira(),
+): string {
   conferirDestinatario(m.para);
+  const comHtml = m.corpoHtml !== undefined;
   const cabecalhos = [
     `From: ${config.fromName} <${config.from}>`,
     `To: ${m.para}`,
     `Reply-To: ${config.replyTo}`,
     `Subject: ${limparAssunto(m.assunto)}`,
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=utf-8',
+    comHtml
+      ? `Content-Type: multipart/alternative; boundary="${fronteira}"`
+      : 'Content-Type: text/plain; charset=utf-8',
     '',
   ].join('\r\n');
-  return `${cabecalhos}\r\n${escaparPontos(m.corpo)}\r\n.`;
+  const corpo = comHtml
+    ? montarAlternativas(m.corpo, m.corpoHtml, fronteira)
+    : escaparPontos(m.corpo);
+  return `${cabecalhos}\r\n${corpo}\r\n.`;
 }
 
 export function criarMailer(config: MailConfig): Mailer {
@@ -55,7 +104,20 @@ export function criarMailer(config: MailConfig): Mailer {
       enviar(m: Mensagem): Promise<void> {
         return new Promise<void>((resolver) => {
           conferirDestinatario(m.para);
-          console.info(JSON.stringify({ evento: 'email.send', para: m.para, assunto: m.assunto, corpo: m.corpo }));
+          // O HTML não é despejado: ele repete o texto, com o mesmo link, em
+          // dezenas de linhas de marcação. O registro diz que ele existe e o
+          // tamanho, que é o que serve para conferir que a mensagem o levava.
+          console.info(
+            JSON.stringify({
+              evento: 'email.send',
+              para: m.para,
+              assunto: m.assunto,
+              corpo: m.corpo,
+              ...(m.corpoHtml === undefined
+                ? {}
+                : { html: true, htmlBytes: Buffer.byteLength(m.corpoHtml, 'utf8') }),
+            }),
+          );
           resolver();
         });
       },
