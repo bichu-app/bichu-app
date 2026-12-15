@@ -60,6 +60,14 @@ function medir(page: Page): Promise<Achados> {
 
     // 2. No centro e nos quatro cantos de cada texto, quem esta por cima e o
     //    proprio texto ou algo do cartao. Nunca um enfeite.
+    //
+    //    Os enfeites sao `pointer-events: none`, e `elementFromPoint` PULA quem
+    //    nao recebe toque: sem religar o toque aqui, um enfeite pintado por cima
+    //    do titulo passaria sem ser visto e esta medicao nao mediria nada. (Pelo
+    //    CSSOM, que a CSP da pagina nao barra.)
+    for (const e of document.querySelectorAll<HTMLElement | SVGElement>('.conta-enfeites, .conta-enfeites *, .conta-arte, .conta-arte *')) {
+      e.style.pointerEvents = 'auto';
+    }
     const cobertos: string[] = [];
     for (const e of textos) {
       e.scrollIntoView({ block: 'center' });
