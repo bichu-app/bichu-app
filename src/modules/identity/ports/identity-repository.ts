@@ -92,11 +92,24 @@ export interface NovoTokenDeVerificacao {
   readonly enviadoPara: string;
   readonly expiraEm: Instant;
   readonly ipHmac: Uint8Array | null;
+  /**
+   * Quando presente, os tokens ainda pendentes do MESMO propósito da MESMA
+   * conta são invalidados neste instante, na transação da emissão. É a promessa
+   * de `requestPasswordReset` no contrato: pedir de novo invalida o link
+   * anterior. Os outros propósitos não prometem isso e não mandam o campo.
+   */
+  readonly invalidaPendentesDoPropositoEm?: Instant | undefined;
 }
 
 export interface TokenConsumido {
   readonly userId: UserId;
   readonly enviadoPara: string;
+}
+
+/** O que a redefinição pelo link deixou gravado. */
+export interface RedefinicaoGravada extends TokenConsumido {
+  /** A conta não tinha credencial local, e ganhou vínculo `local` e senha aqui. */
+  readonly credencialCriada: boolean;
 }
 
 export interface CredencialLocal {
@@ -231,6 +244,24 @@ export interface IdentityRepository {
     proposito: PropositoDoToken,
     agora: Instant,
   ): Promise<TokenConsumido | undefined>;
+
+  /**
+   * A redefinição pelo link, **numa transação só**: consome o token de
+   * `password_reset` e grava a senha da conta viva dona dele.
+   *
+   * Conta com credencial local tem o hash regravado. Conta SEM credencial local
+   * (só vínculo de outro provedor, ou nenhum vínculo: as contas levadas de um
+   * banco para outro sem as tabelas de autenticação) ganha o vínculo `local` e a
+   * credencial aqui, porque o link provou a posse do e-mail da conta.
+   *
+   * Devolve `undefined` quando o token não vale mais OU quando a conta não está
+   * viva, e nesse segundo caso o consumo do token é desfeito: nada fica gravado.
+   */
+  redefinirSenhaPeloToken(
+    hash: TokenHash,
+    passwordPhc: string,
+    agora: Instant,
+  ): Promise<RedefinicaoGravada | undefined>;
 
   /** Só confere, sem consumir. */
   conferirTokenDeVerificacao(

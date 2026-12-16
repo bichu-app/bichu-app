@@ -54,7 +54,7 @@ interface Bancada {
 const TOKEN_EM_CLARO = 'tokenOpacoDeTrintaEDoisBytesEmBase64Url';
 const BASE_DA_WEB = 'https://bichu.exemplo.invalid/' as AbsoluteUrl;
 
-function montar(conta: Conta | undefined): Bancada {
+function montar(conta: Conta | undefined, carteiroForaDoAr?: string): Bancada {
   const enviadas: Mensagem[] = [];
   const consultados: UserId[] = [];
   const registros: { dados: Record<string, unknown>; mensagem: string }[] = [];
@@ -62,6 +62,7 @@ function montar(conta: Conta | undefined): Bancada {
 
   const mailer: Mailer = {
     enviar(mensagem) {
+      if (carteiroForaDoAr !== undefined) return Promise.reject(new Error(carteiroForaDoAr));
       enviadas.push(mensagem);
       return Promise.resolve();
     },
@@ -230,5 +231,49 @@ void it('emite o token do "Não fui eu" e põe o LINK no corpo (BICHUS-215, crit
       tipo: 'refresh_reuse_detected',
       correlationId: 'corr-do-reuso',
     });
+  });
+});
+
+void describe('aviso de reuso: provedor de e-mail fora do ar (15/12/2026)', () => {
+  const MOTIVO = 'provedor de e-mail respondeu 503';
+
+  void it('não lança: quem chamou já revogou a família e vai responder 401, não 500', async () => {
+    const bancada = montar(contaDaVitima(), MOTIVO);
+
+    await bancada.avisar(AVISO);
+
+    assert.equal(bancada.tokens.length, 1, 'o link do "Não fui eu" foi emitido antes do envio');
+    assert.deepEqual(bancada.enviadas, []);
+  });
+
+  void it('a falha fica em `email.send_failed`, com a conta e o motivo, sem endereço nem link', async () => {
+    const bancada = montar(contaDaVitima(), MOTIVO);
+
+    await bancada.avisar(AVISO);
+
+    const falhas = bancada.registros.filter((r) => r.dados['evento'] === 'email.send_failed');
+    assert.equal(falhas.length, 1);
+    assert.deepEqual(falhas[0]?.dados, {
+      evento: 'email.send_failed',
+      proposito: 'session_disavow',
+      userId: VITIMA,
+      correlationId: AVISO.correlationId,
+      motivo: MOTIVO,
+    });
+    const tudo = JSON.stringify(bancada.registros);
+    assert.ok(!tudo.includes(ENDERECO_DA_VITIMA), 'o endereço da conta não vai para o log');
+    assert.ok(!tudo.includes(TOKEN_EM_CLARO), 'o link do "Não fui eu" não vai para o log');
+  });
+
+  void it('com o provedor de pé nada muda: um e-mail, nenhuma falha registrada', async () => {
+    const bancada = montar(contaDaVitima());
+
+    await bancada.avisar(AVISO);
+
+    assert.equal(bancada.enviadas.length, 1);
+    assert.deepEqual(
+      bancada.registros.filter((r) => r.dados['evento'] === 'email.send_failed'),
+      [],
+    );
   });
 });

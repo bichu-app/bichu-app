@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerEspera, resultadoDeProblema, slugDoTipo, type Resultado } from '../../src/dominio/resultado.ts';
 import { telaAoAbrir, telaAoAvisar, type ResolucaoDaTag, type AvisoCriado } from '../../src/dominio/telas-da-tag.ts';
-import { telaAoConferirLink, telaAoConfirmarEmail, telaAoSalvarSenha } from '../../src/dominio/telas-de-conta.ts';
+import { DEPOIS_DE_SALVAR, telaAoConferirLink, telaAoConfirmarEmail, telaAoSalvarSenha, telaSemToken } from '../../src/dominio/telas-de-conta.ts';
+import { REDEFINIR_SENHA } from '../../src/conteudo/conta.ts';
 import { HOSTS, tipoDeProblema as tipo, url } from './hosts.ts';
 const problema = (status: number, slug: string, extra: Record<string, unknown> = {}, retry: string | null = null) =>
   resultadoDeProblema(status, { type: tipo(slug), title: 'qualquer texto', status, ...extra }, retry);
@@ -70,6 +71,40 @@ test('redefinir senha: o motivo da recusa sai de errors[].code, nunca do texto',
   const estranho = telaAoSalvarSenha(problema(422, 'weak-password', { errors: [{ field: 'new_password', code: 'regra_nova' }] }));
   assert.equal(estranho.tela === 'formulario-com-erro' && estranho.codigo, 'desconhecido');
   assert.equal(telaAoSalvarSenha(problema(400, 'validation-failed', { errors: [{ field: 'token', code: 'minLength' }] })).tela, 'expirado');
-  assert.equal(telaAoSalvarSenha(falha).tela, 'nao-salvou');
   assert.equal(telaAoSalvarSenha({ tipo: 'ok', status: 204, dados: undefined }).tela, 'alterada');
+});
+
+test('salvar a senha sem resposta: a tela diz que nao sabe, nunca que a senha nao mudou', () => {
+  const naoSabe = { tela: 'nao-sabemos-se-salvou', http: 503 };
+  // Tempo esgotado ou conexao caida: o pedido pode ter chegado e a API pode ter
+  // salvo. Medido em 15/12/2026 com a resposta atrasada: a pagina dizia "sua
+  // senha nao foi alterada" e a senha tinha sido trocada.
+  assert.deepEqual(telaAoSalvarSenha({ tipo: 'falha', motivo: 'tempo' }), naoSabe);
+  assert.deepEqual(telaAoSalvarSenha({ tipo: 'falha', motivo: 'rede' }), naoSabe);
+  // 5xx sem o corpo do contrato: tambem nao diz o que aconteceu com a senha.
+  assert.deepEqual(telaAoSalvarSenha(resultadoDeProblema(502, '<html>bad gateway</html>', null)), naoSabe);
+  // Quando a API RESPONDE recusando, a tela e a da recusa, e nenhuma delas e a de "nao sabemos".
+  assert.equal(telaAoSalvarSenha(problema(410, 'verification-token-expired')).tela, 'expirado');
+  assert.equal(telaAoSalvarSenha(problema(429, 'rate-limited', {}, '120')).tela, 'espere');
+  assert.equal(telaAoSalvarSenha(problema(422, 'weak-password', { errors: [{ field: 'new_password', code: 'too_short' }] })).tela, 'formulario-com-erro');
+  // Conferir o link e leitura: sem resposta, nada mudou, e a tela continua dizendo isso.
+  assert.deepEqual(telaAoConferirLink({ tipo: 'falha', motivo: 'tempo' }), { tela: 'nao-conferiu', http: 503 });
+});
+
+test('salvar a senha: nenhum texto da pagina afirma que a senha nao foi alterada', () => {
+  const textos = JSON.stringify(REDEFINIR_SENHA, (_, v: unknown) => (typeof v === 'function' ? undefined : v));
+  assert.doesNotMatch(textos, /n[aã]o foi alterada/i);
+  assert.equal(REDEFINIR_SENHA.naoSabemosTitulo, 'Não sabemos se a senha nova foi salva.');
+  assert.match(REDEFINIR_SENHA.naoSabemosTexto, /entrar no app com a senha nova/);
+  assert.match(REDEFINIR_SENHA.naoSabemosTexto, /link novo/);
+});
+
+test('depois de salvar: o destino do 303 nao leva token, e so `feito=1` sem token abre a tela de sucesso', () => {
+  assert.equal(DEPOIS_DE_SALVAR, '/redefinir-senha?feito=1');
+  const de = (consulta: string) => telaSemToken(new URLSearchParams(consulta));
+  assert.deepEqual(de('feito=1'), { tela: 'alterada', http: 200 });
+  assert.deepEqual(de(''), { tela: 'expirado', http: 400 });
+  assert.deepEqual(de('feito=sim'), { tela: 'expirado', http: 400 });
+  assert.deepEqual(de('feito=0'), { tela: 'expirado', http: 400 });
+  assert.deepEqual(de('feito=1&feito=0'), { tela: 'expirado', http: 400 });
 });

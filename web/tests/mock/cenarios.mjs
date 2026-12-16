@@ -52,6 +52,7 @@ export const SENHAS = {
   vazada: 'senha-que-vazou-1234',
   parecida: 'nome-do-tutor-12345',
   lenta: 'senha-que-demora-123',
+  perdida: 'senha-cuja-resposta-some',
   boa: 'uma frase que so eu sei',
 };
 
@@ -263,7 +264,14 @@ export const CENARIOS = {
   confirmPasswordReset: {
     [`${TOKENS.senhaValido}|${SENHAS.vazada}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'breached' }] } },
     [`${TOKENS.senhaValido}|${SENHAS.parecida}`]: { slug: 'weak-password', sobrescrever: { errors: [{ field: 'new_password', code: 'similar_to_identity' }] } },
+    // 3 s: passa do limite das leituras (2 s) e fica longe do limite proprio de
+    // salvar a senha. A API salva devagar e a pagina TEM de esperar e dizer que
+    // salvou: com o limite de 2 s ela dizia "sua senha nao foi alterada" de uma
+    // senha que tinha sido alterada.
     [`${TOKENS.senhaValido}|${SENHAS.lenta}`]: { status: 204, atrasoMs: LENTO },
+    // A API salvou (204) e a resposta nao chegou ao site: o mock registra o
+    // pedido e derruba a conexao. A pagina nao sabe se salvou, e e isso que diz.
+    [`${TOKENS.senhaValido}|${SENHAS.perdida}`]: { status: 204, derrubar: true },
     [TOKENS.senhaValido]: { status: 204 },
     [TOKENS.senhaVencido]: { slug: 'verification-token-expired' },
   },

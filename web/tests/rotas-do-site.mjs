@@ -43,6 +43,8 @@ export const ROTAS_POR_PAGINA = {
   'redefinir-senha.astro': [
     `/redefinir-senha?token=${TOKENS.senhaValido}`,
     `/redefinir-senha?token=${TOKENS.senhaVencido}`,
+    // A tela de sucesso, destino do 303 depois de salvar: um GET sem token.
+    '/redefinir-senha?feito=1',
     // A senha vem da fixture do mock (SENHAS.vazada), fonte unica: e o valor que
     // faz o mock responder 422 `weak-password`, o estado que esta rota mede. Nao
     // repetir o literal aqui tambem evita que o gitleaks o leia como segredo.

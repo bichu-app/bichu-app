@@ -16,6 +16,10 @@
 //     `minLength`, sao conferidos como o contrato declara, e a falta vira o 400
 //     `validation-failed` que a API responderia.
 //
+// Um cenario pode ainda pedir `atrasoMs` (a resposta demora) ou `derrubar` (a
+// API recebe o pedido, e a conexao cai antes da resposta: o que o site ve e
+// falha de rede, sem saber o que a API fez). Nenhum dos dois inventa corpo.
+//
 // O cenario (qual resposta do contrato sai para qual codigo ou token) esta em
 // `cenarios.mjs`. Cada chamada recebida fica em GET /__mock/pedidos, para o
 // teste conferir o que o site mandou (Idempotency-Key, X-Forwarded-For).
@@ -250,6 +254,10 @@ const servidor = createServer(async (req, res) => {
     return enviar({ ...problema('not-found', null, 'sem-cenario'), tipo: 'application/problem+json' });
   }
   if (cenario.atrasoMs) await new Promise((r) => setTimeout(r, cenario.atrasoMs));
+  if (cenario.derrubar) {
+    registro.derrubado = true;
+    return void req.socket.destroy();
+  }
   const resposta = responder(rota, cenario, rota.op.operationId);
   return enviar({ ...resposta, cabecalhos: cenario.cabecalhos });
 });

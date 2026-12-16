@@ -91,6 +91,12 @@ export abstract class RepositorioQueRecusaTudo implements IdentityRepository {
     return this.recusar('consumirTokenDeVerificacao', argumentos);
   }
 
+  redefinirSenhaPeloToken(
+    ...argumentos: Argumentos<'redefinirSenhaPeloToken'>
+  ): Retorno<'redefinirSenhaPeloToken'> {
+    return this.recusar('redefinirSenhaPeloToken', argumentos);
+  }
+
   conferirTokenDeVerificacao(
     ...argumentos: Argumentos<'conferirTokenDeVerificacao'>
   ): Retorno<'conferirTokenDeVerificacao'> {

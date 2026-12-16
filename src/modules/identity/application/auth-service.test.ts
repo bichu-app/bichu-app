@@ -22,11 +22,14 @@ import type {
   PropositoDoToken,
   RefreshArmazenado,
   TokenConsumido,
+  NovoTokenDeVerificacao,
+  RedefinicaoGravada,
 } from '../ports/identity-repository.js';
 import type { Mailer, Mensagem } from '../ports/mailer.js';
 import type { ResultadoDaVerificacao, TokenSigner } from '../ports/token-signer.js';
 import type { AvisoAoTitular, ContextoDaRequisicao } from './dependencies.js';
 import { criarAuthService } from './auth-service.js';
+import { criarAvisoDeReusoAoTitular } from './aviso-de-reuso.js';
 import { RepositorioQueRecusaTudo } from '../adapters/persistence/repositorio-que-recusa-tudo-de-teste.js';
 
 const VITIMA = '0192f3a1-7c2b-7e3d-9a10-6b4c8d2e5f01' as UserId;
@@ -95,6 +98,7 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
   public readonly invalidacoesDeTokens: { userId: UserId; agora: Instant }[] = [];
   public readonly credenciaisRegravadas: { identityId: string; agora: Instant }[] = [];
   public readonly consumosDeToken: Instant[] = [];
+  public readonly credenciaisCriadas: { userId: UserId; agora: Instant }[] = [];
   public readonly familiasAbertas: NovoRefresh[] = [];
   public readonly loginsRegistrados: { identityId: string; agora: Instant }[] = [];
 
@@ -140,6 +144,17 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
     this.rotacoes.push(sucessor);
     return Promise.resolve(true);
   }
+  public readonly tokensEmitidos: NovoTokenDeVerificacao[] = [];
+
+  override buscarContaPorEmail(): Promise<Conta | undefined> {
+    return Promise.resolve(this.conta);
+  }
+
+  override criarTokenDeVerificacao(novo: NovoTokenDeVerificacao): Promise<void> {
+    this.tokensEmitidos.push(novo);
+    return Promise.resolve();
+  }
+
   override buscarCredencialLocalPorEmail(email: string): Promise<CredencialLocal | undefined> {
     if (this.redefinicao !== undefined) {
       const dono = this.redefinicao.consumido?.enviadoPara;
@@ -190,6 +205,27 @@ class RepositorioFalso extends RepositorioQueRecusaTudo {
     this.consumosDeToken.push(agora);
     return Promise.resolve(this.redefinicao.consumido);
   }
+  /**
+   * O que o repositório de verdade faz numa transação: consome o link e grava a
+   * senha da conta dona dele, criando a credencial local quando ela não existe.
+   */
+  override redefinirSenhaPeloToken(
+    _hash: TokenHash,
+    _phc: string,
+    agora: Instant,
+  ): Promise<RedefinicaoGravada | undefined> {
+    if (this.redefinicao === undefined) return naoUsado('redefinirSenhaPeloToken');
+    this.consumosDeToken.push(agora);
+    const dono = this.redefinicao.consumido;
+    if (dono === undefined) return Promise.resolve(undefined);
+    const credencial = this.redefinicao.credencial;
+    if (credencial === undefined) {
+      this.credenciaisCriadas.push({ userId: dono.userId, agora });
+      return Promise.resolve({ ...dono, credencialCriada: true });
+    }
+    this.credenciaisRegravadas.push({ identityId: credencial.identityId, agora });
+    return Promise.resolve({ ...dono, credencialCriada: false });
+  }
   override conferirTokenDeVerificacao(): Promise<TokenConsumido | undefined> {
     if (this.redefinicao === undefined) return naoUsado('conferirTokenDeVerificacao');
     return Promise.resolve(this.redefinicao.pendente);
@@ -215,6 +251,8 @@ interface Bancada {
   readonly eventos: AuditEvent[];
   readonly avisos: AvisoAoTitular[];
   readonly mensagens: Mensagem[];
+  /** O que o serviço mandou para o log estruturado. */
+  readonly ocorrencias: { readonly campos: Record<string, unknown>; readonly mensagem: string }[];
 }
 
 function montar(opcoes: {
@@ -225,6 +263,13 @@ function montar(opcoes: {
   login?: CredencialLocal | undefined;
   agora?: Instant | undefined;
   relogio?: Clock | undefined;
+  /** O provedor de e-mail fora do ar: todo envio lança com este motivo. */
+  carteiroForaDoAr?: string | undefined;
+  /**
+   * Liga o aviso de reuso DE VERDADE (`aviso-de-reuso.ts`) no lugar do dublê
+   * que só anota: é ele que fala com o carteiro.
+   */
+  avisoDeReusoDeVerdade?: boolean | undefined;
 }): Bancada {
   const repo = new RepositorioFalso(
     opcoes.refresh,
@@ -236,6 +281,7 @@ function montar(opcoes: {
   const eventos: AuditEvent[] = [];
   const avisos: AvisoAoTitular[] = [];
   const mensagens: Mensagem[] = [];
+  const ocorrencias: Bancada['ocorrencias'] = [];
 
   const trilha: AuditLog = {
     record(evento) {
@@ -245,6 +291,9 @@ function montar(opcoes: {
   };
   const mailer: Mailer = {
     enviar(mensagem) {
+      if (opcoes.carteiroForaDoAr !== undefined) {
+        return Promise.reject(new Error(opcoes.carteiroForaDoAr));
+      }
       mensagens.push(mensagem);
       return Promise.resolve();
     },
@@ -276,6 +325,17 @@ function montar(opcoes: {
     jwks: () => [],
   };
 
+  const ids = {
+    uuidv7: () => 'id-novo',
+    opaqueToken: () => 'refresh-novo' as OpaqueToken,
+    random128: () => new Uint8Array(16),
+    random80: () => new Uint8Array(10),
+  };
+  const registrarOcorrencia = (campos: Record<string, unknown>, mensagem: string): void => {
+    ocorrencias.push({ campos, mensagem });
+  };
+  const baseDaWeb = 'https://bichu.test' as AbsoluteUrl;
+
   const servico = criarAuthService({
     urlDeMidia: (chave: string) => `https://midia.invalido/${chave}`,
     removerPushDaConta: () => Promise.resolve(0),
@@ -283,12 +343,7 @@ function montar(opcoes: {
     repositorio: repo,
     assinador,
     trilha,
-    ids: {
-      uuidv7: () => 'id-novo',
-      opaqueToken: () => 'refresh-novo' as OpaqueToken,
-      random128: () => new Uint8Array(16),
-      random80: () => new Uint8Array(10),
-    },
+    ids,
     clock: opcoes.relogio ?? relogioParado(agoraDaBancada),
     janelas: {
       idleTtlSeconds: 30 * 86_400,
@@ -296,18 +351,19 @@ function montar(opcoes: {
       absoluteTtlSeconds: 180 * 86_400,
     },
     hmacDeIp: () => null,
-    avisarTitular: (aviso) => {
-      avisos.push(aviso);
-      return Promise.resolve();
-    },
+    avisarTitular:
+      opcoes.avisoDeReusoDeVerdade === true
+        ? criarAvisoDeReusoAoTitular({ repositorio: repo, mailer, registrarOcorrencia, ids, baseDaWeb })
+        : (aviso) => {
+            avisos.push(aviso);
+            return Promise.resolve();
+          },
     mailer,
-    registrarOcorrencia: () => {
-      // Nenhum caso deste arquivo afirma log.
-    },
-    baseDaWeb: 'https://bichu.test' as AbsoluteUrl,
+    registrarOcorrencia,
+    baseDaWeb,
   });
 
-  return { servico, repo, eventos, avisos, mensagens };
+  return { servico, repo, eventos, avisos, mensagens, ocorrencias };
 }
 
 function refreshArmazenado(campos: Partial<RefreshArmazenado>): RefreshArmazenado {
@@ -368,6 +424,44 @@ void describe('reuso de refresh token (BICHUS-15, critérios 4 e 10)', () => {
     ]);
 
     assert.deepEqual(bancada.mensagens, [], 'o serviço avisa pela porta, não pelo mailer');
+  });
+
+  void it('provedor de e-mail fora do ar no aviso: a renovação continua respondendo 401, e não 500 (15/12/2026)', async () => {
+    const bancada = montar({
+      refresh: refreshArmazenado({ rotatedToId: 'refresh-2' }),
+      conta: contaAtiva(0 as Instant),
+      avisoDeReusoDeVerdade: true,
+      carteiroForaDoAr: 'provedor de e-mail respondeu 503',
+    });
+
+    // `capturar` exige AppError: o erro cru do provedor, que é o que subia até
+    // 15/12/2026 e virava 500, reprova aqui.
+    const erro = await capturar(bancada.servico.renovar('refresh-roubado', CONTEXTO));
+
+    assert.equal(erro.problemType, 'token-expired');
+    assert.equal(erro.status, 401);
+    assert.deepEqual(
+      bancada.repo.revogacoes.map((r) => r.motivo),
+      ['reuse_detected'],
+      'a família foi revogada antes do aviso',
+    );
+    const falhas = bancada.ocorrencias.filter((o) => o.campos['evento'] === 'email.send_failed');
+    assert.deepEqual(
+      falhas.map((f) => f.campos),
+      [
+        {
+          evento: 'email.send_failed',
+          proposito: 'session_disavow',
+          userId: VITIMA,
+          correlationId: CONTEXTO.correlationId,
+          motivo: 'provedor de e-mail respondeu 503',
+        },
+      ],
+    );
+    assert.ok(
+      !JSON.stringify(bancada.ocorrencias).includes(contaAtiva(0 as Instant).email),
+      'o endereço da conta não vai para o log',
+    );
   });
 
   void it('deixa o reuso registrado na trilha, com a família como recurso', async () => {
@@ -524,6 +618,140 @@ void describe('confirmarRedefinicaoDeSenha(): o gatilho que sobrou do critério 
     assert.deepEqual(bancada.repo.invalidacoesDeSessao, []);
     assert.deepEqual(bancada.repo.credenciaisRegravadas, []);
     assert.deepEqual(bancada.eventos, [], 'nada aconteceu, nada é registrado');
+  });
+});
+
+void describe('confirmarRedefinicaoDeSenha(): o aviso sai depois de gravar e não derruba a troca (15/12/2026)', () => {
+  const EMAIL_DA_CONTA = 'tutora@exemplo.test';
+  const LINK_DO_EMAIL = 'token-que-chegou-no-e-mail';
+  const SENHA_NOVA = 'chuva-de-marco-no-quintal';
+  const DONO: TokenConsumido = { userId: VITIMA, enviadoPara: EMAIL_DA_CONTA };
+  const CREDENCIAL: CredencialLocal = {
+    identityId: 'identidade-local-1',
+    userId: VITIMA,
+    passwordPhc: '$pbkdf2-sha512$i=210000$c2FsLWFudGlnbw$aGFzaC1hbnRpZ28',
+    mustChange: false,
+  };
+
+  const comOProvedorForaDoAr = () =>
+    montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: CREDENCIAL },
+      carteiroForaDoAr: 'provedor de e-mail respondeu 503',
+    });
+
+  void it('provedor de e-mail fora do ar: a troca responde sucesso e a senha fica gravada', async () => {
+    const bancada = comOProvedorForaDoAr();
+
+    // Não rejeita: até 15/12/2026 o erro do provedor subia daqui, depois de o
+    // link estar gasto e a senha gravada.
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.credenciaisRegravadas, [
+      { identityId: CREDENCIAL.identityId, agora: AGORA },
+    ]);
+    assert.deepEqual(bancada.repo.consumosDeToken, [AGORA]);
+    assert.deepEqual(bancada.repo.invalidacoesDeSessao, [
+      { userId: VITIMA, barreira: AGORA, agora: AGORA },
+    ]);
+    assert.equal(
+      bancada.eventos.filter((e) => e.action === 'auth.password_reset_completed').length,
+      1,
+      'a trilha registra a troca mesmo sem o aviso',
+    );
+  });
+
+  void it('a falha do envio fica registrada em `email.send_failed`, com a conta e o motivo', async () => {
+    const bancada = comOProvedorForaDoAr();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    const falhas = bancada.ocorrencias.filter((o) => o.campos['evento'] === 'email.send_failed');
+    assert.equal(falhas.length, 1);
+    assert.deepEqual(falhas[0]?.campos, {
+      evento: 'email.send_failed',
+      proposito: 'password_reset_done',
+      userId: VITIMA,
+      correlationId: CONTEXTO.correlationId,
+      motivo: 'provedor de e-mail respondeu 503',
+    });
+    assert.match(String(falhas[0]?.mensagem), /senha alterada pelo link não saiu/);
+    assert.ok(!JSON.stringify(falhas).includes(EMAIL_DA_CONTA), 'o endereço da conta não vai para o log');
+  });
+
+  void it('com o provedor de pé, o aviso sai para o dono e o envio fica registrado', async () => {
+    const bancada = montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: CREDENCIAL },
+    });
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(
+      bancada.mensagens.map((m) => [m.para, m.assunto]),
+      [[EMAIL_DA_CONTA, 'Sua senha do Bichu foi alterada']],
+    );
+    assert.deepEqual(
+      bancada.ocorrencias.map((o) => [o.campos['evento'], o.campos['proposito']]),
+      [['email.send', 'password_reset_done']],
+    );
+  });
+});
+
+void describe('confirmarRedefinicaoDeSenha(): conta sem credencial local (15/12/2026)', () => {
+  const EMAIL_DA_CONTA = 'migrada@exemplo.test';
+  const LINK_DO_EMAIL = 'token-que-chegou-no-e-mail';
+  const SENHA_NOVA = 'chuva-de-marco-no-quintal';
+  const DONO: TokenConsumido = { userId: VITIMA, enviadoPara: EMAIL_DA_CONTA };
+
+  const contaSemCredencial = () =>
+    montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: undefined },
+    });
+
+  void it('grava a senha em vez de responder "link expirado" com o link já queimado', async () => {
+    const bancada = contaSemCredencial();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.credenciaisCriadas, [{ userId: VITIMA, agora: AGORA }]);
+    assert.deepEqual(bancada.repo.consumosDeToken, [AGORA], 'o link é gasto uma vez, junto da gravação');
+  });
+
+  void it('trata as sessões e os links pendentes como na redefinição normal', async () => {
+    const bancada = contaSemCredencial();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.invalidacoesDeSessao, [
+      { userId: VITIMA, barreira: AGORA, agora: AGORA },
+    ]);
+    assert.deepEqual(bancada.repo.invalidacoesDeTokens, [{ userId: VITIMA, agora: AGORA }]);
+    assert.equal(bancada.mensagens.length, 1, 'o aviso de senha alterada sai para o dono');
+    assert.equal(bancada.mensagens[0]?.para, EMAIL_DA_CONTA);
+  });
+
+  void it('a trilha diz que a credencial NASCEU na redefinição, e só nesse caso', async () => {
+    const criada = contaSemCredencial();
+    await criada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+    const eventoDaCriada = criada.eventos.find((e) => e.action === 'auth.password_reset_completed');
+    assert.deepEqual(eventoDaCriada?.metadata, { credential_created: true });
+
+    const regravada = montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: {
+        pendente: DONO,
+        consumido: DONO,
+        credencial: {
+          identityId: 'identidade-local-1',
+          userId: VITIMA,
+          passwordPhc: '$pbkdf2-sha512$i=210000$c2FsLWFudGlnbw$aGFzaC1hbnRpZ28',
+          mustChange: false,
+        },
+      },
+    });
+    await regravada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+    const eventoDaRegravada = regravada.eventos.find(
+      (e) => e.action === 'auth.password_reset_completed',
+    );
+    assert.equal(eventoDaRegravada?.metadata, undefined);
   });
 });
 
@@ -979,5 +1207,59 @@ void describe('o refresh emitido logo depois de uma revogação dupla renova (BI
     const erro = await capturar(bancada.servico.renovar('refresh-copiado', CONTEXTO));
     assert.equal(erro.status, 401);
     assert.deepEqual(bancada.repo.rotacoes, [], 'a recusa vem ANTES da rotação');
+  });
+});
+
+void describe('solicitarRedefinicaoDeSenha(): o e-mail do link (15/12/2026)', () => {
+  const TRINTA_MINUTOS = 30 * 60 * 1000;
+
+  async function pedir(displayName: string | null): Promise<{ bancada: Bancada; mensagem: Mensagem }> {
+    const bancada = montar({ conta: { ...contaAtiva(0 as Instant), displayName } });
+    await bancada.servico.solicitarRedefinicaoDeSenha('tutora@exemplo.test', CONTEXTO);
+    const mensagem = bancada.mensagens[0];
+    assert.ok(mensagem, 'o pedido de uma conta que existe manda um e-mail');
+    return { bancada, mensagem };
+  }
+
+  void it('sai em texto puro e em HTML, os dois com o nome e com o mesmo link', async () => {
+    const { mensagem } = await pedir('Marina Souza');
+
+    assert.equal(mensagem.assunto, 'Redefinir sua senha do Bichu');
+    assert.match(mensagem.corpo, /^Oi, Marina\.\n/);
+    const link = /https:\/\/bichu\.test\/redefinir-senha\?token=[^\s]+/.exec(mensagem.corpo)?.[0];
+    assert.ok(link, 'o texto puro traz o link por extenso');
+    assert.ok(mensagem.corpoHtml, 'o e-mail de redefinição leva HTML');
+    assert.match(mensagem.corpoHtml, /Oi, Marina\./);
+    assert.ok(mensagem.corpoHtml.includes(`href="${link}"`), 'o botão do HTML abre o MESMO link do texto');
+  });
+
+  void it('o prazo escrito é o do token gravado, e não um número solto', async () => {
+    const { bancada, mensagem } = await pedir('Marina');
+
+    const emitido = bancada.repo.tokensEmitidos[0];
+    assert.ok(emitido);
+    assert.equal(emitido.proposito, 'password_reset');
+    const minutos = (emitido.expiraEm - AGORA) / 60_000;
+    assert.equal(emitido.expiraEm - AGORA, TRINTA_MINUTOS);
+    assert.ok(mensagem.corpo.includes(`O link vale por ${String(minutos)} minutos`));
+    assert.ok(mensagem.corpoHtml?.includes(`O link vale por ${String(minutos)} minutos`));
+  });
+
+  void it('pede a invalidação dos links pendentes do mesmo propósito na emissão', async () => {
+    const { bancada } = await pedir('Marina');
+    assert.equal(bancada.repo.tokensEmitidos[0]?.invalidaPendentesDoPropositoEm, AGORA);
+  });
+
+  void it('conta sem nome recebe a saudação neutra', async () => {
+    const { mensagem } = await pedir(null);
+    assert.match(mensagem.corpo, /^Oi\.\n/);
+    assert.match(mensagem.corpoHtml ?? '', />Oi\.</);
+  });
+
+  void it('e-mail que não existe não manda nada e não emite token', async () => {
+    const bancada = montar({ conta: undefined });
+    await bancada.servico.solicitarRedefinicaoDeSenha('ninguem@exemplo.test', CONTEXTO);
+    assert.deepEqual(bancada.mensagens, []);
+    assert.deepEqual(bancada.repo.tokensEmitidos, []);
   });
 });

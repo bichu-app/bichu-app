@@ -17,7 +17,27 @@ interface RespostaDoPostmark {
 }
 
 /** O corpo JSON que vai para o provedor. */
-export function montarCorpoDaApi(config: MailConfig, m: Mensagem): Record<string, string> {
+export interface CorpoDaApiDoPostmark {
+  readonly From: string;
+  readonly To: string;
+  readonly ReplyTo: string;
+  readonly Subject: string;
+  readonly TextBody: string;
+  /** Só quando a mensagem traz HTML. Com as duas partes o provedor monta `multipart/alternative`. */
+  readonly HtmlBody?: string;
+  readonly MessageStream: string;
+  /**
+   * O rastreio de abertura e o de clique saem DESLIGADOS em toda mensagem, e
+   * não herdados da configuração do servidor no painel do provedor. O de clique
+   * reescreve cada link para passar por um domínio do provedor: o link de
+   * redefinição carrega um token de uso único, e ele não passa por terceiro. O
+   * de abertura põe um pixel no HTML.
+   */
+  readonly TrackOpens: false;
+  readonly TrackLinks: 'None';
+}
+
+export function montarCorpoDaApi(config: MailConfig, m: Mensagem): CorpoDaApiDoPostmark {
   conferirDestinatario(m.para);
   return {
     From: `${config.fromName} <${config.from}>`,
@@ -25,7 +45,10 @@ export function montarCorpoDaApi(config: MailConfig, m: Mensagem): Record<string
     ReplyTo: config.replyTo,
     Subject: limparAssunto(m.assunto),
     TextBody: m.corpo,
+    ...(m.corpoHtml === undefined ? {} : { HtmlBody: m.corpoHtml }),
     MessageStream: STREAM_TRANSACIONAL,
+    TrackOpens: false,
+    TrackLinks: 'None',
   };
 }
 
