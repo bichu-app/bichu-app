@@ -41,9 +41,16 @@
 // O ESCOPO E `AbaPerfil`, e isso importa
 // ---------------------------------------------------------------------------
 // O `StatefulShellRoute.indexedStack` mantem a aba `Pets` montada atras da
-// `Perfil`, e `Pets` tambem tem a palavra `Escanear uma tag` na arvore. Um
-// `find.text` solto acharia duas e o caso reprovaria sem defeito nenhum. Todo
-// finder desta isca desce de `find.byType(AbaPerfil)`.
+// `Perfil`, e ate 16/12/2026 `Pets` tambem tinha a palavra `Escanear uma tag`
+// na arvore, na acao flutuante. Um `find.text` solto achava duas e o caso
+// reprovava sem defeito nenhum. Todo finder desta isca desce de
+// `find.byType(AbaPerfil)`.
+//
+// **A COLISAO ACABOU, E O ESCOPO FICA ASSIM MESMO.** A acao flutuante de `Pets`
+// saiu com o leitor de plaquinha, e o item do perfil virou `Ler o QR de um
+// tutor`: hoje so ha um lugar com essa palavra. Tirar o escopo deixaria o caso
+// dependente de nao haver colisao, que e uma propriedade que a proxima tela
+// pode desfazer sem aviso.
 //
 // ---------------------------------------------------------------------------
 // NAO RODADO nesta entrega
@@ -78,11 +85,20 @@ import '../api/pets_api_listar_test.dart' show petDoContrato;
 /// (art. 18), ACIMA de `Sair da conta` e nao abaixo -- *"o sair da conta deve
 /// ser sempre a ultima opcao do menu"* continua literal, e e por isso que a
 /// linha nova entra na penultima posicao e nao na ultima.
+///
+/// **A QUARTA LINHA MUDOU DE NOME EM 16/12/2026**, de `Escanear uma tag` para
+/// `Ler o QR de um tutor`. **A POSICAO NAO MUDOU, e isso e deliberado:** o
+/// cliente ordenou estas linhas, e o que a decisao deste dia mudou foi o que o
+/// item FAZ, nao onde ele fica. Ele lia a plaquinha da coleira (que virou NFC
+/// e nao se le mais por camera) e passou a ler o QR de CONVITE de outro tutor
+/// -- *"nos eventos, um usuario pode escanear o celular do outro no perfil/pet
+/// para abrir a pagina e eles se adicionarem"*. Trocar a ordem junto com o
+/// proposito seria duas decisoes num commit so, e a segunda nao foi dele.
 const List<String> ordemDecididaDoPerfil = <String>[
   MeusPets.titulo,
   'Conta',
   'Meus dados',
-  'Escanear uma tag',
+  'Ler o QR de um tutor',
   'Excluir a conta',
   'Sair da conta',
 ];
@@ -463,7 +479,7 @@ void main() {
             children: <Widget>[
               const TituloDeGrupoDeMenu('Conta'),
               ItemDeMenu(rotulo: 'Meus dados', aoTocar: () {}),
-              ItemDeMenu(rotulo: 'Escanear uma tag', aoTocar: () {}),
+              ItemDeMenu(rotulo: 'Ler o QR de um tutor', aoTocar: () {}),
               ItemDeMenu(rotulo: 'Sair da conta', aoTocar: () {}),
               const TituloDeGrupoDeMenu(MeusPets.titulo),
               FilledButton(
