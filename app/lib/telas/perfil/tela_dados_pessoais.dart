@@ -29,6 +29,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/folha_destrutiva.dart';
 import '../../widgets/imagem_da_rede.dart';
@@ -604,12 +605,32 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
     final cores = BichuColors.of(context).cores;
     final lido = _lido!;
 
+    // O `context` AQUI e o do `State`, que fica ACIMA do `Scaffold` montado em
+    // `build`: e por isso que `viewInsets.bottom` chega com o valor de
+    // verdade. Lido de dentro do `body` ele viria zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return AutofillGroup(
       child: SingleChildScrollView(
       padding: const EdgeInsets.all(BichuEspaco.e4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          // ACIMA DO GRUPO `Quem voce e`, e nao dentro dele.
+          //
+          // ELA NAO E A FOTO DO PERFIL. Quem desenha o estado sem foto e
+          // `_QuadradoSemFoto`, dentro de `_BlocoDaFoto` logo abaixo, e a
+          // regra 5.4 do design system proibe ilustracao generica ocupando o
+          // buraco de uma foto que falta. Este cabecalho fica FORA do bloco da
+          // foto e continua la depois que a foto chega.
+          if (!tecladoAberto) ...<Widget>[
+            CabecalhoIlustrado(
+              caminho: IlustracoesDosFormularios.dadosPessoais,
+              alturaDaTela: alturaDaTela,
+            ),
+            const SizedBox(height: BichuEspaco.e6),
+          ],
           _grupo(_TextosDosDados.quemVoceE, textos),
           _BlocoDaFoto(
             fotoDoServidor: lido.fotoUrl,
