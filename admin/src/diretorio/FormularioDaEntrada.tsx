@@ -1131,7 +1131,7 @@ export default function FormularioDaEntrada() {
           maximo={LIMITE_DA_URL_DO_INSTAGRAM}
           semCorrecao
           erro={erros['e-instagram']}
-          ajuda={`Opcional. O endereço completo do perfil, começando com https:// — por exemplo ${EXEMPLO_DO_INSTAGRAM}. Só @perfil não é aceito. Não substitui o telefone para publicar.`}
+          ajuda={`Opcional. O endereço completo do perfil, começando com https://, por exemplo ${EXEMPLO_DO_INSTAGRAM}. Só @perfil não é aceito. Não substitui o telefone para publicar.`}
         />
 
         <CampoDeTexto
@@ -1143,7 +1143,7 @@ export default function FormularioDaEntrada() {
           maximo={LIMITE_DO_HORARIO}
           contador
           erro={erros['e-horario']}
-          ajuda="Opcional, em uma linha só — por exemplo “Seg a Sex, 8h às 18h; sábado, 9h às 13h”. O app mostra o texto como está e não calcula “aberto agora”."
+          ajuda="Opcional, em uma linha só, por exemplo “Seg a Sex, 8h às 18h; sábado, 9h às 13h”. O app mostra o texto como está e não calcula “aberto agora”."
         />
 
         {
