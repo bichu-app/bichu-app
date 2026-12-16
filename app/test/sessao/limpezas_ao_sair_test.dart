@@ -92,10 +92,30 @@ const Map<String, ({String arquivo, String grupo})> iscasDaLista =
     arquivo: 'test/sessao/limpezas_ao_sair_test.dart',
     grupo: grupoDaIscaDoCache,
   ),
-  '_cofreDoQr': (
-    arquivo: 'test/telas/qr_na_tela_test.dart',
-    grupo: 'ISCA 3 — a imagem nao sobrevive ao logout',
-  ),
+  // =========================================================================
+  // `_cofreDoQr` SAIU DA LISTA EM 16/12/2026, e esta e a remocao com o motivo
+  // =========================================================================
+  //
+  // O registro acima exige que apagar uma entrada venha junto com a remocao da
+  // linha daqui E com o motivo escrito -- e e este o motivo.
+  //
+  // O cofre guardava a IMAGEM do QR da plaquinha, baixada de `GET
+  // /tags/{code}/qr.png` com o cabecalho de sessao, para a tela do pet nao
+  // pedi-la de novo a cada abertura. Ele era dado de conta: a imagem do QR de
+  // um pet da pessoa anterior no mesmo aparelho.
+  //
+  // **A decisao do cliente de 16/12/2026 tirou a imagem do app.** A plaquinha
+  // virou NFC: quem encontra o animal encosta o celular nela, e nao ha QR a
+  // mostrar ao dono nem camera a apontar para coleira. Sairam a tela que
+  // exibia a imagem, a chamada que a buscava e o cofre que a guardava.
+  //
+  // **NAO HA DADO ORFAO SOBREVIVENDO AO LOGOUT por conta disso**, e e essa a
+  // pergunta que importa aqui: o campo nao existe mais em `_BichuAppState`, e
+  // uma entrada de limpeza para um campo que nao existe nao compila. O que
+  // morreu foi o cofre inteiro, nao a limpeza dele.
+  //
+  // A rota do servidor continua de pe e nao foi tocada -- o app so deixou de
+  // chama-la. Se o cliente mandar remove-la, e trabalho de backend.
   // ACRESCENTADA PELA BICHUS-21, que ligou a `FilaOffline`.
   //
   // Ela e a terceira entrada da lista e a unica das tres que guarda em

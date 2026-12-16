@@ -176,7 +176,7 @@ abstract final class TextosDoAchado {
   /// Encostar o celular nela abre a página do pet direto no navegador, e por
   /// isso este passo continua sendo o que menos depende de nós.
   static const String passoDaPlaquinha =
-      'Olhe se o bicho tem plaquinha do Bichu na coleira. Encoste o celular '
+      'Olhe se o pet tem plaquinha do Bichu na coleira. Encoste o celular '
       'nela e a página do pet abre na hora, com o caminho até o tutor.';
 
   /// O passo 2: a lista publica de perdidos existe desde 18/10 e e o lugar em

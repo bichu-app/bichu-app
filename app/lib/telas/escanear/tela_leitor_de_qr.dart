@@ -87,7 +87,7 @@ class TelaLeitorDeQr extends StatefulWidget {
   /// A explicacao de [EstadoDoLeitor.semLeitor].
   static const String explicacaoSemLeitura =
       'A leitura por câmera não está disponível aqui. Para se conectar com '
-      'outro tutor sem a câmera, procure a pessoa pelo nome na seção '
+      'outro tutor sem a câmera, procure pelo nome dele na seção '
       'Comunidade.';
 
   /// O titulo de [EstadoDoLeitor.permissaoNegada].
@@ -97,7 +97,7 @@ class TelaLeitorDeQr extends StatefulWidget {
   /// A explicacao de [EstadoDoLeitor.permissaoNegada].
   static const String explicacaoPermissaoNegada =
       'Sem a câmera não dá para ler o QR de convite de outro tutor. Dá para '
-      'chegar na mesma pessoa procurando pelo nome na seção Comunidade.';
+      'chegar ao mesmo tutor procurando pelo nome na seção Comunidade.';
 
   /// O rotulo que **abre o dialogo do sistema**, e por isso diz o que vai
   /// acontecer antes de acontecer.
@@ -129,7 +129,7 @@ class TelaLeitorDeQr extends StatefulWidget {
 
   /// O que a tela diz quando procura ha tempo demais sem achar convite.
   static const String aindaProcurando =
-      'Ainda não achei o convite. Ele aparece no Bichu da outra pessoa, em '
+      'Ainda não achei o convite. Ele aparece no Bichu do outro tutor, em '
       'Meus dados, na seção Meu QR de convite.';
 
   /// Quanto tempo o leitor procura antes de dizer onde o convite mora.
