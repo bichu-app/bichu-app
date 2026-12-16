@@ -1,8 +1,11 @@
 import type { Mensagem } from '../ports/mailer.js';
 import {
+  ABERTURAS_DO_EMAIL,
+  RODAPE_DO_EMAIL,
   apoioDoEmail,
   avisoDoEmail,
   botaoDoEmail,
+  divisorDoEmail,
   enderecoPorExtensoDoEmail,
   juntar,
   montarEmailBase,
@@ -49,7 +52,7 @@ export function montarEmailDeRedefinicaoDeSenha(pedido: PedidoDeRedefinicao): Me
   const ajuda = 'Precisa de ajuda? Responda este e-mail.';
   const porQueRecebeu =
     'Você recebeu este e-mail porque pediram uma senha nova para a conta do Bichu ligada a este endereço.';
-  const assinatura = 'Bichu, a comunidade de quem ama pet.';
+  const assinatura = RODAPE_DO_EMAIL.assinatura;
 
   const corpo = [
     saudacao,
@@ -74,17 +77,19 @@ export function montarEmailDeRedefinicaoDeSenha(pedido: PedidoDeRedefinicao): Me
     baseDoSite: base,
     assunto: ASSUNTO_DA_REDEFINICAO,
     preheader: prazo,
+    abertura: ABERTURAS_DO_EMAIL.senha,
     miolo: juntar([
       tituloDoEmail(saudacao),
-      paragrafoDoEmail(oQueFoiPedido),
+      paragrafoDoEmail(oQueFoiPedido, 'center'),
       botaoDoEmail(rotuloDoBotao, link),
-      paragrafoDoEmail(prazo),
+      apoioDoEmail(prazo, 'center'),
+      divisorDoEmail(),
       apoioDoEmail(seOBotaoNaoAbrir),
       enderecoPorExtensoDoEmail(link),
       avisoDoEmail(naoFoiVoceTitulo, naoFoiVoceTexto),
-      apoioDoEmail(ajuda),
+      apoioDoEmail(ajuda, 'center'),
     ]),
-    rodape: [porQueRecebeu, assinatura],
+    rodape: [porQueRecebeu],
   });
 
   return { para: pedido.para, assunto: ASSUNTO_DA_REDEFINICAO, corpo, corpoHtml };

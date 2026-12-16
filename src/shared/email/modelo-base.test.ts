@@ -4,22 +4,26 @@ import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  ABERTURAS_DO_EMAIL,
   CORES_DO_EMAIL,
   FONTE_DE_TEXTO,
   FONTE_DE_TITULO,
+  IMAGENS_DO_EMAIL,
   LARGURA_MAXIMA,
-  MARCA_DO_EMAIL,
   MEDIDAS_DO_EMAIL,
   PARES_DE_CONTRASTE,
   PILHA_DE_SISTEMA,
+  RODAPE_DO_EMAIL,
   TOKEN_DE_CADA_COR,
   TOKEN_DE_CADA_MEDIDA,
   avisoDoEmail,
   botaoDoEmail,
   conferirEnderecoDeLink,
+  divisorDoEmail,
   enderecoPorExtensoDoEmail,
   escaparHtml,
   html,
+  type ImagemDoEmail,
   juntar,
   montarEmailBase,
   nomeParaSaudacao,
@@ -67,10 +71,12 @@ const EXEMPLO = {
   baseDoSite: 'https://hml.bichu.app',
   assunto: 'Assunto de exemplo',
   preheader: 'A linha da caixa de entrada.',
+  abertura: ABERTURAS_DO_EMAIL.senha,
   miolo: juntar([
     tituloDoEmail('Oi.'),
-    paragrafoDoEmail('Um parágrafo.'),
+    paragrafoDoEmail('Um parágrafo.', 'center'),
     botaoDoEmail('Abrir', 'https://hml.bichu.app/destino?a=1&b=2'),
+    divisorDoEmail(),
     enderecoPorExtensoDoEmail('https://hml.bichu.app/destino?a=1&b=2'),
     avisoDoEmail('Título do aviso', 'Texto do aviso.'),
   ]),
@@ -192,26 +198,100 @@ void describe('nomeParaSaudacao', () => {
 void describe('montarEmailBase: as regras de cliente de e-mail', () => {
   const documento = montarEmailBase(EXEMPLO);
 
-  void it('a imagem tem endereço absoluto no site do ambiente, alt, largura e altura', () => {
+const TODAS_AS_IMAGENS: readonly ImagemDoEmail[] = [
+    ...Object.values(IMAGENS_DO_EMAIL),
+    ...Object.values(ABERTURAS_DO_EMAIL),
+  ];
+
+  /** Largura e altura do arquivo: do IHDR no PNG, do marcador SOF no JPG. */
+  function medidaDoArquivo(bytes: Buffer): { largura: number; altura: number } {
+    if (bytes.subarray(1, 4).toString('latin1') === 'PNG') {
+      return { largura: bytes.readUInt32BE(16), altura: bytes.readUInt32BE(20) };
+    }
+    assert.equal(bytes.readUInt16BE(0), 0xffd8, 'nem PNG nem JPG');
+    let i = 2;
+    while (i < bytes.length) {
+      const marcador = bytes.readUInt16BE(i);
+      const tamanho = bytes.readUInt16BE(i + 2);
+      if (marcador >= 0xffc0 && marcador <= 0xffc2) {
+        return { largura: bytes.readUInt16BE(i + 7), altura: bytes.readUInt16BE(i + 5) };
+      }
+      i += 2 + tamanho;
+    }
+    throw new Error('JPG sem marcador de medida');
+  }
+
+  void it('toda imagem tem endereço absoluto no site do ambiente, alt, largura e altura', () => {
     const imagens = documento.match(/<img\b[^>]*>/g) ?? [];
-    assert.equal(imagens.length, 1);
-    const [img] = imagens;
-    assert.ok(img);
-    assert.match(img, /src="https:\/\/hml\.bichu\.app\/email\/bichu-logo\.png"/);
-    assert.match(img, / alt="Bichu"/);
-    assert.match(img, new RegExp(` width="${String(MARCA_DO_EMAIL.largura)}"`));
-    assert.match(img, new RegExp(` height="${String(MARCA_DO_EMAIL.altura)}"`));
+    assert.equal(imagens.length, TODAS_AS_IMAGENS.length);
+    for (const esperada of TODAS_AS_IMAGENS) {
+      const img = imagens.find((i) => i.includes(`src="https://hml.bichu.app${esperada.caminho}"`));
+      assert.ok(img, `falta ${esperada.caminho}, ou o endereço dela não é absoluto no site do ambiente`);
+      assert.ok(img.includes(` alt="${esperada.alt}"`));
+      assert.ok(img.includes(` width="${String(esperada.largura)}"`));
+      assert.ok(img.includes(` height="${String(esperada.altura)}"`));
+      assert.ok(esperada.largura <= LARGURA_MAXIMA);
+    }
     assert.ok(!documento.includes('/_astro/'), 'caminho com hash do build do site não é estável');
 
     const emProducao = montarEmailBase({ ...EXEMPLO, baseDoSite: 'https://bichu.app/' });
     assert.ok(emProducao.includes('src="https://bichu.app/email/bichu-logo.png"'));
+    for (const img of emProducao.match(/<img\b[^>]*>/g) ?? []) assert.match(img, /src="https:\/\/bichu\.app\/email\//);
   });
 
-  void it('o arquivo da marca existe no site, é PNG e tem o dobro da medida exibida', () => {
-    const png = lerDoRepositorio(`web/public${MARCA_DO_EMAIL.caminho}`);
-    assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG');
-    assert.equal(png.readUInt32BE(16), MARCA_DO_EMAIL.largura * 2);
-    assert.equal(png.readUInt32BE(20), MARCA_DO_EMAIL.altura * 2);
+  void it('enfeite tem alt vazio, e o que diz alguma coisa tem alt que diz', () => {
+    assert.equal(IMAGENS_DO_EMAIL.emblema.alt, '');
+    assert.equal(IMAGENS_DO_EMAIL.faixa.alt, '');
+    assert.equal(IMAGENS_DO_EMAIL.marca.alt, 'Bichu, a rede dos pets');
+    assert.equal(IMAGENS_DO_EMAIL.manuscrito.alt, 'feito por gente que ama pet');
+    assert.match(ABERTURAS_DO_EMAIL.senha.alt, /^Tutora no sofá/);
+  });
+
+  void it('cada arquivo existe no site, tem o dobro da medida exibida e peso de e-mail', () => {
+    let soma = 0;
+    for (const imagem of TODAS_AS_IMAGENS) {
+      const bytes = lerDoRepositorio(`web/public${imagem.caminho}`);
+      assert.deepEqual(
+        medidaDoArquivo(bytes),
+        { largura: imagem.largura * 2, altura: imagem.altura * 2 },
+        `${imagem.caminho}: rode web/scripts/gerar-imagens-do-email.mjs, ou acerte a medida declarada`,
+      );
+      const teto = imagem.caminho.endsWith('.jpg') ? 150_000 : 20_000;
+      assert.ok(bytes.length <= teto, `${imagem.caminho} pesa ${String(bytes.length)} bytes, acima de ${String(teto)}`);
+      soma += bytes.length;
+    }
+    assert.ok(soma <= 180_000, `as imagens do e-mail somam ${String(soma)} bytes`);
+  });
+
+  void it('nenhum enfeite fica atrás de texto: não há imagem de fundo', () => {
+    assert.ok(!/background-image|background\s*=|url\(/i.test(documento));
+  });
+
+  void it('sem imagem de abertura, o cartão vem logo abaixo da marca', () => {
+    const d = montarEmailBase({ ...EXEMPLO, abertura: undefined });
+    assert.equal((d.match(/<img\b/g) ?? []).length, Object.keys(IMAGENS_DO_EMAIL).length);
+    assert.ok(!d.includes('/email/abertura-'));
+  });
+
+  void it('o rodapé é o da página de conta do site: assinatura, Termos, Privacidade e Instagram', () => {
+    assert.ok(documento.includes('>Bichu · a rede dos pets</p>'));
+    assert.ok(documento.includes('<a href="https://hml.bichu.app/termos"'));
+    assert.ok(documento.includes('<a href="https://hml.bichu.app/privacidade"'));
+    assert.ok(documento.includes(`<a href="${RODAPE_DO_EMAIL.instagram.endereco}"`));
+    assert.match(documento, new RegExp(`bgcolor="${CORES_DO_EMAIL.terra}"`));
+
+    // Os textos são os do site, lidos de lá: se um lado mudar, este caso avisa.
+    const comum = lerDoRepositorio('web/src/conteudo/comum.ts').toString('utf8');
+    const site = lerDoRepositorio('web/src/conteudo/site.ts').toString('utf8');
+    assert.ok(comum.includes(`assinatura: '${RODAPE_DO_EMAIL.assinatura}'`));
+    assert.ok(comum.includes(`termos: '${RODAPE_DO_EMAIL.termos.rotulo}'`));
+    assert.ok(comum.includes(`privacidade: '${RODAPE_DO_EMAIL.privacidade.rotulo}'`));
+    assert.ok(comum.includes(`altLogotipo: '${IMAGENS_DO_EMAIL.marca.alt}'`));
+    assert.ok(site.includes(`assinatura: '${IMAGENS_DO_EMAIL.manuscrito.alt}'`));
+    const host = /INSTAGRAM_HOST = '([^']+)'/.exec(comum)?.[1];
+    const perfil = /INSTAGRAM_PERFIL = '([^']+)'/.exec(comum)?.[1];
+    assert.equal(RODAPE_DO_EMAIL.instagram.endereco, `https://${String(host)}/${String(perfil)}/`);
+    assert.equal(RODAPE_DO_EMAIL.instagram.rotulo, `Instagram @${String(perfil)}`);
   });
 
   void it('layout em tabela, CSS em linha e nada que o cliente de e-mail descarta', () => {
@@ -238,6 +318,7 @@ void describe('montarEmailBase: as regras de cliente de e-mail', () => {
 
   void it('assunto e rodapé são escapados', () => {
     const d = montarEmailBase({ ...EXEMPLO, assunto: 'a <b> & c', rodape: ['x <y>'] });
+    assert.ok(!d.includes('x <y>'));
     assert.ok(d.includes('<title>a &lt;b&gt; &amp; c</title>'));
     assert.ok(d.includes('x &lt;y&gt;'));
   });

@@ -24,7 +24,14 @@ function montar(nomeDeExibicao: string | null | undefined, validadeEmMs = TRINTA
 
 const LINK = `https://hml.bichu.app/redefinir-senha?token=${TOKEN}`;
 
+/** A marca, a abertura, o emblema, a faixa e a frase manuscrita. */
+const IMAGENS_DE_UM_EMAIL = (montar('Marina').corpoHtml.match(/<img\b/g) ?? []).length;
+
 void describe('o e-mail de redefinição de senha', () => {
+  void it('traz as cinco imagens da base: marca, abertura, emblema, faixa e manuscrito', () => {
+    assert.equal(IMAGENS_DE_UM_EMAIL, 5);
+  });
+
   void it('diz o que foi pedido, traz o link no botão e por extenso, o prazo e o que fazer se não pediu', () => {
     const m = montar('Marina');
 
@@ -85,7 +92,8 @@ void describe('o nome é texto de fora: escapado no HTML, inteiro no texto puro'
 
   void it('aspas e `&` não fecham atributo nem abrem entidade', () => {
     const m = montar(`"><img/src=x/onerror=alert(1)>&amp;'`);
-    assert.equal((m.corpoHtml.match(/<img\b/g) ?? []).length, 1, 'a única imagem é a marca');
+    assert.equal((m.corpoHtml.match(/<img\b/g) ?? []).length, IMAGENS_DE_UM_EMAIL, 'o nome não criou imagem nova');
+    assert.ok(!/onerror/i.test(m.corpoHtml.replace(/&[a-z#0-9]+;/g, '').replace(/>[^<]*</g, '><')), 'nenhum atributo novo entrou na marcação');
     assert.ok(m.corpoHtml.includes('&quot;&gt;&lt;img/src=x/onerror=alert(1)&gt;&amp;amp;&#39;'));
   });
 
@@ -113,6 +121,17 @@ void describe('o nome é texto de fora: escapado no HTML, inteiro no texto puro'
 void describe('o texto do e-mail segue o produto', () => {
   const m = montar('Marina');
 
+  void it('assina como o site: "a rede dos pets"', () => {
+    assert.ok(m.corpo.endsWith('\nBichu · a rede dos pets'));
+    assert.ok(m.corpoHtml.includes('Bichu · a rede dos pets'));
+  });
+
+  void it('o HTML fica longe do corte do Gmail (102 KB) e traz a abertura da página de conta', () => {
+    const bytes = Buffer.byteLength(m.corpoHtml, 'utf8');
+    assert.ok(bytes < 30_000, `o HTML tem ${String(bytes)} bytes`);
+    assert.ok(m.corpoHtml.includes('src="https://hml.bichu.app/email/abertura-senha.jpg"'));
+  });
+
   void it('não tem travessão nem meia-risca', () => {
     for (const corpo of [m.assunto, m.corpo, m.corpoHtml]) assert.ok(!/[—–]/.test(corpo));
   });
@@ -120,7 +139,9 @@ void describe('o texto do e-mail segue o produto', () => {
   void it('não usa as palavras que o vocabulário do produto recusa', () => {
     // As três agulhas de `app/test/widgets/vocabulario_do_produto.dart`.
     const semMarcacao = m.corpoHtml.replace(/<[^>]*>/g, ' ');
-    for (const corpo of [m.assunto, m.corpo, semMarcacao]) {
+    const alts = [...m.corpoHtml.matchAll(/ alt="([^"]*)"/g)].map((a) => a[1] ?? '').join(' ');
+    assert.match(alts, /Tutora no sofá/);
+    for (const corpo of [m.assunto, m.corpo, semMarcacao, alts]) {
       assert.ok(!/\bbichos?\b/i.test(corpo));
       assert.ok(!/\b(cão|cães)\b/i.test(corpo));
       assert.ok(!/\bpessoas?\b/i.test(corpo));
@@ -133,15 +154,16 @@ void describe('o texto do e-mail segue o produto', () => {
       .replace(/<title>[\s\S]*?<\/title>/, ' ')
       .replace(/<div style="display:none[\s\S]*?<\/div>/, ' ')
       .replace(/<[^>]*>/g, ' ')
-      .replace(/&#847;|&zwnj;|&nbsp;/g, ' ');
+      .replace(/&#847;|&zwnj;|&nbsp;|&middot;/g, ' ');
     const frases = visivel
       .split(/\s{2,}|\n/)
       .map((f) => f.trim())
       .filter((f) => f !== '');
     assert.ok(frases.length >= 8);
-    // Só o que é do meio HTML fica de fora do texto puro: o rótulo do botão e
-    // a instrução de copiar o endereço que no texto já está por extenso.
-    const texto = `${m.corpo}\nCriar uma senha nova\nSe o botão não abrir, copie este endereço e cole no navegador:`;
+    // Só o que é do meio HTML fica de fora do texto puro: o rótulo do botão, a
+    // instrução de copiar o endereço que no texto já está por extenso, e os
+    // links do rodapé.
+    const texto = `${m.corpo}\nCriar uma senha nova\nSe o botão não abrir, copie este endereço e cole no navegador:\nTermos de uso\nPrivacidade\nInstagram @bichu.app`;
     for (const frase of frases) {
       assert.ok(texto.includes(frase), `o HTML diz "${frase}" e o texto puro não`);
     }
