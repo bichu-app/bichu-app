@@ -49,10 +49,21 @@
          declaracao tecnica e a razao de ela existir.
 
          UMA declaracao, DOIS usos, de proposito: fotografar o pet no cadastro
-         (F1.4, BICHUS-161) e ler o QR da plaquinha (F2.1, BICHUS-54). Duas
+         (F1.4, BICHUS-161) e ler o QR de convite de outro tutor (F2.1). Duas
          justificativas diferentes para a mesma permissao e reprovacao de
          revisao de loja, e ela chega na submissao, que e onde o erro custa uma
          rodada inteira.
+
+         ATUALIZADA EM 16/12/2026, e o uso que saiu foi a PLAQUINHA: o cliente
+         decidiu que "nao tem mais qrcode (...), o que tem e NFC para o usuario
+         aproximar o celular da tag". A plaquinha passou a ser encostada no
+         celular, o sistema operacional abre a URL dela no navegador, e o
+         leitor de camera ficou so com o convite de conexao entre tutores.
+
+         A LINHA `CAMERA` NAO SAIU, e nao e so pelo leitor: sao SEIS usos de
+         camera no app, cinco deles de foto, e a armadilha descrita logo abaixo
+         (declarar a permissao faz `ACTION_IMAGE_CAPTURE` passar a EXIGI-LA em
+         tempo de execucao) continua valendo palavra por palavra.
 
          A ARMADILHA QUE ESTA LINHA LIGA, e ela e contraintuitiva:
          `ACTION_IMAGE_CAPTURE` (que e o que o `image_picker` usa para tirar

@@ -32,11 +32,18 @@
 		     que volta reprovada, porque nao diz para que. -->
 		<key>NSCameraUsageDescription</key>
 		<!-- UMA justificativa, DOIS usos, de proposito: fotografar o pet no
-		     cadastro (F1.4, BICHUS-161) e ler o QR da plaquinha (F2.1,
-		     BICHUS-54). Quem implementar a 54 usa esta string e nao escreve
-		     outra: duas justificativas diferentes para a mesma permissao e
-		     reprovacao de loja, descoberta na submissao. -->
-		<string>O Bichu usa a câmera para você fotografar o seu pet no cadastro e para ler o QR da plaquinha quando alguém encontra um animal perdido.</string>
+		     cadastro (F1.4, BICHUS-161) e ler o QR de convite de outro tutor
+		     (F2.1). Duas justificativas diferentes para a mesma permissao e
+		     reprovacao de loja, descoberta na submissao.
+
+		     ATUALIZADA EM 16/12/2026, e o uso que saiu foi a PLAQUINHA: o
+		     cliente decidiu que "nao tem mais qrcode (...), o que tem e NFC
+		     para o usuario aproximar o celular da tag", e o leitor de camera
+		     passou a ler so o convite de conexao entre tutores. A palavra "QR"
+		     CONTINUA NESTA STRING e continua certa: o convite e um QR, e ha
+		     portao de loja que cobra a palavra aqui exatamente para que quem
+		     mexer na camera nao escreva uma segunda justificativa. -->
+		<string>O Bichu usa a câmera para você fotografar o seu pet no cadastro e para ler o QR de convite de outro tutor quando vocês querem se conectar.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<!-- BICHUS-23, criterio 2: o escopo e `Ao usar o app`, NUNCA `Sempre`.
 		     E ESTA CHAVE, sozinha, que garante isso, e nao o codigo Dart. O
