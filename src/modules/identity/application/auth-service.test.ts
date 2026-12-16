@@ -250,6 +250,8 @@ interface Bancada {
   readonly eventos: AuditEvent[];
   readonly avisos: AvisoAoTitular[];
   readonly mensagens: Mensagem[];
+  /** O que o serviço mandou para o log estruturado. */
+  readonly ocorrencias: { readonly campos: Record<string, unknown>; readonly mensagem: string }[];
 }
 
 function montar(opcoes: {
@@ -260,6 +262,8 @@ function montar(opcoes: {
   login?: CredencialLocal | undefined;
   agora?: Instant | undefined;
   relogio?: Clock | undefined;
+  /** O provedor de e-mail fora do ar: todo envio lança com este motivo. */
+  carteiroForaDoAr?: string | undefined;
 }): Bancada {
   const repo = new RepositorioFalso(
     opcoes.refresh,
@@ -271,6 +275,7 @@ function montar(opcoes: {
   const eventos: AuditEvent[] = [];
   const avisos: AvisoAoTitular[] = [];
   const mensagens: Mensagem[] = [];
+  const ocorrencias: Bancada['ocorrencias'] = [];
 
   const trilha: AuditLog = {
     record(evento) {
@@ -280,6 +285,9 @@ function montar(opcoes: {
   };
   const mailer: Mailer = {
     enviar(mensagem) {
+      if (opcoes.carteiroForaDoAr !== undefined) {
+        return Promise.reject(new Error(opcoes.carteiroForaDoAr));
+      }
       mensagens.push(mensagem);
       return Promise.resolve();
     },
@@ -336,13 +344,13 @@ function montar(opcoes: {
       return Promise.resolve();
     },
     mailer,
-    registrarOcorrencia: () => {
-      // Nenhum caso deste arquivo afirma log.
+    registrarOcorrencia: (campos, mensagem) => {
+      ocorrencias.push({ campos, mensagem });
     },
     baseDaWeb: 'https://bichu.test' as AbsoluteUrl,
   });
 
-  return { servico, repo, eventos, avisos, mensagens };
+  return { servico, repo, eventos, avisos, mensagens, ocorrencias };
 }
 
 function refreshArmazenado(campos: Partial<RefreshArmazenado>): RefreshArmazenado {
@@ -559,6 +567,81 @@ void describe('confirmarRedefinicaoDeSenha(): o gatilho que sobrou do critério 
     assert.deepEqual(bancada.repo.invalidacoesDeSessao, []);
     assert.deepEqual(bancada.repo.credenciaisRegravadas, []);
     assert.deepEqual(bancada.eventos, [], 'nada aconteceu, nada é registrado');
+  });
+});
+
+void describe('confirmarRedefinicaoDeSenha(): o aviso sai depois de gravar e não derruba a troca (15/12/2026)', () => {
+  const EMAIL_DA_CONTA = 'tutora@exemplo.test';
+  const LINK_DO_EMAIL = 'token-que-chegou-no-e-mail';
+  const SENHA_NOVA = 'chuva-de-marco-no-quintal';
+  const DONO: TokenConsumido = { userId: VITIMA, enviadoPara: EMAIL_DA_CONTA };
+  const CREDENCIAL: CredencialLocal = {
+    identityId: 'identidade-local-1',
+    userId: VITIMA,
+    passwordPhc: '$pbkdf2-sha512$i=210000$c2FsLWFudGlnbw$aGFzaC1hbnRpZ28',
+    mustChange: false,
+  };
+
+  const comOProvedorForaDoAr = () =>
+    montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: CREDENCIAL },
+      carteiroForaDoAr: 'provedor de e-mail respondeu 503',
+    });
+
+  void it('provedor de e-mail fora do ar: a troca responde sucesso e a senha fica gravada', async () => {
+    const bancada = comOProvedorForaDoAr();
+
+    // Não rejeita: até 15/12/2026 o erro do provedor subia daqui, depois de o
+    // link estar gasto e a senha gravada.
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(bancada.repo.credenciaisRegravadas, [
+      { identityId: CREDENCIAL.identityId, agora: AGORA },
+    ]);
+    assert.deepEqual(bancada.repo.consumosDeToken, [AGORA]);
+    assert.deepEqual(bancada.repo.invalidacoesDeSessao, [
+      { userId: VITIMA, barreira: AGORA, agora: AGORA },
+    ]);
+    assert.equal(
+      bancada.eventos.filter((e) => e.action === 'auth.password_reset_completed').length,
+      1,
+      'a trilha registra a troca mesmo sem o aviso',
+    );
+  });
+
+  void it('a falha do envio fica registrada em `email.send_failed`, com a conta e o motivo', async () => {
+    const bancada = comOProvedorForaDoAr();
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    const falhas = bancada.ocorrencias.filter((o) => o.campos['evento'] === 'email.send_failed');
+    assert.equal(falhas.length, 1);
+    assert.deepEqual(falhas[0]?.campos, {
+      evento: 'email.send_failed',
+      proposito: 'password_reset_done',
+      userId: VITIMA,
+      correlationId: CONTEXTO.correlationId,
+      motivo: 'provedor de e-mail respondeu 503',
+    });
+    assert.match(String(falhas[0]?.mensagem), /senha alterada pelo link não saiu/);
+    assert.ok(!JSON.stringify(falhas).includes(EMAIL_DA_CONTA), 'o endereço da conta não vai para o log');
+  });
+
+  void it('com o provedor de pé, o aviso sai para o dono e o envio fica registrado', async () => {
+    const bancada = montar({
+      conta: contaAtiva(0 as Instant),
+      redefinicao: { pendente: DONO, consumido: DONO, credencial: CREDENCIAL },
+    });
+    await bancada.servico.confirmarRedefinicaoDeSenha(LINK_DO_EMAIL, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(
+      bancada.mensagens.map((m) => [m.para, m.assunto]),
+      [[EMAIL_DA_CONTA, 'Sua senha do Bichu foi alterada']],
+    );
+    assert.deepEqual(
+      bancada.ocorrencias.map((o) => [o.campos['evento'], o.campos['proposito']]),
+      [['email.send', 'password_reset_done']],
+    );
   });
 });
 

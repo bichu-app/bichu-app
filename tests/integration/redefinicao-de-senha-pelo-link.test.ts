@@ -66,6 +66,9 @@ let banco: { db: Db; close: () => Promise<void> };
 let base: string;
 const caixaDeEntrada: Mensagem[] = [];
 const contasCriadas: string[] = [];
+/** Quando definido, o carteiro LANÇA para a mensagem que casar, como um provedor fora do ar. */
+let carteiroForaDoArPara: ((mensagem: Mensagem) => boolean) | undefined;
+const ocorrencias: Record<string, unknown>[] = [];
 
 interface Resposta {
   readonly status: number;
@@ -219,6 +222,9 @@ before(async () => {
   const repositorio = criarIdentityRepository(db, ids);
   const mailer: Mailer = {
     enviar: (mensagem: Mensagem) => {
+      if (carteiroForaDoArPara?.(mensagem) === true) {
+        return Promise.reject(new Error('provedor de e-mail fora do ar (teste)'));
+      }
       caixaDeEntrada.push(mensagem);
       return Promise.resolve();
     },
@@ -236,7 +242,9 @@ before(async () => {
     janelas: config.session,
     hmacDeIp: (ip) => hmacDeEnderecoIp(ip, config.ipHmacKey),
     mailer,
-    registrarOcorrencia: () => {},
+    registrarOcorrencia: (campos) => {
+      ocorrencias.push(campos);
+    },
     baseDaWeb: config.publicBaseUrl,
     avisarTitular: criarAvisoDeReusoAoTitular({
       repositorio,
@@ -403,6 +411,39 @@ void describe('redefinição pelo link: a senha é gravada tenha a conta credenc
     assert.equal(await tokensDeRedefinicaoPendentes(conta.id), 1);
 
     assert.equal((await salvarSenha(token, SENHA_NOVA)).status, 204);
+  });
+});
+
+void describe('o aviso de senha alterada sai depois de gravar e não derruba a troca', () => {
+  void it('provedor de e-mail fora do ar no aviso: 204, a senha nova entra e a falha fica no log', async () => {
+    const conta = await criarConta('aviso-fora-do-ar');
+    const token = await pedirLink(conta);
+    const ocorrenciasAntes = ocorrencias.length;
+
+    // Só o AVISO falha: o e-mail do link já saiu, e é ele que trouxe o token.
+    carteiroForaDoArPara = (m) => m.para === conta.email && m.assunto === 'Sua senha do Bichu foi alterada';
+    let salvar: Resposta;
+    try {
+      salvar = await salvarSenha(token, SENHA_NOVA);
+    } finally {
+      carteiroForaDoArPara = undefined;
+    }
+
+    assert.equal(
+      salvar.status,
+      204,
+      'a senha já estava gravada quando o aviso falhou: a resposta tem de ser sucesso, ' +
+        `e veio ${String(salvar.status)} ${JSON.stringify(salvar.corpo)}`,
+    );
+    assert.equal((await entrar(conta.email, SENHA_NOVA)).status, 200, 'a senha nova tem de entrar');
+    assert.equal((await entrar(conta.email, SENHA_DO_CADASTRO)).status, 401, 'a antiga não entra mais');
+    assert.equal((await conferirLink(token)).status, 410, 'o link foi gasto uma vez só');
+    assert.equal((await trilhaDaRedefinicao(conta.id)).length, 1, 'a trilha registra a troca');
+
+    const falhas = ocorrencias.slice(ocorrenciasAntes).filter((o) => o['evento'] === 'email.send_failed');
+    assert.equal(falhas.length, 1);
+    assert.equal(falhas[0]?.['proposito'], 'password_reset_done');
+    assert.equal(falhas[0]?.['userId'], conta.id);
   });
 });
 

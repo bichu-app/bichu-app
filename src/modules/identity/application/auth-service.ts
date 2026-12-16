@@ -254,11 +254,17 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     }
   }
 
+  /**
+   * O aviso que sai DEPOIS de a operação estar gravada. O envio é esforço
+   * único: provedor lento ou fora do ar fica registrado em `email.send_failed`
+   * e não vira falha de uma operação que já aconteceu.
+   */
   async function avisarSemDerrubar(
     mensagem: Mensagem,
     userId: UserId,
     contexto: ContextoDaRequisicao,
     evento: string,
+    oQueNaoSaiu = 'o aviso de troca de e-mail não saiu; a operação seguiu',
   ): Promise<void> {
     try {
       await deps.mailer.enviar(mensagem);
@@ -275,7 +281,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
           correlationId: contexto.correlationId,
           motivo: erro instanceof Error ? erro.message : String(erro),
         },
-        'o aviso de troca de e-mail não saiu; a operação seguiu',
+        oQueNaoSaiu,
       );
     }
   }
@@ -1115,15 +1121,25 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         ...(consumido.credencialCriada ? { metadata: { credential_created: true } } : {}),
       });
 
-      await deps.mailer.enviar({
-        para: consumido.enviadoPara,
-        assunto: 'Sua senha do Bichu foi alterada',
-        corpo:
-          'A senha da sua conta no Bichu acabou de ser alterada.\n\n' +
-          'Se foi você, não precisa fazer nada.\n\n' +
-          'Se não foi, peça uma nova senha agora mesmo pelo aplicativo: ' +
-          'quem fez isso entrou com um link enviado para este endereço.',
-      });
+      // A senha JÁ está gravada, o link gasto e as sessões derrubadas. Até
+      // 15/12/2026 este envio era um `await` solto: provedor lento ou fora do
+      // ar devolvia erro a quem tinha acabado de trocar a senha, a página dizia
+      // que não salvou e a nova tentativa encontrava o link gasto.
+      await avisarSemDerrubar(
+        {
+          para: consumido.enviadoPara,
+          assunto: 'Sua senha do Bichu foi alterada',
+          corpo:
+            'A senha da sua conta no Bichu acabou de ser alterada.\n\n' +
+            'Se foi você, não precisa fazer nada.\n\n' +
+            'Se não foi, peça uma nova senha agora mesmo pelo aplicativo: ' +
+            'quem fez isso entrou com um link enviado para este endereço.',
+        },
+        consumido.userId,
+        contexto,
+        'password_reset_done',
+        'o aviso de senha alterada pelo link não saiu; a senha nova segue gravada',
+      );
     },
 
     async invalidarTodasAsSessoes(
