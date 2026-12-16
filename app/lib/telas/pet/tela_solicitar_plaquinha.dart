@@ -19,6 +19,7 @@ import '../../widgets/acompanhamento_do_pedido.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../../widgets/seletor_de_lista.dart';
@@ -428,6 +429,10 @@ class _TelaSolicitarPlaquinhaState extends State<TelaSolicitarPlaquinha> {
     final textos = Theme.of(context).textTheme;
     final semPets = !_carregando && (_pets?.isEmpty ?? false);
 
+    // Lidas ACIMA do `Scaffold`: la dentro `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: const BarraDeConta(
         titulo: _TextosDaPlaquinha.titulo,
@@ -463,6 +468,22 @@ class _TelaSolicitarPlaquinhaState extends State<TelaSolicitarPlaquinha> {
                     else if (semPets)
                       Text(_TextosDaPlaquinha.semPets, style: textos.bodyLarge)
                     else ...<Widget>[
+                      // SO NO ESTADO DE FORMULARIO, e isto nao e detalhe: no
+                      // estado de pedido ENVIADO quem pinta a mesma peca e
+                      // `AcompanhamentoDoPedido`, logo acima neste mesmo
+                      // `if`. Os dois estados sao exclusivos, entao a
+                      // plaquinha nunca aparece duas vezes na tela -- e por
+                      // isso o cabecalho entra AQUI DENTRO e nao no alto da
+                      // `Column`.
+                      //
+                      // REUSO SEM UM BYTE NOVO: a arte ja estava embarcada.
+                      if (!tecladoAberto) ...<Widget>[
+                        CabecalhoIlustrado(
+                          caminho: IlustracoesDosFormularios.plaquinha,
+                          alturaDaTela: alturaDaTela,
+                        ),
+                        const SizedBox(height: BichuEspaco.e6),
+                      ],
                       SeletorDeLista(
                         rotulo: _TextosDaPlaquinha.pet,
                         itens: _itensDosPets,
