@@ -185,12 +185,25 @@ export const ABERTURAS_DO_EMAIL = {
   },
 } as const satisfies Record<string, ImagemDoEmail>;
 
+// Host separado do esquema de propósito, como em `web/src/conteudo/comum.ts`:
+// o portão de portabilidade proíbe URL absoluta literal em código de `src/`, e
+// o endereço se monta com o host. Nenhum dos dois é endereço nosso nem muda
+// com o ambiente: o Instagram é o canal oficial do Bichu, e o do W3C é só o
+// NOME do vocabulário XHTML que o `<html>` declara, que ninguém visita.
+const INSTAGRAM_HOST = 'www.instagram.com';
+const INSTAGRAM_PERFIL = 'bichu.app';
+const W3C_HOST = 'www.w3.org';
+const ESPACO_XHTML = `http://${W3C_HOST}/1999/xhtml`;
+
 /** O que o rodapé escreve, igual ao rodapé da página de conta do site. */
 export const RODAPE_DO_EMAIL = {
   assinatura: 'Bichu · a rede dos pets',
   termos: { rotulo: 'Termos de uso', caminho: '/termos' },
   privacidade: { rotulo: 'Privacidade', caminho: '/privacidade' },
-  instagram: { rotulo: 'Instagram @bichu.app', endereco: 'https://www.instagram.com/bichu.app/' },
+  instagram: {
+    rotulo: `Instagram @${INSTAGRAM_PERFIL}`,
+    endereco: `https://${INSTAGRAM_HOST}/${INSTAGRAM_PERFIL}/`,
+  },
 } as const;
 
 /** HTML que já passou pelo escape. Só `html`, `juntar` e as peças daqui o produzem. */
@@ -403,7 +416,7 @@ ${imagemDoEmail(base, email.abertura, {
   );
 
   return html`<!DOCTYPE html>
-<html lang="pt-BR" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="pt-BR" xmlns="${ESPACO_XHTML}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

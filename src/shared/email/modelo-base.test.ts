@@ -301,6 +301,20 @@ const TODAS_AS_IMAGENS: readonly ImagemDoEmail[] = [
     assert.equal(RODAPE_DO_EMAIL.instagram.rotulo, `Instagram @${String(perfil)}`);
   });
 
+  // O modelo monta estes dois endereços com o host separado do esquema, por
+  // causa do portão de portabilidade. O que sai no e-mail tem de continuar
+  // sendo o endereço inteiro, e é aqui, por extenso, que isso é cobrado.
+  void it('o Instagram e o espaço XHTML saem por extenso no documento', () => {
+    assert.equal(RODAPE_DO_EMAIL.instagram.endereco, 'https://www.instagram.com/bichu.app/');
+    assert.equal(RODAPE_DO_EMAIL.instagram.rotulo, 'Instagram @bichu.app');
+    assert.ok(documento.includes('<a href="https://www.instagram.com/bichu.app/"'));
+    assert.ok(
+      documento.includes(
+        '<html lang="pt-BR" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">',
+      ),
+    );
+  });
+
   void it('layout em tabela, CSS em linha e nada que o cliente de e-mail descarta', () => {
     assert.ok(!/<style\b|<script\b|<link\b|<svg\b|<form\b/i.test(documento));
     assert.ok(!/var\(--/.test(documento), 'cliente de e-mail não lê variável de CSS');
