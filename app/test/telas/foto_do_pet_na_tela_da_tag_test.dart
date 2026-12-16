@@ -27,8 +27,27 @@
 // sempre uma moldura", que troca um defeito por outro pior.
 //
 // ESCRITA E NAO RODADA nesta entrega, por instrucao do cliente.
-
-import 'package:bichu/dispositivo/camera_e_galeria.dart';
+//
+// ===========================================================================
+// COMO ESTES CASOS CHEGAM A TELA DESDE 16/12/2026
+// ===========================================================================
+//
+// Ate esta data eles chegavam pelo caminho de verdade: app montado, porta de
+// `Pets`, leitor de QR, e o simbolo da plaquinha entregue pela camera. **Esse
+// caminho nao existe mais.** O cliente tirou o leitor de plaquinha do app: a
+// plaquinha virou NFC, encostar o celular nela abre
+// `{WEB_BASE_URL}/t/{codigo}` no navegador, e nenhuma tela do app produz mais
+// uma `TagResolvida`.
+//
+// A rota `/t/:codigo` e esta tela FICARAM, por decisao do cliente, dormentes e
+// inalcancaveis de dentro do app. Os casos chegam nela pelo que sobrou de
+// real: a resposta de `GET /v1/tags/{code}` sai da MESMA rede falsa, e e
+// decodificada pelo MESMO `TagResolvida.doJson`; o resultado e empurrado pela
+// MESMA rota `/t/:codigo`, com `extra`. **O que se perdeu e so a entrega do
+// simbolo pela camera**: tudo o que estes casos medem -- o POST do aviso, a
+// chave de idempotencia, a fila sem sinal, o que a tela promete e o que ela
+// nao promete -- continua medido onde sempre esteve.
+//
 import 'package:bichu/telas/escanear/tela_do_pet_da_tag.dart';
 import 'package:bichu/widgets/moldura.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +58,6 @@ import 'ajuda_de_tela.dart';
 
 void main() {
   const String codigo = '7K2MQ1D4B8NV3XZ0';
-  const String qrDaPlaquinha = 'https://bichu.app/t/$codigo';
 
   /// O endereco que o servidor manda, montado sobre a base de midia.
   const String enderecoDaFoto =
@@ -69,27 +87,22 @@ void main() {
   }
 
   Future<void> escanear(WidgetTester tester, String? fotoUrl) async {
-    final leitor = LeitorDeQrDeTeste();
     await abrirOApp(
       tester,
       rede: redeComFoto(fotoUrl),
-      camera: CameraDeTeste(EstadoDaPermissao.concedida),
-      leitorDeQr: leitor,
     );
-    // **A porta de escanear MUDOU DE LUGAR DUAS VEZES, e nenhuma delas e
-    // aqui.** Em 18/10/2026 ela virou icone na barra de `Pets` (pedido
-    // literal do cliente: "os itens de criacao, como evento e indicacao, ate
-    // o escanear poderia ser icones na barra superior ... e nao fique esse
-    // botao grande na pagina"), e em 19/10 ele a mandou para a tela da conta
-    // (*"leve o icone de qr-code de escanear para a pagina do perfil que tem
-    // relacao com as acoes do usuario"*). O botao de largura total com esse
-    // texto nao esta em `Pets` em nenhuma das duas.
-    //
-    // **Por isso a porta mora num ajudante so**: `irAoLeitorDeQr` sabe onde
-    // ela esta hoje, e as duas mudancas de lugar custaram zero edicoes neste
-    // arquivo.
-    await irAoLeitorDeQr(tester);
-    leitor.ler(qrDaPlaquinha);
+    // **A PORTA DE ESCANEAR NAO EXISTE MAIS**, e a tela continua. Ela mudou de
+    // lugar duas vezes em outubro de 2026 (icone na barra de `Pets`, depois
+    // tela da conta) e em 16/12/2026 saiu do app: a plaquinha virou NFC e
+    // encostar o celular nela abre a pagina no navegador. A rota `/t/:codigo`
+    // ficou, dormente, e e por ela que este caso entra -- com a `TagResolvida`
+    // decodificada da MESMA resposta de `GET /v1/tags/{code}`, que e o que
+    // carrega a `photo_url` medida aqui.
+    await irAoPetDaTag(
+      tester,
+      codigo: codigo,
+      tag: await escopoDoApp(tester).tags.resolver(codigo),
+    );
     // `pumpAndSettle` nao serve com `Image.network` na arvore: o carregamento
     // da imagem nunca assenta num teste de widget. O que o caso mede e o que a
     // tela MONTOU, e para isso bastam alguns quadros.

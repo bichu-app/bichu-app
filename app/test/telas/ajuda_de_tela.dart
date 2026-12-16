@@ -46,12 +46,13 @@ import 'package:bichu/dispositivo/leitor_de_qr.dart';
 import 'package:bichu/api/fila_offline.dart';
 import 'package:bichu/api/fotos_pendentes.dart';
 import 'package:bichu/dispositivo/localizacao.dart';
-import 'package:bichu/api/imagem_do_qr.dart';
 import 'package:bichu/api/modelos.dart';
 import 'package:bichu/intencao/deposito_de_intencao.dart';
+import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/sessao/cidade_escolhida.dart';
 import 'package:bichu/sessao/deposito_de_sessao.dart';
 import 'package:bichu/sessao/registro_do_aviso_de_cadastro.dart';
+import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/meus_pets.dart';
 import 'package:bichu/telas/pet/rascunho_de_pet.dart';
 import 'package:flutter/material.dart';
@@ -752,10 +753,6 @@ Future<DepositoDeIntencaoEmMemoria> abrirOApp(
   DepositoDaFilaEmMemoria? depositoDaFila,
   /// O registro de fotos pendentes. Em memoria sempre, pelo motivo do tipo.
   DepositoDeFotosEmMemoria? depositoDeFotos,
-  /// O cofre da imagem do QR. Entra por aqui porque o caso do logout precisa
-  /// OLHAR dentro dele depois de a sessao cair, e o que ele guarda e uma
-  /// credencial.
-  CofreDaImagemDoQr? cofreDoQr,
   /// O registro das duas oportunidades de aviso (BICHUS-24).
   ///
   /// Entra por aqui pelos dois motivos do envelope de intencao e mais um: o
@@ -849,7 +846,6 @@ Future<DepositoDeIntencaoEmMemoria> abrirOApp(
         clienteHttp: MockClient(_comSondaDeConexao(rede)),
         cacheDeMeusPets: cacheDeMeusPets,
         depositoDaCidade: depositoDaCidade ?? DepositoDaCidadeEmMemoria(),
-        cofreDoQr: cofreDoQr,
         cacheDeImagens: cacheDeImagens,
         analitica: analitica,
         depositoDaFila: depositoDaFila ?? DepositoDaFilaEmMemoria(),
@@ -1309,45 +1305,47 @@ Future<void> irParaAConta(WidgetTester tester) async {
     reason: 'REPROVA: nao achei a foto da conta na barra de topo. Ela e a '
         'UNICA porta da tela da conta desde que `Perfil` saiu da barra de '
         'baixo (19/10) -- sem ela, `Meus pets`, `Cadastrar meu pet`, '
-        '`Meus dados`, `Escanear uma tag` e `Sair da conta` ficam '
-        'inalcancaveis, e com eles o caminho ate a pagina do pet, onde moram '
-        'o QR da plaquinha e `Marcar como perdido`.',
+        '`Meus dados`, `Ler o QR de um tutor` e `Sair da conta` ficam '
+        'inalcancaveis, e com eles o caminho ate a pagina do pet, onde mora '
+        '`Marcar como perdido`.',
   );
   await tester.tap(foto);
   await tester.pumpAndSettle();
 }
 
-/// Abre o LEITOR DE QR pela porta de hoje: a tela da conta.
+/// Abre o LEITOR DE QR pela porta de hoje: o menu da tela da conta.
 ///
-/// **A porta mudou de lugar em 19/10, por decisao do cliente:** *"leve o icone
-/// de qr-code de escanear para a pagina do perfil que tem relacao com as acoes
-/// do usuario."* Antes era `Icons.qr_code_2` na barra de topo de `Pets`; agora
-/// e `Escanear uma tag` na tela da conta, que e a UNICA porta -- a tela ja
-/// tinha o item, entao a mudanca unificou em vez de acrescentar.
+/// **A porta mudou de lugar DUAS vezes, e as duas foram decisao do cliente.**
+/// Em 19/10/2026: *"leve o icone de qr-code de escanear para a pagina do perfil
+/// que tem relacao com as acoes do usuario."* Em 16/12/2026 ela mudou de NOME e
+/// de GRUPO junto com a tela: *"nao tem mais qrcode e nem codigo para ele
+/// digitar (...) Mas nos eventos, um usuario pode escanear o celular do outro
+/// no perfil/pet para abrir a pagina e eles se adicionarem"*. O item virou
+/// `Ler o QR de um tutor` e desceu de `Pets na rua` para `Comunidade`, colado
+/// em `Conexões`.
 ///
-/// **Ela serve logado E deslogado, e isso nao e conveniencia.** A autenticacao
-/// da rota do leitor e OPCIONAL de proposito: quem acha um animal na rua pode
-/// nao ter conta nenhuma. No ramo logado o controle e um `ItemDeMenu`; no ramo
-/// deslogado e um botao secundario. Os dois dizem `Escanear uma tag` e levam a
-/// mesma tela, e por isso esta funcao acha pelo TEXTO e nao pelo tipo do
-/// widget -- um helper preso ao tipo aprovaria a refatoracao em vez do
-/// comportamento.
+/// **ELA DEIXOU DE SERVIR DESLOGADO, e isso tambem e consequencia da decisao.**
+/// O botao do `Perfil` deslogado existia porque ler a plaquinha de um bicho na
+/// rua nao exigia conta; resolver convite de conexao exige sessao, e o botao
+/// saiu. Quem monta a bancada deslogada e quer o leitor empurra a rota.
 ///
-/// Catorze arquivos de teste chegavam ao leitor pelo icone da barra de `Pets`.
-/// Os catorze chegam por aqui agora, e se a porta mudar de novo muda **neste
-/// ponto** -- e nao em catorze lugares.
+/// **A busca continua sendo pelo TEXTO e nao pelo tipo do widget** -- um helper
+/// preso ao tipo aprovaria a refatoracao em vez do comportamento.
+///
+/// Se a porta mudar de novo, muda **neste ponto**.
 Future<void> irAoLeitorDeQr(WidgetTester tester) async {
   await irParaAConta(tester);
   await rolarAtePortaDeEscanear(tester);
 
-  final porta = find.text('Escanear uma tag');
+  final porta = find.text(TelaLeitorDeQr.tituloDoLeitor);
   expect(
     porta,
     findsWidgets,
-    reason: 'REPROVA: nao achei `Escanear uma tag` na tela da conta, nem '
-        'rolando o menu ate o fim. Desde 19/10 ela e a UNICA porta do leitor '
-        'de QR, e o leitor e o caminho de quem acha um cachorro na rua -- o '
-        'mais critico do produto. Se a porta sumiu, ele ficou inalcancavel.',
+    reason: 'REPROVA: nao achei `${TelaLeitorDeQr.tituloDoLeitor}` na tela da '
+        'conta, nem rolando o menu ate o fim. Desde 16/12/2026 ela e a porta '
+        'do leitor no menu da conta -- a outra fica dentro de `Meus dados`, '
+        'colada no proprio convite. Se as duas sumirem, conectar-se por QR num '
+        'evento fica inalcancavel.',
   );
   await tester.ensureVisible(porta.first);
   await tester.pumpAndSettle();
@@ -1375,7 +1373,7 @@ Future<void> irAoLeitorDeQr(WidgetTester tester) async {
 /// nesse caso a porta ja esta construida -- a funcao sai na primeira linha sem
 /// tocar em `Scrollable` nenhum.
 Future<void> rolarAtePortaDeEscanear(WidgetTester tester) async {
-  final porta = find.text('Escanear uma tag');
+  final porta = find.text(TelaLeitorDeQr.tituloDoLeitor);
   if (porta.evaluate().isNotEmpty) return;
 
   // **O `Scrollable` da ABA, e nao `.first`.** O
@@ -1390,5 +1388,26 @@ Future<void> rolarAtePortaDeEscanear(WidgetTester tester) async {
   );
   if (lista.evaluate().isEmpty) return;
   await tester.scrollUntilVisible(porta, 200, scrollable: lista.first);
+  await tester.pumpAndSettle();
+}
+
+/// Abre a tela DORMENTE do pet da tag, pelo endereco dela.
+///
+/// **16/12/2026:** `/t/:codigo` deixou de ter porta dentro do app -- quem
+/// encosta o celular na plaquinha cai no navegador --, mas a rota e a tela
+/// ficaram de pe de proposito, para o dia em que o app registrar o link da
+/// plaquinha. Os casos que mediam esta tela chegavam a ela pelo leitor; eles
+/// passam a chegar pelo endereco, que e o caminho que a reinstalacao vai usar.
+///
+/// `extra` e a `TagResolvida`, como o roteador a espera: sem ela `rotas.dart`
+/// devolve o leitor, e o caso reprovaria por tela errada em vez de por
+/// comportamento.
+Future<void> irAoPetDaTag(
+  WidgetTester tester, {
+  required String codigo,
+  required TagResolvida tag,
+}) async {
+  final contexto = tester.element(find.byType(Navigator).first);
+  GoRouter.of(contexto).push(Rotas.petDaTagDe(codigo), extra: tag);
   await tester.pumpAndSettle();
 }
