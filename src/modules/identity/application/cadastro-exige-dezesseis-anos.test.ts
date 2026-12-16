@@ -54,6 +54,7 @@ function repositorioQueRecusaTudo(): IdentityRepository {
     invalidarSessoes: () => naoDeveriaTerChegado('invalidarSessoes'),
     consumirTokenDeVerificacao: () => naoDeveriaTerChegado('consumirTokenDeVerificacao'),
     conferirTokenDeVerificacao: () => naoDeveriaTerChegado('conferirTokenDeVerificacao'),
+    redefinirSenhaPeloToken: () => naoDeveriaTerChegado('redefinirSenhaPeloToken'),
     invalidarTokensPendentes: () => naoDeveriaTerChegado('invalidarTokensPendentes'),
     marcarEmailVerificado: () => naoDeveriaTerChegado('marcarEmailVerificado'),
     criarJanelaDeReautenticacao: () => naoDeveriaTerChegado('criarJanelaDeReautenticacao'),

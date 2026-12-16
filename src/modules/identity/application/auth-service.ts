@@ -39,6 +39,7 @@ import type { ContextoDaRequisicao, DependenciasDeIdentidade } from './dependenc
 import { projetarSessao, type ParDeTokens, type SessionView } from './session-view.js';
 import { projetarFotoDoPerfil, type FotoProjetada } from '../domain/resposta-do-perfil.js';
 import type { Mensagem } from '../ports/mailer.js';
+import { montarEmailDeRedefinicaoDeSenha } from './email-de-redefinicao-de-senha.js';
 import { comoIso } from '../../../shared/time/clock.js';
 import { ligarPerfilPublicoExigeApelido } from '../../../shared/perfil-publico/perfil-publico-de-pessoa.js';
 
@@ -117,6 +118,7 @@ function montarMensagemDoToken(
   email: string,
   tokenBruto: string,
   base: string,
+  nomeDeExibicao: string | null | undefined,
 ): Mensagem {
   if (proposito === 'email_verify') {
     return {
@@ -143,15 +145,13 @@ function montarMensagemDoToken(
     };
   }
 
-  return {
+  return montarEmailDeRedefinicaoDeSenha({
     para: email,
-    assunto: 'Redefinir sua senha do Bichu',
-    corpo:
-      `Para escolher uma senha nova, abra:\n\n` +
-      `${base}/redefinir-senha?token=${tokenBruto}\n\n` +
-      `O link vale por 30 minutos e só pode ser usado uma vez.\n` +
-      `Se não foi você que pediu, ignore — a sua senha continua a mesma.`,
-  };
+    nomeDeExibicao,
+    baseDoSite: base,
+    tokenBruto,
+    validadeEmMs: VALIDADE_EM_MS.password_reset,
+  });
 }
 
 /** O aviso que sai para o endereço ANTIGO, e a razão de ele existir. */
@@ -200,6 +200,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     email: string,
     proposito: PropositoDoToken,
     contexto: ContextoDaRequisicao,
+    nomeDeExibicao?: string | null,
   ): Promise<void> {
     const agora = deps.clock.now();
     const tokenBruto = deps.ids.opaqueToken();
@@ -212,10 +213,13 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       enviadoPara: email,
       expiraEm: (agora + VALIDADE_EM_MS[proposito]) as Instant,
       ipHmac: deps.hmacDeIp(contexto.ip),
+      // "Pedir de novo invalida o token anterior" é promessa de
+      // `requestPasswordReset` no contrato, e só dele.
+      ...(proposito === 'password_reset' ? { invalidaPendentesDoPropositoEm: agora } : {}),
     });
 
     const base = deps.baseDaWeb.replace(/\/$/, '');
-    const mensagem = montarMensagemDoToken(proposito, email, tokenBruto, base);
+    const mensagem = montarMensagemDoToken(proposito, email, tokenBruto, base, nomeDeExibicao);
 
     await deps.mailer.enviar(mensagem);
 
@@ -250,11 +254,17 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     }
   }
 
+  /**
+   * O aviso que sai DEPOIS de a operação estar gravada. O envio é esforço
+   * único: provedor lento ou fora do ar fica registrado em `email.send_failed`
+   * e não vira falha de uma operação que já aconteceu.
+   */
   async function avisarSemDerrubar(
     mensagem: Mensagem,
     userId: UserId,
     contexto: ContextoDaRequisicao,
     evento: string,
+    oQueNaoSaiu = 'o aviso de troca de e-mail não saiu; a operação seguiu',
   ): Promise<void> {
     try {
       await deps.mailer.enviar(mensagem);
@@ -271,7 +281,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
           correlationId: contexto.correlationId,
           motivo: erro instanceof Error ? erro.message : String(erro),
         },
-        'o aviso de troca de e-mail não saiu; a operação seguiu',
+        oQueNaoSaiu,
       );
     }
   }
@@ -1059,7 +1069,7 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
     ): Promise<void> {
       const conta = await deps.repositorio.buscarContaPorEmail(normalizarEmail(email));
       if (conta === undefined) return;
-      await emitirEEnviarToken(conta.id, conta.email, 'password_reset', contexto);
+      await emitirEEnviarToken(conta.id, conta.email, 'password_reset', contexto, conta.displayName);
     },
 
     async conferirTokenDeRedefinicao(tokenBruto: string): Promise<void> {
@@ -1085,16 +1095,16 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       const problemasDaSenha = validarSenha(senhaNova, { email: pendente.enviadoPara });
       if (problemasDaSenha.length > 0) throw problemas.senhaFraca(problemasDaSenha);
 
-      const consumido = await deps.repositorio.consumirTokenDeVerificacao(hash, 'password_reset', agora);
-      if (consumido === undefined) throw problemas.tokenDeVerificacaoVencido();
+      // O hash sai antes da transação: ela só consome o token e grava, sem
+      // segurar conexão durante a derivação.
+      const passwordPhc = await gerarHashDeSenha(senhaNova);
 
-      const credencial = await deps.repositorio.buscarCredencialLocalPorEmail(consumido.enviadoPara);
-      if (credencial === undefined) throw problemas.tokenDeVerificacaoVencido();
-      await deps.repositorio.regravarCredencial(
-        credencial.identityId,
-        await gerarHashDeSenha(senhaNova),
-        agora,
-      );
+      // Consumo do token e gravação da senha numa transação só. Até 15/12/2026
+      // o token era consumido ANTES de a credencial ser procurada, e a conta
+      // sem credencial local (as levadas para produção sem as tabelas de
+      // autenticação) recebia "link expirado" com o link já queimado.
+      const consumido = await deps.repositorio.redefinirSenhaPeloToken(hash, passwordPhc, agora);
+      if (consumido === undefined) throw problemas.tokenDeVerificacaoVencido();
 
       await deps.repositorio.invalidarTokensPendentes(consumido.userId, agora);
       await deps.repositorio.cancelarTrocaDeEmailPendente(consumido.userId, agora);
@@ -1108,17 +1118,28 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         action: 'auth.password_reset_completed',
         resourceKind: 'user',
         resourceId: consumido.userId,
+        ...(consumido.credencialCriada ? { metadata: { credential_created: true } } : {}),
       });
 
-      await deps.mailer.enviar({
-        para: consumido.enviadoPara,
-        assunto: 'Sua senha do Bichu foi alterada',
-        corpo:
-          'A senha da sua conta no Bichu acabou de ser alterada.\n\n' +
-          'Se foi você, não precisa fazer nada.\n\n' +
-          'Se não foi, peça uma nova senha agora mesmo pelo aplicativo: ' +
-          'quem fez isso entrou com um link enviado para este endereço.',
-      });
+      // A senha JÁ está gravada, o link gasto e as sessões derrubadas. Até
+      // 15/12/2026 este envio era um `await` solto: provedor lento ou fora do
+      // ar devolvia erro a quem tinha acabado de trocar a senha, a página dizia
+      // que não salvou e a nova tentativa encontrava o link gasto.
+      await avisarSemDerrubar(
+        {
+          para: consumido.enviadoPara,
+          assunto: 'Sua senha do Bichu foi alterada',
+          corpo:
+            'A senha da sua conta no Bichu acabou de ser alterada.\n\n' +
+            'Se foi você, não precisa fazer nada.\n\n' +
+            'Se não foi, peça uma nova senha agora mesmo pelo aplicativo: ' +
+            'quem fez isso entrou com um link enviado para este endereço.',
+        },
+        consumido.userId,
+        contexto,
+        'password_reset_done',
+        'o aviso de senha alterada pelo link não saiu; a senha nova segue gravada',
+      );
     },
 
     async invalidarTodasAsSessoes(
@@ -1136,16 +1157,24 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       const conta = autenticado.conta;
       await derrubarTodasAsSessoes(conta.id, 'logout_all', contexto, deps.clock.now());
 
-      await deps.mailer.enviar({
-        para: conta.email,
-        assunto: 'Suas sessoes do Bichu foram encerradas',
-        corpo:
-          'Todas as sessoes da sua conta no Bichu acabaram de ser encerradas, ' +
-          'em todos os aparelhos.\n\n' +
-          'Se foi voce, basta entrar de novo.\n\n' +
-          'Se nao foi, troque a sua senha agora mesmo: quem fez isso estava ' +
-          'dentro da sua conta.',
-      });
+      // As sessões JÁ caíram: o aviso que não sai fica no log e não vira erro
+      // para quem acabou de sair de todos os aparelhos.
+      await avisarSemDerrubar(
+        {
+          para: conta.email,
+          assunto: 'Suas sessoes do Bichu foram encerradas',
+          corpo:
+            'Todas as sessoes da sua conta no Bichu acabaram de ser encerradas, ' +
+            'em todos os aparelhos.\n\n' +
+            'Se foi voce, basta entrar de novo.\n\n' +
+            'Se nao foi, troque a sua senha agora mesmo: quem fez isso estava ' +
+            'dentro da sua conta.',
+        },
+        conta.id,
+        contexto,
+        'logout_all_done',
+        'o aviso de sessões encerradas não saiu; as sessões seguem encerradas',
+      );
     },
 
     async reautenticar(
@@ -1303,15 +1332,23 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         resourceId: conta.id,
       });
 
-      await deps.mailer.enviar({
-        para: conta.email,
-        assunto: 'Sua senha do Bichu foi alterada',
-        corpo:
-          'A senha da sua conta no Bichu acabou de ser alterada, e todas as ' +
-          'sessoes foram encerradas.\n\n' +
-          'Se foi voce, e so entrar de novo com a senha nova.\n\n' +
-          'Se nao foi, peca uma nova senha agora mesmo pelo aplicativo.',
-      });
+      // A senha JÁ está gravada e as sessões derrubadas: o aviso que não sai
+      // fica no log e não vira erro de uma troca que aconteceu.
+      await avisarSemDerrubar(
+        {
+          para: conta.email,
+          assunto: 'Sua senha do Bichu foi alterada',
+          corpo:
+            'A senha da sua conta no Bichu acabou de ser alterada, e todas as ' +
+            'sessoes foram encerradas.\n\n' +
+            'Se foi voce, e so entrar de novo com a senha nova.\n\n' +
+            'Se nao foi, peca uma nova senha agora mesmo pelo aplicativo.',
+        },
+        conta.id,
+        contexto,
+        'password_change_done',
+        'o aviso de senha alterada não saiu; a senha nova segue gravada',
+      );
     },
 
     async excluirMinhaConta(
