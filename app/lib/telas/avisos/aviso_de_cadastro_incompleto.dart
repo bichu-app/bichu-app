@@ -112,7 +112,10 @@ AvisoDecidido decidirAviso({
   required EstadoDoAviso registro,
   required bool silencioVale,
 }) {
-  if (usuario.emailVerificado) return AvisoDecidido.nenhum;
+  // A MESMA regra que `ReleituraDoCadastro` usa para decidir se pergunta
+  // `/me`. Nomeada de proposito: enquanto esta linha e aquela forem a mesma
+  // expressao, nao existe estado em que o aviso aparece e o app nunca pergunta.
+  if (!usuario.faltaConfirmarOEmail) return AvisoDecidido.nenhum;
 
   final naoEntregavel = !usuario.emailEntregavel;
   final trocaEmCurso = usuario.emailPendente;
