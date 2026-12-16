@@ -50,15 +50,12 @@
 // 390x844 dp (iPhone 14 / Pixel 7 em dp). Tamanho de fonte do sistema, tema
 // escuro e recorte de tela do aparelho dele NAO estao nestas imagens.
 
-import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:bichu/config/app_config.dart';
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:bichu/roteamento/rotas.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -253,6 +250,16 @@ Future<void> _capturar(WidgetTester tester, String nome) async {
   Uint8List? png;
   await tester.runAsync(() async {
     final vista = tester.binding.renderViews.first;
+    // `RenderObject.layer` e protegido, e o aviso do analisador esta CERTO para
+    // codigo de produto: quem mexe na camada de fora do `RenderObject` costuma
+    // estar contornando o pipeline. Aqui o alvo e exatamente a camada RAIZ, que
+    // e a unica que contem a tela inteira ja composta, e nao existe caminho
+    // publico ate ela. A alternativa seria um `RepaintBoundary` em volta da
+    // tela, e ai a imagem deixaria de ser o que o aparelho desenha para ser o
+    // que o teste montou. Este arquivo NAO e de produto nem roda na suite (o
+    // nome nao termina em `_test.dart`): ele so existe para gerar as imagens de
+    // aprovacao do cliente.
+    // ignore: invalid_use_of_protected_member
     final camada = vista.layer! as OffsetLayer;
     // OS LIMITES VAO EM PIXEL FISICO, E NAO EM dp -- E ISTO CUSTOU UMA RODADA
     // INTEIRA DE IMAGENS ERRADAS. A camada raiz de um `RenderView` e uma
