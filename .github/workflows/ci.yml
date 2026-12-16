@@ -1769,7 +1769,15 @@ jobs:
       # aparelho do cliente: um APK sem `APP_VERSION` funciona, passa na
       # homologacao e nao reclama -- so nao bloqueia ninguem no dia em que
       # precisar. O build que sobe o artefato e o lugar certo de cobrar isso.
+      #
+      # `SIMBOLOS_DART_EM` (12/12/2026): o comando passou a usar
+      # `--split-debug-info`, e os simbolos de debug do Dart saem do binario
+      # para este diretorio. O padrao do script e o `$HOME` de quem compila, que
+      # num runner some com a execucao; aqui eles vao para um lugar que o passo
+      # de baixo consegue pendurar ao lado do APK.
       - name: compila o APK de release e confere o que saiu, com o valor das defines dentro
+        env:
+          SIMBOLOS_DART_EM: ${{ runner.temp }}/simbolos-dart
         run: sh infra/verificacao/verificar-apk.sh
 
       # O APK fica pendurado na execucao. O cliente valida camera, splash e
@@ -1783,6 +1791,18 @@ jobs:
         with:
           name: bichu-hml-apk-${{ github.sha }}
           path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # OS SIMBOLOS DAQUELE APK, com a mesma validade. Sem eles, stack trace
+      # Dart do APK pendurado acima e so endereco: ilegivel, e simbolo de outro
+      # build nao serve. Para ler: `flutter symbolize -i <stack trace> -d
+      # <pasta>/app.android-arm64.symbols`.
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: bichu-hml-simbolos-dart-${{ github.sha }}
+          path: ${{ runner.temp }}/simbolos-dart
           if-no-files-found: error
           retention-days: 14
 

@@ -935,6 +935,12 @@ linha `DIGITAL prod digital-do-apk` antes de comemorar: enquanto ela estiver em
 `AINDA-NAO-EXISTE`, o portão vai acusar a digital servida — o insumo é a chave do
 Play Console, e o aviso vira reprovação quando a dispensa `apk-assinado` vencer.
 
+**Feito em 13/12/2026**, depois do corte de DNS de 09/12/2026 (ADR-0029, passo
+10): `bichu.app`, `www.bichu.app`, `tag.bichu.app` e `api.bichu.app` estão
+declarados como `prod`. A linha `DIGITAL prod digital-do-apk` continua em
+`AINDA-NAO-EXISTE`, porque a digital da chave de assinatura do app só existe no
+Play Console.
+
 ---
 
 ### Passo 11 — Os arquivos de associação pelo domínio, e o portão externo
@@ -955,6 +961,15 @@ prova que a origem está de pé e roteando, e não que ela está morta responden
 35.247.247.16", que nomeia o bloqueio real, em vez de reclamar da própria
 configuração. Preencher não criou falso verde: a asserção de IP só acrescenta
 achado, nunca transforma reprovação em aprovação.
+
+**Trocado em 13/12/2026:** `ip_esperado: "35.247.243.190"`, o IP estático da VM
+de produção `bichu-prod`. No corte de DNS de 09/12/2026 (ADR-0029, passo 10)
+`tag.bichu.app` mudou de máquina, e de 09/12 a 13/12 o portão reprovou com
+"resolve para 35.247.243.190, esperado 35.247.247.16", que era a expectativa
+velha e não defeito. Quem mover `tag.bichu.app` de novo troca o campo no mesmo
+dia. O `bucket_privado_url` ficou em homologação, e o motivo está no próprio
+`associacao.yml`: o `403` do prefixo público citado acima não existe mais em
+nenhuma das duas origens.
 
 **Não mexa nas datas de `esperado_a_partir_de` para calar o portão.** Ele
 reprova hoje porque a página de estacionamento do Squarespace responde **200

@@ -124,19 +124,52 @@ HOST 127.0.0.1       local
 HOST site.localhost  local
 HOST tag.localhost   local
 HOST hml.bichu.app   hml
+HOST bichu.app       prod
+HOST www.bichu.app   prod
+HOST tag.bichu.app   prod
+HOST api.bichu.app   prod
 
-OS HOSTS DE PRODUCAO NAO TEM LINHA, DE PROPOSITO, e isto e o contrario de
-esquecimento. `prod` tem exigencia declarada abaixo, e nenhum endereco mapeado
-para ele: hoje nao existe endereco que se possa afirmar ser producao. Medido com
-`dig +short` em 23/11/2026: `bichu.app` resolve para `35.247.247.16`, que e o IP
-declarado da VM de HOMOLOGACAO em `infra/verificacao/associacao.yml`, o mesmo de
-`hml.bichu.app`; `api.bichu.app` e `admin.bichu.app` nao resolvem. Ou seja, o
-endereco com cara de producao serve homologacao, e um `HOST bichu.app prod` aqui
-faria o portao julgar homologacao pela regra de producao. Apontar o portao para
-`bichu.app` hoje reprova com
-`DESTINO_NAO_DECLARADO`, que e a resposta certa: o portao nao sabe qual destino
-aquele endereco e, e chutar seria julgar pelo destino errado. No dia em que
-producao existir, e uma linha `HOST` aqui.
+OS HOSTS DE PRODUCAO GANHARAM LINHA EM 13/12/2026, e o motivo e o corte de DNS
+de 09/12/2026 (ADR-0029, passo 10; `infra/roteiro-provisionamento.md`, Passo
+10, que manda acrescentar estas linhas "depois de o DNS cortar").
+
+De 23/11 a 13/12 eles NAO tinham linha, de proposito, e o texto dizia: "hoje nao
+existe endereco que se possa afirmar ser producao". Era verdade. Medido com
+`dig +short` em 23/11/2026, `bichu.app` resolvia para `35.247.247.16`, o IP da
+VM de HOMOLOGACAO, o mesmo de `hml.bichu.app`, e `api.bichu.app` e
+`admin.bichu.app` nao resolviam: o endereco com cara de producao servia
+homologacao, e uma linha de producao para ele faria o portao julgar homologacao
+pela regra de producao. O texto terminava com "No dia em que producao existir, e
+uma linha `HOST` aqui". Esse dia foi 09/12.
+
+Medido em 13/12/2026, por duas fontes: `dig +short` devolve `35.247.243.190`
+para os quatro nomes acima, e `gcloud compute addresses list --project
+bichu-prod` lista esse endereco como `bichu-prod-ip`, `IN_USE`. `hml.bichu.app`
+segue em `35.247.247.16`. Os dois arquivos de `/.well-known/` respondem 200 com
+`application/json` em `bichu.app`, `tag.bichu.app` e `api.bichu.app`.
+
+POR QUE ESTES QUATRO E NAO OS SEIS QUE CORTARAM. `bichu.app` e o host do `RP ID`
+do passkey em producao e dos links de e-mail e de pagina; `tag.bichu.app` e o
+host impresso na plaquinha; `api.bichu.app` e o `PUBLIC_BASE_URL` de producao
+pela ADR-0029 secao 7, e `PUBLIC_BASE_URL` e o endereco que o `Makefile` passa a
+este portao;
+`www.bichu.app` esta na lista do roteiro, e o portao apontado para ele reprova
+pelo 308, que e a resposta certa (nenhum link nosso usa `www`). `admin.bichu.app`
+e `img.bichu.app` ficaram de fora porque nao servem arquivo de associacao
+(medido: o primeiro devolve a pagina do backoffice, o segundo 404), e apontar o
+portao para eles segue reprovando com `DESTINO_NAO_DECLARADO`.
+
+O QUE ESTAS LINHAS NAO RESOLVEM, e e a parte que importa. Elas so traduzem
+endereco em destino. A exigencia de `prod` continua em `AINDA-NAO-EXISTE` logo
+abaixo, entao o portao apontado para producao acusa a digital servida. Medido em
+13/12/2026: `https://bichu.app/.well-known/assetlinks.json` e o de
+`tag.bichu.app` servem UMA digital, a de debug `5D:7A:C5:50:...`, a mesma de
+homologacao. O app de producao e o pacote `app.bichu` publicado por Play App
+Signing, e a digital que o Android confere nele e a da chave de assinatura do
+app que o Google guarda. Ela nao esta neste repositorio nem no arquivo servido.
+A digital da chave de UPLOAD nao serve: o aparelho nunca ve essa chave. Enquanto
+a dispensa `apk-assinado` valer sai aviso; vencida, reprova, aqui e nos outros
+dois destinos.
 
 #       destino exigencia       impressao          de-onde-sai
 DIGITAL local   digital-do-apk  AINDA-NAO-EXISTE   play-console-integridade-do-app

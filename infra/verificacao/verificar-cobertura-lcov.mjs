@@ -429,6 +429,22 @@ const AUSENCIAS_ACEITAS = new Map([
   // cobria sozinho; a ausencia so aparece quando os dois estao na mesma arvore.
   ['src/modules/people/ports/lista-da-regiao-repository.ts', SO_TIPO],
   ['src/shared/autorizacao/leitor-de-evidencias-de-canal.ts', SO_TIPO],
+  // AS DUAS DO FORMULARIO PUBLICO DO SITE (13/12/2026). O portao reprovava com
+  // SETE ausencias, e so estas duas entram aqui. `public-forms/ports/
+  // aviso-de-recado.ts` declara a interface `AvisoDeRecado`;
+  // `public-forms/ports/recados-do-site.ts` declara dois `type`, dez
+  // `interface` e dois `import type`. E so isso nos dois: varredura por
+  // `const`, `let`, `var`, `function`, `class`, `enum`, `=>` e `return` nao
+  // achou NENHUMA construcao executavel, e o compilado de cada um em
+  // `dist/_tests` e exatamente `export {};` mais a linha de sourcemap -- 54
+  // bytes cada. Conferido arquivo a arquivo, como as outras, e nao por prefixo.
+  // AS OUTRAS CINCO NAO ESTAO AQUI, e nao podem estar: `media/application/
+  // capa-do-pet.ts` e os quatro de `public-forms` com codigo (o servico do
+  // formulario, o da fila, o aviso por e-mail e o `kysely-recados-do-site`)
+  // ganharam teste, e os dois lcov passaram a ter o `SF:` deles. Nenhuma foi
+  // para `SO_O_PONTO_DE_ENTRADA_CARREGA`: aquela lista e divida, e nao destino.
+  ['src/modules/public-forms/ports/aviso-de-recado.ts', SO_TIPO],
+  ['src/modules/public-forms/ports/recados-do-site.ts', SO_TIPO],
   // -- 2 que emitem codigo e so o ponto de entrada carrega -------------------
   //
   // MEDIDO arquivo por arquivo, e nao deduzido do diretorio: o UNICO importador

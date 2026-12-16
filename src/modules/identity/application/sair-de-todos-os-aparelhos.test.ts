@@ -213,7 +213,9 @@ class BancoDeMentira extends RepositorioQueRecusaTudo {
   override registrarLogin(): Promise<void> {
     return Promise.resolve();
   }
-  override regravarCredencial(): Promise<void> {
+  public readonly credenciaisRegravadas: string[] = [];
+  override regravarCredencial(identityId: string): Promise<void> {
+    this.credenciaisRegravadas.push(identityId);
     return Promise.resolve();
   }
   override invalidarTokensPendentes(): Promise<number> {
@@ -264,14 +266,23 @@ interface Bancada {
   readonly relogio: ReturnType<typeof relogioQueAnda>;
   readonly eventos: AuditEvent[];
   readonly mensagens: Mensagem[];
+  /** O que o serviço mandou para o log estruturado. */
+  readonly ocorrencias: { readonly campos: Record<string, unknown>; readonly mensagem: string }[];
 }
 
-async function montar(opcoes: { pushQuebrado?: boolean } = {}): Promise<Bancada> {
+async function montar(
+  opcoes: {
+    pushQuebrado?: boolean;
+    /** O provedor de e-mail fora do ar: todo envio lança com este motivo. */
+    carteiroForaDoAr?: string;
+  } = {},
+): Promise<Bancada> {
   const relogio = relogioQueAnda();
   const banco = new BancoDeMentira(await gerarHashDeSenha(SENHA));
   const aparelhos = new CadastroDeAparelhosDeMentira();
   const eventos: AuditEvent[] = [];
   const mensagens: Mensagem[] = [];
+  const ocorrencias: Bancada['ocorrencias'] = [];
 
   const claimsPorToken = new Map<string, ClaimsDoAcesso>();
   const assinador: TokenSigner = {
@@ -319,11 +330,16 @@ async function montar(opcoes: { pushQuebrado?: boolean } = {}): Promise<Bancada>
     avisarTitular: () => Promise.resolve(),
     mailer: {
       enviar(mensagem) {
+        if (opcoes.carteiroForaDoAr !== undefined) {
+          return Promise.reject(new Error(opcoes.carteiroForaDoAr));
+        }
         mensagens.push(mensagem);
         return Promise.resolve();
       },
     } satisfies Mailer,
-    registrarOcorrencia: () => undefined,
+    registrarOcorrencia: (campos, mensagem) => {
+      ocorrencias.push({ campos, mensagem });
+    },
     removerPushDaConta:
       opcoes.pushQuebrado === true
         ? () => Promise.reject(new Error('o cadastro de aparelhos recusou a remoção'))
@@ -331,7 +347,7 @@ async function montar(opcoes: { pushQuebrado?: boolean } = {}): Promise<Bancada>
     baseDaWeb: 'https://bichu.test' as AbsoluteUrl,
   });
 
-  return { servico, banco, aparelhos, relogio, eventos, mensagens };
+  return { servico, banco, aparelhos, relogio, eventos, mensagens, ocorrencias };
 }
 
 const APARELHO_ROUBADO = 'aparelho-roubado';
@@ -578,6 +594,111 @@ void describe('troca de senha (BICHUS-125, gatilho 2)', () => {
       b.servico.trocarSenha(eu, 'errada', 'vento-frio-na-varanda-42', CONTEXTO),
     );
     assert.ok(b.eventos.some((e) => e.action === 'auth.password_change_refused'));
+  });
+});
+
+void describe('o aviso sai depois de gravar e não derruba a operação (15/12/2026)', () => {
+  const MOTIVO = 'provedor de e-mail respondeu 503';
+  const SENHA_NOVA = 'vento-frio-na-varanda-42';
+
+  const falhasDeEnvio = (b: Bancada): Bancada['ocorrencias'] =>
+    b.ocorrencias.filter((o) => o.campos['evento'] === 'email.send_failed');
+
+  void it('sair de todos com o provedor fora do ar: responde sucesso e as sessões caem', async () => {
+    const b = await montar({ carteiroForaDoAr: MOTIVO });
+    const aparelhoA = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    const aparelhoB = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+
+    // Não rejeita: até 15/12/2026 o erro do provedor subia daqui, com as
+    // sessões já derrubadas.
+    await b.servico.sairDeTodosOsAparelhos(await autenticado(b, aparelhoA.acesso), CONTEXTO);
+
+    assert.equal(b.banco.vivas.length, 0, 'sobrou refresh vivo');
+    b.relogio.avancar(1000);
+    const erro = await recusa(() => b.servico.renovar(aparelhoB.refresh, CONTEXTO));
+    assert.equal(erro.problemType, 'token-expired');
+    assert.equal(b.eventos.filter((e) => e.action === 'auth.sessions_revoked').length, 1);
+  });
+
+  void it('sair de todos: a falha fica em `email.send_failed`, com a conta e o motivo, sem o endereço', async () => {
+    const b = await montar({ carteiroForaDoAr: MOTIVO });
+    const aparelhoA = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    await b.servico.sairDeTodosOsAparelhos(await autenticado(b, aparelhoA.acesso), CONTEXTO);
+
+    const falhas = falhasDeEnvio(b);
+    assert.equal(falhas.length, 1);
+    assert.deepEqual(falhas[0]?.campos, {
+      evento: 'email.send_failed',
+      proposito: 'logout_all_done',
+      userId: TUTORA,
+      correlationId: CONTEXTO.correlationId,
+      motivo: MOTIVO,
+    });
+    assert.match(String(falhas[0]?.mensagem), /sessões encerradas não saiu/);
+    assert.ok(!JSON.stringify(b.ocorrencias).includes(EMAIL), 'o endereço da conta não vai para o log');
+  });
+
+  void it('troca de senha logada com o provedor fora do ar: responde sucesso e a senha fica gravada', async () => {
+    const b = await montar({ carteiroForaDoAr: MOTIVO });
+    const aparelhoA = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    const aparelhoB = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+
+    await b.servico.trocarSenha(await autenticado(b, aparelhoA.acesso), SENHA, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(b.banco.credenciaisRegravadas, [b.banco.credencial.identityId]);
+    assert.equal(b.banco.vivas.length, 0, 'sobrou refresh vivo depois da troca de senha');
+    b.relogio.avancar(1000);
+    const erro = await recusa(() => b.servico.renovar(aparelhoB.refresh, CONTEXTO));
+    assert.equal(erro.problemType, 'token-expired');
+    assert.equal(b.eventos.filter((e) => e.action === 'auth.password_changed').length, 1);
+  });
+
+  void it('troca de senha logada: a falha fica em `email.send_failed`, com a conta e o motivo, sem o endereço', async () => {
+    const b = await montar({ carteiroForaDoAr: MOTIVO });
+    const aparelhoA = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    await b.servico.trocarSenha(await autenticado(b, aparelhoA.acesso), SENHA, SENHA_NOVA, CONTEXTO);
+
+    const falhas = falhasDeEnvio(b);
+    assert.equal(falhas.length, 1);
+    assert.deepEqual(falhas[0]?.campos, {
+      evento: 'email.send_failed',
+      proposito: 'password_change_done',
+      userId: TUTORA,
+      correlationId: CONTEXTO.correlationId,
+      motivo: MOTIVO,
+    });
+    assert.match(String(falhas[0]?.mensagem), /senha alterada não saiu/);
+    assert.ok(!JSON.stringify(b.ocorrencias).includes(EMAIL), 'o endereço da conta não vai para o log');
+  });
+
+  void it('com o provedor de pé os dois avisos saem com o texto de sempre e o envio fica registrado', async () => {
+    const b = await montar();
+    const aparelhoA = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    await b.servico.sairDeTodosOsAparelhos(await autenticado(b, aparelhoA.acesso), CONTEXTO);
+    b.relogio.avancar(1000);
+    const aparelhoB = await entrarNoAparelho(b);
+    b.relogio.avancar(1000);
+    await b.servico.trocarSenha(await autenticado(b, aparelhoB.acesso), SENHA, SENHA_NOVA, CONTEXTO);
+
+    assert.deepEqual(
+      b.mensagens.map((m) => [m.para, m.assunto]),
+      [
+        [EMAIL, 'Suas sessoes do Bichu foram encerradas'],
+        [EMAIL, 'Sua senha do Bichu foi alterada'],
+      ],
+    );
+    assert.deepEqual(falhasDeEnvio(b), []);
+    assert.deepEqual(
+      b.ocorrencias.filter((o) => o.campos['evento'] === 'email.send').map((o) => o.campos['proposito']),
+      ['logout_all_done', 'password_change_done'],
+    );
   });
 });
 

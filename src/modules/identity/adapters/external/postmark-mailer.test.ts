@@ -59,6 +59,46 @@ function interceptar(status: number, corpoDaResposta: unknown): ChamadaGravada[]
 const ACEITO = { ErrorCode: 0, MessageID: 'aa-bb-cc', Message: 'OK' };
 
 void describe('o corpo que vai para o provedor', () => {
+  void it('sem HTML na mensagem, o corpo não leva `HtmlBody`', () => {
+    const corpo = montarCorpoDaApi(CONFIG, MENSAGEM);
+    assert.ok(!('HtmlBody' in corpo));
+    assert.equal(corpo.TextBody, MENSAGEM.corpo);
+  });
+
+  void it('com HTML, vão as DUAS partes: `TextBody` e `HtmlBody`, sem alteração', () => {
+    const html = '<!DOCTYPE html>\n<html><body><p>Oi, Marina.</p>\n.\n</body></html>';
+    const corpo = montarCorpoDaApi(CONFIG, { ...MENSAGEM, corpoHtml: html });
+    assert.equal(corpo.TextBody, MENSAGEM.corpo, 'o texto puro continua obrigatório ao lado do HTML');
+    assert.equal(corpo.HtmlBody, html);
+  });
+
+  void it('o rastreio de abertura e o de clique saem desligados em toda mensagem', () => {
+    for (const m of [MENSAGEM, { ...MENSAGEM, corpoHtml: '<p>x</p>' }]) {
+      const corpo = montarCorpoDaApi(CONFIG, m);
+      assert.equal(
+        corpo.TrackOpens,
+        false,
+        'sem o campo, vale a configuração do servidor no painel do provedor, e ela põe um pixel no HTML',
+      );
+      assert.equal(
+        corpo.TrackLinks,
+        'None',
+        'com o rastreio de clique, o link de redefinição é reescrito para passar por um ' +
+          'domínio do provedor, com o token de uso único dentro',
+      );
+    }
+  });
+
+  void it('as defesas de cabeçalho valem igual quando a mensagem tem HTML', () => {
+    const comHtml = { ...MENSAGEM, corpoHtml: '<p>x</p>' };
+    assert.equal(
+      montarCorpoDaApi(CONFIG, { ...comHtml, assunto: 'Aviso\r\nBcc: atacante@exemplo.invalid' }).Subject,
+      'Aviso Bcc: atacante@exemplo.invalid',
+    );
+    assert.throws(() => montarCorpoDaApi(CONFIG, { ...comHtml, para: `${ENDERECO_DO_TUTOR},atacante@exemplo.invalid` }));
+    assert.throws(() => montarCorpoDaApi(CONFIG, { ...comHtml, para: `${ENDERECO_DO_TUTOR}\nBcc: x@exemplo.invalid` }));
+  });
+
   void it('leva remetente, destinatario, assunto, texto e o stream transacional', () => {
     const corpo = montarCorpoDaApi(CONFIG, {
       para: ENDERECO_DO_TUTOR,
@@ -70,7 +110,7 @@ void describe('o corpo que vai para o provedor', () => {
     assert.equal(corpo['To'], ENDERECO_DO_TUTOR);
     assert.equal(corpo['ReplyTo'], 'nao-responda@mail.exemplo.test');
     assert.equal(corpo['Subject'], 'Redefinir sua senha do Bichu');
-    assert.match(corpo['TextBody'] ?? '', /redefinir-senha\?token=x$/);
+    assert.match(corpo['TextBody'], /redefinir-senha\?token=x$/);
     assert.equal(corpo['MessageStream'], 'outbound');
   });
 
@@ -83,7 +123,7 @@ void describe('o corpo que vai para o provedor', () => {
 
     assert.equal(corpo['TextBody'], 'Alguem copiou o acesso.\n.\nTroque a sua senha.');
     assert.ok(
-      !(corpo['TextBody'] ?? '').includes('\n..'),
+      !corpo['TextBody'].includes('\n..'),
       'o ponto foi escapado como no SMTP: a pessoa leria `..` onde ninguem escreveu',
     );
   });

@@ -66,8 +66,24 @@ export function criarAvisoDeReusoAoTitular(
     });
 
     const base = deps.baseDaWeb.replace(/\/$/, '');
-    await deps.mailer.enviar(
-      montarAvisoDeReuso(conta.email, `${base}/nao-fui-eu?token=${tokenBruto}`),
-    );
+    // A família JÁ foi revogada e a renovação vai responder 401 de qualquer
+    // jeito. Provedor de e-mail lento ou fora do ar não pode trocar esse 401
+    // por um 500: a falha do envio fica no log, sem o endereço e sem o link.
+    try {
+      await deps.mailer.enviar(
+        montarAvisoDeReuso(conta.email, `${base}/nao-fui-eu?token=${tokenBruto}`),
+      );
+    } catch (erro) {
+      deps.registrarOcorrencia(
+        {
+          evento: 'email.send_failed',
+          proposito: 'session_disavow',
+          userId: conta.id,
+          correlationId: aviso.correlationId,
+          motivo: erro instanceof Error ? erro.message : String(erro),
+        },
+        'o aviso de reuso de sessão não saiu; a sessão segue encerrada',
+      );
+    }
   };
 }

@@ -7,6 +7,7 @@ import {
   criarMailer,
   escaparPontos,
   montarMensagem,
+  sortearFronteira,
 } from './smtp-mailer.js';
 import type { MailConfig } from '../../../../shared/config/app-config.js';
 import type { Mensagem } from '../../ports/mailer.js';
@@ -405,5 +406,135 @@ void describe('criarMailer — a recusa acontece na ENTRADA da porta', () => {
       () => mailer.enviar(mensagem({ para: `${ENDERECO_DA_VITIMA}${LF}Bcc: atacante@mal.test` })),
       /quebra de linha/,
     );
+  });
+});
+
+void describe('montarMensagem com HTML: multipart/alternative', () => {
+  const FRONTEIRA = 'bichu-fronteira-de-teste';
+  const HTML =
+    '<!DOCTYPE html>\n<html><body>\n' +
+    `<p style="${'margin:0;'.repeat(200)}">Oi, Marina. Ação: abrir o link.</p>\n` +
+    '.\n' +
+    '</body></html>\n';
+  const TEXTO = `Oi, Marina.${LF}.${LF}https://bichu.test/redefinir-senha?token=x`;
+
+  const bruta = montarMensagem(CONFIG, mensagem({ corpo: TEXTO, corpoHtml: HTML }), FRONTEIRA);
+
+  function partes(): string[] {
+    const corpo = corpoDe(bruta).join(CRLF);
+    assert.ok(corpo.endsWith(`--${FRONTEIRA}--`), 'o corpo fecha com a fronteira final');
+    return corpo
+      .slice(0, -`--${FRONTEIRA}--`.length)
+      .split(`--${FRONTEIRA}${CRLF}`)
+      .slice(1);
+  }
+
+  function separar(parte: string): { cabecalhos: string[]; conteudo: string } {
+    const corte = parte.indexOf(`${CRLF}${CRLF}`);
+    return {
+      cabecalhos: parte.slice(0, corte).split(CRLF),
+      conteudo: parte.slice(corte + 4).replace(/\r\n$/, ''),
+    };
+  }
+
+  void it('os cabeçalhos da mensagem são os mesmos seis, e o tipo declara a fronteira', () => {
+    conferirQueNenhumCabecalhoApareceu(bruta);
+    assert.equal(valorDo(bruta, 'Content-Type'), `multipart/alternative; boundary="${FRONTEIRA}"`);
+    assert.equal(valorDo(bruta, 'MIME-Version'), '1.0');
+  });
+
+  void it('são duas partes: o texto puro primeiro e o HTML depois', () => {
+    const [texto, html, ...resto] = partes().map(separar);
+    assert.deepEqual(resto, []);
+    assert.ok(texto && html);
+    assert.deepEqual(texto.cabecalhos, ['Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: 8bit']);
+    assert.deepEqual(html.cabecalhos, ['Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64']);
+  });
+
+  void it('o texto puro chega igual, com o ponto escapado como no SMTP', () => {
+    const [texto] = partes().map(separar);
+    assert.equal(texto?.conteudo, `Oi, Marina.${CRLF}..${CRLF}https://bichu.test/redefinir-senha?token=x`);
+  });
+
+  void it('o HTML decodificado é byte a byte o que a mensagem trazia', () => {
+    const [, html] = partes().map(separar);
+    assert.ok(html);
+    for (const linha of html.conteudo.split(CRLF)) assert.ok(linha.length <= 76, 'base64 em linhas de até 76');
+    assert.equal(Buffer.from(html.conteudo.replaceAll(CRLF, ''), 'base64').toString('utf8'), HTML);
+  });
+
+  void it('nenhuma linha passa de 998 octetos, mesmo com linha de estilo longa no HTML', () => {
+    assert.ok(HTML.split('\n').some((l) => Buffer.byteLength(l, 'utf8') > 998), 'a isca precisa ter linha longa');
+    for (const linha of linhasDe(bruta)) assert.ok(Buffer.byteLength(linha, 'utf8') <= 998);
+  });
+
+  void it('o terminador do DATA aparece uma vez só, no fim', () => {
+    assert.ok(bruta.endsWith(`${CRLF}.`));
+    assert.equal(linhasDe(bruta).filter((l) => l === '.').length, 1);
+  });
+
+  void it('assunto com CRLF continua uma linha só, e destinatário perigoso continua recusado', () => {
+    const comAtaque = montarMensagem(
+      CONFIG,
+      mensagem({ assunto: `Aviso${CRLF}Bcc: atacante@mal.test`, corpoHtml: HTML }),
+      FRONTEIRA,
+    );
+    conferirQueNenhumCabecalhoApareceu(comAtaque);
+    assert.throws(
+      () => montarMensagem(CONFIG, mensagem({ para: `${ENDERECO_DA_VITIMA}${CRLF}Bcc: x@mal.test`, corpoHtml: HTML })),
+      /quebra de linha/,
+    );
+  });
+
+  void it('texto puro que repete a fronteira é recusado, em vez de partir a mensagem', () => {
+    assert.throws(
+      () => montarMensagem(CONFIG, mensagem({ corpo: `--${FRONTEIRA}`, corpoHtml: HTML }), FRONTEIRA),
+      /fronteira/,
+    );
+  });
+
+  void it('a fronteira sorteada muda a cada mensagem e cabe na gramática', () => {
+    const a = sortearFronteira();
+    const b = sortearFronteira();
+    assert.notEqual(a, b);
+    assert.match(a, /^bichu-[0-9a-f]{36}$/);
+    const sorteada = montarMensagem(CONFIG, mensagem({ corpoHtml: HTML }));
+    assert.match(valorDo(sorteada, 'Content-Type') ?? '', /^multipart\/alternative; boundary="bichu-[0-9a-f]{36}"$/);
+  });
+
+  void it('sem HTML a mensagem continua text/plain, como sempre foi', () => {
+    const simples = montarMensagem(CONFIG, mensagem({ corpo: TEXTO }));
+    assert.equal(valorDo(simples, 'Content-Type'), 'text/plain; charset=utf-8');
+    assert.ok(!simples.includes('multipart'));
+  });
+});
+
+void describe('transporte log com HTML', () => {
+  void it('registra que o HTML existe e o tamanho, sem despejar o corpo dele', async () => {
+    const mailer = criarMailer({ ...CONFIG, transport: 'log' });
+    const linhas: string[] = [];
+    const original = console.info;
+    console.info = (linha: unknown): void => {
+      linhas.push(String(linha));
+    };
+    try {
+      await mailer.enviar(mensagem({ corpo: 'texto puro', corpoHtml: '<p>MARCA-DO-HTML ação</p>' }));
+      await mailer.enviar(mensagem({ corpo: 'só texto' }));
+    } finally {
+      console.info = original;
+    }
+
+    assert.equal(linhas.length, 2);
+    const [comHtml, semHtml] = linhas.map((l) => JSON.parse(l) as Record<string, unknown>);
+    assert.deepEqual(comHtml, {
+      evento: 'email.send',
+      para: ENDERECO_DA_VITIMA,
+      assunto: 'Redefinir sua senha do Bichu',
+      corpo: 'texto puro',
+      html: true,
+      htmlBytes: Buffer.byteLength('<p>MARCA-DO-HTML ação</p>', 'utf8'),
+    });
+    assert.ok(!linhas.join('\n').includes('MARCA-DO-HTML'));
+    assert.deepEqual(Object.keys(semHtml ?? {}), ['evento', 'para', 'assunto', 'corpo']);
   });
 });

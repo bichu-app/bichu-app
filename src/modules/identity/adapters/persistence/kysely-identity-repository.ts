@@ -16,6 +16,7 @@ import type {
   NovaJanelaDeReautenticacao,
   NovoRefresh,
   NovoTokenDeVerificacao,
+  RedefinicaoGravada,
   ResultadoDoConsumoDaJanela,
   TokenConsumido,
   RefreshArmazenado,
@@ -739,18 +740,41 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
     },
 
     async criarTokenDeVerificacao(novo: NovoTokenDeVerificacao): Promise<void> {
-      await db
-        .insertInto('verification_tokens')
-        .values({
-          id: novo.id,
-          user_id: novo.userId,
-          purpose: novo.proposito,
-          token_hash: novo.tokenHash,
-          sent_to: novo.enviadoPara,
-          expires_at: new Date(novo.expiraEm),
-          created_ip_hmac: novo.ipHmac === null ? null : Buffer.from(novo.ipHmac),
-        })
-        .execute();
+      const inserir = (executor: DbExecutor) =>
+        executor
+          .insertInto('verification_tokens')
+          .values({
+            id: novo.id,
+            user_id: novo.userId,
+            purpose: novo.proposito,
+            token_hash: novo.tokenHash,
+            sent_to: novo.enviadoPara,
+            expires_at: new Date(novo.expiraEm),
+            created_ip_hmac: novo.ipHmac === null ? null : Buffer.from(novo.ipHmac),
+          })
+          .execute();
+
+      if (novo.invalidaPendentesDoPropositoEm === undefined) {
+        await inserir(db);
+        return;
+      }
+
+      const quando = new Date(novo.invalidaPendentesDoPropositoEm);
+      await db.transaction().execute(async (trx) => {
+        // A linha da conta fica trancada até o fim: dois pedidos simultâneos
+        // entram em fila, e o segundo invalida o token que o primeiro gravou.
+        // Sem a tranca, os dois invalidariam o mesmo conjunto e sobrariam dois
+        // links vivos.
+        await trx.selectFrom('users').select('id').where('id', '=', novo.userId).forUpdate().execute();
+        await trx
+          .updateTable('verification_tokens')
+          .set({ consumed_at: quando })
+          .where('user_id', '=', novo.userId)
+          .where('purpose', '=', novo.proposito)
+          .where('consumed_at', 'is', null)
+          .execute();
+        await inserir(trx);
+      });
     },
 
     async consumirTokenDeVerificacao(hash, proposito, agora): Promise<TokenConsumido | undefined> {
@@ -767,6 +791,77 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
       return linha === undefined
         ? undefined
         : { userId: linha.user_id as UserId, enviadoPara: linha.sent_to };
+    },
+
+    async redefinirSenhaPeloToken(hash, passwordPhc, agora): Promise<RedefinicaoGravada | undefined> {
+      const quando = new Date(agora);
+      try {
+        return await db.transaction().execute(async (trx) => {
+          const token = await trx
+            .updateTable('verification_tokens')
+            .set({ consumed_at: quando })
+            .where('token_hash', '=', hash)
+            .where('purpose', '=', 'password_reset')
+            .where('consumed_at', 'is', null)
+            .where('expires_at', '>', quando)
+            .returning(['user_id', 'sent_to'])
+            .executeTakeFirst();
+          if (token === undefined) return undefined;
+
+          const conta = await trx
+            .selectFrom('users')
+            .select(['id', 'email'])
+            .where('id', '=', token.user_id)
+            .where('deleted_at', 'is', null)
+            .forUpdate()
+            .executeTakeFirst();
+          // Lançar, e não devolver: o `return` comitaria o consumo do token.
+          if (conta === undefined) throw new ContaSumiuNaTransacao();
+
+          const vinculo = await trx
+            .selectFrom('user_identities')
+            .leftJoin('local_credentials', 'local_credentials.identity_id', 'user_identities.id')
+            .select(['user_identities.id as id', 'local_credentials.identity_id as credencial'])
+            .where('user_identities.user_id', '=', conta.id)
+            .where('user_identities.provider', '=', 'local')
+            .executeTakeFirst();
+
+          const feita = { userId: token.user_id as UserId, enviadoPara: token.sent_to };
+
+          if (vinculo !== undefined && vinculo.credencial !== null) {
+            await trx
+              .updateTable('local_credentials')
+              .set({ password_phc: passwordPhc, password_updated_at: quando })
+              .where('identity_id', '=', vinculo.id)
+              .execute();
+            return { ...feita, credencialCriada: false };
+          }
+
+          let identityId = vinculo?.id;
+          if (identityId === undefined) {
+            identityId = ids.uuidv7();
+            await trx
+              .insertInto('user_identities')
+              .values({
+                id: identityId,
+                user_id: conta.id,
+                provider: 'local',
+                provider_subject: conta.id,
+                email_at_provider: conta.email,
+                linked_at: quando,
+              })
+              .execute();
+          }
+          await trx
+            .insertInto('local_credentials')
+            .values({ identity_id: identityId, password_phc: passwordPhc, password_updated_at: quando })
+            .execute();
+          return { ...feita, credencialCriada: true };
+        });
+      } catch (erro) {
+        if (erro instanceof ContaSumiuNaTransacao) return undefined;
+        throw erro;
+      }
     },
 
     async conferirTokenDeVerificacao(hash, proposito, agora): Promise<TokenConsumido | undefined> {

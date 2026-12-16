@@ -125,6 +125,23 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
   int _paginaDasMedidas = 0;
   bool _medidasEsgotadas = false;
 
+  /// A EPOCA do deposito de distancias: sobe a cada [_limparMedidas].
+  ///
+  /// Desde 12/12/2026 a medicao roda DEPOIS de a lista ser pintada, e nao mais
+  /// dentro da carga. Uma resposta de `listarPorPerto` pode entao chegar com o
+  /// deposito ja zerado para outra pergunta (outro recorte, outra regiao, outra
+  /// conta): quem a pediu compara a epoca que guardou com a de agora, e
+  /// resposta de epoca antiga nao escreve nada.
+  int _epocaDasMedidas = 0;
+
+  /// A vez de medir. Uma medicao por vez DENTRO da mesma epoca: a de
+  /// `Carregar mais` entra atras da que ainda esta em curso, em vez de as duas
+  /// pedirem a mesma pagina. [_limparMedidas] recomeca a fila.
+  ///
+  /// Nunca carrega erro: quem a completa e o `finally` de
+  /// [_medirDepoisDePintar].
+  Future<void> _vezDeMedir = Future<void>.value();
+
   bool _carregandoMais = false;
   bool _falhaAoCarregarMais = false;
 
@@ -262,6 +279,10 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
       late final int pagina;
       late final String efetiva;
 
+      // Os encontros publicos desta resposta que pedem distancia, ou nulo
+      // quando esta carga nao mede.
+      List<String>? slugsAMedir;
+
       if (_encerrados) {
         final p = await rede.listar(
           recorte.queryDaAgenda(quandoDaAba: QuandoDaRede.passados),
@@ -293,27 +314,37 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
             recorte.queryDaAgenda(quandoDaAba: QuandoDaRede.aVir),
           );
           _cidadesConhecidas.addAll(p.cidades);
+          // A LISTA NAO ESPERA MAIS AS DISTANCIAS (12/12/2026). Ate aqui a
+          // carga fazia ate tres rodadas de `listarPorPerto` ANTES de pintar,
+          // e o que elas compram nao aparece na lista: o cartao nao desenha
+          // distancia, ela so viaja para a pagina do evento no toque.
+          //
+          // **Isto so vale porque, neste ramo, a ORDEM nao depende dela.**
+          // `medir` exige `!recorte.pedeDistancia`: quem ordena por distancia
+          // ou recorta por raio esta no ramo de cima, onde a lista E as
+          // distancias chegam na MESMA resposta de `listarPorPerto` e nao ha
+          // o que adiar nem o que reordenar sob o dedo.
           if (medir) {
-            await _garantirMedidas(rede, recorte, <String>[
+            slugsAMedir = <String>[
               for (final e in p.itens)
                 if (e is EncontroPublico) e.slug,
-            ]);
+            ];
           }
-          itens = <_ItemDaAgenda>[
-            for (final e in p.itens)
-              _ItemDaAgenda(
-                e,
-                distancia: medir && e is EncontroPublico ? _medidas[e.slug] : null,
-              ),
-          ];
+          itens = <_ItemDaAgenda>[for (final e in p.itens) _ItemDaAgenda(e)];
           (total, pagina) = (p.total, p.pagina);
           efetiva = p.ordemEfetiva.codigo;
         }
       }
 
       if (!mounted || geracao != _geracao) return;
+      // O que o deposito JA tem entra no mesmo quadro da lista: voltar a uma
+      // pergunta ja medida nao pisca sem distancia. O `mounted` de cima e o
+      // que autoriza ler a regiao pelo `context` aqui.
+      final aMedir = slugsAMedir;
+      final int? epoca = aMedir == null ? null : _prepararAsMedidas(recorte);
+      final novos = epoca == null ? itens : _comAsMedidas(itens);
       setState(() {
-        _itens = maisUma ? <_ItemDaAgenda>[..._itens, ...itens] : itens;
+        _itens = maisUma ? <_ItemDaAgenda>[..._itens, ...novos] : novos;
         _total = total;
         _pagina = pagina;
         _ordemEfetiva = efetiva;
@@ -321,6 +352,17 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
         _carregandoMais = false;
       });
       _preservacao.marcar(_assinaturaDaListagem);
+      if (aMedir != null && epoca != null) {
+        unawaited(
+          _medirDepoisDePintar(
+            rede,
+            recorte,
+            aMedir,
+            geracao: geracao,
+            epoca: epoca,
+          ),
+        );
+      }
     } on FalhaDeChamada {
       _falhou(geracao, maisUma: maisUma);
     } on FormatException {
@@ -346,13 +388,20 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
     _assinaturaDasMedidas = null;
     _paginaDasMedidas = 0;
     _medidasEsgotadas = false;
+    _epocaDasMedidas++;
+    // A fila e da epoca: a medicao da pergunta nova nao espera a resposta de
+    // uma pergunta que ja nao interessa (ela sera descartada quando chegar).
+    _vezDeMedir = Future<void>.value();
   }
 
-  Future<void> _garantirMedidas(
-    RedeApi rede,
-    RecorteDaRede recorte,
-    List<String> slugs,
-  ) async {
+  /// Confere se o deposito de distancias responde a pergunta de [recorte], zera
+  /// se nao responde, e devolve a epoca em que ele esta.
+  ///
+  /// **Sincrona, e chamada com `mounted` conferido**: ela le a regiao da conta
+  /// pelo `context`. Era o comeco de [_garantirMedidas], e saiu de la porque a
+  /// medicao agora roda depois de um `await`, onde o `context` ja pode ter
+  /// morrido.
+  int _prepararAsMedidas(RecorteDaRede recorte) {
     final r = Escopo.of(context).sessao.usuario?.regiaoDeReferencia;
     final assinatura = recorte.assinaturaDasDistancias(
       regiao: <Object?>[r?.bairro, r?.cidade, r?.uf, r?.cep].join('/'),
@@ -361,7 +410,74 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
       _limparMedidas();
       _assinaturaDasMedidas = assinatura;
     }
+    return _epocaDasMedidas;
+  }
+
+  /// [itens] com a distancia que o deposito tem para cada encontro publico.
+  ///
+  /// Devolve A MESMA lista quando nada mudou, para quem chama saber que nao ha
+  /// o que redesenhar. Quem nao esta no deposito fica como estava.
+  List<_ItemDaAgenda> _comAsMedidas(List<_ItemDaAgenda> itens) {
+    var mudou = false;
+    final novos = <_ItemDaAgenda>[];
+    for (final item in itens) {
+      final slug = item.encontro.slug;
+      if (item.encontro is! EncontroPublico || !_medidas.containsKey(slug)) {
+        novos.add(item);
+        continue;
+      }
+      final medida = _medidas[slug];
+      if (medida == item.distancia) {
+        novos.add(item);
+        continue;
+      }
+      mudou = true;
+      novos.add(_ItemDaAgenda(item.encontro, distancia: medida));
+    }
+    return mudou ? novos : itens;
+  }
+
+  /// Busca as distancias de [slugs] com a lista JA na tela, e as aplica quando
+  /// chegam.
+  ///
+  /// Duas travas, e cada uma guarda uma coisa:
+  ///
+  ///  - [epoca] guarda o DEPOSITO: resposta pedida antes de ele ser zerado nao
+  ///    escreve nele (ver [_epocaDasMedidas]);
+  ///  - [geracao] guarda a LISTA: distancia de uma carga antiga nao e aplicada
+  ///    a lista que uma carga nova pintou. `Carregar mais` herda a geracao da
+  ///    lista que ele continua, e por isso a medicao dele vale para ela.
+  Future<void> _medirDepoisDePintar(
+    RedeApi rede,
+    RecorteDaRede recorte,
+    List<String> slugs, {
+    required int geracao,
+    required int epoca,
+  }) async {
+    final anterior = _vezDeMedir;
+    final minhaVez = Completer<void>();
+    _vezDeMedir = minhaVez.future;
+    await anterior;
+    try {
+      await _garantirMedidas(rede, recorte, slugs, epoca: epoca);
+      if (!mounted || geracao != _geracao) return;
+      if (epoca != _epocaDasMedidas) return;
+      final novos = _comAsMedidas(_itens);
+      if (identical(novos, _itens)) return;
+      setState(() => _itens = novos);
+    } finally {
+      minhaVez.complete();
+    }
+  }
+
+  Future<void> _garantirMedidas(
+    RedeApi rede,
+    RecorteDaRede recorte,
+    List<String> slugs, {
+    required int epoca,
+  }) async {
     for (var rodada = 0; rodada < 3; rodada++) {
+      if (!mounted || epoca != _epocaDasMedidas) return;
       if (_medidasEsgotadas) return;
       if (slugs.every(_medidas.containsKey)) return;
       try {
@@ -370,6 +486,9 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
               .copiar(pagina: _paginaDasMedidas + 1, semTermo: true)
               .queryPorPerto(ordemPorPerto: OrdemPorPerto.proximos),
         );
+        // O deposito foi zerado enquanto esta resposta viajava: ela responde a
+        // pergunta antiga, e nem a distancia nem o numero da pagina servem.
+        if (epoca != _epocaDasMedidas) return;
         _paginaDasMedidas = p.pagina;
         for (final i in p.itens) {
           _medidas[i.encontro.slug] = i.distanciaEmMetros;

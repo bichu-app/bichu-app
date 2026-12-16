@@ -46,7 +46,7 @@
 // | em `_linkDoCaso` (`tela_detalhe_do_pet.dart`), devolver `caso.urlDeCompartilhar` sem a trava `if (caso.status != 'open')` | `(c) ISCA: com o caso ENCERRADO, a acao de compartilhar nao existe` |
 // | em `_linkDoCaso`, trocar `if (url == null || url.isEmpty) return null` por `return url ?? ''` | `(f) ISCA: com o interruptor do servidor DESLIGADO, a acao nao existe` |
 // | em `_encontreiMeuPet`, apagar a linha `_casoAberto = null` do `setState` do 200 | `(c) ISCA: a acao desaparece no mesmo instante em que o caso e encerrado` |
-// | apagar a chamada `await _carregarOCasoAberto(pet)` de `_carregar` | `(a) ISCA: com caso aberto, a acao existe e manda o endereco publico do caso` e as duas de (e) |
+// | apagar `_carregarOCasoAberto(pet)` da lista do `Future.wait` de `_carregar` (ate 12/12/2026 era a terceira chamada de uma fila de `await`) | `(a) ISCA: com caso aberto, a acao existe e manda o endereco publico do caso` e as duas de (e) |
 // | em `_compartilharOCaso`, trocar `caso.rotuloDaArea` por `caso.descricao` (a tentacao de "dar mais contexto") | `(e) ISCA: o texto compartilhado nao carrega rua, telefone nem CEP` |
 // | em `mensagemDeCompartilhar`, acrescentar `caso.id` ao texto (a tentacao de "rastrear de onde veio") | `(e) ISCA: o texto compartilhado nao carrega identificador interno` |
 // | em `_compartilharOCaso`, apagar o `setState` do `_erroAoCompartilhar` | `(d) ISCA: folha que nao abre nao deixa a tela calada` |

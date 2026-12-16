@@ -124,6 +124,104 @@ void describe('servidor que aceita a conexão e nunca responde', () => {
   });
 });
 
+void describe('abrirLeitura: o prazo e o cancelamento alcançam o corpo em fluxo', () => {
+  async function consumir(corpo: AsyncIterable<Buffer>): Promise<Buffer> {
+    const pedacos: Buffer[] = [];
+    for await (const pedaco of corpo) pedacos.push(pedaco);
+    return Buffer.concat(pedacos);
+  }
+
+  /** Resolve quando o servidor vê a conexão do pedido fechar. */
+  function conexaoFechada(aoResponder: Comportamento): Promise<void> {
+    return new Promise<void>((fechou) => {
+      comportamento = (pedido, resposta) => {
+        resposta.on('close', () => {
+          if (!resposta.writableFinished) fechou();
+        });
+        aoResponder(pedido, resposta);
+      };
+    });
+  }
+
+  /** Reprova, em vez de pendurar, se o armazenamento não vir a conexão fechar. */
+  async function fechouDentroDaGuarda(fechou: Promise<void>): Promise<void> {
+    let guarda: NodeJS.Timeout | undefined;
+    const ficouAberta = new Promise<never>((_, rejeitar) => {
+      guarda = setTimeout(
+        () => rejeitar(new Error('a conexão com o armazenamento ficou aberta')),
+        GUARDA_MS,
+      );
+    });
+    try {
+      await Promise.race([fechou, ficouAberta]);
+    } finally {
+      clearTimeout(guarda);
+    }
+  }
+
+  void it('contra servidor que responde: cabeçalhos e bytes na mesma ida', async () => {
+    comportamento = responde(200, Buffer.from([1, 2, 3]));
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura);
+    assert.equal(leitura.contentLength, 3);
+    assert.deepEqual([...(await consumir(leitura.corpo))], [1, 2, 3]);
+  });
+
+  void it('servidor que nunca responde: abortado pelo prazo de TRANSFERÊNCIA, com o erro tipado', async () => {
+    comportamento = mudo;
+    const { erro } = await rejeicaoDentroDaGuarda(() => armazenamento.abrirLeitura('publico', CHAVE));
+    assertPrazoEsgotado(erro, 'GET', PRAZO_DE_TRANSFERENCIA_MS);
+  });
+
+  void it('corpo que trava no meio: o fluxo é abortado pelo prazo, em vez de pendurar para sempre', async () => {
+    comportamento = corpoQueTrava;
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura, 'os cabeçalhos chegaram: a leitura abre');
+    assert.equal(leitura.contentLength, 1024);
+
+    const { erro, ms } = await rejeicaoDentroDaGuarda(() => consumir(leitura.corpo));
+    assert.ok(erro instanceof Error, `esperava erro no fluxo, veio ${String(erro)}`);
+    assert.ok(ms < GUARDA_MS, `o fluxo levou ${String(ms)} ms para cair`);
+  });
+
+  void it('o sinal de quem chama cancela NO MEIO do corpo, e o armazenamento vê a conexão fechar', async () => {
+    const fechou = conexaoFechada(corpoQueTrava);
+    const desistencia = new AbortController();
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE, desistencia.signal);
+    assert.ok(leitura);
+    const consumo = consumir(leitura.corpo).catch((erro: unknown) => erro);
+
+    desistencia.abort();
+
+    const { erro } = await rejeicaoDentroDaGuarda(async () => {
+      throw await consumo;
+    });
+    assert.ok(erro instanceof Error);
+    await fechouDentroDaGuarda(fechou);
+  });
+
+  void it('destruir o corpo também fecha a conexão: é o que o leitor faz quando o cliente some', async () => {
+    const fechou = conexaoFechada(corpoQueTrava);
+    const leitura = await armazenamento.abrirLeitura('publico', CHAVE);
+    assert.ok(leitura);
+    leitura.corpo.once('error', () => undefined);
+
+    leitura.corpo.destroy();
+
+    await fechouDentroDaGuarda(fechou);
+  });
+
+  void it('sinal já abortado antes da ida: rejeita sem virar erro de prazo', async () => {
+    comportamento = mudo;
+    const desistencia = new AbortController();
+    desistencia.abort();
+    const { erro } = await rejeicaoDentroDaGuarda(() =>
+      armazenamento.abrirLeitura('publico', CHAVE, desistencia.signal),
+    );
+    assert.ok(!(erro instanceof PrazoDoArmazenamentoEsgotadoError), 'desistência de quem chama não é prazo esgotado');
+  });
+});
+
 void describe('chamada normal passa', () => {
   void it('HEAD, GET, PUT e DELETE contra servidor que responde', async () => {
     comportamento = (pedido, resposta) => {
