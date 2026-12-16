@@ -171,9 +171,13 @@ abstract final class TextosDoAchado {
   static const String tituloDoQueFazerAgora = 'O que fazer agora';
 
   /// O passo 1, e e o unico que alcanca o tutor **sem depender de nada nosso**.
+  ///
+  /// **16/12/2026:** a plaquinha virou NFC e o gesto deixou de ser escanear.
+  /// Encostar o celular nela abre a página do pet direto no navegador, e por
+  /// isso este passo continua sendo o que menos depende de nós.
   static const String passoDaPlaquinha =
-      'Olhe se o bicho tem plaquinha ou coleira com código. Escanear o QR da '
-      'plaquinha chega direto no tutor, na hora.';
+      'Olhe se o bicho tem plaquinha do Bichu na coleira. Encoste o celular '
+      'nela e a página do pet abre na hora, com o caminho até o tutor.';
 
   /// O passo 2: a lista publica de perdidos existe desde 18/10 e e o lugar em
   /// que a pessoa pode fazer a correspondencia com as proprias maos.
@@ -186,8 +190,11 @@ abstract final class TextosDoAchado {
       'Deixe o animal num lugar seguro e volte aqui para acompanhar o achado. '
       'Nada que você fez se perde.';
 
-  /// O rotulo da acao de escanear, no corpo da tela.
-  static const String escanearAPlaquinha = 'Escanear a plaquinha';
+  // O ROTULO `Escanear a plaquinha` FOI APAGADO EM 16/12/2026, junto com os
+  // dois botoes que o pintavam (`tela_achado_registrado.dart` e
+  // `tela_do_achado.dart`). A acao nao mudou de nome: ela deixou de existir
+  // dentro do aplicativo, porque a plaquinha virou NFC e o celular encostado
+  // nela abre a pagina no navegador.
 
   static const String voltarParaOsPets = 'Voltar';
 
