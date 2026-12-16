@@ -16,8 +16,9 @@ import '../estilos/site.css';
 import Cabecalho from '../componentes/site/Cabecalho.astro';
 import Rodape from '../componentes/site/Rodape.astro';
 import { maior } from '../componentes/imagens-prontas.ts';
-import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import IconesDoSite from '../componentes/IconesDoSite.astro';
 import { MARCA } from '../conteudo/site.ts';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 
 interface Props {
   titulo: string;
@@ -40,7 +41,7 @@ const imagemOg = new URL(previa.src, Astro.site).href;
     <meta name="description" content={descricao} />
     <meta name="robots" content={indexar ? 'index, follow' : 'noindex, nofollow'} />
     {indexar && <link rel="canonical" href={canonico} />}
-    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <IconesDoSite />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={MARCA.nome} />
     <meta property="og:locale" content="pt_BR" />
@@ -59,5 +60,6 @@ const imagemOg = new URL(previa.src, Astro.site).href;
       <slot />
     </main>
     <Rodape />
+    <ValidacaoPtBr />
   </body>
 </html>

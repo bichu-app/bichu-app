@@ -12,8 +12,10 @@ test('verificar e-mail: o GET nao chama a API (GET nunca executa)', async ({ pag
   expect(await pedidos(request)).toHaveLength(0);
 });
 
+// O status e o da resposta ao POST. Confirmou: 303 para a tela de sucesso, que
+// e um GET (recarregar nao reenvia o token ja gasto), como na senha.
 const email: [string, string, number, string][] = [
-  ['confirmado', TOKENS.emailValido, 200, 'E-mail confirmado.'],
+  ['confirmado', TOKENS.emailValido, 303, 'E-mail confirmado.'],
   ['410 vencido', TOKENS.emailVencido, 410, 'Este link expirou.'],
   ['400 token curto', 'curto', 400, 'Este link expirou.'],
   ['429', TOKENS.emailLimite, 429, 'Espere um pouco antes de tentar de novo.'],

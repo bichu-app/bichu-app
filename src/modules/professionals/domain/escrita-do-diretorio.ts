@@ -1,7 +1,13 @@
 import type { ProblemFieldError } from '../../../shared/http/problem.js';
 import { errosDoEnderecoCompleto } from '../../../shared/url/endereco-completo.js';
-import { atividadePrincipal } from './entrada-do-diretorio.js';
-import type { TipoDeEntidade, TipoDeProfissional } from './entrada-do-diretorio.js';
+import { atividadePrincipal, ORDEM_DAS_ESPECIES, projetarServicos } from './entrada-do-diretorio.js';
+import type {
+  EspecieAtendida,
+  ServicoDaEntrada,
+  ServicoPublico,
+  TipoDeEntidade,
+  TipoDeProfissional,
+} from './entrada-do-diretorio.js';
 import {
   evidenciasAprovadas,
   nivelDerivado,
@@ -45,6 +51,20 @@ export const MINIMO_DO_NUMERO = 1;
 export const MAXIMO_DO_NUMERO = 20;
 export const MINIMO_DO_COMPLEMENTO = 1;
 export const MAXIMO_DO_COMPLEMENTO = 80;
+
+/**
+ * O HORARIO DE FUNCIONAMENTO (cliente, 16/12/2026), em UMA LINHA. O teto de 120
+ * e o mesmo do `CHECK professionals_horario_tamanho` e o mesmo que o contrato
+ * declara em `DirectoryEntryOpeningHours.maxLength`.
+ */
+export const MINIMO_DO_HORARIO = 2;
+export const MAXIMO_DO_HORARIO = 120;
+
+/** O TETO DE ESPECIES: o TAMANHO do vocabulario, e nao um numero redondo. */
+export const TETO_DE_ESPECIES = 3;
+
+/** O TETO DE SERVICOS marcados numa entrada. Folga de vocabulario. */
+export const TETO_DE_SERVICOS = 20;
 
 /** Oito digitos, sem mascara e sem hifen. */
 export const FORMA_DO_CEP = /^[0-9]{8}$/;
@@ -105,6 +125,17 @@ export interface EntradaAdministrativa {
   readonly phoneE164: string | null;
   /** O SITE (cliente, 21/10/2026). */
   readonly siteUrl: string | null;
+  /**
+   * OS QUATRO CAMPOS DE 16/12/2026. `telefoneEhWhatsapp` nunca e `true` com
+   * `phoneE164` nulo -- o `CHECK` do banco e o caso de uso recusam os dois.
+   */
+  readonly telefoneEhWhatsapp: boolean;
+  readonly horario: string | null;
+  readonly instagramUrl: string | null;
+  /** As especies ATENDIDAS, em ordem de vocabulario. Vazia e estado normal. */
+  readonly especies: readonly EspecieAtendida[];
+  /** O EIXO NOVO: os servicos que a entrada tambem oferece, com o rotulo junto. */
+  readonly servicos: readonly ServicoDaEntrada[];
   /** A LOGO e a FOTO (cliente, 18/10/2026). */
   readonly logo: ImagemDaEntrada | null;
   readonly photo: ImagemDaEntrada | null;
@@ -150,6 +181,19 @@ export interface CriacaoDaEntrada {
   readonly phone_e164?: string;
   /** O site do estabelecimento, com `https://`. */
   readonly site_url?: string;
+  /**
+   * OS QUATRO DE 16/12/2026. `phone_is_whatsapp` ausente vale `false`, que e o
+   * `DEFAULT` da coluna; `true` sem `phone_e164` e recusado.
+   */
+  readonly phone_is_whatsapp?: boolean;
+  /** Uma linha de texto livre: "Seg a Sex, 8h as 18h". */
+  readonly opening_hours?: string;
+  /** A URL COMPLETA do perfil, com `https://`. Nunca `@handle`. */
+  readonly instagram_url?: string;
+  /** As especies atendidas. Omitir vale "nenhuma". */
+  readonly species?: readonly EspecieAtendida[];
+  /** Os codigos dos servicos que a entrada tambem oferece. Omitir vale "nenhum". */
+  readonly services?: readonly string[];
   /** O `upload_id` de um envio `directory_logo` desta sessao do painel. */
   readonly logo_upload_id?: string;
   /** O `upload_id` de um envio `directory_photo`. */
@@ -181,6 +225,20 @@ export interface EdicaoDaEntrada {
   readonly phone_e164?: string | null;
   /** `null` APAGA o site, ausente nao mexe. */
   readonly site_url?: string | null;
+  /**
+   * OS QUATRO DE 16/12/2026. `null` APAGA os dois de texto e ausente nao mexe.
+   *
+   * `phone_is_whatsapp` **nao aceita `null`** (a coluna e `NOT NULL` e "nenhuma
+   * marcacao" ja se diz com `false`), e `species`/`services` **SUBSTITUEM a lista
+   * inteira**, com `[]` significando "tira todas" -- por isso tambem nao aceitam
+   * `null`: um segundo jeito de dizer a mesma coisa seria dois caminhos para o
+   * painel errar.
+   */
+  readonly phone_is_whatsapp?: boolean;
+  readonly opening_hours?: string | null;
+  readonly instagram_url?: string | null;
+  readonly species?: readonly EspecieAtendida[];
+  readonly services?: readonly string[];
   /** `null` TIRA a imagem, ausente nao mexe, `upload_id` novo TROCA. */
   readonly logo_upload_id?: string | null;
   readonly photo_upload_id?: string | null;
@@ -402,6 +460,149 @@ export function errosDoSiteDaEntrada(campo: string, valor: string): ProblemField
   return errosDoEnderecoCompleto(campo, valor, { prefixo: 'site_url', teto: TETO_DO_SITE });
 }
 
+/**
+ * O TETO DO INSTAGRAM: o mesmo 120 da `Rede`, e o mesmo que o contrato declara em
+ * `DirectoryEntryInstagramUrl.maxLength`.
+ */
+export const TETO_DO_INSTAGRAM = 120;
+
+/** Os hosts do perfil que valem, e so eles. */
+const HOST_DO_INSTAGRAM = /^(?:www\.|m\.)?instagram\.com$/;
+
+/** O perfil, 1 a 30 de letra, digito, ponto e sublinhado -- o padrao do Instagram. */
+const PERFIL_DO_INSTAGRAM = /^\/[A-Za-z0-9._]{1,30}\/?$/;
+
+/**
+ * O PERFIL DO INSTAGRAM da entrada (cliente, 16/12/2026), **a URL completa**.
+ *
+ * A regua de endereco e a MESMA de `site_url`
+ * (`src/shared/url/endereco-completo.ts`, a autoridade unica); o que esta funcao
+ * acrescenta e o host e o perfil, nos mesmos `code` que `NetworkEventInstagramUrlInput`
+ * ja declara -- `instagram_url_not_instagram` e `instagram_url_invalid`.
+ */
+export function errosDoInstagramDaEntrada(campo: string, valor: string): ProblemFieldError[] {
+  const erros = errosDoEnderecoCompleto(campo, valor, {
+    prefixo: 'instagram_url',
+    teto: TETO_DO_INSTAGRAM,
+  });
+  if (erros.length > 0) return erros;
+
+  const endereco = new URL(valor.trim());
+  if (!HOST_DO_INSTAGRAM.test(endereco.hostname.toLowerCase().replace(/\.+$/, ''))) {
+    return [
+      {
+        field: campo,
+        code: 'instagram_url_not_instagram',
+        message: 'O endereço precisa ser de um perfil do instagram.com.',
+      },
+    ];
+  }
+  if (endereco.search !== '' || endereco.hash !== '' || !PERFIL_DO_INSTAGRAM.test(endereco.pathname)) {
+    return [
+      {
+        field: campo,
+        code: 'instagram_url_invalid',
+        message: 'Falta o nome do perfil no fim do endereço.',
+      },
+    ];
+  }
+  return [];
+}
+
+/** O HORARIO (cliente, 16/12/2026): uma linha, medida sobre o texto aparado. */
+export function errosDoHorario(campo: string, valor: string): ProblemFieldError[] {
+  return errosDeTexto(campo, valor, MINIMO_DO_HORARIO, MAXIMO_DO_HORARIO);
+}
+
+/**
+ * AS ESPECIES ATENDIDAS (cliente, 16/12/2026). O schema do contrato ja cobra
+ * `maxItems` e `uniqueItems`; estas recusas existem porque um corpo que chega por
+ * outro caminho nao passa pelo schema, e porque a mensagem que a tela mostra e a
+ * daqui.
+ */
+export function errosDasEspecies(
+  campo: string,
+  especies: readonly string[] | undefined,
+): ProblemFieldError[] {
+  if (especies === undefined) return [];
+  if (especies.length > TETO_DE_ESPECIES) {
+    return [
+      {
+        field: campo,
+        code: 'too_many_species',
+        message: `Até ${String(TETO_DE_ESPECIES)} espécies.`,
+      },
+    ];
+  }
+  if (new Set(especies).size !== especies.length) {
+    return [
+      { field: campo, code: 'duplicate_species', message: 'A mesma espécie apareceu duas vezes.' },
+    ];
+  }
+  const desconhecida = especies.find(
+    (e) => !(ORDEM_DAS_ESPECIES as readonly string[]).includes(e),
+  );
+  if (desconhecida !== undefined) {
+    return [
+      {
+        field: campo,
+        code: 'unknown_species',
+        message: 'Escolha entre cachorro, gato e outros animais.',
+      },
+    ];
+  }
+  return [];
+}
+
+/**
+ * OS SERVICOS, na forma: teto e repeticao. **Se o codigo EXISTE no vocabulario
+ * nao se decide aqui** -- isso e consulta, e mora no caso de uso, com a transacao
+ * aberta.
+ */
+export function errosDaFormaDosServicos(
+  campo: string,
+  servicos: readonly string[] | undefined,
+): ProblemFieldError[] {
+  if (servicos === undefined) return [];
+  if (servicos.length > TETO_DE_SERVICOS) {
+    return [
+      {
+        field: campo,
+        code: 'too_many_services',
+        message: `Até ${String(TETO_DE_SERVICOS)} serviços.`,
+      },
+    ];
+  }
+  if (new Set(servicos).size !== servicos.length) {
+    return [
+      { field: campo, code: 'duplicate_service', message: 'O mesmo serviço apareceu duas vezes.' },
+    ];
+  }
+  return [];
+}
+
+/**
+ * A MARCA DE WHATSAPP depende do telefone RESULTANTE, e e por isso que ela nao
+ * cabe em [errosDaForma]: a recusa precisa saber o que estava gravado.
+ *
+ * `telefoneResultante` e o valor que a entrada vai ter depois desta escrita --
+ * o do corpo quando ele veio, o gravado quando nao veio.
+ */
+export function errosDoWhatsapp(
+  campo: string,
+  marcado: boolean,
+  telefoneResultante: string | null,
+): ProblemFieldError[] {
+  if (!marcado || telefoneResultante !== null) return [];
+  return [
+    {
+      field: campo,
+      code: 'whatsapp_sem_telefone',
+      message: 'Informe o telefone comercial para marcar que ele recebe WhatsApp.',
+    },
+  ];
+}
+
 export function errosDoTelefone(campo: string, valor: string): ProblemFieldError[] {
   return FORMA_DO_TELEFONE.test(valor.trim())
     ? []
@@ -485,6 +686,16 @@ export interface EntradaProjetada {
   readonly complement: string | null;
   readonly phone_e164: string | null;
   readonly site_url: string | null;
+  /**
+   * OS QUATRO DE 16/12/2026. Os tres primeiros sao `required` no contrato desta
+   * resposta -- ela so e lida pelo PAINEL, que e recarregado a cada release, e
+   * `false`, `[]` e `[]` sao estados com nome.
+   */
+  readonly phone_is_whatsapp: boolean;
+  readonly opening_hours: string | null;
+  readonly instagram_url: string | null;
+  readonly species: readonly EspecieAtendida[];
+  readonly services: readonly ServicoPublico[];
   readonly logo: ImagemProjetada | null;
   readonly photo: ImagemProjetada | null;
   /** A GALERIA (29/10/2026). SEMPRE presente; `[]` e o estado normal. */
@@ -521,6 +732,11 @@ export function projetarEntradaAdministrativa(
     complement: entrada.complement,
     phone_e164: entrada.phoneE164,
     site_url: entrada.siteUrl,
+    phone_is_whatsapp: entrada.telefoneEhWhatsapp,
+    opening_hours: entrada.horario,
+    instagram_url: entrada.instagramUrl,
+    species: [...entrada.especies],
+    services: projetarServicos(entrada.servicos),
     logo: projetarImagem(entrada.logo, urlDeMidia),
     photo: projetarImagem(entrada.photo, urlDeMidia),
     images: entrada.imagens.map((imagem) => ({
@@ -564,6 +780,15 @@ export function retratoDaEntrada(entrada: EntradaAdministrativa): Record<string,
     state: entrada.state,
     neighborhood: entrada.neighborhood,
     phone_e164: entrada.phoneE164,
+    // Os campos de 16/12/2026. `species` e `services` entram como LISTA e nao
+    // como contagem: a trilha precisa dizer QUAL etiqueta mudou, e "2 -> 3" nao
+    // diz. `images` continua sendo contagem porque la o que muda e a ordem e a
+    // descricao, que nao cabem no retrato.
+    phone_is_whatsapp: entrada.telefoneEhWhatsapp,
+    opening_hours: entrada.horario,
+    instagram_url: entrada.instagramUrl,
+    species: [...entrada.especies],
+    services: entrada.servicos.map((s) => s.codigo),
     logo: entrada.logo !== null,
     photo: entrada.photo !== null,
     images: entrada.imagens.length,

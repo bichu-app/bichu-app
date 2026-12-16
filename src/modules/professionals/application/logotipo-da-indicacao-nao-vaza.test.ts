@@ -67,6 +67,11 @@ function entradaSemeada(): EntradaAdministrativa {
     complement: null,
     phoneE164: '+551130612200',
     siteUrl: null,
+    telefoneEhWhatsapp: false,
+    horario: null,
+    instagramUrl: null,
+    especies: [],
+    servicos: [],
     logo: null,
     photo: null,
     imagens: [],
@@ -170,6 +175,13 @@ function repositorioEmMemoria(): Memoria {
       substituirImagens: () => {
         throw new Error('substituirImagens nao e exercitado por este arquivo');
       },
+      substituirEspecies: () => {
+        throw new Error('substituirEspecies nao e exercitado por este arquivo');
+      },
+      substituirServicos: () => {
+        throw new Error('substituirServicos nao e exercitado por este arquivo');
+      },
+      vocabularioDeServicos: () => Promise.resolve([]),
       registrarNaTrilha: (evento) => {
         memoria.trilha.push(evento);
         return Promise.resolve();

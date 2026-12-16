@@ -10,8 +10,13 @@ import {
   errosDeTexto,
   errosDoCep,
   atividadesDoCorpo,
+  errosDaFormaDosServicos,
+  errosDasEspecies,
+  errosDoHorario,
+  errosDoInstagramDaEntrada,
   errosDoSiteDaEntrada,
   errosDoTelefone,
+  errosDoWhatsapp,
   MAXIMO_DA_CIDADE,
   MAXIMO_DO_BAIRRO,
   MAXIMO_DO_COMPLEMENTO,
@@ -135,6 +140,10 @@ function errosDaForma(campos: {
   complement?: string | null | undefined;
   phone_e164?: string | null | undefined;
   site_url?: string | null | undefined;
+  opening_hours?: string | null | undefined;
+  instagram_url?: string | null | undefined;
+  species?: readonly string[] | undefined;
+  services?: readonly string[] | undefined;
 }): ProblemFieldError[] {
   const erros: ProblemFieldError[] = [];
   if (campos.display_name !== undefined) {
@@ -174,7 +183,60 @@ function errosDaForma(campos: {
   if (campos.site_url !== undefined && campos.site_url !== null) {
     erros.push(...errosDoSiteDaEntrada('site_url', campos.site_url));
   }
+  if (campos.opening_hours !== undefined && campos.opening_hours !== null) {
+    erros.push(...errosDoHorario('opening_hours', campos.opening_hours));
+  }
+  if (campos.instagram_url !== undefined && campos.instagram_url !== null) {
+    erros.push(...errosDoInstagramDaEntrada('instagram_url', campos.instagram_url));
+  }
+  erros.push(...errosDasEspecies('species', campos.species));
+  erros.push(...errosDaFormaDosServicos('services', campos.services));
   return erros;
+}
+
+/**
+ * OS SERVICOS que o corpo pediu, conferidos CONTRA O VOCABULARIO.
+ *
+ * **Esta conferencia e consulta e nao forma**, por isso mora aqui e nao no
+ * dominio: ela precisa da transacao aberta. As duas recusas sao diferentes de
+ * proposito -- codigo que nunca existiu e `unknown_service`, e servico aposentado
+ * e `inactive_service`, o mesmo idioma de `StoreItemTagSlugs` na `Loja`.
+ *
+ * **Servico aposentado que a entrada JA TINHA continua valendo**: sem isso,
+ * salvar o telefone de uma entrada antiga apagaria o vinculo dela em silencio.
+ */
+async function errosDosServicosConhecidos(
+  tx: TransacaoDoDiretorio,
+  pedidos: readonly string[] | undefined,
+  jaLigados: readonly string[],
+): Promise<ProblemFieldError[]> {
+  if (pedidos === undefined || pedidos.length === 0) return [];
+  const vocabulario = await tx.vocabularioDeServicos();
+  const conhecidos = new Map(vocabulario.map((v) => [v.codigo, v.ativo]));
+
+  const desconhecidos = pedidos.filter((codigo) => !conhecidos.has(codigo));
+  if (desconhecidos.length > 0) {
+    return [
+      {
+        field: 'services',
+        code: 'unknown_service',
+        message: 'Um dos serviços escolhidos não existe mais. Recarregue a tela.',
+      },
+    ];
+  }
+  const religados = pedidos.filter(
+    (codigo) => conhecidos.get(codigo) === false && !jaLigados.includes(codigo),
+  );
+  if (religados.length > 0) {
+    return [
+      {
+        field: 'services',
+        code: 'inactive_service',
+        message: 'Um dos serviços escolhidos foi desativado e não pode ser marcado de novo.',
+      },
+    ];
+  }
+  return [];
 }
 
 function errosDaGaleria(imagens: readonly ImagemDeGaleriaDoCorpo[] | undefined): ProblemFieldError[] {
@@ -272,7 +334,17 @@ export class DiretorioAdministrativo {
    * proprio `POST`.
    */
   async criarEntrada(autor: Autor, corpo: CriacaoDaEntrada): Promise<Escrito<EntradaProjetada>> {
-    const erros = [...errosDaForma(corpo), ...errosDaGaleria(corpo.images)];
+    const erros = [
+      ...errosDaForma(corpo),
+      ...errosDaGaleria(corpo.images),
+      // A MARCA DE WHATSAPP, contra o telefone DO CORPO: na criacao nao ha nada
+      // gravado para herdar, e `aparado` nao roda antes daqui.
+      ...errosDoWhatsapp(
+        'phone_is_whatsapp',
+        corpo.phone_is_whatsapp === true,
+        aparado(corpo.phone_e164) ?? null,
+      ),
+    ];
     if (erros.length > 0) throw problemas.validacao(erros);
 
     const atividades = atividadesDoCorpo('kinds', corpo);
@@ -289,6 +361,9 @@ export class DiretorioAdministrativo {
     const plano = planejada.plano;
 
     return this.deps.repositorio.emTransacao(async (tx) => {
+      const errosDoVocabulario = await errosDosServicosConhecidos(tx, corpo.services, []);
+      if (errosDoVocabulario.length > 0) throw problemas.validacao(errosDoVocabulario);
+
       const logoImageId = await this.imagemDoEnvio(tx, 'logo_upload_id', 'directory_logo', corpo.logo_upload_id);
       const photoImageId = await this.imagemDoEnvio(tx, 'photo_upload_id', 'directory_photo', corpo.photo_upload_id);
       const criada = await comSlugLivre(() =>
@@ -308,6 +383,9 @@ export class DiretorioAdministrativo {
           complement: aparado(corpo.complement) ?? null,
           phoneE164: aparado(corpo.phone_e164) ?? null,
           siteUrl: aparado(corpo.site_url) ?? null,
+          telefoneEhWhatsapp: corpo.phone_is_whatsapp ?? false,
+          horario: aparado(corpo.opening_hours) ?? null,
+          instagramUrl: aparado(corpo.instagram_url) ?? null,
           logoImageId,
           photoImageId,
           status: plano.status,
@@ -319,8 +397,17 @@ export class DiretorioAdministrativo {
       );
       const id = await tx.idPorSlug(criada.slug);
       let completa = criada;
-      if (corpo.images !== undefined && id !== null) {
-        await this.aplicarGaleria(tx, id, corpo.images);
+      if (id !== null) {
+        // AS DUAS LIGACOES, e elas so escrevem quando o corpo pediu: uma entrada
+        // cadastrada sem etiqueta nenhuma nao gera `DELETE` nem `INSERT`.
+        if (corpo.species !== undefined) await tx.substituirEspecies(id, corpo.species);
+        if (corpo.services !== undefined) await tx.substituirServicos(id, corpo.services);
+      }
+      if (
+        id !== null &&
+        (corpo.images !== undefined || corpo.species !== undefined || corpo.services !== undefined)
+      ) {
+        if (corpo.images !== undefined) await this.aplicarGaleria(tx, id, corpo.images);
         completa = await tx.recarregarEntrada(id);
       }
       await tx.registrarNaTrilha(
@@ -350,6 +437,39 @@ export class DiretorioAdministrativo {
       const atual = await tx.entradaPorSlug(slug);
       if (atual === null) throw problemas.naoEncontrado();
 
+      // A MARCA DE WHATSAPP depende do telefone RESULTANTE, e por isso a recusa
+      // so pode acontecer aqui, com a linha lida.
+      //
+      // DUAS SITUACOES, E ELAS TERMINAM DIFERENTE DE PROPOSITO:
+      //
+      //   - o corpo MARCA `true` e o telefone resultante e nulo  -> `400`.
+      //     Inclusive quando e o MESMO corpo que manda `phone_e164: null`: pedir
+      //     as duas coisas juntas e pedir um estado que nao existe, e escolher
+      //     uma delas em silencio seria o servidor adivinhando.
+      //   - o corpo NAO fala da marca e APAGA o telefone -> a marca cai junto,
+      //     sem erro. Quem esta corrigindo o telefone nao pediu nada sobre
+      //     WhatsApp, e recusar por um campo que ele nem mandou seria cobrar
+      //     conhecimento da tabela. O servidor nao guarda "era WhatsApp antes".
+      const telefoneResultante =
+        patch.phone_e164 === undefined ? atual.phoneE164 : (aparado(patch.phone_e164) ?? null);
+      const errosDaMarca = errosDoWhatsapp(
+        'phone_is_whatsapp',
+        patch.phone_is_whatsapp === true,
+        telefoneResultante,
+      );
+      if (errosDaMarca.length > 0) throw problemas.validacao(errosDaMarca);
+      const marcaResultante =
+        telefoneResultante === null
+          ? false
+          : (patch.phone_is_whatsapp ?? atual.telefoneEhWhatsapp);
+
+      const errosDoVocabulario = await errosDosServicosConhecidos(
+        tx,
+        patch.services,
+        atual.servicos.map((s) => s.codigo),
+      );
+      if (errosDoVocabulario.length > 0) throw problemas.validacao(errosDoVocabulario);
+
       const normalizado: EdicaoDaEntrada = {
         ...patch,
         ...(patch.display_name === undefined ? {} : { display_name: patch.display_name.trim() }),
@@ -373,6 +493,12 @@ export class DiretorioAdministrativo {
           : { complement: aparado(patch.complement) ?? null }),
         ...(patch.phone_e164 === undefined ? {} : { phone_e164: aparado(patch.phone_e164) ?? null }),
         ...(patch.site_url === undefined ? {} : { site_url: aparado(patch.site_url) ?? null }),
+        ...(patch.opening_hours === undefined
+          ? {}
+          : { opening_hours: aparado(patch.opening_hours) ?? null }),
+        ...(patch.instagram_url === undefined
+          ? {}
+          : { instagram_url: aparado(patch.instagram_url) ?? null }),
       };
 
       const decidido = planejarEdicao(atual, normalizado);
@@ -404,6 +530,20 @@ export class DiretorioAdministrativo {
         ...(normalizado.complement === undefined ? {} : { complement: normalizado.complement }),
         ...(normalizado.phone_e164 === undefined ? {} : { phoneE164: normalizado.phone_e164 }),
         ...(normalizado.site_url === undefined ? {} : { siteUrl: normalizado.site_url }),
+        // A marca vai no `UPDATE` sempre que ela MUDA de valor, e nao so quando o
+        // corpo a mandou: apagar o telefone a derruba sozinha, e sem esta linha a
+        // coluna ficaria `true` com `phone_e164` nulo -- o estado que o `CHECK`
+        // `professionals_whatsapp_tem_telefone` recusa, virando `23514` em vez de
+        // `400`.
+        ...(marcaResultante === atual.telefoneEhWhatsapp
+          ? {}
+          : { telefoneEhWhatsapp: marcaResultante }),
+        ...(normalizado.opening_hours === undefined
+          ? {}
+          : { horario: normalizado.opening_hours }),
+        ...(normalizado.instagram_url === undefined
+          ? {}
+          : { instagramUrl: normalizado.instagram_url }),
         ...(patch.logo_upload_id === undefined
           ? {}
           : {
@@ -436,8 +576,16 @@ export class DiretorioAdministrativo {
       if (alterada === null) throw versaoMudou();
 
       let completa = alterada;
-      if (patch.images !== undefined) {
-        await this.aplicarGaleria(tx, id, patch.images, id);
+      if (patch.images !== undefined) await this.aplicarGaleria(tx, id, patch.images, id);
+      // AS DUAS LIGACOES SUBSTITUEM O CONJUNTO INTEIRO, e `[]` tira todas.
+      // Ausente nao mexe, e e por isso que nenhuma das duas aceita `null`.
+      if (patch.species !== undefined) await tx.substituirEspecies(id, patch.species);
+      if (patch.services !== undefined) await tx.substituirServicos(id, patch.services);
+      if (
+        patch.images !== undefined ||
+        patch.species !== undefined ||
+        patch.services !== undefined
+      ) {
         completa = await tx.recarregarEntrada(id);
       }
 

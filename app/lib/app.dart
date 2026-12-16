@@ -57,6 +57,7 @@ import 'intencao/guarda_de_acao.dart';
 import 'intencao/intencao_pendente.dart';
 import 'roteamento/rotas.dart';
 import 'sessao/controlador_de_sessao.dart';
+import 'sessao/releitura_do_cadastro.dart';
 import 'sessao/fiacao_do_passkey.dart';
 import 'sessao/deposito_de_sessao.dart';
 import 'telas/perfil/meus_pets.dart';
@@ -190,6 +191,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final RetomadaDeFotos _retomadaDeFotos;
   late final FilaOffline _fila;
   late final RetomadaDaFila _retomadaDaFila;
+  late final ReleituraDoCadastro _releituraDoCadastro;
   late final TagsApi _tags;
   late final DevicesApi _devices;
   late final CameraEGaleria _camera;
@@ -336,6 +338,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
         _contadorDeAvisos.atualizar,
       ],
     );
+    _releituraDoCadastro = ReleituraDoCadastro(sessao: _sessao, me: _me);
     _roteador = criarRoteador(_sessao);
     // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
     ligarTelaVista(_roteador, _analitica);
@@ -352,6 +355,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   Future<void> _arrancar() async {
     await _sessao.iniciar();
     await _avisosRecebidos.ligar();
+    await _relerOCadastro();
     await _retomarAsFotos();
     await _drenarAFila();
     await _contarNaoLidas();
@@ -362,6 +366,17 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     if (await _sessao.tokenValido() == null) return;
     await _contadorDeAvisos.atualizar();
   }
+
+  /// O e-mail confirmado NO NAVEGADOR chega ao app por aqui (16/12/2026).
+  ///
+  /// Nao e um passo a mais na retomada de todo mundo: `ReleituraDoCadastro`
+  /// so pergunta enquanto houver algo a confirmar, e a prosa daquele arquivo
+  /// explica por que a regua e essa e nao outra.
+  ///
+  /// **A falha e engolida LA DENTRO**, e nao aqui, porque a regra de quando
+  /// perguntar e o tratamento da falha sao do mesmo assunto e dividi-los em
+  /// dois arquivos faria o proximo leitor achar que um deles nao existe.
+  Future<void> _relerOCadastro() => _releituraDoCadastro.reler();
 
   Future<void> _drenarAFila() async {
     try {
@@ -395,6 +410,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    unawaited(_relerOCadastro());
     unawaited(_drenarAFila());
     unawaited(_contarNaoLidas());
     unawaited(_contarOsAvisos());

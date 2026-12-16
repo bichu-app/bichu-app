@@ -1,0 +1,25 @@
+---
+/**
+ * Os ícones do site, num lugar só, porque são quatro os layouts com `<head>`
+ * próprio (Base, Conta, Site e Tag) e um ícone que só três deles servissem
+ * seria um bug invisível.
+ *
+ * O principal é o SVG: escala sozinho e é o que o navegador atual prefere. O
+ * resto é fallback, gerado por `scripts/gerar-favicons.mjs` para `public/`:
+ *
+ *   - `favicon.ico` (32 e 48 px) é o que o navegador busca sozinho em `/` quando
+ *     não lê o `<link>`, e o que entra no favorito e no atalho do Windows;
+ *   - `apple-touch-icon.png` (180 px) é o atalho na tela de início do iOS, que
+ *     não aceita SVG.
+ *
+ * Sem manifest, de propósito: o site é institucional e as páginas de conta são
+ * de uso único, nenhum dos dois se instala nem funciona fora da rede. O produto
+ * que se instala é o aplicativo. Um manifest só faria o navegador oferecer
+ * "instalar" uma coisa que não é aplicativo, e pediria mais um pedido por
+ * página ao orçamento de rota.
+ */
+import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+---
+<link rel="icon" href={favicon} type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="32x32 48x48" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />

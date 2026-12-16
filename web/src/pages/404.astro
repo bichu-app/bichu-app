@@ -1,9 +1,9 @@
 ---
-import Publica from '../layouts/Publica.astro';
+import Conta from '../layouts/Conta.astro';
 import Estado from '../componentes/Estado.astro';
 import { PAGINA_404 as T } from '../conteudo/erro.ts';
 ---
-<Publica titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
+<Conta titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
   <Estado icone="search_off" titulo={T.titulo}>
     <p class="estado__texto">{T.texto}</p>
     <p class="estado__texto">{T.plaquinha}</p>
@@ -13,4 +13,4 @@ import { PAGINA_404 as T } from '../conteudo/erro.ts';
       <a class="botao botao--primario botao--largo" href="/">{T.inicio}</a>
     </div>
   </Fragment>
-</Publica>
+</Conta>

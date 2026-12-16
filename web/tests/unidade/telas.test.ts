@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerEspera, resultadoDeProblema, slugDoTipo, type Resultado } from '../../src/dominio/resultado.ts';
 import { telaAoAbrir, telaAoAvisar, type ResolucaoDaTag, type AvisoCriado } from '../../src/dominio/telas-da-tag.ts';
-import { DEPOIS_DE_SALVAR, telaAoConferirLink, telaAoConfirmarEmail, telaAoSalvarSenha, telaSemToken } from '../../src/dominio/telas-de-conta.ts';
+import { DEPOIS_DE_CONFIRMAR, DEPOIS_DE_SALVAR, telaAoAbrirVerificacao, telaAoConferirLink, telaAoConfirmarEmail, telaAoSalvarSenha, telaSemToken } from '../../src/dominio/telas-de-conta.ts';
 import { REDEFINIR_SENHA } from '../../src/conteudo/conta.ts';
 import { HOSTS, tipoDeProblema as tipo, url } from './hosts.ts';
 const problema = (status: number, slug: string, extra: Record<string, unknown> = {}, retry: string | null = null) =>
@@ -60,6 +60,18 @@ test('verificar e-mail: 410, 400 de token e falha de rede', () => {
   assert.deepEqual(telaAoConfirmarEmail(problema(410, 'verification-token-expired')), { tela: 'expirado', http: 410 });
   assert.deepEqual(telaAoConfirmarEmail(problema(400, 'validation-failed')), { tela: 'expirado', http: 400 });
   assert.deepEqual(telaAoConfirmarEmail(falha), { tela: 'nao-confirmou', http: 503 });
+});
+
+test('depois de confirmar: o destino do 303 nao leva token, e so `feito=1` abre a tela de sucesso', () => {
+  assert.equal(DEPOIS_DE_CONFIRMAR, '/verificar-email?feito=1');
+  const de = (consulta: string) => telaAoAbrirVerificacao(new URLSearchParams(consulta));
+  assert.deepEqual(de('feito=1'), { tela: 'confirmado', http: 200 });
+  // Qualquer outra consulta abre a tela que PEDE a confirmacao, nunca a de sucesso.
+  assert.deepEqual(de(''), { tela: 'confirmar', http: 200 });
+  assert.deepEqual(de('feito=sim'), { tela: 'confirmar', http: 200 });
+  assert.deepEqual(de('feito=0'), { tela: 'confirmar', http: 200 });
+  assert.deepEqual(de('feito=1&feito=0'), { tela: 'confirmar', http: 200 });
+  assert.deepEqual(de('token=abc'), { tela: 'confirmar', http: 200 });
 });
 
 test('redefinir senha: o motivo da recusa sai de errors[].code, nunca do texto', () => {

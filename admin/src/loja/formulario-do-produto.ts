@@ -148,7 +148,12 @@ export function validarProduto(
   if (temPreco && !temData) e['f-data'] = 'Com preço, informe também a data da consulta.';
   if (temData && v.consultadoEm > (contexto.hoje ?? hojeCivil())) e['f-data'] = 'A data da consulta não pode ser depois de hoje.';
 
-  if (v.imagens.some((im) => im.estado === 'erro')) e.imagens = 'A imagem não foi enviada.';
+  // O resumo repete a RECUSA DAQUELA IMAGEM, e nao uma frase fixa: desde
+  // 16/12/2026 o envio sabe dizer que foi o teto por hora (429), e perder esse
+  // texto aqui devolveria a pessoa ao "A imagem nao foi enviada." que a fez
+  // trocar de arquivo a toa.
+  const comErro = v.imagens.find((im) => im.estado === 'erro');
+  if (comErro) e.imagens = comErro.erro ?? 'A imagem não foi enviada.';
   else if (v.imagens.some((im) => im.estado === 'enviando')) e.imagens = 'Espere o envio das imagens terminar.';
   else if (v.imagens.some((im) => precisaDeDescricao(im) && !descricaoAceitavel(im.alt, false)))
     e.imagens = 'Escreva ao menos duas letras na descrição da imagem, ou deixe o campo vazio.';
@@ -287,6 +292,10 @@ export function valoresDoItem(item: Esquemas['AdminStoreItem']): ValoresDoProdut
 
 const CAMPO_DO_SERVIDOR: [RegExp, CampoDoProduto][] = [
   [/^title$/, 'f-nome'],
+  // O formulario NAO tem campo de apelido: `corpoDeCriacao` nao manda `slug` e o
+  // servidor o deriva do titulo (BO-5). Entao um erro de servidor em `slug` e um
+  // erro do NOME, e apontar o nome e a unica coisa que a pessoa pode consertar.
+  [/^slug$/, 'f-nome'],
   [/^summary$/, 'f-desc'],
   [/^category$/, 'f-categoria'],
   [/^subcategory$/, 'f-subcategoria'],
@@ -298,6 +307,29 @@ const CAMPO_DO_SERVIDOR: [RegExp, CampoDoProduto][] = [
   [/^price\.checked_at$/, 'f-data'],
   [/^price/, 'f-preco'],
 ];
+
+/**
+ * `409 slug-taken` do item, no campo que a pessoa controla.
+ *
+ * O apelido do produto nao e digitado: `corpoDeCriacao` nao manda `slug` e o
+ * servidor o deriva do titulo (BO-5). Entao "endereco ja em uso" quer dizer
+ * **nome ja usado**, e dizer "apelido" mandaria procurar um campo que a tela nao
+ * tem. Antes de 16/12/2026 este erro caia no banner generico *"Confira os campos
+ * e tente de novo."*, sem apontar campo nenhum: `slug-taken` e 409, nunca
+ * `validation-failed`, entao nem passava por [errosDoServidor].
+ */
+export const NOME_JA_USADO = 'Já existe um produto com este nome. Escolha outro.';
+
+/**
+ * `429` na gravacao ou na publicacao do produto: o teto da rota recusou, e NAO
+ * ha campo errado. A frase nao cita a janela do balde (`admin_write` e 10
+ * minutos, `admin_publication` e outra) porque a tela nao sabe qual delas
+ * recusou; o prazo sai do `Retry-After` e so dele.
+ */
+export function mensagemDoTetoDoProduto(espera: string | undefined): string {
+  const quando = espera === undefined ? 'Tente de novo mais tarde.' : `Tente de novo em ${espera}.`;
+  return `O limite de gravações do painel foi atingido. ${quando}`;
+}
 
 /** UX 30.4 L1: com o site do parceiro carregado, a frase o mostra entre parenteses. */
 export function mensagemDoHost(host: string | undefined): string {
@@ -360,6 +392,7 @@ const MENSAGEM_DO_LINK: Record<string, string> = {
 };
 
 function mensagemDoCodigo(erro: { field: string; code: string }, campo: CampoDoProduto, contexto: ContextoDoServidor): string {
+  if (erro.field === 'slug') return NOME_JA_USADO;
   if (erro.code === 'host_mismatch') return mensagemDoHost(contexto.hostDoParceiro);
   if (campo === 'f-link') {
     const doLink = MENSAGEM_DO_LINK[erro.code];

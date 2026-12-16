@@ -15,6 +15,7 @@ import {
 } from '../domain/escrita-do-diretorio.js';
 import {
   erroSeJaDecidida,
+  instagramDaIndicacao,
   MAXIMO_DO_MOTIVO,
   MINIMO_DO_MOTIVO,
   projetarIndicacao,
@@ -68,6 +69,13 @@ export interface DependenciasDaFilaDeIndicacoes {
    * `DiretorioAdministrativo`.
    */
   readonly urlDeMidia: (chave: string) => string;
+  /**
+   * `INSTAGRAM_PROFILE_BASE_URL`, da configuracao, **para a aprovacao montar a URL
+   * do perfil a partir do `@handle` que a fila guarda** (cliente, 16/12/2026).
+   * Nula quando nao configurada: nesse caso a entrada nasce sem o perfil, como
+   * antes, em vez de com um endereco inventado.
+   */
+  readonly baseDoPerfilDoInstagram: string | null;
 }
 
 export class FilaDeIndicacoes {
@@ -152,6 +160,7 @@ export class FilaDeIndicacoes {
               telefoneDoCorpo,
               this.deps.ids.uuidv7(),
               this.agora(),
+              this.deps.baseDoPerfilDoInstagram,
             )
           : existente;
 
@@ -185,6 +194,7 @@ export class FilaDeIndicacoes {
     telefoneDoCorpo: string | undefined,
     id: string,
     agora: Instant,
+    baseDoPerfilDoInstagram: string | null,
   ) {
     const telefone =
       telefoneDoCorpo !== undefined && telefoneDoCorpo !== ''
@@ -217,6 +227,10 @@ export class FilaDeIndicacoes {
       photoImageId: null,
       phoneE164: telefone,
       siteUrl: siteDaIndicacao(indicacao),
+      // O PERFIL DO INSTAGRAM, transportado desde 16/12/2026. Ele NAO muda o
+      // `status` calculado acima: `phone_e164` continua sendo o unico canal que a
+      // publicacao cobra, e canal publicado nao e canal cobrado.
+      instagramUrl: instagramDaIndicacao(indicacao, baseDoPerfilDoInstagram),
       status,
       source: ORIGEM_DO_PAINEL,
       claimStatus: TITULARIDADE_DO_PAINEL,

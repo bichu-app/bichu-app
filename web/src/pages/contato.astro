@@ -9,7 +9,10 @@ import { ICONES } from '../componentes/site/icones.ts';
 import { CONTATO_PAGINA } from '../conteudo/site.ts';
 import { clienteDaApi, executar } from '../api/chamar.ts';
 import { reduzirEnvio, type EnvioDoFormulario } from '../dominio/envio-do-formulario.ts';
-import simbolo from '../assets/marca/simbolo-reduzido.svg';
+// A marca do estado "enviado" sai a 120 px (`.form-enviado__marca`), muito
+// acima do piso de 48 px do simbolo completo, entao a variante reduzida (sem
+// olho-que-pisca, sem os tres bigodes e sem os dois brilhos) nao serve aqui.
+import simbolo from '../assets/marca/simbolo.svg';
 
 const p = CONTATO_PAGINA;
 const ICONE_CANAL: Record<string, string> = { email: ICONES.email!, instagram: ICONES.instagram!, imprensa: ICONES.imprensa! };

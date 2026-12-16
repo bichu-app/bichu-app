@@ -51,6 +51,11 @@ function entradaSemeada(): EntradaAdministrativa {
     complement: null,
     phoneE164: '+551130612200',
     siteUrl: null,
+    telefoneEhWhatsapp: false,
+    horario: null,
+    instagramUrl: null,
+    especies: [],
+    servicos: [],
     status: 'published',
     source: 'import',
     claimStatus: 'unclaimed',
@@ -132,6 +137,13 @@ function repositorioEmMemoria(): Memoria {
       substituirImagens: () => {
         throw new Error('substituirImagens nao e exercitado por este arquivo');
       },
+      substituirEspecies: () => {
+        throw new Error('substituirEspecies nao e exercitado por este arquivo');
+      },
+      substituirServicos: () => {
+        throw new Error('substituirServicos nao e exercitado por este arquivo');
+      },
+      vocabularioDeServicos: () => Promise.resolve([]),
       recarregarEntrada: (id: string) => {
         const linha = linhas.get(id);
         if (linha === undefined) throw new Error(`recarregarEntrada: ${id} nao existe no dobre`);
@@ -157,6 +169,11 @@ function repositorioEmMemoria(): Memoria {
           complement: nova.complement,
           phoneE164: nova.phoneE164,
           siteUrl: null,
+          telefoneEhWhatsapp: false,
+          horario: null,
+          instagramUrl: null,
+          especies: [],
+          servicos: [],
           status: nova.status,
           source: nova.source,
           claimStatus: nova.claimStatus,

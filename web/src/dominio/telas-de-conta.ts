@@ -25,6 +25,26 @@ export type TelaDoEmail =
   | { tela: 'nao-confirmou'; http: 503 }
   | Comum;
 
+/**
+ * Para onde a pagina manda o navegador (303) depois de confirmar o e-mail: um
+ * GET, sem o token. Recarregar a tela de sucesso repete este GET, e nao o POST
+ * que reenviava um token ja gasto e mostrava "este link expirou" a quem tinha
+ * acabado de confirmar. E a mesma regra do `DEPOIS_DE_SALVAR`.
+ */
+export const DEPOIS_DE_CONFIRMAR = '/verificar-email?feito=1';
+
+/**
+ * GET da pagina. `feito=1`, e so ele, desenha a tela de sucesso, sem chamar a
+ * API; qualquer outra consulta abre a tela que pede a confirmacao. Como na
+ * senha, a tela de sucesso so informa: nao tem acao e nao diz de quem e a
+ * conta.
+ */
+export function telaAoAbrirVerificacao(consulta: URLSearchParams): TelaDoEmail {
+  const feito = consulta.getAll('feito');
+  if (feito.length === 1 && feito[0] === '1') return { tela: 'confirmado', http: 200 };
+  return { tela: 'confirmar', http: 200 };
+}
+
 /** POST /v1/auth/email-verification/confirm (confirmEmailVerification). */
 export function telaAoConfirmarEmail(r: Resultado<unknown>): TelaDoEmail {
   if (r.tipo === 'ok') return { tela: 'confirmado', http: 200 };

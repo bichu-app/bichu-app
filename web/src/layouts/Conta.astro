@@ -17,6 +17,11 @@
  * padrão e o slot `acao`) e as mesmas classes de fluxo (`.estado`, `.campo`,
  * `.botao`, `.acao`, `.alerta`), para que trocar as outras páginas que ainda
  * estão no layout antigo seja mudar o import.
+ *
+ * Carrega o `ValidacaoPtBr` como os outros layouts raiz: a bolha de recusa dos
+ * campos (`required`, `minlength`) é nativa e sai no idioma do NAVEGADOR, não
+ * no da página, então a tela de senha mostrava a regra em inglês a quem usa o
+ * navegador em inglês.
  */
 import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/plus-jakarta-sans/800.css';
@@ -28,9 +33,14 @@ import '../styles/tokens.g.css';
 import '../estilos/conta.css';
 
 import Ilustra from '../componentes/Ilustra.astro';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 import logotipo from '../assets/marca/logo-horizontal.svg';
-import simbolo from '../assets/marca/simbolo-reduzido.svg';
-import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+// O emblema do cartão desenha o símbolo a 72 px, e acima de 48 px a marca manda
+// usar o símbolo COMPLETO. A variante reduzida, que serve o ícone do site e é a
+// certa nos tamanhos pequenos, é amputada de propósito: o próprio `<desc>` dela
+// lista o que sai, o olho-que-pisca, os três bigodes e os dois brilhos.
+import simbolo from '../assets/marca/simbolo.svg';
+import IconesDoSite from '../componentes/IconesDoSite.astro';
 import { MARCA, NAVEGACAO, RODAPE_ACHADOR } from '../conteudo/comum.ts';
 import { RODAPE } from '../conteudo/site.ts';
 
@@ -50,7 +60,7 @@ const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <IconesDoSite />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={MARCA.nome} />
     <meta property="og:locale" content="pt_BR" />
@@ -104,5 +114,6 @@ const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
         <p class="conta-rodape__assinatura" aria-hidden="true">{RODAPE.assinatura}</p>
       </div>
     </footer>
+    <ValidacaoPtBr />
   </body>
 </html>

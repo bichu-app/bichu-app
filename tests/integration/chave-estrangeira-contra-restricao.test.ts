@@ -843,6 +843,47 @@ const CHAVES_ESTRANGEIRAS: Readonly<Record<string, ChaveDeclarada>> = {
     referencia: 'public.catalog_images',
     aoApagar: 'NO ACTION',
   },
+  // `professional_species` e `professional_services`, da migracao
+  // `20261216000001` (a especie atendida e o eixo de servicos do Perto, decisao
+  // do cliente de 16/12/2026). As duas tabelas sao de LIGACAO, na mesma forma de
+  // `store_item_species` e `store_item_tags`, e o veredito e o mesmo das duas:
+  //
+  // a ligacao a partir da ENTRADA e `CASCADE`, e o que some junto e so a
+  // ligacao. Vale aqui a mesma razao escrita acima para
+  // `professional_images.professional_id`: nenhuma entrada do diretorio se apaga
+  // na pratica, porque retirar e `status = 'removed'`, entao a cascata so anda
+  // num expurgo por SQL.
+  //
+  // a ligacao para o VOCABULARIO (`ref_species`, `ref_directory_services`) e
+  // `NO ACTION`, e esse e o freio que se quer: apagar uma especie ou um servico
+  // que uma entrada usa tem de reprovar com 23503. Aposentar servico e
+  // `ref_directory_services.active = false`, nunca apagar a linha -- apagar
+  // arrastaria o vinculo junto e reescreveria a historia das entradas. E o mesmo
+  // veredito de `store_item_species.species` e de `store_item_tags.tag_id`.
+  'public.professional_species.professional_species_professional_id_fkey': {
+    colunas: ['professional_id'],
+    referencia: 'public.professionals',
+    aoApagar: 'CASCADE',
+    levaJunto:
+      'as especies atendidas pela entrada apagada. Etiqueta de catalogo, sem dado de pessoa; o vocabulario em ref_species fica.',
+  },
+  'public.professional_species.professional_species_species_fkey': {
+    colunas: ['species'],
+    referencia: 'public.ref_species',
+    aoApagar: 'NO ACTION',
+  },
+  'public.professional_services.professional_services_professional_id_fkey': {
+    colunas: ['professional_id'],
+    referencia: 'public.professionals',
+    aoApagar: 'CASCADE',
+    levaJunto:
+      'os servicos que a entrada apagada tambem oferecia. Etiqueta de catalogo, sem dado de pessoa; o vocabulario em ref_directory_services fica.',
+  },
+  'public.professional_services.professional_services_service_code_fkey': {
+    colunas: ['service_code'],
+    referencia: 'public.ref_directory_services',
+    aoApagar: 'NO ACTION',
+  },
   // ADR-0027 A.3 (item 20.2): a imagem de catalogo nasce de uma intencao do
   // PAINEL, em tabela propria, e nao de `upload_intents`, que e do app.
   'public.catalog_images.catalog_images_upload_intent_id_fkey': {

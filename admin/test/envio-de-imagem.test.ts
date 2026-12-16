@@ -13,7 +13,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { criarClienteDaApi } from '../src/api/cliente.ts';
-import { conferirDimensao, DIMENSAO_MINIMA, enviarImagem, FalhaDeEnvio } from '../src/componentes/envio-de-imagem.ts';
+import { conferirDimensao, DIMENSAO_MINIMA, enviarImagem, FalhaDeEnvio, mensagemDoTeto } from '../src/componentes/envio-de-imagem.ts';
 import { criarServidorFalso, problema } from './apoio/servidor-falso.ts';
 
 function comDimensao(width: number, height: number) {
@@ -91,6 +91,33 @@ describe('pedido da intencao', () => {
     const servidor = criarServidorFalso({ 'POST /admin/media/catalog-image-intents': problema(500, 'internal') });
     await expect(enviarImagem(criarClienteDaApi({ fetch: servidor.fetch }), arquivo(), 'network_event', () => undefined)).rejects.toThrow();
     expect(servidor.requisicoes[0]?.corpo).toEqual({ purpose: 'network_event', content_type: 'image/jpeg', byte_size: 10 });
+  });
+
+  // O DEFEITO DE 16/12/2026: *"esta dando erro na hora de subir produto"*, e o
+  // erro era 429. O painel nao tratava 429 em lugar nenhum, entao o pedido da
+  // politica recusado pelo teto caia no *"A imagem nao foi enviada."* generico
+  // -- que manda trocar de arquivo e gastar outra unidade do balde.
+  it('429 diz que foi o teto por hora, com o prazo do Retry-After', async () => {
+    comDimensao(1200, 900);
+    const servidor = criarServidorFalso({
+      'POST /admin/media/catalog-image-intents': problema(429, 'rate-limited', {}, { 'Retry-After': '900' }),
+    });
+    const envio = enviarImagem(criarClienteDaApi({ fetch: servidor.fetch }), arquivo(), 'store_item', () => undefined);
+    await expect(envio).rejects.toMatchObject({
+      mensagem: 'O limite de envios de imagem por hora foi atingido. Tente de novo em 15 minutos.',
+    });
+  });
+
+  // Sem cabecalho a frase NAO INVENTA prazo: dizer "1 minuto" num teto de uma
+  // hora manda a pessoa de volta para o mesmo 429.
+  it('429 sem Retry-After nao cita numero nenhum', async () => {
+    comDimensao(1200, 900);
+    const servidor = criarServidorFalso({ 'POST /admin/media/catalog-image-intents': problema(429, 'rate-limited') });
+    const envio = enviarImagem(criarClienteDaApi({ fetch: servidor.fetch }), arquivo(), 'store_item', () => undefined);
+    await expect(envio).rejects.toMatchObject({
+      mensagem: 'O limite de envios de imagem por hora foi atingido. Tente de novo mais tarde.',
+    });
+    expect(mensagemDoTeto(null)).not.toMatch(/\d/);
   });
 
   it('422 image-too-small vira a mensagem com o minimo do proposito e o tamanho lido', async () => {

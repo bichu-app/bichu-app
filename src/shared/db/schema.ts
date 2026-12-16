@@ -1103,6 +1103,18 @@ export interface ProfessionalsTable {
    * do cliente de 21/10/2026).
    */
   site_url: string | null;
+  /**
+   * O HORARIO DE FUNCIONAMENTO, texto livre de UMA LINHA, acrescentado pela
+   * migracao `20261216000001` (decisao do cliente de 16/12/2026: a versao
+   * SIMPLES, sem estrutura por dia da semana).
+   */
+  opening_hours: string | null;
+  /**
+   * O PERFIL DO INSTAGRAM, a URL INTEIRA e nunca o handle -- ao contrario de
+   * `network_events.instagram_handle`. Mesma migracao, mesma decisao: campo de
+   * link e link completo (padrao do cliente de 17/10/2026).
+   */
+  instagram_url: string | null;
   /** O ENDERECO DE RUA, acrescentado pela migracao `20261018000001`. */
   postal_code: string | null;
   street: string | null;
@@ -1128,6 +1140,13 @@ export interface ProfessionalsTable {
   cnpj: string | null;
   /** Telefone COMERCIAL, publicado de proposito por quem aceitou aparecer. */
   phone_e164: string | null;
+  /**
+   * O telefone acima TAMBEM recebe mensagem no WhatsApp (`20261216000001`,
+   * decisao do cliente de 16/12/2026). Marcacao do numero que ja existe, e nao um
+   * numero novo. O `CHECK professionals_whatsapp_tem_telefone` recusa a marca sem
+   * telefone.
+   */
+  phone_is_whatsapp: Generated<boolean>;
   /** O endereco publico de uma entrada, no lugar do `id` (ADR-0010 item 6). */
   slug: string | null;
   status: Generated<StatusDoPerfil>;
@@ -1487,6 +1506,39 @@ export interface ProfessionalImagesTable {
    * galerias irmas nao tem -- com UM componente de galeria no painel para as tres.
    */
   alt_text: string | null;
+}
+
+/**
+ * A QUE ESPECIES a entrada do diretorio atende (`20261216000001`, decisao do
+ * cliente de 16/12/2026). MESMA forma de `store_item_species`: duas colunas e
+ * chave estrangeira para `ref_species (code)`. **Etiqueta, e nao filtro.**
+ */
+export interface ProfessionalSpeciesTable {
+  professional_id: string;
+  species: 'dog' | 'cat' | 'other';
+}
+
+/**
+ * O VOCABULARIO DOS SERVICOS que uma entrada do diretorio tambem oferece -- o
+ * eixo NOVO de 16/12/2026, que o cliente escolheu no lugar de acrescentar valor a
+ * `TipoDeProfissional`. Forma de `ref_species` e de `ref_colors`.
+ *
+ * **O codigo nao e lista fechada em TypeScript de proposito**: servico novo e um
+ * `INSERT` de uma linha, e tipar o conjunto aqui recriaria o espelho de oito
+ * lugares que este eixo existe para nao ter.
+ */
+export interface RefDirectoryServicesTable {
+  code: string;
+  label: string;
+  sort_order: number;
+  active: Generated<boolean>;
+}
+
+/** Quais servicos do vocabulario a entrada TAMBEM oferece (`20261216000001`). */
+export interface ProfessionalServicesTable {
+  professional_id: string;
+  /** `ref_directory_services.code`. */
+  service_code: string;
 }
 
 /**
@@ -1980,6 +2032,9 @@ export interface Database {
   pet_transfers: PetTransfersTable;
   professionals: ProfessionalsTable;
   professional_images: ProfessionalImagesTable;
+  professional_species: ProfessionalSpeciesTable;
+  ref_directory_services: RefDirectoryServicesTable;
+  professional_services: ProfessionalServicesTable;
   professional_reviews: ProfessionalReviewsTable;
   professional_review_reports: ProfessionalReviewReportsTable;
   entity_verifications: EntityVerificationsTable;
