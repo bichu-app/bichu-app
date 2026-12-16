@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -240,7 +240,6 @@ const TODAS_AS_IMAGENS: readonly ImagemDoEmail[] = [
   });
 
   void it('enfeite tem alt vazio, e o que diz alguma coisa tem alt que diz', () => {
-    assert.equal(IMAGENS_DO_EMAIL.emblema.alt, '');
     assert.equal(IMAGENS_DO_EMAIL.faixa.alt, '');
     assert.equal(IMAGENS_DO_EMAIL.marca.alt, 'Bichu, a rede dos pets');
     assert.equal(IMAGENS_DO_EMAIL.manuscrito.alt, 'feito por gente que ama pet');
@@ -261,6 +260,14 @@ const TODAS_AS_IMAGENS: readonly ImagemDoEmail[] = [
       soma += bytes.length;
     }
     assert.ok(soma <= 180_000, `as imagens do e-mail somam ${String(soma)} bytes`);
+  });
+
+  void it('a pasta do site só guarda imagem que algum e-mail usa', () => {
+    // O emblema do símbolo saiu do cartão em 15/12/2026, e o arquivo saiu junto:
+    // imagem órfã em `web/public/email/` continua publicada e ninguém a vê.
+    const declaradas = TODAS_AS_IMAGENS.map((i) => i.caminho.replace('/email/', '')).sort();
+    assert.deepEqual(readdirSync(resolve(process.cwd(), 'web/public/email')).sort(), declaradas);
+    assert.ok(!documento.includes('emblema'));
   });
 
   void it('nenhum enfeite fica atrás de texto: não há imagem de fundo', () => {

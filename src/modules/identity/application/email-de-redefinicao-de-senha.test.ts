@@ -24,12 +24,20 @@ function montar(nomeDeExibicao: string | null | undefined, validadeEmMs = TRINTA
 
 const LINK = `https://hml.bichu.app/redefinir-senha?token=${TOKEN}`;
 
-/** A marca, a abertura, o emblema, a faixa e a frase manuscrita. */
+/** A marca, a abertura, a faixa e a frase manuscrita. */
 const IMAGENS_DE_UM_EMAIL = (montar('Marina').corpoHtml.match(/<img\b/g) ?? []).length;
 
 void describe('o e-mail de redefinição de senha', () => {
-  void it('traz as cinco imagens da base: marca, abertura, emblema, faixa e manuscrito', () => {
-    assert.equal(IMAGENS_DE_UM_EMAIL, 5);
+  void it('traz as quatro imagens da base: marca, abertura, faixa e manuscrito', () => {
+    assert.equal(IMAGENS_DE_UM_EMAIL, 4);
+  });
+
+  void it('o cartão abre na saudação, sem imagem acima dela (15/12/2026)', () => {
+    const html = montar('Marina').corpoHtml;
+    assert.ok(!html.includes('/email/emblema.png'));
+    const cartao = html.slice(html.indexOf('/email/abertura-senha.jpg'), html.indexOf('/email/faixa-do-rodape.png'));
+    assert.ok(cartao.includes('<h1'));
+    assert.equal((cartao.match(/<img\b/g) ?? []).length, 1, 'entre a abertura e a faixa não há outra imagem');
   });
 
   void it('diz o que foi pedido, traz o link no botão e por extenso, o prazo e o que fazer se não pediu', () => {

@@ -11,7 +11,7 @@
 // confere que cada arquivo tem o dobro da medida exibida.
 //
 // NADA e redesenhado. As origens sao a arte oficial que o site ja usa:
-//   - o logotipo com o descritor e o simbolo reduzido (`src/assets/marca/`);
+//   - o logotipo com o descritor (`src/assets/marca/logo-horizontal.svg`);
 //   - a ilustracao da tutora no sofa (`src/assets/ilustracoes/bichu-casa.png`),
 //     a mesma do `/contato` e do `Conta.astro`;
 //   - a folha, a patinha, o brilho, a onda e as manchas, com os MESMOS tracados
@@ -22,8 +22,10 @@
 // Fundo PROPRIO em tudo o que carrega tinta escura (logotipo, abertura, faixa,
 // manuscrito): em modo escuro o cliente de e-mail troca o fundo da pagina, e o
 // Carmim sobre escuro nao se le. O logotipo leva uma placa Marfim de cantos
-// redondos e o emblema a propria mancha clara: nos dois so os cantos, onde nao
-// ha tinta, sao transparentes.
+// redondos: so os cantos dela, onde nao ha tinta, sao transparentes.
+//
+// O emblema do simbolo sobre a mancha manteiga, que a pagina poe no alto do
+// cartao, NAO e gerado: saiu do e-mail em 15/12/2026 a pedido do cliente.
 //
 // Os arquivos gerados entram no git. Rode de novo quando a arte ou as medidas
 // mudarem:
@@ -43,7 +45,6 @@ const TERRA = cor('web.site.cor.terra');
 const BRANCO = cor('neutral.0');
 const TINTA = cor('neutral.900');
 const MANTEIGA = cor('butter.400');
-const MANTEIGA_100 = cor('butter.100');
 const VERDE = cor('sage.300');
 const VERDE_100 = cor('sage.100');
 const GOIABA_100 = cor('guava.100');
@@ -180,27 +181,6 @@ const png = (imagem, cores) => imagem.png({ compressionLevel: 9, palette: true, 
       .composite([{ input: ilustracao, left: moldura.x, top: moldura.y }])
       .flatten({ background: MARFIM })
       .jpeg({ quality: 80, mozjpeg: true, chromaSubsampling: '4:4:4' }),
-  );
-}
-
-// -------------------------------------------------------------------- emblema
-// O simbolo do cao e gato sobre a mancha manteiga, como no alto do cartao da
-// pagina (`.conta-emblema`: 96 x 88, simbolo de 60).
-{
-  const L = 96 * E;
-  const A = 88 * E;
-  const lado = 60 * E;
-  const simbolo = await sharp(resolve(WEB, 'src/assets/marca/simbolo-reduzido.svg'), { density: 1200 })
-    .resize(lado, lado, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .toBuffer();
-  await gravar(
-    'emblema.png',
-    png(
-      sharp(svg(L, A, `<path d="${mancha(0, 0, L, A, ...R_MANCHA)}" fill="${MANTEIGA_100}"/>`)).composite([
-        { input: simbolo, left: (L - lado) / 2, top: (A - lado) / 2 },
-      ]),
-      64,
-    ),
   );
 }
 

@@ -1,9 +1,11 @@
 /**
  * A BASE dos e-mails em HTML do Bichu, na mesma família da página de conta do
  * site (`web/src/layouts/Conta.astro`), que é onde o link do e-mail cai:
- * logotipo completo sobre o Marfim, imagem de abertura, cartão branco com o
- * emblema do símbolo na mancha manteiga, faixa de patinhas com a onda e o
- * rodapé na cor terra, com a frase manuscrita. Cada e-mail do produto monta o
+ * logotipo completo sobre o Marfim, imagem de abertura, cartão branco, faixa
+ * de patinhas com a onda e o rodapé na cor terra, com a frase manuscrita. O
+ * emblema do símbolo que a página põe no alto do cartão NÃO vem para o e-mail:
+ * saiu em 15/12/2026 a pedido do cliente, por ocupar espaço demais acima da
+ * saudação. Cada e-mail do produto monta o
  * próprio miolo com as peças daqui e entrega a `montarEmailBase`. O modelo mora no repositório, versionado
  * com o código que o preenche, e não no painel do provedor: o texto puro e o
  * HTML saem da mesma função e não têm como divergir entre ambientes.
@@ -153,13 +155,11 @@ export interface ImagemDoEmail {
  * `web/scripts/gerar-imagens-do-email.mjs`. Toda tinta escura leva o próprio
  * fundo claro dentro do arquivo: em modo escuro o cliente de e-mail troca o
  * fundo da página, e o Carmim sobre escuro não se lê. Só os cantos da placa do
- * logotipo e o entorno da mancha do emblema são transparentes.
+ * logotipo são transparentes.
  */
 export const IMAGENS_DO_EMAIL = {
   /** O logotipo completo, com o descritor, sobre o Marfim. */
   marca: { caminho: '/email/bichu-logo.png', largura: 200, altura: 88, alt: 'Bichu, a rede dos pets' },
-  /** O símbolo do cão e gato sobre a mancha manteiga, no alto do cartão. */
-  emblema: { caminho: '/email/emblema.png', largura: 96, altura: 88, alt: '' },
   /** As patinhas, a mancha goiaba e a onda que abre o rodapé. */
   faixa: { caminho: '/email/faixa-do-rodape.png', largura: 600, altura: 64, alt: '' },
   /** A frase manuscrita do rodapé do site: fonte de caligrafia não carrega em e-mail. */
@@ -267,7 +267,7 @@ export function nomeParaSaudacao(nomeDeExibicao: string | null | undefined): str
 
 type Alinhamento = 'left' | 'center';
 
-/** O título do cartão, centralizado sob o emblema como na página de conta. */
+/** O título do cartão, centralizado como na página de conta. */
 export function tituloDoEmail(texto: string): HtmlSeguro {
   return html`<h1 style="margin:0 0 12px 0;font-family:${FONTE_DE_TITULO};font-size:${MEDIDAS_DO_EMAIL.titulo}px;line-height:36px;font-weight:800;letter-spacing:-0.3px;text-align:center;color:${CORES_DO_EMAIL.carmim};word-break:break-word;">${texto}</h1>`;
 }
@@ -377,7 +377,7 @@ const VAZIO: HtmlSeguro = { html: '' };
 /** O documento HTML inteiro do e-mail. */
 export function montarEmailBase(email: EmailBase): string {
   const base = conferirEnderecoDeLink(email.baseDoSite).replace(/\/+$/, '');
-  const { marca, emblema, faixa, manuscrito } = IMAGENS_DO_EMAIL;
+  const { marca, faixa, manuscrito } = IMAGENS_DO_EMAIL;
   const estiloDoLinkDoRodape = `color:${CORES_DO_EMAIL.fundo};text-decoration:underline;`;
 
   const abertura =
@@ -437,12 +437,7 @@ ${abertura}
 <td style="padding:0 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
-<td bgcolor="${CORES_DO_EMAIL.cartao}" style="background-color:${CORES_DO_EMAIL.cartao};border:1px solid ${CORES_DO_EMAIL.borda};border-radius:${MEDIDAS_DO_EMAIL.raioDoCartao}px;padding:32px 28px 16px 28px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 16px auto;">
-<tr>
-<td align="center" style="font-size:0;line-height:0;">${imagemDoEmail(base, emblema)}</td>
-</tr>
-</table>
+<td bgcolor="${CORES_DO_EMAIL.cartao}" style="background-color:${CORES_DO_EMAIL.cartao};border:1px solid ${CORES_DO_EMAIL.borda};border-radius:${MEDIDAS_DO_EMAIL.raioDoCartao}px;padding:40px 28px 16px 28px;">
 ${email.miolo}
 </td>
 </tr>
