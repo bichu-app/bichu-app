@@ -23,18 +23,31 @@ export function errosDoProblema(problema: unknown): { field: string; code: strin
 }
 
 /**
- * `Retry-After` em segundos, escrito por extenso como a UX pede (29.1): "1
- * minuto", "15 minutos", "1 hora".
+ * `Retry-After` por extenso, ou `undefined` quando o cabecalho nao veio ou nao
+ * traz segundos uteis.
+ *
+ * Existe separada de [esperaPorExtenso] porque **quem nao sabe o prazo nao pode
+ * inventar um**: o fallback de "1 minuto" da entrada e uma decisao daquela tela
+ * (o teto de la e curto e conhecido), e repeti-lo num teto de uma HORA mandaria
+ * a pessoa tentar de novo cedo demais e levar outro 429.
  */
-export function esperaPorExtenso(retryAfter: string | null | undefined): string {
+export function esperaPorExtensoOuNada(retryAfter: string | null | undefined): string | undefined {
   const segundos = Number.parseInt(retryAfter ?? '', 10);
-  if (!Number.isFinite(segundos) || segundos <= 0) return '1 minuto';
+  if (!Number.isFinite(segundos) || segundos <= 0) return undefined;
   if (segundos < 3600) {
     const minutos = Math.max(1, Math.ceil(segundos / 60));
     return minutos === 1 ? '1 minuto' : `${minutos} minutos`;
   }
   const horas = Math.ceil(segundos / 3600);
   return horas === 1 ? '1 hora' : `${horas} horas`;
+}
+
+/**
+ * `Retry-After` em segundos, escrito por extenso como a UX pede (29.1): "1
+ * minuto", "15 minutos", "1 hora". Sem cabecalho, assume "1 minuto".
+ */
+export function esperaPorExtenso(retryAfter: string | null | undefined): string {
+  return esperaPorExtensoOuNada(retryAfter) ?? '1 minuto';
 }
 
 /** Segundos de `Retry-After`, para reabilitar o botao quando o prazo passar. */

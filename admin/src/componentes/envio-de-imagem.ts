@@ -1,6 +1,6 @@
 import type { ClienteDaApi, Esquemas } from '../api/cliente.ts';
 import { DIMENSAO_MINIMA, type Proposito } from './piso-da-imagem.ts';
-import { tipoDoProblema } from '../api/problema.ts';
+import { esperaPorExtensoOuNada, tipoDoProblema } from '../api/problema.ts';
 
 /**
  * Envio de imagem de catalogo (ADR-0007, `createAdminCatalogImageIntent`): o
@@ -100,6 +100,28 @@ export class FalhaDeEnvio extends Error {
 }
 
 /**
+ * O 429 do pedido de politica, COMO O OPERADOR O LE.
+ *
+ * ## Por que esta frase existe (cliente, 16/12/2026)
+ *
+ * *"esta dando erro na hora de subir produto"*, e o erro era **429**: o teto de
+ * `createAdminCatalogImageIntent` recusou o pedido da politica. Ate aqui o
+ * painel caia no *"A imagem nao foi enviada."* generico, que e **falso duas
+ * vezes** -- nada de errado com a imagem, e tentar outra foto nao resolve. Quem
+ * leu aquilo trocou de arquivo, gastou outra unidade do balde e levou 429 de
+ * novo.
+ *
+ * O prazo sai do `Retry-After` e **so dele**. Sem cabecalho a frase nao cita
+ * numero: inventar "tente em 1 minuto" num teto de uma hora e mandar a pessoa
+ * de volta para o mesmo erro.
+ */
+export function mensagemDoTeto(retryAfter: string | null | undefined): string {
+  const espera = esperaPorExtensoOuNada(retryAfter);
+  const quando = espera === undefined ? 'Tente de novo mais tarde.' : `Tente de novo em ${espera}.`;
+  return `O limite de envios de imagem por hora foi atingido. ${quando}`;
+}
+
+/**
  * Manda os bytes pelo metodo da politica, com progresso (fetch nao informa
  * progresso de envio).
  */
@@ -145,6 +167,9 @@ export async function enviarImagem(
   if (!data) {
     if (response.status === 415) throw new FalhaDeEnvio('Use JPG, PNG ou WebP.');
     if (response.status === 422 && tipoDoProblema(error) === 'image-too-small') throw new FalhaDeEnvio(textoDaMinima(proposito, dimensao));
+    if (response.status === 429 || tipoDoProblema(error) === 'rate-limited') {
+      throw new FalhaDeEnvio(mensagemDoTeto(response.headers.get('Retry-After')));
+    }
     throw new FalhaDeEnvio('A imagem não foi enviada.');
   }
   await enviarBytes(data, arquivo, aoProgredir);

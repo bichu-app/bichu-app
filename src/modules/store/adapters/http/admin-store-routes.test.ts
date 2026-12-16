@@ -354,4 +354,48 @@ void describe('a declaracao de cada rota bate com o contrato', () => {
     }
     assert.ok(comparadas >= 7, `so ${String(comparadas)} entradas comparadas: o filtro nao achou o que comparar`);
   });
+
+  /**
+   * O NUMERO do teto, e nao so o balde: medido em 16/12/2026, nenhum portao
+   * comparava `limit`, `window`, `dimension` ou `on_exceed` entre a rota e o
+   * contrato. `verificar-limite-de-chamada.mjs` so confere que o teto esta
+   * DECLARADO no contrato, e ele mesmo avisa que nao abre `src/`. Baixar 300
+   * para 60 em um dos dois lados passava verde nos dois.
+   *
+   * Isso importa agora porque o teto da intencao de imagem mudou de 60 para 300
+   * por hora (o cliente levou 429 catalogando um lote) e a divergencia dos dois
+   * lados e exatamente o defeito que o cliente veria de novo.
+   *
+   * ISCA -- troque `limit: 300` por `limit: 60` em
+   * `rotaDeIntencaoDeImagemDeCatalogo` ou no `x-rate-limit` do contrato: um dos
+   * lados discorda e este caso reprova.
+   */
+  void it('ISCA: limite, janela, dimensao e recusa iguais nos dois lados', () => {
+    let comparadas = 0;
+    for (const rota of declaradas) {
+      const doContrato = (operacao(rota)['x-rate-limit'] ?? []) as {
+        limit?: number;
+        window?: string;
+        dimension?: readonly string[];
+        on_exceed?: string;
+      }[];
+      const doCodigo = rota.rateLimit ?? [];
+      doContrato.forEach((entrada, n) => {
+        const codigo = doCodigo[n];
+        const onde = `${rota.operationId}, entrada ${String(n)}`;
+        assert.equal(codigo?.limit, entrada.limit, onde);
+        assert.equal(codigo?.window, entrada.window, onde);
+        assert.deepEqual(codigo?.dimension, entrada.dimension, onde);
+        assert.equal(codigo?.onExceed, entrada.on_exceed, onde);
+        comparadas += 1;
+      });
+    }
+    assert.ok(comparadas >= 7, `so ${String(comparadas)} entradas comparadas: o filtro nao achou o que comparar`);
+
+    // E o numero do pedido de politica, escrito aqui para o cartao de 16/12/2026
+    // ficar lido no teste: 300 por hora, na conta.
+    assert.deepEqual(rotas.rotaDeIntencaoDeImagemDeCatalogo.rateLimit, [
+      { dimension: ['account'], limit: 300, window: '1h', onExceed: 'deny_429' },
+    ]);
+  });
 });

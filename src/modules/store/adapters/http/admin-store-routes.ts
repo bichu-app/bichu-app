@@ -168,6 +168,22 @@ export const rotaDeRetirarItem = defineRoute({
 /**
  * `irreversible_write` e o efeito que o contrato declara: a politica assinada vale
  * dez minutos e nao se revoga.
+ *
+ * ## Por que o teto e 300 por hora, e nao 60 (cliente, 16/12/2026)
+ *
+ * *"esta dando erro na hora de subir produto"*, e o erro era **429**. O teto
+ * velho era 60 por hora na dimensao `account`, e a dimensao e que decide: ha
+ * **uma so conta de administrador** em producao, entao o balde nao e de uma
+ * pessoa, e de TODO o trabalho do painel. Um produto aceita ate 8 imagens
+ * (`MAXIMO_DE_IMAGENS`), e o painel pede uma politica por imagem; catalogar um
+ * lote estourava 60 em menos de oito produtos, misturando a conta do produto
+ * com a do encontro e a da entrada do diretorio, que pedem no MESMO balde.
+ *
+ * 300 por hora e 37 produtos cheios na hora, que e mais do que uma pessoa
+ * cataloga a mao, e continua sendo teto: um laco desgovernado no navegador
+ * estoura 300 em segundos e leva `deny_429` do mesmo jeito. Tirar o teto, nao
+ * -- a politica assinada e `irreversible_write`, cada pedido gasta assinatura e
+ * abre espaco de escrita no armazenamento.
  */
 export const rotaDeIntencaoDeImagemDeCatalogo = defineRoute({
   operationId: 'createAdminCatalogImageIntent',
@@ -176,7 +192,7 @@ export const rotaDeIntencaoDeImagemDeCatalogo = defineRoute({
   effects: ['irreversible_write'],
   adminRoles: ADMIN,
   audit: { action: 'admin.catalog_image.intent_created', resourceKind: 'upload_intent' },
-  rateLimit: [{ dimension: ['account'], limit: 60, window: '1h', onExceed: 'deny_429' }],
+  rateLimit: [{ dimension: ['account'], limit: 300, window: '1h', onExceed: 'deny_429' }],
 });
 
 export interface DependenciasDasRotasDaLojaAdministrativa {

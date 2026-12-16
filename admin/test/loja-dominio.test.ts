@@ -34,7 +34,15 @@ const TAXONOMIA: Taxonomia = {
   ],
 };
 import { conferirRotulo as conferirRotuloDaTag, mensagemDeErroDaTag } from '../src/loja/DialogoCriarTag.tsx';
-import { corpoDeAlteracao, corpoDeCriacao, errosDoServidor, validarProduto, VALORES_VAZIOS } from '../src/loja/formulario-do-produto.ts';
+import {
+  corpoDeAlteracao,
+  corpoDeCriacao,
+  errosDoServidor,
+  mensagemDoTetoDoProduto,
+  NOME_JA_USADO,
+  validarProduto,
+  VALORES_VAZIOS,
+} from '../src/loja/formulario-do-produto.ts';
 
 describe('preco de referencia em centavos (AdminPriceInput.amount)', () => {
   it.each([
@@ -271,6 +279,51 @@ describe('formulario de produto', () => {
     expect(errosDoServidor([{ field: 'tag_slugs[3]', code: 'inactive_tag' }]).erros['f-tags']).toBe(
       'Uma das tags escolhidas foi desativada. Veja em Tags qual é, e desmarque-a ou reative-a para salvar.',
     );
+  });
+
+  // 16/12/2026: `slug` NAO estava no mapa, entao um erro de servidor no apelido
+  // nao apontava campo nenhum. O formulario nao tem campo de apelido (o servidor
+  // o deriva do titulo, BO-5), entao o campo certo e o NOME.
+  //
+  // ISCA -- apague a linha `[/^slug$/, 'f-nome']` de `CAMPO_DO_SERVIDOR`: o
+  // `erros` sai vazio e o teste reprova.
+  it('erro do servidor em `slug` aponta o Nome, e nao o banner generico', () => {
+    expect(errosDoServidor([{ field: 'slug', code: 'taken' }])).toEqual({
+      erros: { 'f-nome': NOME_JA_USADO },
+      tagsRecusadas: [],
+    });
+    expect(NOME_JA_USADO).toContain('nome');
+    // E nao fala de "apelido" nem de "identificador": nao ha campo desses na tela.
+    expect(NOME_JA_USADO).not.toMatch(/apelido|identificador|endereço/i);
+  });
+});
+
+/**
+ * O 429 na escrita do produto (cliente, 16/12/2026): nao ha campo errado, entao
+ * a frase nao pode mandar "confira os campos", e o prazo so aparece quando o
+ * `Retry-After` o informa.
+ */
+describe('o teto do painel diz a verdade', () => {
+  it('com prazo, cita o prazo; sem prazo, nao cita numero', () => {
+    expect(mensagemDoTetoDoProduto('15 minutos')).toBe('O limite de gravações do painel foi atingido. Tente de novo em 15 minutos.');
+    expect(mensagemDoTetoDoProduto(undefined)).toBe('O limite de gravações do painel foi atingido. Tente de novo mais tarde.');
+    expect(mensagemDoTetoDoProduto(undefined)).not.toMatch(/\d/);
+    for (const texto of [mensagemDoTetoDoProduto('1 hora'), mensagemDoTetoDoProduto(undefined)]) {
+      expect(texto).not.toMatch(/campo/i);
+    }
+  });
+
+  it('o resumo da galeria repete a recusa daquela imagem, e nao uma frase fixa', () => {
+    const doTeto = 'O limite de envios de imagem por hora foi atingido. Tente de novo em 15 minutos.';
+    const com = (erro?: string) =>
+      validarProduto(
+        { ...VALORES_VAZIOS, imagens: [{ chave: 'k1', alt: 'Foto', estado: 'erro', ...(erro === undefined ? {} : { erro }) }] },
+        {},
+        'rascunho',
+      ).imagens;
+    expect(com(doTeto)).toBe(doTeto);
+    // Sem texto proprio, a frase padrao continua de pe.
+    expect(com()).toBe('A imagem não foi enviada.');
   });
 });
 
