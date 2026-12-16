@@ -21,6 +21,7 @@ import type {
 } from '../ports/pedido-de-plaquinha.js';
 import {
   entregaPodeAndar,
+  rastreioAGravar,
   sanearRastreio,
   transicaoDeEntregaPermitida,
 } from '../domain/entrega-da-plaquinha.js';
@@ -175,10 +176,12 @@ export class FilaDePlaquinhasAdministrativa {
         ]);
       }
 
+      // O SANEADO, e nunca o `rastreio` que chegou: o banco recusa borda em
+      // branco, e o que foi conferido acima e o texto aparado.
       const atualizado = await this.deps.repositorio.atualizarEntrega(
         trx,
         atual.id,
-        { passo, rastreio },
+        { passo, rastreio: rastreioAGravar(saneado.pedido) },
         agora,
       );
 

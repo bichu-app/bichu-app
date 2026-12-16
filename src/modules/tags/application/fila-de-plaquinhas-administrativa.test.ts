@@ -412,6 +412,142 @@ void describe('a decisao do painel sobre o pedido da plaquinha', () => {
     assert.equal(aceito.codigoDeRastreio, 'entrega-em-maos-2026');
   });
 
+  // A REGUA DO RASTREIO E O CARACTERE. O contrato (`ucs2length` do Ajv) e o
+  // `CHECK collar_tag_requests_rastreio_tamanho` (`char_length`) contam
+  // caracteres; `valor.length` conta unidades UTF-16, e um emoji vale duas.
+  // Medido por HTTP em 13/12/2026, antes do conserto: 64 emojis e 33 emojis,
+  // que o contrato aceita, respondiam 400 `tracking_code_too_long`.
+  void it('9c. o PISO do rastreio conta caracteres: emoji mais uma letra, aparado, e recusado', async () => {
+    const EMOJI = '\u{1F600}';
+    assert.equal(`${EMOJI}a`.length, 3, 'a premissa: tres unidades UTF-16');
+    assert.equal([...`${EMOJI}a`].length, 2, 'a premissa: dois caracteres');
+
+    const curto = bancada('fulfilled', 'in_transit');
+    await assert.rejects(
+      () =>
+        curto.fila.atualizarEntrega(
+          rotaDeAtualizarEntregaDaPlaquinha.audit,
+          ATOR,
+          REF,
+          'in_transit',
+          ` ${EMOJI}a`,
+        ),
+      (erro: unknown) => {
+        const problema = erro as { status?: number; errors?: { field?: string; code?: string }[] };
+        assert.equal(problema.status, 400);
+        assert.deepEqual(
+          problema.errors?.map((e) => ({ field: e.field, code: e.code })),
+          [{ field: 'tracking_code', code: 'blank_tracking_code' }],
+        );
+        return true;
+      },
+      'REPROVA: um rastreio de DOIS caracteres passou pelo piso de 3. O contrato deixa ' +
+        'passar `" Ea"` (tres caracteres com o espaco) e o banco conta com `char_length`: ' +
+        'a linha aparada seria recusada pelo `CHECK`, em 500.',
+    );
+    assert.equal(curto.entregas.length, 0, 'REPROVA: o rastreio recusado chegou a escrita.');
+
+    // O CONTRAPESO: tres caracteres, um deles emoji, passam.
+    const noPiso = bancada('fulfilled', 'in_transit');
+    const aceito = await noPiso.fila.atualizarEntrega(
+      rotaDeAtualizarEntregaDaPlaquinha.audit,
+      ATOR,
+      REF,
+      'in_transit',
+      `${EMOJI}ab`,
+    );
+    assert.equal(aceito.codigoDeRastreio, `${EMOJI}ab`);
+  });
+
+  void it('9d. o TETO do rastreio conta caracteres: 64 emojis passam, 65 reprovam', async () => {
+    const EMOJI = '\u{1F600}';
+    const noTeto = bancada('fulfilled', 'in_transit');
+    const aceito = await noTeto.fila
+      .atualizarEntrega(
+        rotaDeAtualizarEntregaDaPlaquinha.audit,
+        ATOR,
+        REF,
+        'in_transit',
+        EMOJI.repeat(64),
+      )
+      .catch((erro: unknown) => {
+        assert.fail(
+          'REPROVA: 64 caracteres de rastreio foram recusados. O contrato e o banco ' +
+            'aceitam; contar unidades UTF-16 dobra o emoji. Recusa: ' +
+            JSON.stringify((erro as { errors?: unknown }).errors),
+        );
+      });
+    assert.equal(aceito.codigoDeRastreio, EMOJI.repeat(64));
+    assert.equal(noTeto.entregas[0]?.rastreio, EMOJI.repeat(64));
+
+    const acima = bancada('fulfilled', 'in_transit');
+    await assert.rejects(
+      () =>
+        acima.fila.atualizarEntrega(
+          rotaDeAtualizarEntregaDaPlaquinha.audit,
+          ATOR,
+          REF,
+          'in_transit',
+          EMOJI.repeat(65),
+        ),
+      (erro: unknown) => {
+        assert.equal(
+          (erro as { errors?: { code?: string }[] }).errors?.[0]?.code,
+          'tracking_code_too_long',
+        );
+        return true;
+      },
+    );
+    assert.equal(acima.entregas.length, 0);
+  });
+
+  // Medido por HTTP em 13/12/2026, antes do conserto: `" BR123456789XX "`
+  // respondia 500, com `collar_tag_requests_rastreio_sem_borda_em_branco` no
+  // log da API. O servico conferia o rastreio APARADO e gravava o que chegou.
+  void it('9e. o rastreio vai APARADO para a escrita, para a resposta e para a trilha', async () => {
+    const b = bancada('fulfilled', 'requested');
+    const despachado = await b.fila.atualizarEntrega(
+      rotaDeAtualizarEntregaDaPlaquinha.audit,
+      ATOR,
+      REF,
+      'in_transit',
+      `  ${RASTREIO}\t\n`,
+    );
+
+    assert.equal(
+      b.entregas[0]?.rastreio,
+      RASTREIO,
+      'REPROVA: a escrita recebeu o rastreio com espaco nas bordas. O `CHECK ' +
+        'collar_tag_requests_rastreio_sem_borda_em_branco` recusa a linha, e o painel ' +
+        'recebe 500 por um codigo colado com um espaco. O contrato promete: "espaco ' +
+        'nas bordas e removido antes de gravar".',
+    );
+    assert.equal(despachado.codigoDeRastreio, RASTREIO);
+    assert.deepEqual(b.eventos[0]?.after, { delivery_state: 'in_transit', tracking_code: RASTREIO });
+
+    // O aparo nao mexe nos outros dois casos: ausente MANTEM e `null` APAGA.
+    const mantem = bancada('fulfilled', 'in_transit', RASTREIO);
+    await mantem.fila.atualizarEntrega(
+      rotaDeAtualizarEntregaDaPlaquinha.audit,
+      ATOR,
+      REF,
+      'arrived',
+      undefined,
+    );
+    assert.equal(mantem.entregas[0]?.rastreio, undefined);
+    assert.equal(mantem.entregas.length, 1);
+
+    const apaga = bancada('fulfilled', 'in_transit', RASTREIO);
+    await apaga.fila.atualizarEntrega(
+      rotaDeAtualizarEntregaDaPlaquinha.audit,
+      ATOR,
+      REF,
+      'in_transit',
+      null,
+    );
+    assert.equal(apaga.entregas[0]?.rastreio, null);
+  });
+
   void it('10. a trilha da entrega registra passo e rastreio, e NUNCA o endereco', async () => {
     const b = bancada('fulfilled', 'requested');
     await b.fila.atualizarEntrega(
