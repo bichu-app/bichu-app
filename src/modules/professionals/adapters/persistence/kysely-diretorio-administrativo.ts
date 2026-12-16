@@ -2,7 +2,12 @@ import { sql } from 'kysely';
 import type { Db, DbExecutor, DbTransaction } from '../../../../shared/db/pool.js';
 import type { TrilhaTransacional } from '../../../audit/ports/audit-log.js';
 import type { Instant } from '../../../../shared/types/brands.js';
-import type { TipoDeEntidade, TipoDeProfissional } from '../../domain/entrada-do-diretorio.js';
+import type {
+  EspecieAtendida,
+  TipoDeEntidade,
+  TipoDeProfissional,
+} from '../../domain/entrada-do-diretorio.js';
+import { ORDEM_DAS_ESPECIES } from '../../domain/entrada-do-diretorio.js';
 import type {
   DecisaoDaVerificacao,
   TipoDeEvidencia,
@@ -71,6 +76,11 @@ interface LinhaDaEntrada {
   complement: string | null;
   phone_e164: string | null;
   site_url: string | null;
+  phone_is_whatsapp: boolean;
+  opening_hours: string | null;
+  instagram_url: string | null;
+  especies: EspecieAtendida[] | null;
+  servicos: readonly LinhaDoServico[] | null;
   status: StatusDaEntrada;
   source: OrigemDaEntrada;
   claim_status: TitularidadeDaEntrada;
@@ -86,6 +96,11 @@ interface LinhaDaEntrada {
   created_at: Date;
   updated_at: Date;
   version: number;
+}
+
+interface LinhaDoServico {
+  code: string;
+  label: string;
 }
 
 interface LinhaDaImagemDaGaleria {
@@ -128,6 +143,15 @@ function comoEntrada(l: LinhaDaEntrada): EntradaAdministrativa {
     complement: l.complement,
     phoneE164: l.phone_e164,
     siteUrl: l.site_url,
+    telefoneEhWhatsapp: l.phone_is_whatsapp,
+    horario: l.opening_hours,
+    instagramUrl: l.instagram_url,
+    // A ORDEM DAS ETIQUETAS e a do VOCABULARIO, e nao a de chegada: a consulta
+    // ordena por `ref_species.sort_order`, e este filtro e a rede embaixo dela --
+    // sem ele, uma linha com especie que o vocabulario perdeu viraria etiqueta
+    // sem rotulo na tela.
+    especies: ORDEM_DAS_ESPECIES.filter((e) => (l.especies ?? []).includes(e)),
+    servicos: (l.servicos ?? []).map((s) => ({ codigo: s.code, rotulo: s.label })),
     logo: comoImagem(l.logo_status, l.logo_public_key, l.logo_rejection_reason),
     photo: comoImagem(l.photo_status, l.photo_public_key, l.photo_rejection_reason),
     imagens: (l.images ?? []).map((i) => ({
@@ -165,6 +189,9 @@ const COLUNAS = [
   'professionals.complement as complement',
   'professionals.phone_e164 as phone_e164',
   'professionals.site_url as site_url',
+  'professionals.phone_is_whatsapp as phone_is_whatsapp',
+  'professionals.opening_hours as opening_hours',
+  'professionals.instagram_url as instagram_url',
   'professionals.status as status',
   'professionals.source as source',
   'professionals.claim_status as claim_status',
@@ -182,6 +209,32 @@ function imagemDa(coluna: 'logo_image_id' | 'photo_image_id', campo: 'status' | 
 )`;
 }
 
+/**
+ * AS ETIQUETAS DE ESPECIE, **na ordem do vocabulario** (`ref_species.sort_order`)
+ * e nao na de insercao: a tela mostra cachorro, gato e outros sempre na mesma
+ * ordem, e ordenar no cliente seria uma segunda definicao da mesma ordem.
+ */
+const ESPECIES_DA_ENTRADA = sql<EspecieAtendida[] | null>`(
+  SELECT array_agg(e.species ORDER BY r.sort_order)
+    FROM professional_species e JOIN ref_species r ON r.code = e.species
+   WHERE e.professional_id = professionals.id
+)`;
+
+/**
+ * OS SERVICOS, **com o rotulo** e na ordem do vocabulario.
+ *
+ * O rotulo sai daqui e nao de um mapa no codigo: e isso que faz servico novo
+ * aparecer no painel e no aplicativo com um `INSERT` de uma linha, sem release de
+ * cliente nenhum. **Inclui servico inativo que a entrada JA tinha** -- aposentar o
+ * vocabulario nao reescreve a historia das entradas, e esconder o vinculo aqui
+ * faria o painel apaga-lo no primeiro `PATCH` da galeria.
+ */
+const SERVICOS_DA_ENTRADA = sql<readonly LinhaDoServico[] | null>`(
+  SELECT json_agg(json_build_object('code', v.code, 'label', v.label) ORDER BY v.sort_order)
+    FROM professional_services s JOIN ref_directory_services v ON v.code = s.service_code
+   WHERE s.professional_id = professionals.id
+)`;
+
 const GALERIA_DA_ENTRADA = sql<readonly LinhaDaImagemDaGaleria[] | null>`(
   SELECT json_agg(json_build_object(
            'upload_id', c.upload_intent_id, 'image_id', c.id, 'position', i.position,
@@ -197,6 +250,8 @@ function consultaDeEntradas(db: DbExecutor) {
     .select([...COLUNAS])
     .select(EVIDENCIAS_APROVADAS.as('evidencias'))
     .select(GALERIA_DA_ENTRADA.as('images'))
+    .select(ESPECIES_DA_ENTRADA.as('especies'))
+    .select(SERVICOS_DA_ENTRADA.as('servicos'))
     .select(imagemDa('logo_image_id', 'status').as('logo_status'))
     .select(imagemDa('logo_image_id', 'public_key').as('logo_public_key'))
     .select(imagemDa('logo_image_id', 'rejection_reason').as('logo_rejection_reason'))
@@ -283,6 +338,9 @@ function transacao(trx: DbTransaction, deps: DependenciasDoDiretorioAdministrati
             complement: nova.complement,
             phone_e164: nova.phoneE164,
             site_url: nova.siteUrl,
+            phone_is_whatsapp: nova.telefoneEhWhatsapp ?? false,
+            opening_hours: nova.horario ?? null,
+            instagram_url: nova.instagramUrl ?? null,
             logo_image_id: nova.logoImageId,
             photo_image_id: nova.photoImageId,
             status: nova.status,
@@ -320,6 +378,11 @@ function transacao(trx: DbTransaction, deps: DependenciasDoDiretorioAdministrati
             ...(mudanca.complement === undefined ? {} : { complement: mudanca.complement }),
             ...(mudanca.phoneE164 === undefined ? {} : { phone_e164: mudanca.phoneE164 }),
             ...(mudanca.siteUrl === undefined ? {} : { site_url: mudanca.siteUrl }),
+            ...(mudanca.telefoneEhWhatsapp === undefined
+              ? {}
+              : { phone_is_whatsapp: mudanca.telefoneEhWhatsapp }),
+            ...(mudanca.horario === undefined ? {} : { opening_hours: mudanca.horario }),
+            ...(mudanca.instagramUrl === undefined ? {} : { instagram_url: mudanca.instagramUrl }),
             ...(mudanca.logoImageId === undefined ? {} : { logo_image_id: mudanca.logoImageId }),
             ...(mudanca.photoImageId === undefined ? {} : { photo_image_id: mudanca.photoImageId }),
             ...(mudanca.status === undefined ? {} : { status: mudanca.status }),
@@ -386,6 +449,39 @@ function transacao(trx: DbTransaction, deps: DependenciasDoDiretorioAdministrati
           })),
         )
         .execute();
+    },
+
+    async substituirEspecies(entradaId: string, especies) {
+      await trx
+        .deleteFrom('professional_species')
+        .where('professional_id', '=', entradaId)
+        .execute();
+      if (especies.length === 0) return;
+      await trx
+        .insertInto('professional_species')
+        .values(especies.map((species) => ({ professional_id: entradaId, species })))
+        .execute();
+    },
+
+    async substituirServicos(entradaId: string, codigos) {
+      await trx
+        .deleteFrom('professional_services')
+        .where('professional_id', '=', entradaId)
+        .execute();
+      if (codigos.length === 0) return;
+      await trx
+        .insertInto('professional_services')
+        .values(codigos.map((service_code) => ({ professional_id: entradaId, service_code })))
+        .execute();
+    },
+
+    async vocabularioDeServicos() {
+      const linhas = await trx
+        .selectFrom('ref_directory_services')
+        .select(['code', 'active'])
+        .orderBy('sort_order')
+        .execute();
+      return linhas.map((l) => ({ codigo: l.code, ativo: l.active }));
     },
 
     async entradaDaImagemDaGaleria(imagemId: string) {

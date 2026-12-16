@@ -388,6 +388,7 @@ export async function main(): Promise<void> {
     clock: systemClock,
     conferencias: { errosDeTextoDeUsuario, handleDoInstagram },
     urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
+    baseDoPerfilDoInstagram: config.instagramProfileBaseUrl,
   });
 
   const filaDeModeracao = new FilaDeModeracao({

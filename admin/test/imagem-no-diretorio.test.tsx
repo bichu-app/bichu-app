@@ -46,6 +46,12 @@ function entrada(extra: Partial<Esquemas['AdminDirectoryEntry']> = {}): Esquemas
     // A GALERIA e obrigatoria na resposta desde 29/10/2026, e `[]` e o estado
     // normal: a entrada sem foto responde lista vazia, nao campo ausente.
     images: [],
+    // OS TRES DE 16/12/2026, obrigatorios na resposta pela mesma razao da
+    // galeria: `false` e `[]` sao estados com nome, e campo ausente faria a tela
+    // distinguir 'nao tem etiqueta' de 'esta resposta nao fala de etiqueta'.
+    phone_is_whatsapp: false,
+    species: [],
+    services: [],
     status: 'draft',
     verification: { level: 'none', evidence_kinds: [] },
     source: 'import',

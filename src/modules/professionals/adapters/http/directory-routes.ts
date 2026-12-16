@@ -4,6 +4,7 @@ import { registrarRota, type RegistradorDeRotas } from '../../../../shared/http/
 import { memoDaRequisicao } from '../../../../shared/http/memo-de-requisicao.js';
 import { problemas } from '../../../../shared/http/errors.js';
 import {
+  projetarCanaisEEtiquetas,
   projetarEnderecoComercial,
   projetarEntrada,
   projetarEntradaSemConta,
@@ -321,6 +322,7 @@ export function registrarRotasDoDiretorio(
         ...entrada,
         photo_url: urlDaDerivada(local.fotoPublicKey, deps.urlDeMidia),
         ...projetarEnderecoComercial(local.enderecoComercial),
+        ...projetarCanaisEEtiquetas(local.canaisEEtiquetas),
         rating: projetarPontuacao(local.pontuacao),
         my_review_ref: local.refDaMinhaAvaliacao,
         can_review: local.podeAvaliar,

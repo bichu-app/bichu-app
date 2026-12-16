@@ -1,7 +1,11 @@
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
 import type { ConfirmacaoDeCatalogo, EnvioDeCatalogo } from '../../media/ports/imagem-de-catalogo.js';
 import type { Instant } from '../../../shared/types/brands.js';
-import type { TipoDeEntidade, TipoDeProfissional } from '../domain/entrada-do-diretorio.js';
+import type {
+  EspecieAtendida,
+  TipoDeEntidade,
+  TipoDeProfissional,
+} from '../domain/entrada-do-diretorio.js';
 import type {
   EntradaAdministrativa,
   OrigemDaEntrada,
@@ -73,6 +77,15 @@ export interface NovaEntrada {
   readonly complement: string | null;
   readonly phoneE164: string | null;
   readonly siteUrl: string | null;
+  /**
+   * OS TRES CAMPOS DE COLUNA de 16/12/2026. **Opcionais**, e pela mesma razao de
+   * `entityKind`: o aceite da indicacao da comunidade monta uma `NovaEntrada` e so
+   * tem opiniao sobre o Instagram. Ausente vale `false` e `null`, que sao o
+   * `DEFAULT` e o estado "nao informou" das colunas.
+   */
+  readonly telefoneEhWhatsapp?: boolean | undefined;
+  readonly horario?: string | null | undefined;
+  readonly instagramUrl?: string | null | undefined;
   /** `catalog_images.id` da logo e da foto, ja CONFIRMADAS nesta mesma transacao. */
   readonly logoImageId: string | null;
   readonly photoImageId: string | null;
@@ -105,6 +118,10 @@ export interface MudancaDaEntrada {
   readonly complement?: string | null;
   readonly phoneE164?: string | null;
   readonly siteUrl?: string | null;
+  /** OS TRES CAMPOS DE COLUNA de 16/12/2026. `null` apaga os dois de texto. */
+  readonly telefoneEhWhatsapp?: boolean;
+  readonly horario?: string | null;
+  readonly instagramUrl?: string | null;
   /** `catalog_images.id` resolvido pelo caso de uso, ou `null` para TIRAR a imagem. */
   readonly logoImageId?: string | null;
   readonly photoImageId?: string | null;
@@ -153,6 +170,26 @@ export interface TransacaoDoDiretorio {
   entradaDaImagem(imagemId: string): Promise<string | null>;
   /** SUBSTITUI a galeria inteira da entrada (cliente, 29/10/2026). */
   substituirImagens(entradaId: string, imagens: readonly ImagemDaGaleriaNaPosicao[]): Promise<void>;
+  /**
+   * SUBSTITUI o conjunto inteiro de especies da entrada (cliente, 16/12/2026).
+   * `[]` tira todas.
+   */
+  substituirEspecies(entradaId: string, especies: readonly EspecieAtendida[]): Promise<void>;
+  /**
+   * SUBSTITUI a lista inteira de servicos da entrada (cliente, 16/12/2026). `[]`
+   * tira todos.
+   */
+  substituirServicos(entradaId: string, codigos: readonly string[]): Promise<void>;
+  /**
+   * O VOCABULARIO dos servicos, para o caso de uso recusar codigo que nao existe
+   * (`unknown_service`) e religacao de servico aposentado (`inactive_service`).
+   *
+   * **Devolve ATIVOS e INATIVOS**, e a distincao e o ponto: codigo fora da lista
+   * inteira e desconhecido, codigo na lista com `ativo: false` e aposentado, e os
+   * dois recebem recusa diferente. Sem os inativos, reativar um servico veria
+   * "desconhecido" e a mensagem mentiria.
+   */
+  vocabularioDeServicos(): Promise<readonly { codigo: string; ativo: boolean }[]>;
   /** A entrada que ja tem esta imagem NA GALERIA, ou `null`. */
   entradaDaImagemDaGaleria(imagemId: string): Promise<string | null>;
   /** O ULTIMO passo de toda escrita, na MESMA transacao (ADR-0027 item 8). */
