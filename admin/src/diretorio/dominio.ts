@@ -49,6 +49,30 @@ export const ORDEM_DAS_ATIVIDADES: readonly TipoDaEntrada[] = [
   'trainer',
 ];
 
+/**
+ * A ESPECIE ATENDIDA (cliente, 16/12/2026). O vocabulario e o mesmo da `Loja` e
+ * do cadastro de pet (`Species`, `ref_species`), e os rotulos sao os mesmos de
+ * `admin/src/loja/dominio.ts` de proposito: o operador ve a mesma palavra nas
+ * duas telas.
+ */
+export type EspecieAtendida = Esquemas['Species'];
+
+export const ESPECIES = {
+  dog: 'Cão',
+  cat: 'Gato',
+  other: 'Outros animais',
+} as const satisfies Record<EspecieAtendida, string>;
+
+/** A ordem do seletor, escrita por EXTENSO. */
+export const ORDEM_DAS_ESPECIES: readonly EspecieAtendida[] = ['dog', 'cat', 'other'];
+
+/**
+ * O teto do HORARIO DE FUNCIONAMENTO, em caracteres: o mesmo que o contrato
+ * declara em `DirectoryEntryOpeningHours.maxLength` e que o `CHECK`
+ * `professionals_horario_tamanho` guarda.
+ */
+export const LIMITE_DO_HORARIO = 120;
+
 export const SITUACOES = {
   draft: 'Rascunho',
   published: 'No ar',

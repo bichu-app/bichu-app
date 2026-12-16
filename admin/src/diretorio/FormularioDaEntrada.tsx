@@ -29,9 +29,14 @@ import { Icone } from '../componentes/Icone.tsx';
 import { SairSemSalvar } from '../componentes/SairSemSalvar.tsx';
 import { cepDosOitoDigitos, cepEmOitoDigitos } from '../formato/cep.ts';
 import {
+  EXEMPLO_DO_INSTAGRAM,
+  LIMITE_DA_URL_DO_INSTAGRAM,
   LIMITE_DO_SITE,
+  MENSAGEM_DO_INSTAGRAM,
   MENSAGEM_DO_SITE,
+  mensagemDoInstagram,
   mensagemDoSite,
+  type CodigoDoInstagram,
   type CodigoDoSite,
 } from '../endereco/enderecos.ts';
 import { telefoneDoE164, telefoneEmE164 } from '../formato/telefone.ts';
@@ -39,9 +44,12 @@ import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import { retomarRascunho } from '../sessao/rascunho.ts';
 import {
   ATIVIDADES,
+  ESPECIES,
   frasePendente,
+  LIMITE_DO_HORARIO,
   MENSAGEM_DO_SLUG,
   ORDEM_DAS_ATIVIDADES,
+  ORDEM_DAS_ESPECIES,
   ORDEM_DOS_TIPOS_DE_ENTIDADE,
   TIPOS_DE_ENTIDADE,
   PADRAO_DA_UF,
@@ -51,6 +59,7 @@ import {
   SITUACOES_DO_CADASTRO,
   slugSugerido,
   type Entrada,
+  type EspecieAtendida,
   type StatusDaEntrada,
   type TipoDaEntrada,
   type TipoDeEntidadeDaEntrada,
@@ -83,6 +92,18 @@ export interface Valores {
    * endereco completo com `https://`, como a pessoa conferiu na tela.
    */
   site: string;
+  /**
+   * OS QUATRO CAMPOS DE 16/12/2026, na versao SIMPLES que o cliente escolheu.
+   *
+   * `telefoneEhWhatsapp` e marcacao do telefone acima, e nao um numero novo;
+   * `horario` e UMA LINHA de texto livre, sem estrutura por dia da semana; e
+   * `instagram` e o endereco COMPLETO do perfil, nunca `@handle`.
+   */
+  telefoneEhWhatsapp: boolean;
+  horario: string;
+  instagram: string;
+  /** AS ESPECIES ATENDIDAS. Etiqueta, e nao filtro de busca. */
+  especies: EspecieAtendida[];
   /** A logo e a foto guardam **o que a pessoa fez**, e nao a imagem gravada: */
   logoUploadId: string | null | undefined;
   fotoUploadId: string | null | undefined;
@@ -105,7 +126,11 @@ type Campo =
   | 'e-numero'
   | 'e-complemento'
   | 'e-telefone'
+  | 'e-whatsapp'
   | 'e-site'
+  | 'e-instagram'
+  | 'e-horario'
+  | 'e-especies'
   | 'e-logo'
   | 'e-foto'
   | 'e-galeria';
@@ -124,7 +149,11 @@ const ROTULOS: Record<Campo, string> = {
   'e-numero': 'Número',
   'e-complemento': 'Complemento',
   'e-telefone': 'Telefone comercial',
+  'e-whatsapp': 'WhatsApp',
   'e-site': 'Site',
+  'e-instagram': 'Instagram',
+  'e-horario': 'Horário de funcionamento',
+  'e-especies': 'Espécies atendidas',
   'e-logo': 'Logo',
   'e-foto': 'Foto do local',
   'e-galeria': 'Galeria de fotos',
@@ -144,7 +173,11 @@ const ORDEM: Campo[] = [
   'e-complemento',
   'e-bairro',
   'e-telefone',
+  'e-whatsapp',
   'e-site',
+  'e-instagram',
+  'e-horario',
+  'e-especies',
   'e-logo',
   'e-foto',
   'e-galeria',
@@ -167,6 +200,10 @@ export const VAZIO: Valores = {
   complemento: '',
   telefone: '',
   site: '',
+  telefoneEhWhatsapp: false,
+  horario: '',
+  instagram: '',
+  especies: [],
   logoUploadId: undefined,
   fotoUploadId: undefined,
   imagens: [],
@@ -177,6 +214,21 @@ export const VAZIO: Valores = {
 export function atividadesMudaram(
   daTela: readonly TipoDaEntrada[],
   doServidor: readonly TipoDaEntrada[],
+): boolean {
+  if (daTela.length !== doServidor.length) return true;
+  const a = [...daTela].sort();
+  const b = [...doServidor].sort();
+  return a.some((x, i) => x !== b[i]);
+}
+
+/**
+ * AS ESPECIES MUDARAM? **Conjunto e nao sequencia**, como as atividades: a ordem
+ * do seletor nao e informacao, e compara-la mandaria `species` num `PATCH` que nao
+ * mudou etiqueta nenhuma.
+ */
+export function especiesMudaram(
+  daTela: readonly EspecieAtendida[],
+  doServidor: readonly EspecieAtendida[],
 ): boolean {
   if (daTela.length !== doServidor.length) return true;
   const a = [...daTela].sort();
@@ -237,6 +289,22 @@ export function validarEntrada(v: Valores): Partial<Record<Campo, string>> {
   if (v.site.trim() !== '') {
     const recusa = mensagemDoSite(v.site);
     if (recusa !== null) e['e-site'] = recusa;
+  }
+  // A MARCA DE WHATSAPP, contra o telefone que ESTA na tela: o servidor recusa
+  // pelo telefone resultante, e cobrar aqui poupa a viagem.
+  if (v.telefoneEhWhatsapp && v.telefone.trim() === '') {
+    e['e-whatsapp'] = 'Informe o telefone comercial para marcar que ele recebe WhatsApp.';
+  }
+  if (v.instagram.trim() !== '') {
+    const recusa = mensagemDoInstagram(v.instagram);
+    if (recusa !== null) e['e-instagram'] = recusa;
+  }
+  const horario = v.horario.trim();
+  if (horario !== '' && (horario.length < 2 || horario.length > LIMITE_DO_HORARIO)) {
+    e['e-horario'] = `Entre 2 e ${String(LIMITE_DO_HORARIO)} caracteres.`;
+  }
+  if (v.especies.length > ORDEM_DAS_ESPECIES.length) {
+    e['e-especies'] = `Até ${String(ORDEM_DAS_ESPECIES.length)} espécies.`;
   }
   if (v.imagens.some((im) => precisaDeDescricao(im) && !descricaoAceitavel(im.alt, false))) {
     e['e-galeria'] = 'Escreva pelo menos duas letras na descrição, ou deixe o campo vazio.';
@@ -323,6 +391,12 @@ function valoresDa(entrada: Entrada): Valores {
     complemento: entrada.complement ?? '',
     telefone: telefoneDoE164(entrada.phone_e164),
     site: entrada.site_url ?? '',
+    telefoneEhWhatsapp: entrada.phone_is_whatsapp,
+    horario: entrada.opening_hours ?? '',
+    instagram: entrada.instagram_url ?? '',
+    // A ORDEM e a do SELETOR e nao a da resposta: o servidor ja devolve na ordem
+    // do vocabulario, e este filtro mantem as duas iguais mesmo se ela mudar.
+    especies: ORDEM_DAS_ESPECIES.filter((especie) => entrada.species.includes(especie)),
     logoUploadId: undefined,
     fotoUploadId: undefined,
     imagens: [...entrada.images]
@@ -493,6 +567,17 @@ export default function FormularioDaEntrada() {
               : { complement: ou(valores.complemento) as string }),
             ...(telefone === null ? {} : { phone_e164: telefone }),
             ...(ou(valores.site) === null ? {} : { site_url: ou(valores.site) as string }),
+            // OS QUATRO DE 16/12/2026. A marca vai SEMPRE, como `entity_kind` e
+            // `status` ja vao: o contrato declara `default: false` e o gerador de
+            // tipos transforma propriedade com `default` em obrigatoria do corpo.
+            // Quem carrega o padrao e o schema, para o painel ANTIGO; este aqui
+            // sabe o valor e o diz.
+            phone_is_whatsapp: valores.telefoneEhWhatsapp,
+            ...(ou(valores.horario) === null ? {} : { opening_hours: ou(valores.horario) as string }),
+            ...(ou(valores.instagram) === null
+              ? {}
+              : { instagram_url: ou(valores.instagram) as string }),
+            ...(valores.especies.length === 0 ? {} : { species: valores.especies }),
             ...(typeof valores.logoUploadId === 'string'
               ? { logo_upload_id: valores.logoUploadId }
               : {}),
@@ -543,6 +628,25 @@ export default function FormularioDaEntrada() {
           : {}),
         ...(telefone !== (entrada.phone_e164 ?? null) ? { phone_e164: telefone } : {}),
         ...(ou(valores.site) !== (entrada.site_url ?? null) ? { site_url: ou(valores.site) } : {}),
+        // OS QUATRO DE 16/12/2026, pelo idioma dos demais: so vai no corpo o que
+        // MUDOU, e `null` apaga os dois de texto.
+        //
+        // A MARCA SAI DO PATCH QUANDO O TELEFONE FICA NULO, e isso nao e
+        // esquecimento: o servidor derruba a marca junto com o telefone, e mandar
+        // `phone_is_whatsapp: false` ao lado de `phone_e164: null` seria pedir
+        // duas vezes o que uma linha ja resolve.
+        ...(valores.telefoneEhWhatsapp !== entrada.phone_is_whatsapp && telefone !== null
+          ? { phone_is_whatsapp: valores.telefoneEhWhatsapp }
+          : {}),
+        ...(ou(valores.horario) !== (entrada.opening_hours ?? null)
+          ? { opening_hours: ou(valores.horario) }
+          : {}),
+        ...(ou(valores.instagram) !== (entrada.instagram_url ?? null)
+          ? { instagram_url: ou(valores.instagram) }
+          : {}),
+        ...(especiesMudaram(valores.especies, entrada.species)
+          ? { species: valores.especies }
+          : {}),
         ...(logoNoPatch !== undefined ? { logo_upload_id: logoNoPatch } : {}),
         ...(fotoNoPatch !== undefined ? { photo_upload_id: fotoNoPatch } : {}),
         ...(assinaturaDaGaleria(valores) === assinaturaDaGaleria(base)
@@ -625,6 +729,17 @@ export default function FormularioDaEntrada() {
         } else if (erro.field === 'site_url') {
           e['e-site'] =
             MENSAGEM_DO_SITE[erro.code as CodigoDoSite] ?? MENSAGEM_DO_SITE.site_url_invalid;
+        } else if (erro.field === 'instagram_url') {
+          e['e-instagram'] =
+            MENSAGEM_DO_INSTAGRAM[erro.code as CodigoDoInstagram] ??
+            MENSAGEM_DO_INSTAGRAM.instagram_url_invalid;
+        } else if (erro.field === 'phone_is_whatsapp') {
+          e['e-whatsapp'] =
+            'Informe o telefone comercial para marcar que ele recebe WhatsApp.';
+        } else if (erro.field === 'opening_hours') {
+          e['e-horario'] = `Entre 2 e ${String(LIMITE_DO_HORARIO)} caracteres.`;
+        } else if (erro.field === 'species') {
+          e['e-especies'] = 'Escolha entre cão, gato e outros animais.';
         }
       }
       if (Object.keys(e).length) return mostrar(e);
@@ -905,6 +1020,34 @@ export default function FormularioDaEntrada() {
           ajuda="Com DDD. É o canal que a publicação cobra: precisa estar preenchido para a entrada aparecer em Perto."
         />
 
+        {
+
+}
+        <fieldset
+          className={erros['e-whatsapp'] ? 'field err' : 'field'}
+          aria-describedby="e-whatsapp-ajuda"
+          aria-invalid={erros['e-whatsapp'] ? true : undefined}
+        >
+          <legend className="lab">WhatsApp</legend>
+          <div className="checks">
+            <label className="check">
+              <input
+                type="checkbox"
+                id="e-whatsapp"
+                data-cy="entrada-whatsapp"
+                checked={valores.telefoneEhWhatsapp}
+                onChange={(e) => mudar({ telefoneEhWhatsapp: e.target.checked })}
+              />
+              <span>Este telefone também recebe mensagem no WhatsApp</span>
+            </label>
+          </div>
+          <span className="help" id="e-whatsapp-ajuda">
+            É o mesmo número acima, e não um segundo telefone. Sem telefone preenchido não dá para
+            marcar.
+          </span>
+          {erros['e-whatsapp'] && <ErroDoCampo id="e-whatsapp-erro">{erros['e-whatsapp']}</ErroDoCampo>}
+        </fieldset>
+
         <CampoDeTexto
           id="e-site"
           dataCy="entrada-site"
@@ -915,6 +1058,70 @@ export default function FormularioDaEntrada() {
           erro={erros['e-site']}
           ajuda="Opcional. O endereço completo, começando com https:// — por exemplo https://clinica.exemplo.test/contato. Aparece no app ao lado do telefone. Não substitui o telefone para publicar."
         />
+
+        {
+
+}
+        <CampoDeTexto
+          id="e-instagram"
+          dataCy="entrada-instagram"
+          rotulo="Instagram"
+          valor={valores.instagram}
+          aoMudar={(v) => mudar({ instagram: v })}
+          maximo={LIMITE_DA_URL_DO_INSTAGRAM}
+          semCorrecao
+          erro={erros['e-instagram']}
+          ajuda={`Opcional. O endereço completo do perfil, começando com https:// — por exemplo ${EXEMPLO_DO_INSTAGRAM}. Só @perfil não é aceito. Não substitui o telefone para publicar.`}
+        />
+
+        <CampoDeTexto
+          id="e-horario"
+          dataCy="entrada-horario"
+          rotulo="Horário de funcionamento"
+          valor={valores.horario}
+          aoMudar={(v) => mudar({ horario: v })}
+          maximo={LIMITE_DO_HORARIO}
+          contador
+          erro={erros['e-horario']}
+          ajuda="Opcional, em uma linha só — por exemplo “Seg a Sex, 8h às 18h; sábado, 9h às 13h”. O app mostra o texto como está e não calcula “aberto agora”."
+        />
+
+        {
+
+}
+        <fieldset
+          className={erros['e-especies'] ? 'field err' : 'field'}
+          aria-describedby="e-especies-ajuda"
+          aria-invalid={erros['e-especies'] ? true : undefined}
+        >
+          <legend className="lab">Espécies atendidas</legend>
+          <div className="checks">
+            {ORDEM_DAS_ESPECIES.map((especie) => (
+              <label className="check" key={especie}>
+                <input
+                  type="checkbox"
+                  data-cy={`entrada-especie-${especie}`}
+                  checked={valores.especies.includes(especie)}
+                  onChange={(e) =>
+                    mudar({
+                      especies: e.target.checked
+                        ? ORDEM_DAS_ESPECIES.filter(
+                            (x) => x === especie || valores.especies.includes(x),
+                          )
+                        : valores.especies.filter((x) => x !== especie),
+                    })
+                  }
+                />
+                <span>{ESPECIES[especie]}</span>
+              </label>
+            ))}
+          </div>
+          <span className="help" id="e-especies-ajuda">
+            Opcional. Aparece como etiqueta na página do local, e hoje não é filtro de busca em
+            Perto. Entrada sem nenhuma marcada continua valendo.
+          </span>
+          {erros['e-especies'] && <ErroDoCampo id="e-especies-erro">{erros['e-especies']}</ErroDoCampo>}
+        </fieldset>
 
         {
 }
