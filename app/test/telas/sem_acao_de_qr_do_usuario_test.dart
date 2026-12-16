@@ -487,4 +487,115 @@ void main() {
           'alcanca-la.',
     );
   });
+
+  // =========================================================================
+  // O GERADOR DE QR EXISTE PARA UM DADO, E SO PARA ELE
+  // =========================================================================
+  //
+  // **ESTE GRUPO MUDOU DE CASA EM 16/12/2026, e a mudanca conserta uma perda.**
+  // Ele morava em `telas/qr_do_pet_na_pagina_test.dart`, que era o arquivo do
+  // QR DA PLAQUINHA na ficha do pet. Esse QR saiu do app por decisao do cliente
+  // -- a plaquinha virou NFC --, e o arquivo saiu com ele. **Mas este grupo nao
+  // era sobre a plaquinha:** ele mede a PORTA por onde entra um gerador de QR
+  // local, e o unico QR que o app desenha e o do CONVITE, que continua vivo e
+  // mora nesta tela. Deixa-lo morrer junto teria sido perder cobertura de uma
+  // coisa que ficou, e por isso ele viajou para o arquivo do QR que ele mede.
+  //
+  // Ele mede DECLARACAO e FONTE, e nao comportamento, e isso e deliberado: o
+  // comportamento errado so existe depois de o pacote entrar, e o momento de
+  // reprovar e o do `pub add`, nao o da tela. E uma porta, e portas se cobram
+  // na porta.
+  //
+  // **O CONTRAPESO TROCOU DE FORMA, e e ele que importa.** Ate 15/12 o terceiro
+  // caso era *"o QR da plaquinha continua vindo do servidor"*: ele impedia que
+  // alguem trocasse o PNG autenticado por um gerador local agora que o gerador
+  // existe no binario. Nao ha mais PNG a trocar -- o app nao pede a imagem --,
+  // entao o contrapeso virou o INVARIANTE INTEIRO: `app/lib` desenha UM QR e
+  // busca NENHUM. Se voltar um segundo quadrado, de qualquer origem, um dos
+  // tres casos abaixo reprova.
+  group('o gerador de QR existe para UM dado, e so para ele', () {
+    test('o pubspec nao traz NENHUM outro gerador de QR', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      // `qr_flutter` saiu desta lista em 21/10/2026, quando o convite de conexao
+      // passou a ter um dado que um gerador local pode desenhar: um segredo ao
+      // portador de 256 bits, criado pelo servidor PARA SER MOSTRADO. `qr:`
+      // tambem saiu: ele e a dependencia transitiva de `qr_flutter`, e declara-la
+      // direto criaria a segunda fonte da versao do codificador.
+      const geradores = <String>[
+        'pretty_qr_code',
+        'qr_code_vision',
+        'barcode_widget',
+        'barcode:',
+        'zxing',
+      ];
+      for (final pacote in geradores) {
+        expect(
+          pubspec.contains(pacote),
+          isFalse,
+          reason: 'REPROVA: `$pacote` entrou no aplicativo. Ja existe um '
+              'gerador de QR aqui (`qr_flutter`, pelo convite de conexao), e '
+              'um segundo nao tem o que codificar: o unico dado deste produto '
+              'feito para viajar num quadrado e o token do convite.',
+        );
+      }
+    });
+
+    test('o gerador e usado em UM arquivo so, e e o do convite', () {
+      // PARA DESLIGAR E VER REPROVAR: use `QrImageView` em qualquer outra tela.
+      final usos = Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .where((f) => f.readAsStringSync().contains('QrImageView'))
+          .map((f) => f.path)
+          .toList()
+        ..sort();
+
+      expect(
+        usos,
+        <String>['lib/widgets/qr_do_convite.dart'],
+        reason: 'REPROVA: o gerador de QR e usado fora do widget do convite. '
+            'Ele desenha UM dado -- o token do convite --, e desde 16/12/2026 '
+            'nenhum outro quadrado deste produto existe: o da plaquinha saiu '
+            'das telas quando a plaquinha virou NFC. Achados: $usos',
+      );
+    });
+
+    test('e o app nao BUSCA imagem de QR em lugar nenhum', () {
+      // **O CONTRAPESO, na forma que ele tem desde 16/12/2026.**
+      //
+      // O caso antigo cobrava que o QR da plaquinha VIESSE do servidor, para
+      // ninguem troca-lo por um gerador local. O app nao mostra mais aquele QR,
+      // entao agora o que se cobra e a ausencia dos dois caminhos: nenhuma
+      // chamada a `qr.png` e nenhum `enderecoDaImagemDoQr`.
+      //
+      // **A ROTA DO SERVIDOR CONTINUA DE PE**, e isto nao e descuido: ela esta
+      // no contrato (`api/openapi.yaml`, `getPetTagQrImage`) e serve a
+      // impressao da plaquinha, que nao e trabalho do aplicativo. O que este
+      // caso cobra e que o APP nao volte a pedi-la sem decisao.
+      final chamam = Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .where((f) {
+            final fonte = semComentarios(f.readAsStringSync());
+            return fonte.contains('qr.png') ||
+                fonte.contains('enderecoDaImagemDoQr');
+          })
+          .map((f) => f.path)
+          .toList()
+        ..sort();
+
+      expect(
+        chamam,
+        isEmpty,
+        reason: 'REPROVA: ${chamam.length} arquivo(s) de `app/lib` voltaram a '
+            'pedir a imagem do QR ao servidor: ${chamam.join(', ')}. A rota '
+            'existe para IMPRIMIR a plaquinha, e desde 16/12/2026 o app nao '
+            'exibe esse QR a ninguem -- quem encontra o animal encosta o '
+            'celular na plaquinha, e quem e dono nao tem o que escanear.',
+      );
+    });
+  });
+
 }

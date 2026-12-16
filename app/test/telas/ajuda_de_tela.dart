@@ -808,9 +808,16 @@ Future<DepositoDeIntencaoEmMemoria> abrirOApp(
   /// por `getApplicationCacheDirectory()`, canal de plataforma que trava o
   /// `pumpAndSettle` para sempre, sem mensagem.
   ///
-  /// **Com nulo nenhum caso desta suite toca o disco por causa de imagem**, e
-  /// e isso que mantem o portao do QR (`qr_na_tela_test.dart`, "a imagem nao
-  /// encosta no disco do app") medindo o que ele sempre mediu.
+  /// **Com nulo nenhum caso desta suite toca o disco por causa de imagem.**
+  ///
+  /// Isso mantinha o portao do QR da plaquinha (`qr_na_tela_test.dart`, "a
+  /// imagem nao encosta no disco do app") medindo o que ele sempre mediu.
+  /// **AQUELE ARQUIVO MORREU EM 16/12/2026**, com a imagem que ele media: a
+  /// plaquinha virou NFC e o app nao busca mais o PNG. A garantia de que o nulo
+  /// mantem esta suite longe do disco NAO depende dele -- ela e medida em
+  /// `cache_de_imagens_na_tela_test.dart`, no caso `sem cache no escopo, nada
+  /// muda em relacao a antes`, e o `opt-in` do cache continua valendo para TODA
+  /// imagem com credencial.
   CacheDeImagensNoAparelho? cacheDeImagens,
   /// A MEDICAO do app. Nulo cai na inerte, que e o padrao do `BichuApp`.
   ///

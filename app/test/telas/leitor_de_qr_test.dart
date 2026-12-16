@@ -52,6 +52,58 @@
 // A GEOMETRIA do visor (ha camera atras da moldura?) NAO e medida aqui: ela
 // mora em `leitor_nao_finge_camera_test.dart`, que a mede nos dois sentidos.
 // A TRIAGEM entre os dois QR mora em `caminhos_de_conexao_test.dart`.
+//
+// ===========================================================================
+// OS SETE ARQUIVOS DE TESTE QUE MORRERAM EM 16/12/2026, UM POR UM
+// ===========================================================================
+//
+// A regra desta frente era clara: **nao apagar caso de teste, inverter a
+// isca.** Ela foi seguida em todo arquivo cuja PERGUNTA sobreviveu. Sete
+// arquivos foram apagados mesmo assim, e o motivo e sempre o mesmo: a tela ou o
+// controle que eles mediam saiu inteiro, e uma isca sem sujeito nao e uma isca
+// invertida -- e um caso verde por vacuidade. Este e o inventario, com o que
+// cada um media, para que a perda esteja escrita onde se le e nao so numa
+// mensagem de commit:
+//
+//   - `mascara_do_codigo_da_tag_test.dart` (11 casos): a mascara do campo de 16
+//     simbolos -- quatro grupos de quatro, o hifen que so aparece quando o grupo
+//     fecha, maiusculizacao, colagem com pontuacao, o cursor onde a pessoa
+//     deixou, `I`/`L`/`O` passando intactos porque quem os troca e o servidor.
+//     Nao ha campo.
+//   - `codigo_da_tag_sem_truncar_test.dart` (9 casos): o campo nao ter teto de
+//     16 (o 17o simbolo entra e aparece), `Continuar` com forma invalida nao
+//     gastar chamada ao servidor, e colar nos tres formatos chegar ao servidor.
+//     Nao ha campo nem `Continuar`.
+//   - `teclado_no_campo_do_codigo_test.dart` (3 casos): o MESMO elemento de
+//     campo atravessar o teclado subindo e descendo, sem perder o que foi
+//     digitado. Nao ha campo nem teclado nesta jornada.
+//   - `leitor_abre_sem_teclado_test.dart` (4 casos): o campo montar SEM foco e o
+//     teclado NAO ser pedido a plataforma na abertura -- um leitor que abre com
+//     meia tela coberta de teclado nao le nada. Nao ha campo.
+//   - `codigo_digitado_nao_acusa_a_plaquinha_test.dart` (13 casos): o 404 do
+//     codigo DIGITADO dizer "confira o que voce digitou" em vez de culpar a
+//     plaquinha, e nao vazar para o 400, o 429 nem para o caminho lido pela
+//     camera. Nao ha codigo digitado; o 404 do caminho lido continua medido
+//     neste arquivo.
+//   - `qr_na_tela_test.dart` (12 casos): a imagem do QR da plaquinha na ficha do
+//     pet -- o `Authorization: Bearer` na requisicao, o 401 com `Tentar de
+//     novo`, a imagem nao encostar no disco, e morrer no logout. **A metade do
+//     logout virou prosa datada em `sessao/limpezas_ao_sair_test.dart`**, onde a
+//     entrada do cofre morava.
+//   - `qr_do_pet_na_pagina_test.dart` (9 casos): o QR da plaquinha na ficha e a
+//     porta do gerador local. **TRES DOS NOVE NAO ERAM SOBRE A PLAQUINHA e
+//     foram SALVOS**: o grupo `o gerador de QR existe para UM dado, e so para
+//     ele` mudou de casa para `sem_acao_de_qr_do_usuario_test.dart`, que e o
+//     arquivo do QR que ficou. O contrapeso que cobrava "o QR da plaquinha vem
+//     do servidor" virou o invariante inteiro: `app/lib` desenha UM QR e busca
+//     NENHUM.
+//
+// **O QUE DE FATO SE PERDEU, e vale dizer por extenso:** a cobertura de
+// digitacao de codigo (36 casos nos quatro primeiros arquivos). Ela nao tem
+// para onde ir, porque o produto nao tem mais campo nenhum onde a pessoa copie
+// algo impresso num objeto. Se um dia voltar um codigo digitado -- numa
+// plaquinha de reposicao, por exemplo --, estes arquivos estao no historico de
+// `origin/main` 79dd0b63 e a mascara era `escanear/mascara_do_codigo_da_tag.dart`.
 
 import 'dart:io';
 import 'dart:ui' show Tristate;
