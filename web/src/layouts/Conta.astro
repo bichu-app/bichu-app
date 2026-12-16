@@ -35,7 +35,11 @@ import '../estilos/conta.css';
 import Ilustra from '../componentes/Ilustra.astro';
 import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 import logotipo from '../assets/marca/logo-horizontal.svg';
-import simbolo from '../assets/marca/simbolo-reduzido.svg';
+// O emblema do cartão desenha o símbolo a 72 px, e acima de 48 px a marca manda
+// usar o símbolo COMPLETO. A variante reduzida, que serve o ícone do site e é a
+// certa nos tamanhos pequenos, é amputada de propósito: o próprio `<desc>` dela
+// lista o que sai, o olho-que-pisca, os três bigodes e os dois brilhos.
+import simbolo from '../assets/marca/simbolo.svg';
 import favicon from '../assets/marca/simbolo-reduzido.svg?url';
 import { MARCA, NAVEGACAO, RODAPE_ACHADOR } from '../conteudo/comum.ts';
 import { RODAPE } from '../conteudo/site.ts';

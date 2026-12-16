@@ -210,7 +210,10 @@ button { font: inherit; }
   background: var(--manteiga-100);
   border-radius: var(--r-mancha);
 }
-.conta-emblema__simbolo { width: var(--web-site-px-p60); height: auto; }
+/* 72 px de largura: o símbolo COMPLETO é mais largo que alto (905 por 597), e a
+   essa largura ele tem 47 px de altura, perto dos 46 px de tinta que a variante
+   reduzida ocupava nos 60 px de antes. A marca pede o completo acima de 48 px. */
+.conta-emblema__simbolo { width: var(--web-site-px-p72); height: auto; }
 .conta-cartao:has(.estado__icone--sucesso) .conta-emblema { background: var(--verde-100); border-radius: var(--r-mancha-2); }
 .conta-cartao:has(.estado__icone--alerta) .conta-emblema { background: var(--goiaba-100); }
 
