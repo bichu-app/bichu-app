@@ -39,6 +39,7 @@ import type { ContextoDaRequisicao, DependenciasDeIdentidade } from './dependenc
 import { projetarSessao, type ParDeTokens, type SessionView } from './session-view.js';
 import { projetarFotoDoPerfil, type FotoProjetada } from '../domain/resposta-do-perfil.js';
 import type { Mensagem } from '../ports/mailer.js';
+import { montarEmailDeConfirmacaoDeEmail } from './email-de-confirmacao-de-email.js';
 import { montarEmailDeRedefinicaoDeSenha } from './email-de-redefinicao-de-senha.js';
 import { montarEmailDeSenhaAlterada } from './email-de-senha-alterada.js';
 import { comoIso } from '../../../shared/time/clock.js';
@@ -121,29 +122,15 @@ function montarMensagemDoToken(
   base: string,
   nomeDeExibicao: string | null | undefined,
 ): Mensagem {
-  if (proposito === 'email_verify') {
-    return {
+  if (proposito === 'email_verify' || proposito === 'email_change') {
+    return montarEmailDeConfirmacaoDeEmail({
+      motivo: proposito === 'email_verify' ? 'cadastro' : 'troca',
       para: email,
-      assunto: 'Confirme seu e-mail no Bichu',
-      corpo:
-        `Confirme seu e-mail para liberar o aviso de pet perdido:\n\n` +
-        `${base}/verificar-email?token=${tokenBruto}\n\n` +
-        `O link vale por 24 horas. Se você não criou uma conta no Bichu, ignore esta mensagem.`,
-    };
-  }
-
-  if (proposito === 'email_change') {
-    return {
-      para: email,
-      assunto: 'Confirme seu novo e-mail no Bichu',
-      corpo:
-        `Alguém pediu para passar a usar este endereço na conta do Bichu.\n\n` +
-        `Para confirmar, abra:\n\n` +
-        `${base}/verificar-email?token=${tokenBruto}\n\n` +
-        `O link vale por 24 horas e só pode ser usado uma vez. Até você abrir, ` +
-        `a conta continua usando o endereço anterior.\n` +
-        `Se não foi você que pediu, ignore esta mensagem, nada muda.`,
-    };
+      nomeDeExibicao,
+      baseDoSite: base,
+      tokenBruto,
+      validadeEmMs: VALIDADE_EM_MS[proposito],
+    });
   }
 
   return montarEmailDeRedefinicaoDeSenha({
