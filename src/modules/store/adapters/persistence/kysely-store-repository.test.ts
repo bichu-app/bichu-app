@@ -14,6 +14,7 @@ import {
 
 import type { Db } from '../../../../shared/db/pool.js';
 import type { Database } from '../../../../shared/db/schema.js';
+import type { ItemDaVitrine } from '../../domain/item-da-vitrine.js';
 import type { RecorteDaVitrine } from '../../ports/store-repository.js';
 import {
   comoDataSimples,
@@ -123,6 +124,58 @@ void describe('o endereço do item é COMPOSTO, e o host não vem do item', () =
     const item = await umItem({ partner_host: 'mundo-pet.example' });
     assert.equal(item.targetUrl, 'https://mundo-pet.example/bola-pop-borracha');
     assert.equal(item.imageUrl, 'https://mundo-pet.example/vitrine/bola-pop.jpg');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A DESCRICAO ANULAVEL, NAS DUAS DIRECOES (16/12/2026)
+// ---------------------------------------------------------------------------
+//
+// `store_items.summary` e uma UNIAO DUPLICADA: ela esta escrita em
+// `shared/db/schema.ts` (`string | null`) e de novo nos tipos do dominio
+// (`LinhaDoItem`, `ItemDaVitrine`, `ItemProjetado`). Ate 16/12/2026 os dois
+// lados DISCORDAVAM: o schema dizia `string | null` e o dominio dizia `string`,
+// e NADA acusava, porque este adaptador monta a linha com uma interface escrita
+// a mao em vez de derivar do schema. Quem fazia os dois nao mentirem era o
+// `CHECK store_items_publicado_esta_completo`; solto o CHECK, o nulo passaria
+// reto ate o JSON, calado e sem erro de compilacao.
+//
+// POR ISSO A CONFERENCIA E NOS DOIS SENTIDOS. Uma assercao so de "o dominio
+// aceita o que a coluna da" fica verde se o dominio ALARGAR sozinho (virar
+// `string | null | number`), e uma so de "a coluna cabe no dominio" fica verde
+// se a coluna ESTREITAR sozinha. `Identicos` exige as duas atribuicoes, entao
+// mexer em um lado so reprova a compilacao em vez de reprovar em producao.
+
+/** Verdadeiro so quando os dois tipos se aceitam MUTUAMENTE. */
+type Identicos<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+// Direcao 1, schema -> dominio: o que a coluna pode entregar cabe no dominio.
+// Direcao 2, dominio -> schema: o dominio nao promete nada que a coluna nao de.
+// A atribuicao `= true` so compila quando AS DUAS valem.
+const _aColunaEODominioDizemOMesmo: Identicos<
+  Database['store_items']['summary'],
+  ItemDaVitrine['summary']
+> = true;
+void _aColunaEODominioDizemOMesmo;
+
+void describe('a descrição anulável atravessa o adaptador sem virar outra coisa', () => {
+  // ISCA -- em `kysely-store-repository.ts`, volte `LinhaDoItem.summary` para
+  // `string`. A compilacao reprova na constante acima, e nao aqui: o defeito
+  // desta classe nao e de execucao, e e esse o ponto.
+  void it('`summary` nulo chega nulo em `ItemDaVitrine`, e não vira string vazia', async () => {
+    const item = await umItem({ summary: null });
+    assert.equal(item.summary, null, 'nulo virou outra coisa no meio do caminho');
+  });
+
+  void it('`summary` preenchido continua chegando igual', async () => {
+    const item = await umItem({ summary: 'Bola de borracha atóxica que flutua.' });
+    assert.equal(item.summary, 'Bola de borracha atóxica que flutua.');
+  });
+
+  void it('o resto do item não muda quando falta a descrição', async () => {
+    const item = await umItem({ summary: null });
+    assert.equal(item.title, 'Bola Pop', 'o item continua inteiro sem a descrição');
+    assert.equal(item.targetUrl, 'https://patas-do-bairro.example/bola-pop-borracha');
   });
 });
 

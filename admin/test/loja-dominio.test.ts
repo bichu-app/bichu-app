@@ -38,6 +38,7 @@ import {
   corpoDeAlteracao,
   corpoDeCriacao,
   errosDoServidor,
+  faltaParaPublicar,
   mensagemDoTetoDoProduto,
   NOME_JA_USADO,
   validarProduto,
@@ -158,9 +159,10 @@ describe('formulario de produto', () => {
   });
 
   it('as mensagens da UX 29.4 e 29.10', () => {
+    // `f-desc` SAIU deste conjunto em 16/12/2026: formulario vazio nao tem mais
+    // erro de Descricao, porque descricao vazia virou valida nas DUAS reguas.
     expect(validarProduto(VALORES_VAZIOS, { hoje: '2026-09-28' })).toEqual({
       'f-nome': 'Informe o nome do produto.',
-      'f-desc': 'Escreva uma descrição.',
       'f-categoria': 'Escolha a categoria.',
       'f-especies': 'Marque pelo menos um animal.',
       'f-parceiro': 'Informe o parceiro ou a loja.',
@@ -177,6 +179,59 @@ describe('formulario de produto', () => {
     );
     // Host parecido nao e o do parceiro.
     expect(validarProduto({ ...validos, link: 'https://falsopetcenteraurora.com.br/x' }, hoje)['f-link']).toBeDefined();
+  });
+
+  // -------------------------------------------------------------------------
+  // 16/12: A DESCRICAO DEIXOU DE SER OBRIGATORIA
+  // -------------------------------------------------------------------------
+  //
+  // ISCA -- em `formulario-do-produto.ts`, devolva
+  // `if (v.resumo.trim().length < 2) e['f-desc'] = 'Escreva uma descrição.';`
+  // ao ramo `publicacao` de `validarProduto`, e a linha da `Descrição` a
+  // `faltaParaPublicar`. Os casos abaixo reprovam.
+  //
+  // Os dois portoes do painel sao medidos SEPARADAMENTE porque eles respondem
+  // perguntas diferentes e um pode afrouxar sem o outro: `validarProduto` decide
+  // se o `Publicar` vai ao servidor, e `faltaParaPublicar` escreve a frase que a
+  // tela mostra ANTES de alguem clicar. Afrouxar so o primeiro deixaria a tela
+  // anunciando uma recusa que nao acontece mais.
+
+  describe('a Descrição não é mais obrigatória (16/12/2026)', () => {
+    const completoSemDescricao = { ...validos, resumo: '' };
+
+    it('ISCA: a régua da PUBLICAÇÃO aceita descrição vazia', () => {
+      const hoje = { hostDoParceiro: 'petcenteraurora.com.br', hoje: '2026-09-28' };
+      expect(validarProduto(completoSemDescricao, hoje, 'publicacao')).toEqual({});
+    });
+
+    it('a régua do RASCUNHO continua aceitando, como já aceitava', () => {
+      const hoje = { hostDoParceiro: 'petcenteraurora.com.br', hoje: '2026-09-28' };
+      expect(validarProduto(completoSemDescricao, hoje, 'rascunho')).toEqual({});
+    });
+
+    it('uma letra só continua sendo erro NAS DUAS réguas, e não virou vale-tudo', () => {
+      const hoje = { hostDoParceiro: 'petcenteraurora.com.br', hoje: '2026-09-28' };
+      const umaLetra = { ...validos, resumo: 'a' };
+      const esperado = 'Escreva ao menos duas letras, ou deixe vazio.';
+      expect(validarProduto(umaLetra, hoje, 'publicacao')['f-desc']).toBe(esperado);
+      expect(validarProduto(umaLetra, hoje, 'rascunho')['f-desc']).toBe(esperado);
+    });
+
+    it('só espaços vale como vazio, e não como uma letra', () => {
+      const hoje = { hostDoParceiro: 'petcenteraurora.com.br', hoje: '2026-09-28' };
+      expect(validarProduto({ ...validos, resumo: '   ' }, hoje, 'publicacao')['f-desc']).toBeUndefined();
+    });
+
+    it('ISCA: a frase do que falta NÃO cita mais a Descrição', () => {
+      expect(faltaParaPublicar(VALORES_VAZIOS)).toEqual([
+        'Nome',
+        'Categoria',
+        'Para quais animais',
+        'Parceiro',
+        'Link do produto no parceiro',
+      ]);
+      expect(faltaParaPublicar(completoSemDescricao)).toEqual([]);
+    });
   });
 
   // -------------------------------------------------------------------------

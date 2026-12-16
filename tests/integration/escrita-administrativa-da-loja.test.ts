@@ -804,8 +804,10 @@ void describe('a escrita administrativa da Loja, contra Postgres', () => {
     // isso o rascunho sem parceiro nao desaparece da lista.
     const noPainel = await loja.lerItem(slug);
     assert.equal(noPainel.recurso.partner, null);
+    // `summary` SAIU desta lista em 16/12/2026: a Descricao deixou de ser
+    // obrigatoria para publicar, por decisao do cliente. O rascunho continua
+    // guardando a coluna nula, o que o `assert.deepEqual` da linha acima mede.
     assert.deepEqual(noPainel.recurso.missing_to_publish, [
-      'summary',
       'category',
       'species',
       'partner_slug',
@@ -825,6 +827,85 @@ void describe('a escrita administrativa da Loja, contra Postgres', () => {
         sql`update store_items set active = true, published_at = now() where id = ${id}::uuid`.execute(banco.db),
       /store_items_publicado_esta_completo/,
       'sem este CHECK, produto incompleto entraria na vitrine do app por fora do caso de uso',
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // A DESCRICAO SAIU DO CHECK (16/12/2026), E AS OUTRAS TRES FICARAM
+  // -------------------------------------------------------------------------
+  //
+  // Os tres casos abaixo medem a `20261216000002` NO BANCO, e nao no arquivo.
+  // A licao de 22/09 (ver `conjunto-exato-dos-checks.test.ts`) e exatamente
+  // essa: ler a migracao para saber o que o banco faz reproduz o defeito que o
+  // portao existe para impedir. Aqui quem responde e o `UPDATE`.
+  //
+  // O primeiro caso e a isca da migracao: REVERTA a `20261216000002` (ou
+  // devolva `summary` ao CHECK a mao) e ele reprova com `23514`, que e
+  // justamente o erro que nao tem tratamento em `src/shared/http` e que viraria
+  // um `500`. Os dois seguintes sao o controle do outro lado: afrouxar a
+  // descricao NAO podia afrouxar o resto, e um CHECK apagado em vez de recriado
+  // deixaria os dois verdes por nada.
+
+  void it('ISCA: o banco ACEITA publicar SEM descricao, com as outras tres preenchidas', async () => {
+    const parceiro = await novoParceiro();
+    const criado = await loja.criarItem(autor, {
+      partner_slug: parceiro.slug,
+      title: `Sem descricao ${sufixo()}`,
+      category: 'food',
+      target_url: `https://${parceiro.host}/produto`,
+    });
+    const id = await idDoItem(criado.recurso.slug);
+
+    // `summary` fica NULO de proposito: o caso de uso nem o recebeu.
+    const antes = await banco.db
+      .selectFrom('store_items')
+      .select('summary')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    assert.equal(antes.summary, null, 'o item nasceu sem descricao');
+
+    await sql`update store_items set active = true, published_at = now() where id = ${id}::uuid`.execute(banco.db);
+
+    const depois = await banco.db
+      .selectFrom('store_items')
+      .select(['active', 'summary'])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    assert.equal(depois.active, true, 'REPROVA: o CHECK ainda exige a descricao para publicar');
+    assert.equal(depois.summary, null, 'e continua sem descricao depois de publicado');
+  });
+
+  void it('o CHECK recriado AINDA recusa publicar sem categoria', async () => {
+    const parceiro = await novoParceiro();
+    const criado = await loja.criarItem(autor, {
+      partner_slug: parceiro.slug,
+      title: `Sem categoria ${sufixo()}`,
+      summary: 'Tem descricao, e e a categoria que falta.',
+      target_url: `https://${parceiro.host}/produto`,
+    });
+    const id = await idDoItem(criado.recurso.slug);
+
+    await assert.rejects(
+      () =>
+        sql`update store_items set active = true, published_at = now() where id = ${id}::uuid`.execute(banco.db),
+      /store_items_publicado_esta_completo/,
+      'REPROVA: tirar `summary` do CHECK tirou tambem `category`, ou o CHECK foi APAGADO em vez de recriado',
+    );
+  });
+
+  void it('o CHECK recriado AINDA recusa publicar sem parceiro e sem link', async () => {
+    const criado = await loja.criarItem(autor, {
+      title: `So titulo e descricao ${sufixo()}`,
+      summary: 'Tem descricao, e faltam parceiro e link.',
+      category: 'food',
+    });
+    const id = await idDoItem(criado.recurso.slug);
+
+    await assert.rejects(
+      () =>
+        sql`update store_items set active = true, published_at = now() where id = ${id}::uuid`.execute(banco.db),
+      /store_items_publicado_esta_completo/,
+      'REPROVA: `partner_id` ou `target_path` saiu do CHECK junto com `summary`',
     );
   });
 

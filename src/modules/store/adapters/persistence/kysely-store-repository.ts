@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import type { Db } from '../../../../shared/db/pool.js';
+import type { Database } from '../../../../shared/db/schema.js';
 import {
   enderecoNoParceiro,
   hostDoDestinoDoItem,
@@ -21,7 +22,13 @@ interface LinhaDoItem {
   id: string;
   slug: string;
   title: string;
-  summary: string;
+  /**
+   * `string | null`, como `schema.ts` sempre declarou a coluna. Era `string`
+   * aqui porque o `CHECK store_items_publicado_esta_completo` garantia a
+   * descricao em item publicado, e esta consulta so le publicado; a
+   * `20261216000002` tirou `summary` daquele CHECK e a garantia caiu junto.
+   */
+  summary: string | null;
   category: CategoriaDaVitrine;
   category_label: string;
   subcategory: string | null;
@@ -36,6 +43,28 @@ interface LinhaDoItem {
   price_currency: string | null;
   price_checked_at: Date | string | null;
 }
+
+/**
+ * `LinhaDoItem` E ESCRITA A MAO, E POR ISSO PRECISA DESTA AMARRA.
+ *
+ * Ela descreve o resultado de uma consulta com `sql` cru, entao o TypeScript
+ * nao a confere contra `schema.ts` sozinho: estreitar `summary` de volta para
+ * `string` aqui COMPILA, porque `string` cabe em `string | null` no caminho de
+ * saida. Foi medido em 16/12/2026, com a isca: a unica amarra que existia
+ * (`Identicos` em `kysely-store-repository.test.ts`) pegou o dominio estreitar
+ * e NAO pegou esta interface, que e justamente onde o nulo entra.
+ *
+ * `Igual` exige as DUAS atribuicoes, entao estreitar ou alargar qualquer um dos
+ * lados sozinho reprova a compilacao, em vez de deixar o nulo chegar calado ao
+ * JSON.
+ */
+type Igual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+const _aLinhaBateComAColuna: Igual<
+  LinhaDoItem['summary'],
+  Database['store_items']['summary']
+> = true;
+void _aLinhaBateComAColuna;
 
 /**
  * Escapa os curingas do `LIKE` para que o termo da pessoa seja procurado como
