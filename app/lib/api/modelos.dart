@@ -130,6 +130,22 @@ class Usuario {
 
   bool get cadastroIncompleto => pendencias.isNotEmpty;
 
+  /// **AINDA HA ALGO A CONFIRMAR NESTA CONTA**, e por isso o aviso de cadastro
+  /// incompleto tem como aparecer.
+  ///
+  /// E a PRIMEIRA linha de `decidirAviso`, nomeada: la ela e
+  /// `if (usuario.emailVerificado) return AvisoDecidido.nenhum`. Nomeada
+  /// porque, desde 16/12/2026, ela tambem decide **se o app pergunta `/me` na
+  /// retomada** (ver `ReleituraDoCadastro`), e as duas precisam ser a MESMA
+  /// regra: se o aviso puder aparecer por um criterio que a releitura nao
+  /// cobre, o aviso volta a ser o que so um login novo limpa, que e o defeito
+  /// que a releitura existe para consertar.
+  ///
+  /// Repare no que ela **nao** olha: `emailEntregavel`, `emailPendente` e
+  /// `pendencias` mudam a FORMA do aviso (faixa cheia, troca em curso, linha
+  /// encolhida), e nenhuma delas o faz sumir. Quem some e `email_verified`.
+  bool get faltaConfirmarOEmail => !emailVerificado;
+
   /// **POR QUE ESTA CONTA NÃO APARECERIA numa listagem de pessoas**, ou nulo
   /// para "apareceria".
   ///

@@ -52,10 +52,18 @@ Map<String, dynamic> entradaDoContrato({
   // nao subiu nao o manda. O padrao da massa e o caso que o APK publicado ja
   // le hoje; quem precisa do eixo o passa.
   Object? entityKind,
+  // `kinds` do contrato (`ProfessionalKinds`), as atividades de 1 a 10.
+  //
+  // **Ausente por padrao, e a ausencia e o ponto.** O servidor sempre o manda
+  // (ele e `required` em `DirectoryEntrySummary`); a massa o omite para que a
+  // QUEDA PARA `kind` continue medida por todo caso que usa este helper. Quem
+  // mede varias atividades o passa.
+  List<String>? kinds,
 }) {
   return <String, dynamic>{
     'slug': slug,
     'kind': kind,
+    'kinds': ?kinds,
     'entity_kind': ?entityKind,
     'display_name': displayName,
     'city': city,

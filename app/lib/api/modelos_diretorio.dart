@@ -137,9 +137,9 @@ class VerificacaoDaEntrada {
 class EntradaDoDiretorio {
   const EntradaDoDiretorio({
     required this.slug,
-    required this.atividade,
     required this.nome,
     required this.verificacao,
+    this.atividades = const <AtividadeDoDiretorio>[],
     this.tipoDeEntidade,
     this.cidade,
     this.estado,
@@ -154,7 +154,34 @@ class EntradaDoDiretorio {
   /// A chave. **Nao existe `id`.**
   final String slug;
 
-  final AtividadeDoDiretorio? atividade;
+  /// AS ATIVIDADES da entrada, de 1 a 10, **na ordem do servidor**
+  /// (`DirectoryEntrySummary.kinds`).
+  ///
+  /// Ate 16/12/2026 o cartao da lista lia `kind`, no singular, que o contrato
+  /// define como *"a PRIMEIRA atividade de `kinds`, e ele existe para
+  /// compatibilidade"*. O resultado era o defeito que o cliente relatou: uma
+  /// clinica que tambem faz banho e tosa aparecia na lista como `Clínica` e
+  /// so. A pagina do local sempre leu o array (ver [DetalheDoLocal.atividades]),
+  /// e e por isso que la as tags apareciam todas.
+  ///
+  /// **Vazia e estado possivel**, e nao defeito: um servidor que nao conheca
+  /// `kinds` manda so `kind`, e [atividadesDoJson] cai nele; nao mandando nem
+  /// um nem outro, a lista fica vazia e o cartao desenha o nome sem segmento,
+  /// que e o que ele sempre fez com `kind` ausente.
+  final List<AtividadeDoDiretorio> atividades;
+
+  /// A ATIVIDADE PRINCIPAL: a primeira de [atividades], ou nulo quando nao ha
+  /// nenhuma.
+  ///
+  /// **Derivada, e nao guardada**, pela mesma razao que o servidor a deriva
+  /// (`atividadePrincipal` em `entrada-do-diretorio.ts`): um campo guardado ao
+  /// lado do array e um segundo lugar para a mesma verdade, e e assim que o
+  /// cartao e a pagina passam a discordar. Quem desenha UMA coisa so (o
+  /// glifo de `IconeDoInscrito`) usa isto; quem desenha o segmento usa
+  /// [atividades].
+  AtividadeDoDiretorio? get atividade =>
+      atividades.isEmpty ? null : atividades.first;
+
   final String nome;
   final VerificacaoDaEntrada verificacao;
 
@@ -201,7 +228,7 @@ class EntradaDoDiretorio {
     return EntradaDoDiretorio(
       slug: slug,
       nome: nome,
-      atividade: AtividadeDoDiretorio.porCodigo(json['kind'] as String?),
+      atividades: atividadesDoJson(json),
       verificacao: VerificacaoDaEntrada.doJson(json['verification']),
       tipoDeEntidade: TipoDeEntidade.porCodigo(json['entity_kind']),
       cidade: json['city'] as String?,
@@ -222,6 +249,43 @@ String? urlDeImagem(Object? bruto) {
   if (bruto is! String) return null;
   final limpo = bruto.trim();
   return limpo.isEmpty ? null : limpo;
+}
+
+/// AS ATIVIDADES de uma entrada, lidas de `kinds` **com queda para `kind`**.
+///
+/// Serve a listagem (`DirectoryEntrySummary`) e ao detalhe
+/// (`DirectoryEntryDetail`), que declaram os dois campos com o mesmo
+/// significado. Era um metodo privado de [DetalheDoLocal] ate 16/12/2026, e
+/// foi hoisteado quando o cartao da lista passou a precisar da mesma leitura:
+/// duas copias da queda para `kind` seriam dois lugares para o dia em que uma
+/// delas parasse de cair.
+///
+/// **A QUEDA PARA `kind` NAO E ZELO.** Ela cobre o servidor que ainda nao
+/// publica `kinds` (o campo entrou em 21/10/2026), e sem ela o cartao desenharia
+/// o nome sem segmento nenhum contra um servidor antigo, que e pior do que
+/// desenhar uma atividade so.
+///
+/// A ORDEM e a do servidor, e nao se ordena aqui: o primeiro item e a atividade
+/// principal, e ordenar mostraria uma ordem que ninguem escolheu. Repetido o
+/// servidor nao manda (`uniqueItems: true`), mas repetido nao derruba: a
+/// segunda copia e descartada em vez de virar duas etiquetas iguais.
+List<AtividadeDoDiretorio> atividadesDoJson(Map<String, dynamic> json) {
+  final bruto = json['kinds'];
+  if (bruto is List) {
+    final lidas = <AtividadeDoDiretorio>[];
+    for (final item in bruto) {
+      final atividade = AtividadeDoDiretorio.porCodigo(
+        item is String ? item : null,
+      );
+      if (atividade != null && !lidas.contains(atividade)) {
+        lidas.add(atividade);
+      }
+    }
+    return List<AtividadeDoDiretorio>.unmodifiable(lidas);
+  }
+  return List<AtividadeDoDiretorio>.unmodifiable(<AtividadeDoDiretorio>[
+    ?AtividadeDoDiretorio.porCodigo(json['kind'] as String?),
+  ]);
 }
 
 String? linhaDeLugarDe({String? bairro, String? cidade, String? estado}) {
@@ -790,7 +854,7 @@ class DetalheDoLocal {
       slug: slug,
       nome: nome,
       atividade: AtividadeDoDiretorio.porCodigo(json['kind'] as String?),
-      atividades: _atividadesDoJson(json),
+      atividades: atividadesDoJson(json),
       verificacao: VerificacaoDaEntrada.doJson(json['verification']),
       pontuacao: PontuacaoDoLocal.doJson(json['rating']),
       podeAvaliar: pode is bool ? pode : false,
@@ -811,26 +875,6 @@ class DetalheDoLocal {
     );
   }
 
-  static List<AtividadeDoDiretorio> _atividadesDoJson(
-    Map<String, dynamic> json,
-  ) {
-    final bruto = json['kinds'];
-    if (bruto is List) {
-      final lidas = <AtividadeDoDiretorio>[];
-      for (final item in bruto) {
-        final atividade = AtividadeDoDiretorio.porCodigo(
-          item is String ? item : null,
-        );
-        if (atividade != null && !lidas.contains(atividade)) {
-          lidas.add(atividade);
-        }
-      }
-      return List<AtividadeDoDiretorio>.unmodifiable(lidas);
-    }
-    return List<AtividadeDoDiretorio>.unmodifiable(<AtividadeDoDiretorio>[
-      ?AtividadeDoDiretorio.porCodigo(json['kind'] as String?),
-    ]);
-  }
 }
 
 /// `#/components/schemas/DirectoryReview` do contrato.
