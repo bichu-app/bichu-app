@@ -40,6 +40,7 @@ import { projetarSessao, type ParDeTokens, type SessionView } from './session-vi
 import { projetarFotoDoPerfil, type FotoProjetada } from '../domain/resposta-do-perfil.js';
 import type { Mensagem } from '../ports/mailer.js';
 import { montarEmailDeRedefinicaoDeSenha } from './email-de-redefinicao-de-senha.js';
+import { montarEmailDeSenhaAlterada } from './email-de-senha-alterada.js';
 import { comoIso } from '../../../shared/time/clock.js';
 import { ligarPerfilPublicoExigeApelido } from '../../../shared/perfil-publico/perfil-publico-de-pessoa.js';
 
@@ -141,7 +142,7 @@ function montarMensagemDoToken(
         `${base}/verificar-email?token=${tokenBruto}\n\n` +
         `O link vale por 24 horas e só pode ser usado uma vez. Até você abrir, ` +
         `a conta continua usando o endereço anterior.\n` +
-        `Se não foi você que pediu, ignore esta mensagem — nada muda.`,
+        `Se não foi você que pediu, ignore esta mensagem, nada muda.`,
     };
   }
 
@@ -1126,15 +1127,10 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       // ar devolvia erro a quem tinha acabado de trocar a senha, a página dizia
       // que não salvou e a nova tentativa encontrava o link gasto.
       await avisarSemDerrubar(
-        {
+        montarEmailDeSenhaAlterada({
           para: consumido.enviadoPara,
-          assunto: 'Sua senha do Bichu foi alterada',
-          corpo:
-            'A senha da sua conta no Bichu acabou de ser alterada.\n\n' +
-            'Se foi você, não precisa fazer nada.\n\n' +
-            'Se não foi, peça uma nova senha agora mesmo pelo aplicativo: ' +
-            'quem fez isso entrou com um link enviado para este endereço.',
-        },
+          baseDoSite: deps.baseDaWeb,
+        }),
         consumido.userId,
         contexto,
         'password_reset_done',
@@ -1335,15 +1331,11 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       // A senha JÁ está gravada e as sessões derrubadas: o aviso que não sai
       // fica no log e não vira erro de uma troca que aconteceu.
       await avisarSemDerrubar(
-        {
+        montarEmailDeSenhaAlterada({
           para: conta.email,
-          assunto: 'Sua senha do Bichu foi alterada',
-          corpo:
-            'A senha da sua conta no Bichu acabou de ser alterada, e todas as ' +
-            'sessoes foram encerradas.\n\n' +
-            'Se foi voce, e so entrar de novo com a senha nova.\n\n' +
-            'Se nao foi, peca uma nova senha agora mesmo pelo aplicativo.',
-        },
+          nomeDeExibicao: conta.displayName,
+          baseDoSite: deps.baseDaWeb,
+        }),
         conta.id,
         contexto,
         'password_change_done',
