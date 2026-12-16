@@ -237,14 +237,16 @@ class _RespostaDaLogo extends Fake implements HttpClientResponse {
 EntradaDoDiretorio _entrada({
   required String slug,
   required String nome,
-  AtividadeDoDiretorio? atividade = AtividadeDoDiretorio.clinic,
+  List<AtividadeDoDiretorio> atividades = const <AtividadeDoDiretorio>[
+    AtividadeDoDiretorio.clinic,
+  ],
   String? bairro = 'Pinheiros',
   String? telefone = '+5511987654321',
   String? logo,
 }) {
   return EntradaDoDiretorio(
     slug: slug,
-    atividade: atividade,
+    atividades: atividades,
     nome: nome,
     verificacao: const VerificacaoDaEntrada(
       nivel: NivelDeVerificacao.documento,
@@ -344,11 +346,35 @@ void main() {
         ),
       ),
       _Estado(
+        legenda: 'Três atividades: todas escritas, sem resumo',
+        entrada: _entrada(
+          slug: 'tres-atividades',
+          nome: 'Clínica Santa Bárbara',
+          atividades: const <AtividadeDoDiretorio>[
+            AtividadeDoDiretorio.clinic,
+            AtividadeDoDiretorio.groomer,
+            AtividadeDoDiretorio.store,
+          ],
+          bairro: 'Centro',
+          logo: _urlDaLogo,
+        ),
+      ),
+      _Estado(
+        legenda: 'Dez atividades, o teto do contrato: três e o +7',
+        entrada: _entrada(
+          slug: 'dez-atividades',
+          nome: 'Hospital Veterinário Pinheiros',
+          atividades: AtividadeDoDiretorio.values,
+          bairro: 'Pinheiros',
+          logo: _urlDaLogo,
+        ),
+      ),
+      _Estado(
         legenda: 'Sem logo — o glifo do tipo ocupa o lugar',
         entrada: _entrada(
           slug: 'sem-logo',
           nome: 'Veterinário do Bairro',
-          atividade: AtividadeDoDiretorio.vet,
+          atividades: const <AtividadeDoDiretorio>[AtividadeDoDiretorio.vet],
           bairro: 'Pinheiros',
         ),
       ),
@@ -357,7 +383,9 @@ void main() {
         entrada: _entrada(
           slug: 'bairro-longo',
           nome: 'Hospedagem da Ana',
-          atividade: AtividadeDoDiretorio.sitter,
+          atividades: const <AtividadeDoDiretorio>[
+            AtividadeDoDiretorio.sitter,
+          ],
           bairro: 'Jardim Chácara Inglesa',
           logo: _urlDaLogo,
         ),
@@ -367,7 +395,7 @@ void main() {
         entrada: _entrada(
           slug: 'extremo',
           nome: 'Veterinário do Bairro',
-          atividade: AtividadeDoDiretorio.vet,
+          atividades: const <AtividadeDoDiretorio>[AtividadeDoDiretorio.vet],
           bairro: 'Conjunto Habitacional Teotônio Vilela',
           logo: _urlDaLogo,
         ),
@@ -399,7 +427,10 @@ void main() {
     // maquina hoje, e e por isso que a altura esta aqui e nao num
     // `MediaQuery` -- `MediaQuery` muda o que a arvore LE, nao o tamanho da
     // janela em que ela e disposta.
-    tester.view.physicalSize = const Size(_larguraDaTela * 3, 1600 * 3);
+    // 2200 e nao 1600 desde 16/12/2026: os dois estados de varias atividades
+    // entraram e a coluna cresceu. Altura de sobra nao corta nada; altura de
+    // menos corta, e corta CALADO.
+    tester.view.physicalSize = const Size(_larguraDaTela * 3, 2200 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
