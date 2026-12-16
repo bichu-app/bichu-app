@@ -59,7 +59,6 @@ import 'dart:io';
 import 'package:bichu/telas/perfil/meus_achados.dart';
 import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
-import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/theme/bichu_theme.dart';
 import 'package:bichu/widgets/acao_de_criar_flutuante.dart';
 import 'package:bichu/widgets/item_de_menu.dart';
@@ -1202,12 +1201,25 @@ void main() {
   });
 
   // =========================================================================
-  group('(c) `Pets` nao tem mais o alvo dos tres pontos', () {
-    // Literal: *"na pagina pet, remova o icone dos ..., so deixe o de escanear
-    // a tag"*.
+  group('(c) `Pets` nao tem mais alvo flutuante nenhum', () {
+    // Literal, em 20/10/2026: *"na pagina pet, remova o icone dos ..., so
+    // deixe o de escanear a tag"*.
     //
-    // DESLIGAMENTO: em `abas.dart`, devolva `AcoesDeCriarFlutuantes` com o
-    // `principal` e as `outras`. Os dois casos reprovam.
+    // **E EM 16/12/2026 O DE ESCANEAR A TAG SAIU TAMBEM.** Nao por gosto de
+    // arranjo: a porta era do leitor de PLAQUINHA, e a plaquinha virou NFC --
+    // quem encontra o animal encosta o celular nela e cai na pagina pelo
+    // navegador, sem app e sem conta. O leitor de camera que ficou resolve QR
+    // de CONVITE entre tutores, exige sessao dos dois lados, e a porta dele o
+    // cliente pos no perfil. `Pets` e a secao de quem procura e de quem acha.
+    //
+    // O grupo ficou com TRES casos, e os tres medem ausencias que precisam
+    // andar juntas: nenhum `more_horiz`, nenhum alvo, e **nenhum respiro
+    // sobrando no pe da lista**. A terceira e a que impede o buraco: 72 dp
+    // reservados para um alvo que nao existe seriam faixa morta no pe da unica
+    // lista que a pessoa rola ate o fim procurando um animal.
+    //
+    // DESLIGAMENTO: em `abas.dart`, devolva o `floatingActionButton` de
+    // `Pets`. O segundo e o terceiro caso reprovam.
     testWidgets('o glifo `more_horiz` nao existe na secao', (tester) async {
       await _abrirEmPets(tester);
       expect(
@@ -1219,72 +1231,82 @@ void main() {
       );
     });
 
-    testWidgets('sobrou UM alvo flutuante, e ele e o leitor de UM TOQUE',
+    testWidgets('nao sobrou alvo flutuante nenhum, nem o glifo do leitor',
         (tester) async {
       await _abrirEmPets(tester);
       final alvos = find.byType(FloatingActionButton);
       expect(
         alvos,
-        findsOneWidget,
+        findsNothing,
         reason: 'REPROVA: `Pets` tem '
-            '${alvos.evaluate().length} alvos flutuantes, e o cliente pediu '
-            'UM. Dois alvos sao o arranjo que ele mandou desfazer.',
+            '${alvos.evaluate().length} alvo(s) flutuante(s). O ultimo saiu em '
+            '16/12/2026 com o leitor de plaquinha; se um voltou de proposito, '
+            'o respiro de 72,00 dp tem de voltar com ele, e a conta esta no '
+            'caso logo abaixo.',
       );
       expect(
         find.byType(AcaoDeCriarFlutuante),
-        findsOneWidget,
-        reason: 'REPROVA: o alvo que ficou nao e `AcaoDeCriarFlutuante`. O '
-            'componente de DOIS alvos nao serve mais aqui: a assercao dele '
-            'exige duas acoes secundarias, e nao ha nenhuma.',
+        findsNothing,
+        reason: 'REPROVA: `Pets` ainda monta `AcaoDeCriarFlutuante`. O '
+            'componente ficou sem uso nesta secao, e um alvo invisivel na '
+            'arvore ainda come toque na borda inferior direita.',
       );
-      // `qr_code_scanner` e nao `qr_code_2`: um LE a plaquinha, o outro
-      // EXIBE a propria.
+      // `qr_code_scanner` e nao `qr_code_2`: um LIA a plaquinha, o outro EXIBE
+      // a propria. **Os dois sairam de `Pets`** -- o primeiro era este alvo, e
+      // o segundo era a imagem do QR na tela do pet, que saiu no mesmo dia
+      // porque nao ha mais o que exibir: a plaquinha e NFC.
       expect(
-        find.descendant(of: alvos, matching: find.byIcon(Icons.qr_code_scanner)),
-        findsOneWidget,
-        reason: 'REPROVA: o alvo de `Pets` nao desenha `qr_code_scanner`.',
-      );
-      await tester.tap(alvos);
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(TelaLeitorDeQr),
-        findsOneWidget,
-        reason: 'REPROVA: o alvo que ficou nao abre o leitor. Ele pinta o '
-            'glifo do leitor e nao leva a lugar nenhum.',
+        find.byIcon(Icons.qr_code_scanner),
+        findsNothing,
+        reason: 'REPROVA: `Pets` ainda desenha `qr_code_scanner`. O gesto que '
+            'esse glifo promete -- apontar a camera para uma coleira -- nao '
+            'existe mais no produto.',
       );
     });
 
-    testWidgets('e o respiro do pe da lista continua 72,00 dp', (tester) async {
-      // A invasao e a do alvo mais alto mais os 16 dp de assentamento do
-      // `Scaffold`. **Tirar o segundo alvo tirou LARGURA do canto e nao
-      // altura**, entao o respiro rolavel que ja existia continua pagando a
-      // conta inteira -- o pedido do briefing era confirmar isso, nao supor.
+    testWidgets('e o respiro de 72,00 dp saiu junto com o alvo',
+        (tester) async {
+      // ====================================================================
+      // A CONTA QUE MOROU AQUI, e por que ela virou o contrario dela mesma
+      // ====================================================================
+      //
+      // A invasao era a altura do alvo mais alto mais os 16 dp de assentamento
+      // do `Scaffold`: 56 + 16 = 72,00 dp, pagos com respiro rolavel no
+      // `padding` da lista. Quando o segundo alvo saiu em 20/10, o briefing
+      // pediu para CONFIRMAR e nao supor que o numero nao mudava -- e nao
+      // mudou, porque o que saiu foi LARGURA do canto, e largura nao cobre
+      // item.
+      //
+      // **EM 16/12/2026 SAIU A ALTURA.** O alvo que restava era o leitor de
+      // plaquinha, e nao ha mais alvo em `Pets`. Entao a medida inverteu: o que
+      // se cobra agora e que o respiro tenha ido embora junto. Reservar 72 dp
+      // para um alvo inexistente seria uma faixa morta no pe da lista de
+      // perdidos -- a unica que a pessoa rola ate o fim procurando um animal.
+      //
+      // DESLIGAMENTO: em `TelaDeAba`, devolva `_folgaDaAcaoFlutuante` ao
+      // `padding` do `ListView`. Este caso reprova com os dois numeros.
       await _abrirEmPets(tester);
-      final alvo = tester.getRect(find.byType(FloatingActionButton));
+      expect(
+        find.byType(FloatingActionButton),
+        findsNothing,
+        reason: 'REPROVA (premissa): voltou alvo flutuante a `Pets`, e a '
+            'medida abaixo supoe que nao ha nenhum.',
+      );
       final lista = find
           .descendant(
             of: find.byType(Scaffold),
             matching: find.byType(ListView),
           )
           .first;
-      final corpo = tester.getRect(lista);
       final respiro = (tester.widget<ListView>(lista).padding as EdgeInsets)
           .bottom;
-      final invasao = corpo.bottom - alvo.top;
-      expect(
-        invasao,
-        closeTo(72.0, 0.01),
-        reason: 'REPROVA: o alvo flutuante invade '
-            '${invasao.toStringAsFixed(2)} dp do pe do corpo, e o medido '
-            'continua sendo 72,00 (56 de desenho + 16 de assentamento).',
-      );
       expect(
         respiro,
-        greaterThanOrEqualTo(invasao),
-        reason: 'REPROVA: o pe da lista reserva '
-            '${respiro.toStringAsFixed(2)} dp e o alvo cobre '
-            '${invasao.toStringAsFixed(2)} dp. O ultimo cartao de pet perdido '
-            'termina embaixo dele, em toda rolagem.',
+        lessThan(72.0),
+        reason: 'REPROVA: o pe da lista de `Pets` reserva '
+            '${respiro.toStringAsFixed(2)} dp e nao ha alvo flutuante para '
+            'cobrir nada. Sao 72,00 dp de faixa morta no pe da unica lista '
+            'que a pessoa rola ate o fim procurando um animal perdido.',
       );
     });
   });

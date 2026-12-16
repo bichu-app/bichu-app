@@ -138,7 +138,12 @@ void main() {
   //     `telas/qr_do_convite_em_meus_dados_test.dart`;
   //   - o QR codifica o TOKEN e nenhum identificador interno ->
   //     `telas/qr_do_pet_na_pagina_test.dart`, que leu a fonte da tela morta
-  //     e agora le a do arquivo que hospeda o QR;
+  //     e agora le a do arquivo que hospeda o QR.
+  //     **ESSE ARQUIVO MORREU EM 16/12/2026**, com o QR da plaquinha que ele
+  //     media, e o grupo mudou de casa para
+  //     `telas/sem_acao_de_qr_do_usuario_test.dart` -- que e o arquivo do QR
+  //     que ficou. A cobertura nao se perdeu; o inventario das sete mortes
+  //     esta no cabecalho de `telas/leitor_de_qr_test.dart`;
   //   - `Trocar o meu QR` e `Apagar o meu QR` nao voltam, e NENHUMA revogacao
   //     sai com o QR na tela -> `telas/sem_acao_de_qr_do_usuario_test.dart`,
   //     que tambem seguiu o QR de casa;

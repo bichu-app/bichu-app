@@ -44,7 +44,6 @@ import 'dart:io';
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:bichu/dispositivo/leitor_de_qr.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
-import 'package:bichu/telas/pet/textos_do_cadastro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -190,9 +189,14 @@ void main() {
     required EstadoDaPermissao permissao,
     required LeitorDeQr leitor,
   }) async {
+    // **LOGADO desde 16/12/2026.** A porta do leitor saiu do ramo deslogado
+    // da tela da conta junto com o leitor de plaquinha: o que sobrou conecta
+    // tutor com tutor, e conectar exige as duas contas. Quem acha um animal na
+    // rua encosta o celular na plaquinha e cai no navegador, sem app.
     await abrirOApp(
       tester,
       rede: _semServidor,
+      deposito: depositoLogado(),
       camera: CameraDeTeste(permissao),
       leitorDeQr: leitor,
     );
@@ -355,22 +359,25 @@ void main() {
 
       expect(find.text(TelaLeitorDeQr.tituloSemLeitura), findsOne);
       expect(find.text(TelaLeitorDeQr.explicacaoSemLeitura), findsOne);
-      expect(
-        find.text(TextosDoCadastro.digitarOCodigo),
-        findsOne,
-        reason: 'REPROVA: a tela diz o que nao da para fazer e nao oferece o '
-            'que da. Dizer so a ausencia e um beco com boas maneiras.',
-      );
 
-      // E o caminho que ela oferece precisa CHEGAR no campo. Um botao honesto
-      // que nao abre nada seria a mentira seguinte.
-      await tocar(tester, find.text(TextosDoCadastro.digitarOCodigo));
+      // **O QUE ELA OFERECE MUDOU EM 16/12/2026, e a metade positiva ficou.**
+      // Era `Digitar o código`, com campo de 16 simbolos atras. Nao ha codigo
+      // para digitar: a plaquinha virou NFC e este leitor resolve convite de
+      // tutor. O caminho que sobra para quem nao tem camera e procurar a
+      // pessoa pelo nome na Comunidade, e dizer isso e o que impede a tela de
+      // ser um beco com boas maneiras.
+      expect(
+        find.textContaining('Comunidade'),
+        findsOneWidget,
+        reason: 'REPROVA: a tela diz o que nao da para fazer e nao diz o que '
+            'da. Dizer so a ausencia e um beco com boas maneiras.',
+      );
       expect(
         find.byType(TextField),
-        findsOne,
-        reason: 'REPROVA: `${TextosDoCadastro.digitarOCodigo}` nao abriu o '
-            'campo. A entrada manual e o caminho de igual valor da BICHUS-54, '
-            'e e o unico que funciona neste aparelho.',
+        findsNothing,
+        reason: 'REPROVA: um campo de digitacao voltou a esta tela. O codigo '
+            'de 16 simbolos saiu com o leitor de plaquinha, e um campo que '
+            'voltasse pediria um codigo que nao resolve mais nada.',
       );
     });
   });

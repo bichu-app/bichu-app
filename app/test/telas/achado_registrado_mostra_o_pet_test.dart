@@ -667,42 +667,42 @@ void main() {
       }
     });
 
-    testWidgets('escanear a plaquinha tem destino de verdade', (tester) async {
+    // ESTE CASO INVERTEU EM 16/12/2026. Ele media que a acao `Escanear a
+    // plaquinha` tinha destino de verdade -- que ela abria `TelaLeitorDeQr` e
+    // nao era conselho sem caminho. A acao saiu com o leitor de plaquinha, e o
+    // que ele mede agora e o contrario: que ela NAO voltou, e que ela nao
+    // voltou por um motivo e nao por esquecimento. O leitor que sobrou resolve
+    // convite de conexao, e um botao com aquele rotulo levaria quem esta com um
+    // animal no colo para uma tela que nao serve a ele.
+    testWidgets('escanear a plaquinha NAO tem mais botao, e o passo explica',
+        (tester) async {
       await _abrir(
         tester,
         resultado: ResultadoDoAchado.registrado(achado: _achado()),
       );
 
-      final botao = find.widgetWithText(
-        OutlinedButton,
-        TextosDoAchado.escanearAPlaquinha,
+      expect(
+        find.widgetWithText(OutlinedButton, 'Escanear a plaquinha'),
+        findsNothing,
+        reason: 'REPROVA: a acao `Escanear a plaquinha` voltou a tela. Ela '
+            'abriria o leitor de convite de conexao, que nao resolve codigo '
+            'de tag desde 16/12/2026.',
       );
       expect(
-        botao,
-        findsOneWidget,
-        reason: 'REPROVA NA ANCORA: a acao de escanear nao esta na tela.',
+        find.byType(TelaLeitorDeQr, skipOffstage: false),
+        findsNothing,
+        reason: 'REPROVA: o leitor esta na arvore do desfecho do achado. Ele '
+            'nao tem porta aqui.',
       );
-      await tocar(tester, botao);
 
-      // A assercao e na TELA QUE ABRIU, e nao na presenca do botao: um rotulo
-      // trocado satisfaria a presenca.
-      //
-      // **E na tela e nao na URL**, e a diferenca foi MEDIDA: o desfecho e
-      // alcancado por `push` e o leitor tambem, e
-      // `currentConfiguration.uri` do go_router continua devolvendo o
-      // endereco da rota de BASE (`/rede`) para empilhamento imperativo. Um
-      // `expect` na URL reprovava com a navegacao funcionando -- o pior tipo
-      // de portao, porque manda consertar o que nao esta quebrado.
-      // `TelaLeitorDeQr` na arvore e a prova direta.
+      // E O PASSO 1 CONTINUA, com o gesto que substituiu o botao. Sem esta
+      // metade, apagar o bloco inteiro de "O que fazer agora" passaria.
       expect(
-        find.byType(TelaLeitorDeQr),
+        find.textContaining('Encoste o celular'),
         findsOneWidget,
-        reason:
-            'REPROVA: "${TextosDoAchado.escanearAPlaquinha}" nao abriu o '
-            'leitor de QR. O passo 1 do bloco manda olhar a plaquinha, e um '
-            'passo sem porta e conselho sem caminho -- escanear e o UNICO '
-            'caminho que alcanca o tutor hoje, sem depender do aviso no '
-            'celular que nao funciona.',
+        reason: 'REPROVA: o passo 1 sumiu junto com o botao. Ele e o unico '
+            'caminho que alcanca o tutor sem depender do aviso no celular -- '
+            'que nao funciona --, e o que mudou nele foi o GESTO.',
       );
     });
   });

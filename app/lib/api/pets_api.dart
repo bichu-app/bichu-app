@@ -154,15 +154,11 @@ class PetsApi implements IntencaoEConfirmacaoDePet {
         .toList(growable: false);
   }
 
-  /// O endereco de `GET /pets/{petId}/tags/{tagId}/qr.png`.
-  String enderecoDaImagemDoQr({required String petId, required String tagId}) {
-    return _api
-        .enderecoDe(
-          '/pets/${Uri.encodeComponent(petId)}'
-          '/tags/${Uri.encodeComponent(tagId)}/qr.png',
-        )
-        .toString();
-  }
+  // `enderecoDaImagemDoQr` SAIU EM 16/12/2026. A rota
+  // `GET /pets/{petId}/tags/{tagId}/qr.png` CONTINUA no contrato e no
+  // servidor -- tira-la de la arrasta os tres clientes gerados e e frente
+  // propria --, mas o app deixou de pedir a imagem: a plaquinha virou NFC e
+  // nenhuma tela do dono desenha mais o quadrado.
 
   /// `POST /pets/{petId}/tags`.
   Future<TagEmitida> emitirTag({

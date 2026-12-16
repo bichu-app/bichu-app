@@ -10,7 +10,7 @@ O Bichu é uma plataforma desenvolvida e oferecida pela Tecla Consulting Ltda, C
 
 ## 2. O que é o Bichu
 
-O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC e QR que você prende na coleira. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
+O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC que você prende na coleira e na qual quem encontra o animal encosta o celular. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
 
 ## 3. Quem pode usar
 
@@ -31,12 +31,12 @@ O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC e QR qu
 
 - Você é responsável pelas informações do seu pet e deve ter o direito de cadastrá-lo, como tutor ou com autorização de quem é.
 - **O código da plaquinha funciona como uma chave:** quem está com ela consegue abrir a página do seu pet e avisar você. Se perder a plaquinha, ou desconfiar que ela foi copiada, revogue a tag no app. Tag revogada deixa de funcionar e não volta.
-- O cartão de manejo é **público por natureza**: ele aparece para quem escaneia a plaquinha. Não escreva nele o que você não quer que um estranho leia.
+- O cartão de manejo é **público por natureza**: ele aparece para quem encosta o celular na plaquinha. Não escreva nele o que você não quer que um estranho leia.
 - Para transferir um pet a outra pessoa, use a transferência do app. A troca só vale depois que a outra pessoa aceita e do prazo de cancelamento.
 
 ## 6. Pet perdido e pet encontrado
 
-- Ao marcar o pet como perdido, o Bichu pode avisar pessoas com conta que estejam a até 5 km do último ponto informado e que deixaram as notificações ligadas. Sem um ponto, o alerta da vizinhança não é disparado, mas o caso continua valendo para quem escanear a plaquinha.
+- Ao marcar o pet como perdido, o Bichu pode avisar pessoas com conta que estejam a até 5 km do último ponto informado e que deixaram as notificações ligadas. Sem um ponto, o alerta da vizinhança não é disparado, mas o caso continua valendo para quem encostar o celular na plaquinha.
 - O alerta mostra o bairro, nunca o ponto exato.
 - Existem limites de alertas e de avisos, para proteger você e a vizinhança de excesso e de abuso.
 - Quem encontrou um animal pode avisar pela plaquinha, sem conta, ou registrar o achado pelo app, com conta. O Bichu pode sugerir que um achado é o seu pet, mas **quem confirma é sempre você**.

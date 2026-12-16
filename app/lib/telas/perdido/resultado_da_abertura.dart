@@ -63,7 +63,7 @@ class TelaCasoAberto extends StatelessWidget {
       'Este caso não vai ter alerta para a vizinhança: o alerta precisa de um '
       'ponto no mapa para medir os 5 km, e este caso foi aberto só com o '
       'bairro. O que continua funcionando: a lista pública de pets perdidos e '
-      'a plaquinha com QR.';
+      'a plaquinha na coleira.';
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +150,7 @@ class _AlcanceDoCaso extends StatelessWidget {
       EstadoDoAlcance.calculado when (alerta.destinatarios ?? 0) == 0 =>
         'Ainda não temos tutores cadastrados por perto. O caso continua '
             'valendo: $nomeDoPet está na lista de pets perdidos, e quem '
-            'escanear a plaquinha chega direto em você.',
+            'encostar o celular na plaquinha chega direto em você.',
       EstadoDoAlcance.calculado =>
         'Avisamos ${alerta.destinatarios} '
             '${alerta.destinatarios == 1 ? 'tutor' : 'tutores'} num raio de '

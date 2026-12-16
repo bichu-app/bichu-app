@@ -214,10 +214,17 @@ void main() {
         expect(
           provedores.whereType<NetworkImage>(),
           hasLength(1),
+          // O EXEMPLO MUDOU EM 16/12/2026, A REGRA NAO. Era a imagem do QR da
+          // tag, que carregava a credencial nos pixeis (ADR-0004): ela saiu do
+          // app com a decisao da plaquinha NFC, e `qr_na_tela_test.dart`, que
+          // media o disco dela, morreu junto. O `opt-in` continua sendo a
+          // regra, e agora o exemplo vivo e a foto de PESSOA -- ela e privada e
+          // o portao do logout dela esta em `sessao/limpezas_ao_sair_test.dart`,
+          // no grupo `a foto de PESSOA em disco morre no logout`.
           reason: 'REPROVA: a chamada SEM chave deixou de ser `NetworkImage`. '
-              'O cache precisa ser OPT-IN: a imagem do QR da tag carrega a '
-              'credencial nos pixeis (ADR-0004) e nao pode encostar no disco, '
-              'e ha portao medindo isso em `qr_na_tela_test.dart`.',
+              'O cache precisa ser OPT-IN: imagem com credencial ou com dado '
+              'privado nao pode encostar no disco sem quem a pediu dizer que '
+              'pode (ADR-0004).',
         );
       },
     );

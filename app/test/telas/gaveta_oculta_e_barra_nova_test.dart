@@ -35,7 +35,6 @@ import 'package:bichu/telas/conexoes/tela_de_conexoes.dart';
 import 'package:bichu/telas/achado/tela_registrar_achado.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/telas/conexoes/tela_minhas_conexoes.dart';
-import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/meus_eventos.dart';
 import 'package:bichu/telas/perfil/tela_dados_pessoais.dart';
 import 'package:bichu/telas/pet/tela_cadastrar_identificacao.dart';
@@ -1065,10 +1064,18 @@ void main() {
       //
       // O que ele mede de verdade é o que SOBROU no registro: o inventário de
       // 27.5 continua inteiro, e é dele que a reinstalação vai sair.
+      // **54 -> 53 EM 16/12/2026, e e a primeira BAIXA de linha.** A linha de
+      // `Escanear uma tag` em `Pets` foi apagada: o leitor de plaquinha saiu do
+      // app por decisao do cliente (a plaquinha virou NFC e abre no navegador),
+      // e `Pets` nao tem mais essa porta nem como reserva. A linha GEMEA, em
+      // `Perfil`, ficou -- com o rotulo novo `Ler o QR de um tutor` --, porque
+      // o destino continua existindo e serve conexao entre tutores. O racional
+      // completo esta em `gaveta_com_submenus_test.dart`, no caso do
+      // inventario.
       final inventario = RegistroDeSubDestinos.todos;
       expect(
         inventario,
-        hasLength(54),
+        hasLength(53),
         reason: 'REPROVA: o inventário de 27.5 tem ${inventario.length} '
             'linha(s). Ele tinha 52 e foi a 53 em 19/10: as oito linhas de '
             '`Perto` mudaram de chave para `Rede` (a contagem não muda com '
@@ -1138,11 +1145,17 @@ void main() {
       // UX, `Convidar vizinhos`) porque a TELA dela MORREU por decisao do
       // cliente -- o QR foi para dentro de `Meus dados` e o placar foi com
       // ele. A funcao nao se perdeu; o que ela perdeu foi o atalho de gaveta.
+      // OITO -> SETE em 16/12/2026, e e a SEGUNDA queda desta lista. A linha de
+      // `Escanear uma tag` em `Pets` foi APAGADA, e nao desceu para
+      // `planejada` como `Convide tutores` em 28/10: o produto nao tem mais
+      // essa porta nem como reserva. **A funcao nao se perdeu** -- o destino
+      // continua vivo pela linha de `Perfil`, com o rotulo `Ler o QR de um
+      // tutor`.
       expect(
         vivos,
-        hasLength(8),
+        hasLength(7),
         reason: 'REPROVA: o registro tem ${vivos.length} item(ns) vivo(s) e '
-            'não 8: $vivos. Cada um precisa de uma casa nomeada neste grupo. '
+            'não 7: $vivos. Cada um precisa de uma casa nomeada neste grupo. '
             'Item novo sem caso aqui é função que pode desaparecer no próximo '
             'diff grande, porque a gaveta já não a mostra.',
       );
@@ -1164,13 +1177,21 @@ void main() {
       // e isso que prova que o que saiu foi um DESTINO inteiro
       // (`/perfil/convide-tutores`, que morreu com a tela) e nao um segundo
       // nome para um destino que continua existindo.
+      // SETE -> SETE em 16/12/2026, e **os dois numeros NAO cairam juntos
+      // desta vez**: esse e o fato que o caso registra. A linha apagada era a
+      // SEGUNDA porta para um destino que continua existindo, entao `vivos`
+      // caiu de 8 para 7 e os destinos distintos ficaram em 7. Antes havia uma
+      // duplicata legitima (`Escanear uma tag` em `Pets` e em `Perfil`,
+      // apontando para a mesma rota) e agora nao ha nenhuma: **cada item vivo
+      // tem um destino so, e cada destino tem um item so.**
       expect(
         vivos.toSet(),
         hasLength(7),
-        reason: 'REPROVA: os oito itens vivos apontam para '
-            '${vivos.toSet().length} destinos distintos, e são 7 -- '
-            '`Escanear uma tag` tem duas linhas de propósito, e é a ÚNICA '
-            'duplicata legítima.',
+        reason: 'REPROVA: os sete itens vivos apontam para '
+            '${vivos.toSet().length} destinos distintos, e são 7 -- desde '
+            '16/12/2026 não há duplicata nenhuma neste menu. Se este número '
+            'cair sem `vivos` cair junto, alguém pôs um segundo nome para um '
+            'destino que já tinha um.',
       );
     });
 
@@ -1205,84 +1226,35 @@ void main() {
     // casca" era mais fraco e, desde 20/10, FALSO: a tela empilhada tem barra
     // de baixo agora, e um caso que olhasse a ausencia dela reprovaria por um
     // motivo que nao e o da isca.
-    testWidgets(
-      '`Escanear uma tag` e a UNICA acao flutuante de `Pets`, e e de UM TOQUE',
-      (tester) async {
-        // **A ISCA DOS DOIS PEDIDOS DELE, e ela mede tres coisas:** que o
-        // alvo e UM so (20/10), que o toque abre o leitor, e que ele abre o
-        // leitor **direto** -- sem folha no meio (19/10). Um caso que so
-        // medisse o destino ficaria verde com a acao de volta dentro de uma
-        // folha, que e o arranjo que ele mandou desfazer duas vezes.
-        //
-        // DESLIGAMENTO: em `abas.dart`, troque `AcaoDeCriarFlutuante` de volta
-        // por `AcoesDeCriarFlutuantes` com as duas secundarias. Este caso
-        // reprova na contagem de alvos.
-        tester.view.physicalSize = const Size(1125, 3000);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-
-        await abrirOApp(
-          tester,
-          rede: redeDasCincoListagens,
-          deposito: depositoLogado(),
-        );
-        await tester.tap(find.widgetWithText(NavigationDestination, 'Pets'));
-        await tester.pumpAndSettle();
-
-        final alvos = find.byType(FloatingActionButton);
-        expect(
-          alvos,
-          findsOneWidget,
-          reason: 'REPROVA: a seção `Pets` tem '
-              '${alvos.evaluate().length} alvos flutuantes, e o cliente pediu '
-              'UM: *"na pagina pet, remova o icone dos ..., so deixe o de '
-              'escanear a tag"*.',
-        );
-        expect(
-          find.byIcon(Icons.more_horiz),
-          findsNothing,
-          reason: 'REPROVA: `Pets` ainda desenha `more_horiz`, o glifo do '
-              'alvo que ele mandou remover em 20/10.',
-        );
-
-        // **O GLIFO É `qr_code_scanner` e não `qr_code_2`**, e a distinção é a
-        // mesma do item de gaveta que esta porta substitui: um LÊ uma
-        // plaquinha, o outro EXIBE a própria. Esta porta lê.
-        expect(
-          find.descendant(
-            of: alvos,
-            matching: find.byIcon(Icons.qr_code_scanner),
-          ),
-          findsOneWidget,
-          reason: 'REPROVA: o alvo flutuante de `Pets` não desenha '
-              '`qr_code_scanner`. `qr_code_2` é EXIBIR a plaquinha do próprio '
-              'pet, e esta porta LÊ a de um bicho na rua.',
-        );
-
-        // **O NOME ACESSÍVEL DIZ O VERBO, e não "adicionar".** O `tooltip` é
-        // de onde o Flutter publica o nome da árvore de semântica; sem ele o
-        // leitor de tela anuncia só "botão".
-        expect(
-          tester.widget<FloatingActionButton>(alvos).tooltip,
-          'Escanear uma tag',
-          reason: 'REPROVA: o nome acessível do alvo flutuante não é o verbo '
-              'do que o toque faz. `Adicionar` diria o que o app faz com o '
-              'resultado, e quem usa leitor de tela ouviria uma palavra que '
-              'não descreve nada do que vem depois do toque.',
-        );
-
-        await tester.tap(alvos);
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byType(TelaLeitorDeQr),
-          findsOneWidget,
-          reason: 'REPROVA: o alvo flutuante de `Pets` não abriu o leitor de '
-              'QR. Ele pinta o glifo do leitor e não leva a lugar nenhum: a '
-              'função continua perdida, agora com um ícone em cima dela.',
-        );
-      },
-    );
+    // ========================================================================
+    // A FORMA MUDOU TRES VEZES, e as tres foram decisao dele
+    // ========================================================================
+    //
+    // O caso que morava aqui era a ISCA DOS DOIS PEDIDOS DELE: que o alvo
+    // flutuante de `Pets` fosse UM so (20/10), que o toque abrisse o leitor, e
+    // que o abrisse DIRETO, sem folha no meio (19/10). Ele media tres coisas
+    // porque um caso que so medisse o destino ficaria verde com a acao de volta
+    // dentro de uma folha, que e o arranjo que ele mandou desfazer duas vezes.
+    //
+    // **EM 16/12/2026 O ALVO SAIU, e com ele o caso.** A porta era do leitor de
+    // PLAQUINHA, e a plaquinha virou NFC: encostar o celular nela abre a pagina
+    // do pet no navegador, sem passar por tela nenhuma do app. O leitor de
+    // camera que sobrou le QR de CONVITE entre tutores, e a porta dele mora no
+    // perfil, perto do convite -- *"nos eventos, um usuario pode escanear o
+    // celular do outro no perfil/pet para abrir a pagina e eles se
+    // adicionarem"*. `Pets` e a secao de quem procura e de quem acha, nao a de
+    // conhecer gente.
+    //
+    // **O QUE SOBROU DO CASO ESTA NO GRUPO ACIMA**, no caso `o alvo SAIU, e o
+    // respiro do pé saiu com ele`: la se mede que `Pets` nao tem alvo nenhum E
+    // que os 72,00 dp de respiro sairam junto. As duas metades ficam no mesmo
+    // lugar de proposito -- a ausencia do alvo sem a devolucao do respiro e
+    // faixa morta, e a devolucao do respiro sem a ausencia do alvo e item
+    // escondido.
+    //
+    // E a porta NOVA do leitor tem casa propria: `criar_e_icone_na_barra_test`
+    // mede que ela se anuncia na tela da conta, e `casca_de_cinco_secoes_test`
+    // que ela chega ao leitor.
 
     testWidgets(
         '`Registrar achado avulso` e alcancavel pela FOTO, na casa nova dela',
@@ -1394,26 +1366,33 @@ void main() {
     });
 
     testWidgets(
-      'o alvo que ficou e UM, e a invasão do pé continua 72,00 dp',
+      'o alvo SAIU, e o respiro do pé saiu com ele',
       (tester) async {
         // ====================================================================
-        // O CRITÉRIO 3 DO BRIEFING DE 19/10, confirmado depois de 20/10
+        // O CRITÉRIO 3 DO BRIEFING DE 19/10, E O FIM DELE EM 16/12/2026
         // ====================================================================
         //
-        // O alvo flutuante invade os últimos 72,00 dp da lista (56 de desenho
-        // + 16 de assentamento do `Scaffold`), pagos com respiro rolável no
-        // `padding`. Com DOIS alvos na mesma linha a invasão continuava 72,00
-        // -- a altura é a do alvo mais alto --, e **tirar o segundo em 20/10
-        // tirou LARGURA do canto e não altura**: a conta não mudou, e o
-        // briefing pediu para confirmar isso em vez de supor.
+        // O alvo flutuante de `Pets` invadia os últimos 72,00 dp da lista (56
+        // de desenho + 16 de assentamento do `Scaffold`), pagos com respiro
+        // rolável no `padding`. O briefing de 19/10 pediu para CONFIRMAR, e não
+        // supor, que tirar o alvo secundário em 20/10 não mexia nesse número:
+        // ele era LARGURA do canto, e largura não cobre item.
         //
-        // (Empilhados em coluna seriam `56 + 16 + 56 = 128` dp de altura e a
-        // invasão iria a 144,00 -- um terço da altura visível da lista em
-        // 320 x 568 dp. Foi por isso que eles ficaram na mesma linha enquanto
-        // eram dois.)
+        // **O ALVO QUE RESTAVA SAIU INTEIRO EM 16/12/2026.** Ele era `Escanear
+        // uma tag`, a porta primária do leitor de plaquinha, e a decisão do
+        // cliente deste dia tirou essa porta do app: a plaquinha virou NFC e
+        // encostar o celular nela abre a página no navegador. `Registrar achado
+        // avulso` e `Cadastrar pet` já tinham mudado para o menu do perfil em
+        // 20/10, então `Pets` ficou sem alvo nenhum.
         //
-        // DESLIGAMENTO: em `TelaDeAba`, tire `_folgaDaAcaoFlutuante` do
-        // `padding` do `ListView`. O segundo `expect` reprova com os dois
+        // **O CASO NÃO VIROU UM `findsNothing` SOLTO, e é esse o ponto.** Ele
+        // mede as duas metades do mesmo fato, porque uma sem a outra é defeito:
+        // não há alvo, E o respiro que o pagava não ficou. Setenta e dois dp de
+        // faixa morta no pé da lista de perdidos -- a única que a pessoa rola
+        // até o fim procurando um animal -- seriam um buraco pago por nada.
+        //
+        // DESLIGAMENTO: em `TelaDeAba`, faça `_folgaDaAcaoFlutuante` entrar no
+        // `padding` mesmo sem alvo. O segundo `expect` reprova com os dois
         // números na mensagem.
         await abrirOApp(
           tester,
@@ -1423,55 +1402,38 @@ void main() {
         await tester.tap(find.widgetWithText(NavigationDestination, 'Pets'));
         await tester.pumpAndSettle();
 
-        final alvos = find.byType(FloatingActionButton);
         expect(
-          alvos,
-          findsOneWidget,
-          reason: 'REPROVA: `Pets` tem ${alvos.evaluate().length} alvos '
-              'flutuantes. O cliente pediu UM em 20/10, e a conta da invasão '
-              'abaixo é a de um alvo só.',
-        );
-        final alvo = tester.getRect(alvos);
-
-        // (1) O PISO DE 48 dp do SC 2.5.8.
-        //
-        // `FloatingActionButton.small` (40 x 40) seria o padrão do Material
-        // para um alvo secundário e FURA o piso. O que ficou tem 56.
-        expect(
-          alvo.shortestSide,
-          greaterThanOrEqualTo(BichuAlvoDeToque.min),
-          reason: 'REPROVA: o alvo flutuante mede ${alvo.shortestSide} dp no '
-              'menor lado, abaixo do piso de ${BichuAlvoDeToque.min} dp do '
-              'SC 2.5.8. `FloatingActionButton.small` tem 40 e não serve.',
+          find.byType(FloatingActionButton),
+          findsNothing,
+          reason: 'REPROVA: `Pets` voltou a ter alvo flutuante. Se ele voltou '
+              'de propósito, o respiro de 72,00 dp tem de voltar com ele, e a '
+              'conta dos 56 + 16 está no corpo deste caso.',
         );
 
-        // (2) A INVASÃO, e o RESPIRO que a paga.
+        // O CONTROLE: a lista está mesmo montada. Sem ele o caso ficaria verde
+        // numa tela que não carregou, e aí "não há alvo" não prova nada.
         final lista = find
             .descendant(
               of: find.byType(Scaffold),
               matching: find.byType(ListView),
             )
             .first;
-        final corpo = tester.getRect(lista);
+        expect(
+          lista,
+          findsOneWidget,
+          reason: 'REPROVA (controle): a lista de `Pets` não montou, então a '
+              'ausência medida acima não diz nada sobre o alvo flutuante.',
+        );
+
         final respiro =
             (tester.widget<ListView>(lista).padding as EdgeInsets).bottom;
-        final invasao = corpo.bottom - alvo.top;
-        expect(
-          invasao,
-          closeTo(72.0, 0.01),
-          reason: 'REPROVA: o alvo flutuante invade '
-              '${invasao.toStringAsFixed(2)} dp do pé do corpo, e o medido é '
-              '72,00 (56 de desenho + 16 de assentamento). Tirar o alvo '
-              'secundário em 20/10 não podia mexer neste número: ele era '
-              'LARGURA do canto, e largura não cobre item.',
-        );
         expect(
           respiro,
-          greaterThanOrEqualTo(invasao),
-          reason: 'REPROVA: o pé da lista reserva '
-              '${respiro.toStringAsFixed(2)} dp e o alvo cobre '
-              '${invasao.toStringAsFixed(2)} dp. O último cartão de pet '
-              'perdido termina embaixo dele, em toda rolagem.',
+          BichuEspaco.e4,
+          reason: 'REPROVA: o pé da lista de `Pets` reserva '
+              '${respiro.toStringAsFixed(2)} dp e não há alvo flutuante para '
+              'cobrir nada. São 72,00 dp de faixa morta no pé da única lista '
+              'que a pessoa rola até o fim procurando um animal perdido.',
         );
       },
     );

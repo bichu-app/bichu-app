@@ -38,7 +38,6 @@ import 'dart:typed_data';
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:bichu/telas/avisos/antessala_de_aviso.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
-import 'package:bichu/telas/pet/textos_do_cadastro.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
 import 'package:bichu/theme/bichu_theme.dart';
 import 'package:bichu/widgets/botao_primario.dart';
@@ -106,8 +105,17 @@ void main() {
   // tela de abertura que existe, e a medida continua valendo palavra por
   // palavra.
   //
-  // ISCA: devolva `SizedBox(height: BichuEspaco.e6)` a abertura de
-  // `_Digitacao` e o caso reprova com os dois retangulos na mensagem.
+  // **OS DOIS ESTADOS TROCARAM EM 16/12/2026, e a medida nao.** Eram `sem
+  // leitura` e `digitando`: o segundo abria o campo de 16 simbolos, e foi nele
+  // que o `Fechar` caiu em cima do titulo. Nao ha mais campo -- a plaquinha
+  // virou NFC e este leitor resolve convite de tutor. Os dois estados de TEXTO
+  // que restaram sao `permissao negada` e `sem leitor embarcado`, e sao eles
+  // que o caso percorre agora. O defeito que ele pega e o mesmo: texto
+  // desenhado embaixo de um alvo sobreposto.
+  //
+  // ISCA: tire o `SizedBox(height: BichuEspaco.e10)` da abertura de
+  // `_SemCamera` (`tela_leitor_de_qr.dart`) e o caso reprova com os dois
+  // retangulos na mensagem.
   //
   // O caso roda nos TRES aparelhos de proposito, inclusive no retangulo
   // limpo, e a razao e o diagnostico: este defeito **nao e de area segura**.
@@ -122,25 +130,23 @@ void main() {
     Aparelho.iphone,
     Aparelho.android,
   ]) {
-    for (final digitando in <bool>[false, true]) {
-      final estado = digitando ? 'digitando' : 'sem leitura';
+    for (final semLeitor in <bool>[false, true]) {
+      final estado = semLeitor ? 'sem leitor embarcado' : 'permissao negada';
       testWidgets(
           'a saida sobreposta do leitor nao cobre texto nenhum '
           '($estado, ${a.nome})', (tester) async {
         aparelho(tester, a);
 
+        // **LOGADO desde 16/12/2026**: a porta do leitor saiu do ramo
+        // deslogado da tela da conta junto com o leitor de plaquinha.
         await abrirOApp(
           tester,
           rede: _semServidor,
+          deposito: depositoLogado(),
           camera: CameraDeTeste(EstadoDaPermissao.negada),
+          leitorDeQr: LeitorDeQrDeTeste(embarcado: !semLeitor),
         );
         await irAoLeitorDeQr(tester);
-        if (digitando) {
-          await tester.tap(
-            find.widgetWithText(BotaoPrimario, TextosDoCadastro.digitarOCodigo),
-          );
-          await tester.pumpAndSettle();
-        }
 
         final saida = tester.getRect(find.byTooltip('Fechar'));
         final cobertos = <String>[];
