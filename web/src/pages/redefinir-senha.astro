@@ -6,8 +6,8 @@ import Estado from '../componentes/Estado.astro';
 import Icone from '../componentes/Icone.astro';
 import BotaoEnviar from '../componentes/BotaoEnviar.astro';
 import ScriptDeEnvio from '../componentes/ScriptDeEnvio.astro';
-import { clienteDaApi, executar } from '../api/chamar.ts';
-import { telaAoConferirLink, telaAoSalvarSenha, type TelaDaSenha } from '../dominio/telas-de-conta.ts';
+import { TEMPO_LIMITE_AO_SALVAR_SENHA_MS, clienteDaApi, executar } from '../api/chamar.ts';
+import { DEPOIS_DE_SALVAR, telaAoConferirLink, telaAoSalvarSenha, telaSemToken, type TelaDaSenha } from '../dominio/telas-de-conta.ts';
 import { espera } from '../dominio/texto-do-pet.ts';
 import { REDEFINIR_SENHA as T, COMUM_PUBLICO } from '../conteudo/conta.ts';
 
@@ -16,7 +16,6 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
 let cliente: string | undefined;
 try { cliente = Astro.clientAddress; } catch { cliente = undefined; }
-const api = clienteDaApi(Astro.request, cliente);
 
 let token = Astro.url.searchParams.get('token') ?? '';
 let tela: TelaDaSenha;
@@ -26,33 +25,36 @@ if (Astro.request.method === 'POST') {
   const t = formulario?.get('token');
   const senha = formulario?.get('new_password');
   token = typeof t === 'string' ? t : '';
+  // Salvar tem limite proprio (ver `TEMPO_LIMITE_AO_SALVAR_SENHA_MS`).
+  const api = clienteDaApi(Astro.request, cliente, TEMPO_LIMITE_AO_SALVAR_SENHA_MS);
   const r = await executar(() =>
     api.POST('/auth/password-reset/confirm', { body: { token, new_password: typeof senha === 'string' ? senha : '' } }),
   );
   tela = telaAoSalvarSenha(r);
+  // Salvou: a tela de sucesso e um GET, sem o token no endereco.
+  if (tela.tela === 'alterada') {
+    return new Response(null, {
+      status: 303,
+      headers: { Location: DEPOIS_DE_SALVAR, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+    });
+  }
 } else if (!token) {
-  tela = { tela: 'expirado', http: 400 };
+  tela = telaSemToken(Astro.url.searchParams);
 } else {
+  const api = clienteDaApi(Astro.request, cliente);
   const r = await executar(() => api.GET('/public/password-reset/{token}', { params: { path: { token } } }));
   tela = telaAoConferirLink(r);
 }
 Astro.response.status = tela.http;
 if (tela.http >= 500) Astro.response.headers.set('Retry-After', '10');
 
-const mostraFormulario = tela.tela === 'formulario' || tela.tela === 'formulario-com-erro' || tela.tela === 'nao-salvou';
+const mostraFormulario = tela.tela === 'formulario' || tela.tela === 'formulario-com-erro';
 const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
 ---
 <Conta titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
   {mostraFormulario && (
     <>
       <h1 class="estado__titulo">{T.titulo}</h1>
-      {tela.tela === 'nao-salvou' && (
-        <div class="alerta" role="alert">
-          <Icone nome="error" />
-          <p class="alerta__titulo">{T.naoSalvouTitulo}</p>
-          <p class="alerta__texto">{T.naoSalvouTexto}</p>
-        </div>
-      )}
       <form class="formulario" id="form-senha" method="post" action="/redefinir-senha" data-envio>
         <input type="hidden" name="token" value={token} />
         <div class:list={['campo', erro && 'campo--erro']}>
@@ -76,6 +78,11 @@ const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
   {tela.tela === 'nao-conferiu' && (
     <Estado icone="wifi_off" titulo={T.naoConferiuTitulo}>
       <p class="estado__texto">{T.naoConferiuTexto}</p>
+    </Estado>
+  )}
+  {tela.tela === 'nao-sabemos-se-salvou' && (
+    <Estado icone="wifi_off" titulo={T.naoSabemosTitulo}>
+      <p class="estado__texto">{T.naoSabemosTexto}</p>
     </Estado>
   )}
   {tela.tela === 'expirado' && (
@@ -107,7 +114,7 @@ const erro = tela.tela === 'formulario-com-erro' ? T.erros[tela.codigo] : null;
   <Fragment slot="acao">
     {mostraFormulario && (
       <div class="acao">
-        <BotaoEnviar form="form-senha" rotulo={tela.tela === 'nao-salvou' ? T.tentarDeNovo : T.botao} enviando={T.enviando} />
+        <BotaoEnviar form="form-senha" rotulo={T.botao} enviando={T.enviando} />
         <p class="acao__nota">{T.abaixoDoBotao}</p>
       </div>
     )}

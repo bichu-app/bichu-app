@@ -7,7 +7,7 @@ import { CODIGOS, TOKENS } from './apoio.ts';
 
 const HML = 'http://127.0.0.1:4323';
 const INSTITUCIONAL = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato'];
-const PUBLICAS = [`/t/${CODIGOS.perdido}`, `/t/${CODIGOS.desativada}`, `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`];
+const PUBLICAS = [`/t/${CODIGOS.perdido}`, `/t/${CODIGOS.desativada}`, `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, '/redefinir-senha?feito=1'];
 
 function cspDe(r: APIResponse, html: string) {
   const cabecalho = r.headers()['content-security-policy'] ?? '';

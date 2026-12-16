@@ -49,6 +49,11 @@ test('sem JS: confirmar o e-mail e criar a senha nova', async ({ page }) => {
   await page.getByLabel('Senha', { exact: true }).fill(SENHAS.boa);
   await page.getByRole('button', { name: 'Salvar a senha nova' }).click();
   await expect(page.locator('h1')).toHaveText('Senha alterada.');
+  // Sem JS o sucesso tambem termina num GET, sem o token no endereco, e
+  // recarregar mostra a mesma tela.
+  expect(new URL(page.url()).search).toBe('?feito=1');
+  expect((await page.reload())?.request().method()).toBe('GET');
+  await expect(page.locator('h1')).toHaveText('Senha alterada.');
 });
 
 test('sem JS: o menu do celular abre (details)', async ({ page }) => {

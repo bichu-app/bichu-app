@@ -40,7 +40,7 @@ export type CodigoDeSenha = 'too_short' | 'too_long' | 'blank' | 'similar_to_ide
 export type TelaDaSenha =
   | { tela: 'formulario'; http: 200 }
   | { tela: 'formulario-com-erro'; http: 400 | 422; codigo: CodigoDeSenha }
-  | { tela: 'nao-salvou'; http: 503 }
+  | { tela: 'nao-sabemos-se-salvou'; http: 503 }
   | { tela: 'nao-conferiu'; http: 503 }
   | { tela: 'alterada'; http: 200 }
   | Comum;
@@ -66,11 +66,39 @@ function codigoDaSenha(erros: unknown): CodigoDeSenha {
   return typeof codigo === 'string' && (CODIGOS as readonly string[]).includes(codigo) ? (codigo as CodigoDeSenha) : 'desconhecido';
 }
 
-/** POST /v1/auth/password-reset/confirm (confirmPasswordReset). */
+/**
+ * Para onde a pagina manda o navegador (303) depois de salvar: um GET, sem o
+ * token. Recarregar a tela de sucesso repete este GET, e nao o POST que
+ * reenviava a senha com um link ja usado e mostrava "este link expirou" a quem
+ * tinha acabado de trocar a senha.
+ */
+export const DEPOIS_DE_SALVAR = '/redefinir-senha?feito=1';
+
+/**
+ * GET sem token. `feito=1`, e so ele, desenha a tela de sucesso, sem chamar a
+ * API. Qualquer pessoa pode abrir esse endereco: a tela so informa, nao tem
+ * formulario nem acao, e nao diz de quem e a conta. Provar que houve mesmo um
+ * salvamento pediria cookie ou segredo, que o ADR-0028 nao da a este servico.
+ */
+export function telaSemToken(consulta: URLSearchParams): TelaDaSenha {
+  const feito = consulta.getAll('feito');
+  if (feito.length === 1 && feito[0] === '1') return { tela: 'alterada', http: 200 };
+  return { tela: 'expirado', http: 400 };
+}
+
+/**
+ * POST /v1/auth/password-reset/confirm (confirmPasswordReset).
+ *
+ * Esta chamada GRAVA. Quando a resposta nao chega (tempo esgotado, conexao
+ * caida) ou chega um 5xx sem o corpo do contrato, o pedido pode ter sido
+ * atendido: a tela diz que nao sabe se salvou. Ela nunca afirma que a senha
+ * nao mudou, e nao oferece reenviar o mesmo link, que a essa altura pode ja
+ * ter sido usado. Quando a API RESPONDE recusando, a tela e a da recusa.
+ */
 export function telaAoSalvarSenha(r: Resultado<unknown>): TelaDaSenha {
   if (r.tipo === 'ok') return { tela: 'alterada', http: 200 };
-  if (r.tipo === 'falha') return { tela: 'nao-salvou', http: 503 };
-  if (r.slug === null && r.problema === null && r.status >= 500) return { tela: 'nao-salvou', http: 503 };
+  if (r.tipo === 'falha') return { tela: 'nao-sabemos-se-salvou', http: 503 };
+  if (r.slug === null && r.problema === null && r.status >= 500) return { tela: 'nao-sabemos-se-salvou', http: 503 };
   if (r.slug === 'weak-password') return { tela: 'formulario-com-erro', http: 422, codigo: codigoDaSenha(r.problema?.errors) };
   if (r.slug === 'validation-failed') {
     const erros = r.problema?.errors;

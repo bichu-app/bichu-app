@@ -23,17 +23,15 @@ const FORMULARIO = `/redefinir-senha?token=${TOKENS.senhaValido}`;
 async function enviar(page: Page, senha: string) {
   await page.goto(FORMULARIO);
   await page.getByLabel('Senha', { exact: true }).fill(senha);
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/redefinir-senha'),
-    page.locator('.conta-cartao button[type="submit"]').click(),
-  ]);
-  await page.waitForLoadState('load');
+  // O `load` e o do documento final: depois de salvar ha um 303 no caminho, e
+  // esperar a resposta do POST devolveria a pagina antes da tela de sucesso.
+  await Promise.all([page.waitForEvent('load'), page.locator('.conta-cartao button[type="submit"]').click()]);
 }
 
 const ESTADOS: [string, (page: Page) => Promise<unknown>, string][] = [
   ['formulario', (page) => page.goto(FORMULARIO), 'Criar uma senha nova'],
   ['senha fraca', (page) => enviar(page, SENHAS.vazada), 'Criar uma senha nova'],
-  ['nao salvou', (page) => enviar(page, SENHAS.lenta), 'Criar uma senha nova'],
+  ['nao sabemos se salvou', (page) => enviar(page, SENHAS.perdida), 'Não sabemos se a senha nova foi salva.'],
   ['senha salva', (page) => enviar(page, SENHAS.boa), 'Senha alterada.'],
   ['link expirado', (page) => page.goto(`/redefinir-senha?token=${TOKENS.senhaVencido}`), 'Este link expirou.'],
   ['sem token', (page) => page.goto('/redefinir-senha'), 'Este link expirou.'],
@@ -164,7 +162,7 @@ test('desenho da senha: o erro de senha fraca fica amarrado ao campo, e o foco v
 // GET alcanca. Estes quatro so aparecem depois de um POST ou de uma falha.
 const SO_POR_POST: [string, (page: Page) => Promise<unknown>][] = [
   ['senha fraca', (page) => enviar(page, SENHAS.vazada)],
-  ['nao salvou', (page) => enviar(page, SENHAS.lenta)],
+  ['nao sabemos se salvou', (page) => enviar(page, SENHAS.perdida)],
   ['senha salva', (page) => enviar(page, SENHAS.boa)],
   ['nao conferiu', (page) => page.goto(`/redefinir-senha?token=${TOKENS.senhaLento}`)],
 ];
