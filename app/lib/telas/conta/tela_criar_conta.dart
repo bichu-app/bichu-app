@@ -22,6 +22,7 @@ import '../../validacao/politica_de_senha.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/convite_de_passkey.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/requisitos_da_senha.dart';
@@ -261,6 +262,10 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
     final bool semVersaoDosTermos =
         AppConfig.instancia.versaoDosTermos == null;
 
+    // Lidas ACIMA do `Scaffold`: la dentro `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: const BarraDeConta(
         titulo: 'Criar conta',
@@ -288,6 +293,21 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
             children: <Widget>[
               if (semVersaoDosTermos) ...<Widget>[
                 const FaixaDeAviso(texto: _semVersaoDosTermos),
+                const SizedBox(height: BichuEspaco.e6),
+              ],
+              // A MESMA PECA DA TELA DE ENTRAR, e o reuso e a decisao: entrar
+              // e criar conta sao as duas portas da mesma sala, e a arte ja
+              // estava embarcada -- esta tela custa ZERO byte novo.
+              //
+              // ABAIXO da faixa de `semVersaoDosTermos`, e nao acima: aquela
+              // faixa diz que o cadastro nao vai funcionar, e decoracao nao
+              // empurra para baixo um aviso que impede a tarefa. No caminho
+              // comum a faixa nao existe e o cabecalho e o primeiro bloco.
+              if (!tecladoAberto) ...<Widget>[
+                CabecalhoIlustrado(
+                  caminho: IlustracoesDosFormularios.criarConta,
+                  alturaDaTela: alturaDaTela,
+                ),
                 const SizedBox(height: BichuEspaco.e6),
               ],
               BichuField(
