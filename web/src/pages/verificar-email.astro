@@ -1,12 +1,12 @@
 ---
 export const prerender = false;
 
-import Publica from '../layouts/Publica.astro';
+import Conta from '../layouts/Conta.astro';
 import Estado from '../componentes/Estado.astro';
 import BotaoEnviar from '../componentes/BotaoEnviar.astro';
 import ScriptDeEnvio from '../componentes/ScriptDeEnvio.astro';
 import { clienteDaApi, executar } from '../api/chamar.ts';
-import { telaAoConfirmarEmail, type TelaDoEmail } from '../dominio/telas-de-conta.ts';
+import { DEPOIS_DE_CONFIRMAR, telaAoAbrirVerificacao, telaAoConfirmarEmail, type TelaDoEmail } from '../dominio/telas-de-conta.ts';
 import { espera } from '../dominio/texto-do-pet.ts';
 import { VERIFICAR_EMAIL as T, COMUM_PUBLICO } from '../conteudo/conta.ts';
 
@@ -14,7 +14,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
 let token = Astro.url.searchParams.get('token') ?? '';
-let tela: TelaDoEmail = { tela: 'confirmar', http: 200 };
+let tela: TelaDoEmail;
 
 if (Astro.request.method === 'POST') {
   const formulario = await Astro.request.formData().catch(() => null);
@@ -25,12 +25,22 @@ if (Astro.request.method === 'POST') {
   const api = clienteDaApi(Astro.request, cliente);
   const r = await executar(() => api.POST('/auth/email-verification/confirm', { body: { token } }));
   tela = telaAoConfirmarEmail(r);
-  Astro.response.status = tela.http;
-  if (tela.http >= 500) Astro.response.headers.set('Retry-After', '10');
+  // Confirmou: a tela de sucesso e um GET, sem o token no endereco, como a de
+  // senha ja faz. Recarregar deixa de reenviar o POST com o token gasto.
+  if (tela.tela === 'confirmado') {
+    return new Response(null, {
+      status: 303,
+      headers: { Location: DEPOIS_DE_CONFIRMAR, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+    });
+  }
+} else {
+  tela = telaAoAbrirVerificacao(Astro.url.searchParams);
 }
+Astro.response.status = tela.http;
+if (tela.http >= 500) Astro.response.headers.set('Retry-After', '10');
 const mostraFormulario = tela.tela === 'confirmar' || tela.tela === 'nao-confirmou';
 ---
-<Publica titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
+<Conta titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
   {tela.tela === 'confirmar' && (
     <Estado icone="mail" titulo={T.titulo}>
       <p class="estado__texto">{T.texto}</p>
@@ -79,4 +89,4 @@ const mostraFormulario = tela.tela === 'confirmar' || tela.tela === 'nao-confirm
     )}
   </Fragment>
   {mostraFormulario && <ScriptDeEnvio />}
-</Publica>
+</Conta>
