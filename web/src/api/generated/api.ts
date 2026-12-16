@@ -6387,21 +6387,32 @@ export interface paths {
          *
          *     | `field`        | `code`              |
          *     | -------------- | ------------------- |
-         *     | `summary`      | `summary_required`  |
          *     | `category`     | `category_required` |
          *     | `species`      | `species_required`  |
          *     | `partner_slug` | `partner_required`  |
          *     | `target_url`   | `target_url_required` |
          *
-         *     `species_required` ja existia (ADR-0027 A.2.1); os outros quatro
+         *     `species_required` ja existia (ADR-0027 A.2.1); os outros tres
          *     nasceram em 17/10/2026, quando a criacao parou de cobra-los. A mesma
          *     lista sai em `AdminStoreItem.missing_to_publish` em toda leitura, e e a
          *     MESMA funcao que a calcula nos dois lugares.
          *
-         *     **Afrouxar o rascunho nao afrouxou a publicacao**: produto incompleto
-         *     nao entra na vitrine do app, e abaixo do caso de uso o `CHECK
+         *     **`summary` SAIU DESTA TABELA em 16/12/2026.** O cliente tirou a
+         *     obrigatoriedade da Descricao no cadastro de produto, e a publicacao
+         *     deixou de cobra-la: `summary_required` **nao e mais emitido**, nem aqui
+         *     nem em `AdminStoreItem.missing_to_publish`. O valor continua listado no
+         *     `enum` daquele campo porque tirar um valor que o servidor so deixou de
+         *     EMITIR nao quebra cliente nenhum, enquanto encurtar o `enum` quebraria
+         *     quem o valida; quem escrever a proxima frente daquele schema pode
+         *     retira-lo.
+         *
+         *     **Afrouxar o rascunho nao afrouxou o RESTO da publicacao**: produto sem
+         *     categoria, sem especie, sem parceiro ou sem link continua fora da
+         *     vitrine do app, e abaixo do caso de uso o `CHECK
          *     store_items_publicado_esta_completo` recusa `active = true` com
-         *     qualquer dos quatro nulo.
+         *     `partner_id`, `category` ou `target_path` nulo. Ele foi RECRIADO sem
+         *     `summary` em 16/12/2026, e nao apagado: as outras tres colunas
+         *     continuam sendo rede embaixo da mensagem campo por campo.
          */
         put: operations["publishAdminStoreItem"];
         post?: never;
@@ -13573,13 +13584,38 @@ export interface components {
              *     painel virou area de texto e o cliente alargou o teto (era 180). A
              *     quebra conta como caractere.
              *
-             *     **Quem desenha precisa decidir o corte.** O cartao da vitrine do
-             *     app mostra os 500 primeiros caracteres, no ultimo espaco antes do
-             *     corte, com um botao para expandir no lugar; a quebra de linha e
-             *     preservada nos dois estados. Nada aqui garante uma linha so, nem um
-             *     tamanho que caiba num cartao.
+             *     **NULO E ESTADO NORMAL desde 16/12/2026**, e por isso este campo
+             *     saiu de `required`. O cliente tirou a obrigatoriedade da Descricao
+             *     no cadastro de produto, entao item PUBLICADO sem descricao passou a
+             *     existir: a publicacao nao a cobra mais, e o `CHECK
+             *     store_items_publicado_esta_completo` deixou de exigi-la (as outras
+             *     tres colunas continuam exigidas).
+             *
+             *     **Quem desenha precisa tratar a ausencia**, e nao so o texto
+             *     comprido. A tela de detalhe do app esconde a SECAO inteira (icone e
+             *     titulo junto) quando o campo vem nulo ou vazio; desenhar o
+             *     cabecalho sobre texto vazio deixa um titulo anunciando conteudo que
+             *     nao existe. Vazio e nulo pedem o mesmo tratamento: o painel grava
+             *     `null` no campo em branco, mas a massa publicada antes desta data
+             *     pode carregar `''`.
+             *
+             *     **A ORDEM EM QUE ISTO ENTROU NAO E ENFEITE.** O APK passou a
+             *     aceitar nulo ANTES de o servidor poder solta-lo, porque quem le a
+             *     vitrine e um `map` sobre todos os itens: um item sem descricao num
+             *     cliente que exigisse String derrubaria a LISTA INTEIRA da Loja, e
+             *     nao um cartao so. Cliente que leia este campo como obrigatorio
+             *     precisa ser atualizado antes de o servidor comecar a mandar nulo.
+             *
+             *     **Quem desenha precisa decidir o corte.** Nada aqui garante uma
+             *     linha so, nem um tamanho que caiba num cartao. **O cartao da
+             *     vitrine nao mostra este campo**: desde 17/10/2026 ele tem foto,
+             *     titulo e preco, e nada mais, por pedido do cliente. O corte de 500
+             *     caracteres com botao de expandir que esta descricao prometia ate
+             *     16/12/2026 nunca mais existiu na tela; ele sobrevive so em
+             *     `ItemDaLoja.trechoDoResumo`, que nenhuma tela chama. Quem desenhar
+             *     um cartao novo decide o corte de novo.
              */
-            summary: string;
+            summary?: string | null;
             category: components["schemas"]["StoreCategory"];
             /**
              * @description O rotulo da categoria, **ja resolvido pelo servidor**. Acompanha o
