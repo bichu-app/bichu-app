@@ -65,7 +65,19 @@ export function hostDoDestinoDoItem(
 export interface ItemDaVitrine {
   readonly slug: string;
   readonly title: string;
-  readonly summary: string;
+  /**
+   * **Nulo e estado normal desde 16/12/2026.** A coluna `store_items.summary`
+   * ja era anulavel (`20261017000002`), e quem fazia este tipo nao mentir era o
+   * `CHECK store_items_publicado_esta_completo`: item publicado tinha de ter
+   * descricao. A `20261216000002` tirou `summary` daquele CHECK, por decisao do
+   * cliente de tirar a obrigatoriedade da Descricao no cadastro, entao a
+   * garantia caiu junto e o tipo passou a dizer a verdade.
+   *
+   * Sem esta anulabilidade o nulo passaria RETO ate o JSON, calado, sem nenhum
+   * erro de compilacao: `schema.ts` ja declarava `string | null`, e eram estes
+   * tipos que afirmavam o contrario.
+   */
+  readonly summary: string | null;
   readonly category: CategoriaDaVitrine;
   /**
    * O rotulo da categoria, lido de `store_categories.label` na MESMA consulta que
@@ -109,7 +121,14 @@ export interface ItemDaVitrine {
 export interface ItemProjetado {
   readonly slug: string;
   readonly title: string;
-  readonly summary: string;
+  /**
+   * `StoreItemSummary.summary`, que desde 16/12/2026 saiu de `required` e e
+   * `nullable: true`. O APK passou a aceitar o nulo ANTES deste tipo poder
+   * produzi-lo, e a ordem foi deliberada: quem le a vitrine e um `map` sobre
+   * todos os itens, entao um item sem descricao num cliente que exigisse String
+   * derrubaria a LISTA INTEIRA da Loja.
+   */
+  readonly summary: string | null;
   readonly category: CategoriaDaVitrine;
   readonly category_label: string;
   readonly subcategory: SubcategoriaDaVitrine | null;

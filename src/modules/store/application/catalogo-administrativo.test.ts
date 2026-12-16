@@ -709,13 +709,12 @@ void describe('escrita administrativa da Loja', () => {
       assert.deepEqual(
         (erro.errors ?? []).map((e) => [e.field, e.code]),
         [
-          ['summary', 'summary_required'],
           ['category', 'category_required'],
           ['species', 'species_required'],
           ['partner_slug', 'partner_required'],
           ['target_url', 'target_url_required'],
         ],
-        'a ordem e a dos campos da tela, e cada falta tem o seu proprio campo e codigo',
+        'a ordem e a dos campos da tela, e cada falta tem o seu proprio campo e codigo. `summary` SAIU da lista em 16/12/2026: a Descricao deixou de ser obrigatoria por decisao do cliente',
       );
       const depois = await m.catalogo.lerItem(criado.recurso.slug);
       assert.equal(depois.recurso.publication_state, 'draft');
@@ -726,11 +725,65 @@ void describe('escrita administrativa da Loja', () => {
       );
     });
 
+    // -----------------------------------------------------------------------
+    // A DESCRICAO DEIXOU DE SER EXIGIDA PARA PUBLICAR (16/12/2026)
+    // -----------------------------------------------------------------------
+    //
+    // ISCA -- em `escrita-da-vitrine.ts`, devolva a linha
+    // `if (item.summary === null) falta.add('summary');` a `faltaParaPublicar`.
+    // Os dois casos abaixo reprovam: o primeiro volta a receber
+    // `summary_required` e nao publica, e o segundo volta a listar `summary`
+    // em `missing_to_publish`.
+    //
+    // Os dois medem a MESMA funcao pelos dois caminhos que o contrato promete
+    // que sao o mesmo (`publishAdminStoreItem` e
+    // `AdminStoreItem.missing_to_publish`). Um so deixaria passar a mudanca
+    // aplicada em metade dos caminhos, que e o defeito que o proprio contrato
+    // diz nao existir.
+
+    void it('ISCA: PUBLICA sem descricao, com os outros quatro campos preenchidos', async () => {
+      await m.catalogo.criarParceiro(AUTOR, PARCEIRO);
+      const criado = await m.catalogo.criarItem(AUTOR, {
+        partner_slug: PARCEIRO.slug,
+        title: 'Racao sem descricao',
+        category: ITEM.category,
+        species: ITEM.species,
+        target_url: ITEM.target_url,
+      });
+      assert.equal(criado.recurso.summary, null, 'nasceu sem descricao');
+      assert.deepEqual(
+        criado.recurso.missing_to_publish,
+        [],
+        'REPROVA: a descricao ainda e cobrada, entao nada falta e mesmo assim a lista nao esvaziou',
+      );
+
+      const publicado = await m.catalogo.publicarItem(AUTOR, criado.recurso.slug, criado.etag);
+      assert.equal(
+        publicado.recurso.publication_state,
+        'published',
+        'REPROVA: a publicacao recusou um item sem descricao',
+      );
+      assert.equal(publicado.recurso.summary, null, 'e publicou SEM inventar descricao nenhuma');
+    });
+
+    void it('a publicacao AINDA recusa os outros quatro, um erro por campo', async () => {
+      const criado = await m.catalogo.criarItem(AUTOR, {
+        title: 'So titulo e descricao',
+        summary: ITEM.summary,
+      });
+      const erro = await m.catalogo.publicarItem(AUTOR, criado.recurso.slug, criado.etag).catch((e: unknown) => e);
+      assert.ok(erro instanceof AppError);
+      assert.deepEqual(
+        (erro.errors ?? []).map((e) => e.code),
+        ['category_required', 'species_required', 'partner_required', 'target_url_required'],
+        'REPROVA: tirar a descricao da regua tirou junto algum dos quatro que ficaram',
+      );
+    });
+
     void it('missing_to_publish diz o que falta em TODA leitura, e esvazia quando o rascunho fica completo', async () => {
       await m.catalogo.criarParceiro(AUTOR, PARCEIRO);
       const criado = await m.catalogo.criarItem(AUTOR, { title: 'Racao em pesquisa' });
       assert.deepEqual(criado.recurso.missing_to_publish, [
-        'summary',
         'category',
         'species',
         'partner_slug',

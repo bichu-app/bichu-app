@@ -804,8 +804,10 @@ void describe('a escrita administrativa da Loja, contra Postgres', () => {
     // isso o rascunho sem parceiro nao desaparece da lista.
     const noPainel = await loja.lerItem(slug);
     assert.equal(noPainel.recurso.partner, null);
+    // `summary` SAIU desta lista em 16/12/2026: a Descricao deixou de ser
+    // obrigatoria para publicar, por decisao do cliente. O rascunho continua
+    // guardando a coluna nula, o que o `assert.deepEqual` da linha acima mede.
     assert.deepEqual(noPainel.recurso.missing_to_publish, [
-      'summary',
       'category',
       'species',
       'partner_slug',
