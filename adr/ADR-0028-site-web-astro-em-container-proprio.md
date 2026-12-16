@@ -8,6 +8,10 @@ reservados em outras branches; este ficou com 0028 em 23/09.
 **Depende de:** ADR-0016 (o gateway `/v1`), ADR-0017 com a emenda 3 (o site é nosso)
 **Revisa:** ADR-0017 emenda 1, item 4 (um arquivo de associação por host, ver item 6 abaixo)
 **Revisado por:** ADR-0029 (produção e homologação em VMs separadas: a tabela do item 5 é a da VM de produção, e `hml.bichu.app`, na VM de homologação, ganha o site de homologação)
+**Emenda 1, 15/12/2026:** o item 3 ganha uma exceção, só para
+`POST /auth/password-reset/confirm`: tempo limite de 20 s no lugar de 2 s e,
+sem resposta, tela que não oferece tentar de novo. O resto do item 3 continua
+valendo. Ver o fim do documento.
 
 ## Contexto
 
@@ -578,3 +582,45 @@ irreversível do produto, e ele não muda aqui.
    ambiente**. Conta de memória e alerta no ADR-0029, seções 2 e 11.
 3. **Produção e homologação separadas antes de o site subir**, em VMs separadas.
    Desenho e plano de execução no ADR-0029.
+
+---
+
+# Emenda 1 (15/12/2026): salvar a senha nova espera 20 s, e sem resposta a tela não oferece tentar de novo
+
+**O que muda:** o item 3 manda **2 s em cada chamada** e, no estouro, **503 com
+botão de tentar de novo**. Uma chamada, e só ela, sai dos dois pontos:
+`POST /auth/password-reset/confirm`, feita pela página `/redefinir-senha`.
+
+1. **Tempo limite de 20 s** (`TEMPO_LIMITE_AO_SALVAR_SENHA_MS`, em
+   `web/src/api/chamar.ts`).
+2. **Sem resposta, a tela é "Não sabemos se a senha nova foi salva."**, ainda
+   com 503, e **sem botão de tentar de novo**. Ela manda a pessoa tentar entrar
+   no app com a senha nova e, se não der, pedir um link novo.
+
+**Por que o item 3 não vale aqui:** ele foi escrito para leitura, em que
+desistir cedo não custa nada e repetir é inofensivo. Esta chamada grava, e
+devagar: a API calcula o hash da senha, derruba as sessões e só responde depois
+de entregar o e-mail de aviso ao provedor, que ela espera por até 10 s. O pior
+caso fica perto de 11 s. Com 2 s a página desistia de uma gravação que
+terminava logo depois e dizia "Sua senha não foi alterada." de uma senha já
+trocada. E o botão reenviava o mesmo link, que a essa altura podia estar gasto:
+a pessoa que tinha acabado de trocar a senha lia "este link expirou".
+
+**Por que 20 s:** cobre o pior caso da API com folga e fica 10 s abaixo do corte
+de escrita da borda (`write 30s` no Caddyfile,
+`x-edge-limits.write_timeout_seconds` no contrato). Acima disso quem responde
+ao navegador é a borda, com a conexão cortada, e não a página que explica o
+que fazer.
+
+**O que continua:** 2 s em todas as outras chamadas do site, inclusive o `GET`
+que confere o link nesta mesma página, que segue com 503 e o botão de tentar de
+novo. Nunca página em branco e nunca 200 com conteúdo vazio. Quando a API
+responde recusando (senha fraca, link vencido), a tela é a da recusa, como
+antes. O servidor web continua sem sessão, cookie ou segredo: a tela de sucesso
+é um `GET` em `/redefinir-senha?feito=1`, para onde o `POST` redireciona com
+303, e ela só informa.
+
+**Como é verificado:** `web/tests/unidade/chamar.test.ts` cobra que o limite
+padrão segue em 2 s e que o de salvar fica pelo menos 5 s abaixo do corte da
+borda lido do contrato; `web/tests/e2e/conta.spec.ts` cobra o 503, o título e a
+ausência do link "Tentar de novo" quando a resposta se perde.
