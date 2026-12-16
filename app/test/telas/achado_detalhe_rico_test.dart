@@ -207,13 +207,25 @@ void main() {
         expect(find.text(passo), findsOneWidget, reason: 'REPROVA: falta "$passo".');
       }
 
+      // A ACAO `Escanear a plaquinha` SAIU EM 16/12/2026, e o passo 1 ficou.
+      // O gesto deixou de ser nosso: encostar o celular na plaquinha abre a
+      // pagina do pet no navegador, sem passar por tela nenhuma do app. O que
+      // o caso cobra agora e que o passo nao prometa um botao que nao existe.
       expect(
-        find.text(TextosDoAchado.escanearAPlaquinha),
+        find.text('Escanear a plaquinha'),
+        findsNothing,
+        reason:
+            'REPROVA: a acao `Escanear a plaquinha` voltou. O leitor de '
+            'plaquinha nao existe mais, e um botao com esse rotulo leva a um '
+            'leitor que so resolve convite de conexao.',
+      );
+      expect(
+        find.textContaining('Encoste o celular'),
         findsOneWidget,
         reason:
-            'REPROVA: falta a acao "${TextosDoAchado.escanearAPlaquinha}". E o '
-            'passo 1 do bloco, e o unico caminho que chega ao tutor sem '
-            'depender do aviso no celular -- que nao funciona.',
+            'REPROVA: o passo 1 nao diz o gesto novo. Ele e o unico caminho '
+            'que chega ao tutor sem depender do aviso no celular -- que nao '
+            'funciona -- e sem dizer "encoste o celular" ele nao diz como.',
       );
     });
 

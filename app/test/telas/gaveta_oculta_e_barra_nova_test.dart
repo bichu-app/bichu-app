@@ -35,7 +35,6 @@ import 'package:bichu/telas/conexoes/tela_de_conexoes.dart';
 import 'package:bichu/telas/achado/tela_registrar_achado.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/telas/conexoes/tela_minhas_conexoes.dart';
-import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/meus_eventos.dart';
 import 'package:bichu/telas/perfil/tela_dados_pessoais.dart';
 import 'package:bichu/telas/pet/tela_cadastrar_identificacao.dart';

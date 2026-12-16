@@ -961,7 +961,7 @@ void main() {
       );
     });
 
-    testWidgets('a porta unica chega ao leitor, pela tela da conta',
+    testWidgets('a porta do leitor chega ao leitor, pela tela da conta',
         (tester) async {
       await abrirOApp(
         tester,
@@ -978,14 +978,15 @@ void main() {
       // lista, ela chega ao fim e o `expect` abaixo reprova do mesmo jeito.
       await rolarAtePortaDeEscanear(tester);
 
-      final porta = find.widgetWithText(ItemDeMenu, 'Escanear uma tag');
+      final porta =
+          find.widgetWithText(ItemDeMenu, TelaLeitorDeQr.tituloDoLeitor);
       expect(
         porta,
         findsOneWidget,
         reason: 'REPROVA: a porta do leitor sumiu da tela da conta, mesmo '
-            'rolando o menu ate o fim. Depois de 19/10 ela e a UNICA, e sem '
-            'ela o caminho de quem achou um cachorro na rua fica '
-            'inalcancavel.',
+            'rolando o menu ate o fim. Ela mudou de grupo em 16/12/2026 '
+            '(de `Pets na rua` para `Comunidade`, porque o leitor passou a '
+            'servir conexao entre tutores) e continua no mesmo menu.',
       );
       await tester.ensureVisible(porta);
       await tester.pumpAndSettle();
@@ -998,34 +999,53 @@ void main() {
       );
     });
 
-    testWidgets('ISCA SEM CONTA: deslogado ainda chega ao leitor',
+    // ======================================================================
+    // A ISCA SEM CONTA INVERTEU EM 16/12/2026
+    // ======================================================================
+    //
+    // Ela media o RISCO de mover o leitor para a tela da conta: mover ali
+    // esconderia a porta de quem nao tem conta se aquela tela fosse so para
+    // quem esta logado. A tela nao era, e a isca falharia no dia em que alguem
+    // a tornasse.
+    //
+    // **A DECISAO DO CLIENTE DESTE DIA TIROU A RAZAO DA ISCA, e nao a isca.**
+    // Quem acha um animal na rua nao passa mais por tela nenhuma do app:
+    // encosta o celular na plaquinha, o NFC abre
+    // `{WEB_BASE_URL}/t/{codigo}` no navegador, e a pagina do pet aparece sem
+    // app, sem conta e sem permissao de camera. O leitor que sobrou resolve
+    // CONVITE DE CONEXAO, e conectar exige as duas contas.
+    //
+    // A isca vira a guarda do outro lado: se a porta voltar ao ramo deslogado,
+    // a pessoa chega numa camera que nao tem o que resolver com o que ela ler.
+    testWidgets('ISCA SEM CONTA: deslogado NAO ha porta, e isso e a decisao',
         (tester) async {
-      // **O risco desta mudanca, provado e nao suposto.** Mover o leitor para
-      // a tela da conta esconderia ele de quem nao tem conta se aquela tela
-      // fosse so para quem esta logado. Ela nao e -- e esta isca falha no dia
-      // em que alguem a tornar.
       await abrirOApp(tester, rede: _semServidor);
       await irParaAConta(tester);
 
-      final porta = find.widgetWithText(ElevatedButton, 'Escanear uma tag');
-      final qualquer = porta.evaluate().isNotEmpty
-          ? porta
-          : find.text('Escanear uma tag');
+      // O CONTROLE: este e mesmo o ramo deslogado. Sem ele a ausencia medida
+      // abaixo nao prova nada sobre sessao.
       expect(
-        qualquer,
+        find.text('Entrar'),
         findsWidgets,
-        reason: 'REPROVA: deslogado nao ha porta para o leitor. A '
-            'autenticacao da rota do leitor e OPCIONAL de proposito: quem '
-            'acha um animal na rua e exatamente quem pode nao ter conta '
-            'nenhuma, e esconder o leitor dessa pessoa e o oposto da cunha '
-            'do produto.',
+        reason: 'REPROVA (controle): este caso NAO esta deslogado -- a tela da '
+            'conta nao oferece `Entrar`.',
       );
-      await tester.tap(qualquer.first);
-      await tester.pumpAndSettle();
+
       expect(
-        find.byType(TelaLeitorDeQr),
-        findsOneWidget,
-        reason: 'REPROVA: a porta deslogada existe e nao abre o leitor.',
+        find.textContaining(TelaLeitorDeQr.tituloDoLeitor),
+        findsNothing,
+        reason: 'REPROVA: a porta do leitor voltou ao ramo deslogado. Sem '
+            'sessao nao ha convite a resolver nem perfil a abrir, e quem '
+            'tocasse nela chegaria numa camera inutil. O caminho de quem acha '
+            'um animal na rua nao desapareceu: ele passou a ser o NFC da '
+            'plaquinha, que nao pede app nem cadastro.',
+      );
+      expect(
+        find.text('Escanear uma tag'),
+        findsNothing,
+        reason: 'REPROVA: o rotulo ANTIGO da porta voltou, deslogado. Ele '
+            'prometia ler a plaquinha de um bicho na rua, e essa leitura saiu '
+            'do app.',
       );
     });
 
@@ -1049,7 +1069,7 @@ void main() {
       // a porta PRIMARIA, em `Pets`, continua botao e continua medida no caso
       // de cima.
       final portaDeConta =
-          find.widgetWithText(ItemDeMenu, 'Escanear uma tag');
+          find.widgetWithText(ItemDeMenu, TelaLeitorDeQr.tituloDoLeitor);
       await rolarAte(tester, portaDeConta);
       await tester.tap(portaDeConta);
       await tester.pumpAndSettle();

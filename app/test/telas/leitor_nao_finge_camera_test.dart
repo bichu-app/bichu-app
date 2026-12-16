@@ -44,7 +44,6 @@ import 'dart:io';
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:bichu/dispositivo/leitor_de_qr.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
-import 'package:bichu/telas/pet/textos_do_cadastro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

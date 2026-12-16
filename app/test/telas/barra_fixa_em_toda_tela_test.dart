@@ -59,7 +59,6 @@ import 'dart:io';
 import 'package:bichu/telas/perfil/meus_achados.dart';
 import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
-import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/theme/bichu_theme.dart';
 import 'package:bichu/widgets/acao_de_criar_flutuante.dart';
 import 'package:bichu/widgets/item_de_menu.dart';
