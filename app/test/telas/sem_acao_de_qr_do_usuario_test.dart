@@ -78,6 +78,7 @@ import 'package:bichu/config/app_config.dart';
 import 'dart:io';
 
 import 'package:bichu/roteamento/rotas.dart';
+import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/tela_dados_pessoais.dart';
 import 'package:bichu/widgets/qr_do_convite.dart';
 import 'package:flutter/material.dart';
@@ -324,27 +325,50 @@ void main() {
       // em vez da isca.
       matching: find.byWidgetPredicate((Widget w) => w is ButtonStyleButton),
     );
+    // =====================================================================
+    // DE UM CONTROLE PARA DOIS EM 16/12/2026, E POR DECISAO DELE
+    // =====================================================================
+    //
+    // A contagem era UM, e a ancora de contagem existia para pegar qualquer
+    // acao REPOSTA -- com o rotulo velho ou com outro. **Ela acabou de pegar
+    // uma, e a acao e legitima:** o cliente pos a porta do leitor encostada no
+    // proprio convite, no mesmo dia em que tirou o leitor de plaquinha do app.
+    // Nas palavras dele: *"nos eventos, um usuario pode escanear o celular do
+    // outro no perfil/pet para abrir a pagina e eles se adicionarem"*. Mostrar
+    // o seu QR e ler o do outro sao o mesmo gesto num evento, e a secao que
+    // desenha um e o lugar honesto para oferecer o outro.
+    //
+    // **A ANCORA NAO FOI AFROUXADA PARA `findsWidgets`, e e isso que importa.**
+    // Afrouxar seria desligar a isca: `Trocar o meu QR` e `Apagar o meu QR`
+    // voltariam sem ninguem ver. A contagem continua EXATA, agora em dois, e os
+    // ROTULOS dos dois sao cobrados por conjunto -- qualquer terceira acao
+    // reprova pela contagem, e qualquer substituicao reprova pelo conjunto.
     expect(
       controlesDoBloco,
-      findsOneWidget,
+      findsNWidgets(2),
       reason:
-          'REPROVA: o bloco do convite voltou a oferecer mais de uma acao com '
-          'o QR na tela. A unica e `Criar o meu QR de convite`; '
-          '`Trocar o meu QR` e `Apagar o meu QR` eram as outras duas, e o '
+          'REPROVA: o bloco do convite nao tem exatamente duas acoes com o QR '
+          'na tela. As duas sao `Criar o meu QR de convite` e `Ler o QR de um '
+          'tutor` (esta ultima desde 16/12/2026, por decisao do cliente); '
+          '`Trocar o meu QR` e `Apagar o meu QR` eram as acoes TIRADAS, e o '
           'cliente tirou as duas em 22/10: *"nao deve ter a acao de trocar o '
           'qr-code dele ou de apagar"*.',
     );
+    final rotulos = tester
+        .widgetList<ButtonStyleButton>(controlesDoBloco)
+        .map((b) => (b.child as Text?)?.data)
+        .toList();
     expect(
-      tester.widget<ButtonStyleButton>(controlesDoBloco).child,
-      isA<Text>().having(
-        (Text t) => t.data,
-        'rotulo',
+      rotulos,
+      <String>[
         TelaDadosPessoais.criarOConvite,
-      ),
+        TelaLeitorDeQr.tituloDoLeitor,
+      ],
       reason:
-          'REPROVA: o unico controle do bloco nao e o de criar. Se ha um '
-          'controle so e ele nao e este, a acao de criar foi SUBSTITUIDA por '
-          'outra -- e a contagem sozinha nao pegaria isso.',
+          'REPROVA: as duas acoes do bloco nao sao as duas esperadas, ou '
+          'trocaram de ORDEM. Achadas: $rotulos. A ordem importa: o QR da '
+          'pessoa vem antes, e ler o do outro e o complemento -- a secao e '
+          '`Meu QR de convite`, e nao um leitor com um QR em cima.',
     );
   });
 
