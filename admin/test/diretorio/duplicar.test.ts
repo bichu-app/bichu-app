@@ -57,6 +57,16 @@ const FONTE = {
   complement: 'Conjunto 4',
   phone_e164: '+551130612200',
   site_url: 'https://saojorge.example/clinica',
+  // OS CAMPOS DE 16/12/2026, obrigatorios na resposta pela mesma razao da
+  // galeria: `false` e `[]` sao estados com nome, e campo ausente faria a tela
+  // distinguir 'nao tem etiqueta' de 'esta resposta nao fala de etiqueta'.
+  // A fonte traz os DOIS eixos preenchidos de proposito: duplicar uma entrada
+  // com os eixos vazios nao mediria se a copia os leva.
+  phone_is_whatsapp: true,
+  opening_hours: 'Seg a sex, 8h as 19h',
+  instagram_url: 'https://instagram.com/saojorge',
+  species: ['dog', 'cat'],
+  services: [{ code: 'leva_e_traz', label: 'Leva e traz' }],
   status: 'published',
   origin: 'invited',
   claim_status: 'claimed',
@@ -105,6 +115,15 @@ describe('valoresDuplicados: o que a cópia leva', () => {
     expect(copia.numero).toBe('120A');
     expect(copia.complemento).toBe('Conjunto 4');
     expect(copia.site).toBe('https://saojorge.example/clinica');
+    // OS CAMPOS DE 16/12/2026 vao junto: eles descrevem o ESTABELECIMENTO, e
+    // nao a identidade nem a historia dele, entao a copia os herda como herda a
+    // cidade. Deixar os dois eixos cairem para o padrao faria a copia nascer
+    // sem especie e sem servico em silencio.
+    expect(copia.telefoneEhWhatsapp).toBe(true);
+    expect(copia.horario).toBe('Seg a sex, 8h as 19h');
+    expect(copia.instagram).toBe('https://instagram.com/saojorge');
+    expect(copia.especies).toEqual(['dog', 'cat']);
+    expect(copia.servicos).toEqual(['leva_e_traz']);
   });
 
   it('o CEP e o telefone vão na gramática da tela, como na edição', () => {

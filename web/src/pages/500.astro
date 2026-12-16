@@ -1,10 +1,10 @@
 ---
-import Publica from '../layouts/Publica.astro';
+import Conta from '../layouts/Conta.astro';
 import Estado from '../componentes/Estado.astro';
 import { PAGINA_500 as T } from '../conteudo/erro.ts';
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
-<Publica titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
+<Conta titulo={T.tituloDaPagina} descricao={T.descricaoDaPagina}>
   <Estado icone="error" titulo={T.titulo}>
     <p class="estado__texto">{T.texto}</p>
   </Estado>
@@ -13,4 +13,4 @@ Astro.response.headers.set('Cache-Control', 'no-store');
       <a class="botao botao--primario botao--largo" href={Astro.url.pathname}>{T.tentarDeNovo}</a>
     </div>
   </Fragment>
-</Publica>
+</Conta>

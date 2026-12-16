@@ -137,7 +137,16 @@ const String _idDoPet = '3f1d7a9e-0000-7000-8000-000000000001';
 ///
 /// 404 no resto de proposito: uma chamada nao prevista precisa falhar alto, e
 /// nao passar por acidente.
-Future<http.Response> _servidor(http.Request req) async {
+///
+/// O `email_verified` do `/v1/me` ACOMPANHA o do deposito (16/12/2026): desde
+/// `ReleituraDoCadastro`, o app rele `/me` na arrancada, e um servidor que
+/// responde `true` para uma sessao montada como nao confirmada apagaria a faixa
+/// antes de a assercao olhar para ela. A divergencia nunca foi o caso medido
+/// aqui; ela era so a resposta de um servidor falso que ninguem relia.
+Future<http.Response> _servidor(
+  http.Request req, {
+  bool emailVerificado = true,
+}) async {
   if (req.url.path == '/v1/pets' && req.method == 'GET') {
     return json200(<String, dynamic>{
       'items': <Map<String, dynamic>>[
@@ -152,7 +161,7 @@ Future<http.Response> _servidor(http.Request req) async {
     return json200(<String, dynamic>{
       'id': 'u-1',
       'email': 'marina@exemplo.com.br',
-      'email_verified': true,
+      'email_verified': emailVerificado,
       'display_name': 'Marina',
       'phone_e164': '+5511987654321',
       'pending_profile_fields': <String>[],
@@ -168,7 +177,7 @@ Future<void> _abrirOPerfil(
 }) async {
   await abrirOApp(
     tester,
-    rede: _servidor,
+    rede: (req) => _servidor(req, emailVerificado: emailVerificado),
     deposito: depositoLogado(emailVerificado: emailVerificado),
   );
   await irParaAConta(tester);
