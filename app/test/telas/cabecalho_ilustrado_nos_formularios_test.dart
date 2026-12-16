@@ -115,7 +115,30 @@ Finder _aIlustracao(String caminho) => find.byWidgetPredicate(
 ///
 /// 336 dp e a altura tipica do teclado do Android num aparelho comum. O valor
 /// exato nao importa: o que a tela le e `> 0`.
+///
+/// ## A JANELA ALTA NAO E ENFEITE, E ELA FOI MEDIDA
+///
+/// Sem ela TRES dos dez casos ficavam verdes PELO MOTIVO ERRADO, e a medicao
+/// e desta entrega. Com a isca ligada (`if (true || !tecladoAberto)`, ou seja,
+/// a decoracao DELIBERADAMENTE presa na tela com o teclado aberto), 7 casos
+/// reprovavam e 3 passavam: `F1.4 Cadastrar pet: foto`, `Marcar encontro` e
+/// `Indicar um lugar`.
+///
+/// O motivo: `ListView` constroi SOB DEMANDA. Na janela padrao de 600 dp, com
+/// 336 dp de teclado, sobram ~264 dp de viewport, e nas telas em que o
+/// cabecalho nao e o primeiro filho (as faixas de aviso vem antes) ele caia
+/// FORA da regiao construida. `findsNothing` ficava verde porque o widget nao
+/// foi CONSTRUIDO, e nao porque a tela decidiu tira-lo -- uma tela que tivesse
+/// esquecido o `if` passaria nesses tres casos.
+///
+/// Com 2400 dp de altura a lista inteira e construida, e `findsNothing` volta
+/// a significar o que esta escrito nele: com a janela alta a mesma isca
+/// reprova os DEZ. A ancora de cada tela, no caso la embaixo, e o cinto de
+/// seguranca de quem um dia mexer nesta altura.
 Future<void> _abrirOTeclado(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
   addTearDown(tester.view.resetViewInsets);
   await tester.pumpAndSettle();
@@ -215,6 +238,7 @@ void _provarOCabecalho({
   required String caminho,
   required Type tela,
   required Future<void> Function(WidgetTester) abrir,
+  required Finder Function() ancora,
 }) {
   group('$nome: o cabecalho ilustrado', () {
     testWidgets('esta na tela, e e o desenho CERTO', (tester) async {
@@ -267,6 +291,25 @@ void _provarOCabecalho({
       );
 
       await _abrirOTeclado(tester);
+
+      // A ANCORA, E ELA E O CONTRAPESO DESTE CASO. Ela e o bloco que vem
+      // LOGO DEPOIS do cabecalho, na mesma lista. Se ela sumir junto, o verde
+      // de baixo nao quer dizer "a tela tirou a decoracao": quer dizer
+      // "aquele pedaco da lista nao foi construido", e um cabecalho esquecido
+      // na tela passaria. Foi exatamente assim que tres destes dez casos
+      // ficaram verdes pelo motivo errado antes da janela alta -- medido, e a
+      // medicao esta no cabecalho de `_abrirOTeclado`.
+      expect(
+        ancora(),
+        findsWidgets,
+        reason:
+            'REPROVA ANTES DA MEDICAO: a ancora de `$nome` sumiu com o teclado '
+            'aberto. Entao a regiao da lista onde o cabecalho mora NAO esta '
+            'construida, e a assercao seguinte nao mede a tela: mede a '
+            'preguica do `ListView`. Aumente a janela de `_abrirOTeclado` ou '
+            'escolha outra ancora. NAO apague este caso: ele e a unica coisa '
+            'entre este arquivo e um verde que nao quer dizer nada.',
+      );
 
       expect(
         find.descendant(of: find.byType(tela), matching: _aIlustracao(caminho)),
@@ -362,6 +405,7 @@ void main() {
     nome: 'F1.3 — Cadastrar pet: identificacao',
     caminho: _doCadastroDePet,
     tela: TelaCadastrarIdentificacao,
+    ancora: () => find.text('Passo 1 de 3'),
     abrir: _abrirCadastrarIdentificacao,
   );
 
@@ -369,6 +413,7 @@ void main() {
     nome: 'F1.4 — Cadastrar pet: foto',
     caminho: _doCadastroDePet,
     tela: TelaCadastrarFoto,
+    ancora: () => find.text('Passo 2 de 3'),
     abrir: _abrirCadastrarFoto,
   );
 
@@ -376,6 +421,7 @@ void main() {
     nome: 'F1.5 — Cadastrar pet: sinais',
     caminho: _doCadastroDePet,
     tela: TelaCadastrarSinais,
+    ancora: () => find.text('Passo 3 de 3'),
     abrir: _abrirCadastrarSinais,
   );
 
@@ -383,6 +429,7 @@ void main() {
     nome: 'Solicitar plaquinha (formulario)',
     caminho: _daPlaquinha,
     tela: TelaSolicitarPlaquinha,
+    ancora: () => find.text('Onde entregar'),
     abrir: _abrirSolicitarPlaquinha,
   );
 
@@ -390,6 +437,7 @@ void main() {
     nome: 'Endereco de entrega',
     caminho: _doEnderecoDeEntrega,
     tela: TelaEnderecoDeEntrega,
+    ancora: () => find.text('Quem recebe'),
     abrir: _abrirEnderecoDeEntrega,
   );
 
@@ -397,6 +445,7 @@ void main() {
     nome: 'Criar conta',
     caminho: _deCriarConta,
     tela: TelaCriarConta,
+    ancora: () => find.text('Nome'),
     abrir: _abrirCriarConta,
   );
 
@@ -404,6 +453,7 @@ void main() {
     nome: 'Meus dados',
     caminho: _deDadosPessoais,
     tela: TelaDadosPessoais,
+    ancora: () => find.text('Quem é você'),
     abrir: _abrirDadosPessoais,
   );
 
@@ -411,6 +461,7 @@ void main() {
     nome: 'Publicar no mural',
     caminho: _deMural,
     tela: PublicarNoMural,
+    ancora: () => find.text('Conte esse momento'),
     abrir: _abrirPublicarNoMural,
   );
 
@@ -418,6 +469,7 @@ void main() {
     nome: 'Marcar encontro',
     caminho: _deCriarEncontro,
     tela: TelaCriarEncontro,
+    ancora: () => find.text('Fotos do evento'),
     abrir: _abrirCriarEncontro,
   );
 
@@ -425,6 +477,7 @@ void main() {
     nome: 'Indicar um lugar',
     caminho: _deSugerirProfissional,
     tela: TelaSugerirProfissional,
+    ancora: () => find.text('Nome do lugar'),
     abrir: _abrirSugerirProfissional,
   );
 
