@@ -337,7 +337,7 @@ void main() {
     // Habitacional ...`), e foi isso que fez a variante do CORTE ser recusada.
     final estados = <_Estado>[
       _Estado(
-        legenda: 'Com logo e com bairro — o caso comum',
+        legenda: 'Com logo e com bairro: o caso comum',
         entrada: _entrada(
           slug: 'clinica-centro',
           nome: 'Clínica Santa Bárbara',
@@ -370,7 +370,7 @@ void main() {
         ),
       ),
       _Estado(
-        legenda: 'Sem logo — o glifo do tipo ocupa o lugar',
+        legenda: 'Sem logo: o glifo do tipo ocupa o lugar',
         entrada: _entrada(
           slug: 'sem-logo',
           nome: 'Veterinário do Bairro',
@@ -379,7 +379,7 @@ void main() {
         ),
       ),
       _Estado(
-        legenda: 'Bairro de 22 caracteres — uma linha, inteiro',
+        legenda: 'Bairro de 22 caracteres: uma linha, inteiro',
         entrada: _entrada(
           slug: 'bairro-longo',
           nome: 'Hospedagem da Ana',
@@ -391,7 +391,7 @@ void main() {
         ),
       ),
       _Estado(
-        legenda: 'Bairro de 37 caracteres — quebra em duas, sem cortar',
+        legenda: 'Bairro de 37 caracteres: quebra em duas, sem cortar',
         entrada: _entrada(
           slug: 'extremo',
           nome: 'Veterinário do Bairro',
@@ -401,7 +401,7 @@ void main() {
         ),
       ),
       _Estado(
-        legenda: 'Sem bairro — não há linha, e não há pin órfão',
+        legenda: 'Sem bairro: não há linha, e não há pin órfão',
         entrada: _entrada(
           slug: 'sem-bairro',
           nome: 'Clínica Santa Bárbara',
@@ -410,7 +410,7 @@ void main() {
         ),
       ),
       _Estado(
-        legenda: 'Nome longo — quebra, e a logo continua centrada no bloco',
+        legenda: 'Nome longo: quebra, e a logo continua centrada no bloco',
         entrada: _entrada(
           slug: 'nome-longo',
           nome: 'Clínica Veterinária e Hospital de Especialidades '
