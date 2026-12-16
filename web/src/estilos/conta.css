@@ -1,0 +1,379 @@
+/*
+ * PÁGINAS DE CONTA (criar a senha nova e as vizinhas que vierem), na linguagem
+ * do handoff (15/12/2026).
+ *
+ * Isolada do design system antigo, como o `site.css` e o `tag.css`: só é
+ * carregada pelo `layouts/Conta.astro`, então redefine aqui todas as classes de
+ * fluxo que essas páginas usam (`.estado`, `.campo`, `.botao`, `.acao`,
+ * `.alerta`), que antes vinham de `base.css` e `publica.css`. A lógica das
+ * páginas não muda: o que muda é só a pele.
+ *
+ * Clara, sempre (sem modo escuro, como o site). Direta: uma tarefa, um cartão.
+ * Quente na moldura: faixa Marfim, mancha verde e mancha goiaba, folhas,
+ * patinhas e o símbolo do cão e gato. REGRA QUE O DESENHO GARANTE POR
+ * CONSTRUÇÃO: todo texto mora dentro do cartão, que é opaco e fica acima da
+ * camada de enfeites; nenhum enfeite passa por cima de texto em largura alguma.
+ * Sem travessão no texto, por decisão do cliente.
+ */
+
+/* ------------------------------------------------- camada de alias do handoff
+ * Os mesmos nomes legíveis que o `site.css` e o `tag.css` expõem no `:root`.
+ * Repetidos aqui porque o `Conta.astro` é isolado e não carrega nenhum dos
+ * dois. Os valores crus vêm de `tokens.g.css`. Mantê-los em sincronia.
+ */
+:root {
+  --carmim: var(--raspberry-700);
+  --carmim-hover: var(--raspberry-800);
+  --carmim-50: var(--raspberry-50);
+  --carmim-100: var(--raspberry-100);
+  --manteiga: var(--butter-400);
+  --manteiga-100: var(--butter-100);
+  --verde: var(--sage-300);
+  --verde-100: var(--sage-100);
+  --goiaba: var(--guava-300);
+  --goiaba-100: var(--guava-100);
+
+  --fundo: var(--neutral-25);
+  --marfim: var(--web-site-cor-marfim);
+  --terra: var(--web-site-cor-terra);
+  --terra-detalhe: var(--web-site-cor-terra-detalhe);
+  --branco: var(--neutral-0);
+  --borda: var(--web-site-cor-borda);
+  --borda-forte: var(--neutral-200);
+  /* A borda do campo é a de CONTROLE (neutral.400): contra o branco do cartão
+     ela passa de 3:1, que é o piso de contorno de componente (SC 1.4.11). A
+     `--borda-forte` do site fica abaixo disso e aqui só separa superfícies. */
+  --borda-controle: var(--neutral-400);
+
+  --ink: var(--neutral-900);
+  --texto: var(--neutral-700);
+  --texto-suave: var(--neutral-600);
+
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-manuscrito: 'Caveat', cursive;
+
+  --t-titulo: var(--web-site-px-p30);
+  --t-titulo-sm: var(--web-site-px-p26);
+  --t-h3: var(--web-site-tipo-h3);
+  --t-body: var(--web-site-tipo-body);
+  --t-small: var(--web-site-tipo-small);
+
+  --container: var(--web-site-px-p1200);
+  --gutter: var(--space-5);
+
+  --r-pill: var(--radius-full);
+  --r-card: var(--web-site-px-p28);
+  --r-campo: var(--web-site-px-p14);
+  --r-mancha: 58% 42% 50% 50% / 46% 54% 46% 54%;
+  --r-mancha-2: 44% 56% 48% 52% / 52% 48% 52% 48%;
+
+  --sombra-card: var(--web-site-sombra-card);
+  --sombra-flutuante: var(--web-site-sombra-flutuante);
+
+  /* A onda do rodapé sobe por cima do fim da faixa Marfim: as manchas somem
+     atrás dela, e nunca num corte reto. */
+  --onda: var(--space-8);
+
+  /* O alvo de toque mínimo é o token `target.min` (48 px), igual ao site. */
+  --alvo-min: var(--target-min);
+  --botao-h: var(--web-site-px-p56);
+}
+
+/* ----------------------------------------------------------------- reset base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fundo); color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--t-body); line-height: 1.6;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+img, svg { display: block; max-width: 100%; }
+picture { display: block; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--carmim); }
+a:hover { color: var(--carmim-hover); }
+button { font: inherit; }
+:focus-visible { outline: var(--border-thick) solid var(--carmim); outline-offset: var(--border-medium); border-radius: var(--space-1); }
+
+.sr-only {
+  position: absolute; width: var(--border-hairline); height: var(--border-hairline); padding: 0; margin: var(--web-site-px-n1);
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.icone { width: var(--icon-size-default); height: var(--icon-size-default); flex: none; fill: currentColor; }
+
+.pular {
+  position: absolute; left: var(--gutter); top: var(--web-site-px-n200); z-index: 100;
+  padding: var(--space-3) var(--space-5); border-radius: var(--r-pill);
+  background: var(--carmim); color: var(--branco); text-decoration: none; font-weight: 600;
+}
+.pular:focus { top: var(--space-3); color: var(--branco); }
+
+/* ------------------------------------------------------------------ cabeçalho
+ * Só a marca, no meio: a página tem uma tarefa e nenhum menu para tirar a
+ * pessoa dela. Mesma barra do site (fundo claro, fio de borda, logo de 44 px).
+ */
+.conta-topo {
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--web-site-px-p14) var(--gutter);
+  background: var(--fundo);
+  border-bottom: var(--border-hairline) solid var(--borda);
+}
+.conta-marca { display: inline-flex; align-items: center; min-height: var(--alvo-min); }
+.conta-logo { height: var(--web-site-px-p44); width: auto; }
+
+/* ---------------------------------------------------------------- faixa marfim */
+.conta {
+  flex: 1;
+  position: relative; overflow: hidden;
+  display: grid; align-items: center;
+  padding: var(--space-10) var(--gutter) calc(var(--space-12) + var(--onda));
+  background: var(--marfim);
+}
+
+/* Enfeites: a mesma receita da faixa Marfim do site (duas manchas grandes,
+   três folhas, três patinhas). Ficam ATRÁS do palco e não recebem toque. */
+.conta-enfeites { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.conta-mancha { position: absolute; }
+.conta-mancha--a {
+  width: var(--web-site-px-p340); height: var(--web-site-px-p280);
+  left: var(--web-site-px-n140); top: var(--web-site-px-n120);
+  background: var(--verde-100); border-radius: var(--r-mancha);
+}
+.conta-mancha--b {
+  width: var(--web-site-px-p340); height: var(--web-site-px-p280);
+  right: var(--web-site-px-n140); bottom: var(--web-site-px-n120);
+  background: var(--goiaba-100); border-radius: var(--r-mancha-2);
+}
+.conta-folha, .conta-pata { position: absolute; }
+/* Folha e patinhas moram nas TIRAS livres da faixa (o respiro de cima e o de
+   baixo, que o palco nunca ocupa): inteiras em qualquer largura, nunca meio
+   escondidas atrás do cartão. As folhas de lado só entram quando há margem
+   para elas (1240 para cima). */
+.conta-folha--a { right: 9%; top: var(--space-2); width: var(--space-6); transform: rotate(40deg); color: var(--manteiga); }
+.conta-folha--b, .conta-folha--c { display: none; }
+.conta-pata { width: var(--space-5); bottom: calc(var(--onda) + var(--space-3)); color: var(--manteiga); }
+.conta-pata--a { left: 8%; transform: rotate(70deg); opacity: .75; }
+.conta-pata--b { left: calc(8% + var(--web-site-px-p36)); bottom: calc(var(--onda) + var(--space-5)); transform: rotate(60deg); opacity: .55; }
+.conta-pata--c { left: calc(8% + var(--web-site-px-p72)); transform: rotate(75deg); opacity: .4; }
+
+/* ---------------------------------------------------------------------- palco */
+.conta-palco {
+  position: relative; z-index: 1;
+  display: grid; gap: var(--space-16); align-items: center; justify-content: center;
+  grid-template-columns: minmax(0, var(--web-site-px-p520));
+  width: 100%; max-width: var(--container); margin-inline: auto;
+}
+.conta-palco > * { min-width: 0; }
+
+/* A ilustração é enfeite (alt vazio) e só entra quando há uma coluna para ela:
+   no telefone a pessoa veio trocar a senha, e o campo é a primeira coisa. */
+.conta-arte { display: none; position: relative; }
+.conta-arte__mancha {
+  position: absolute; z-index: 0; inset: 12% -7% -9% 12%;
+  background: var(--verde); border-radius: var(--r-mancha);
+}
+.conta-arte picture { position: relative; z-index: 1; }
+.ilustra { width: 100%; height: auto; }
+/* A ilustração inteira, numa moldura de cantos redondos como a da página de
+   contato. Sem recorte orgânico: ele cortava o cabelo da pessoa no alto. */
+.conta-arte__foto { border-radius: var(--r-card); background: var(--branco); box-shadow: var(--sombra-card); }
+.conta-arte__brilho {
+  position: absolute; z-index: 1; top: var(--web-site-px-n48); right: var(--web-site-px-n16);
+  width: var(--web-site-px-p52); height: var(--web-site-px-p52);
+  color: var(--manteiga);
+}
+
+/* --------------------------------------------------------------------- cartão */
+.conta-cartao {
+  display: grid; gap: var(--space-5); align-content: start;
+  padding: var(--space-8) var(--space-6);
+  background: var(--branco);
+  border: var(--border-hairline) solid var(--borda);
+  border-radius: var(--r-card);
+  box-shadow: var(--sombra-card);
+}
+.conta-cartao > * { min-width: 0; }
+
+/* O símbolo do cão e gato numa mancha orgânica, no alto do cartão. É ele que
+   marca o estado, pela cor da mancha: manteiga no neutro, verde quando deu
+   certo, goiaba no alerta. Os glifos de estado do fluxo antigo saem de cena. */
+.conta-emblema {
+  justify-self: center;
+  display: grid; place-items: center;
+  width: var(--web-site-px-p96); height: var(--web-site-px-p88);
+  background: var(--manteiga-100);
+  border-radius: var(--r-mancha);
+}
+.conta-emblema__simbolo { width: var(--web-site-px-p60); height: auto; }
+.conta-cartao:has(.estado__icone--sucesso) .conta-emblema { background: var(--verde-100); border-radius: var(--r-mancha-2); }
+.conta-cartao:has(.estado__icone--alerta) .conta-emblema { background: var(--goiaba-100); }
+
+/* -------------------------------------------------------------------- estados */
+.estado { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+.estado__icone { display: none; }
+.estado__titulo {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: -.015em;
+  font-size: var(--t-titulo-sm); line-height: 1.15; color: var(--carmim);
+  text-align: center; text-wrap: balance;
+}
+.estado__texto { color: var(--texto); font-size: var(--t-body); line-height: 1.6; text-wrap: pretty; }
+.estado__codigo {
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4);
+  background: var(--marfim); border-radius: var(--r-campo);
+  font-size: var(--t-small); line-height: 1.4; color: var(--ink); overflow-wrap: anywhere;
+}
+
+.so-toque { display: none; }
+@media (pointer: coarse) { .so-toque { display: revert; } .so-mouse { display: none; } }
+
+/* ----------------------------------------------------------------- formulário */
+.formulario { display: grid; gap: var(--space-5); }
+.campo { display: grid; gap: var(--space-2); }
+.campo__rotulo { font-weight: 600; font-size: var(--t-small); line-height: 1.3; color: var(--ink); }
+.campo__caixa { position: relative; display: flex; align-items: center; }
+.campo__entrada {
+  width: 100%; min-height: var(--botao-h);
+  padding: var(--space-3) var(--space-4);
+  font: inherit; font-size: var(--t-body); line-height: 1.5;
+  color: var(--ink); background: var(--fundo);
+  border: var(--web-site-px-p1_5) solid var(--borda-controle);
+  border-radius: var(--r-campo);
+}
+/* O foco do campo é UM anel grosso, assentado sobre a própria borda: com o
+   afastamento padrão ele virava dois anéis quando o campo já está em erro. */
+.campo__entrada:focus-visible { outline-offset: calc(var(--border-medium) * -1); border-color: var(--carmim); background: var(--branco); }
+.campo__caixa--com-botao .campo__entrada { padding-inline-end: calc(var(--alvo-min) + var(--space-2)); }
+.campo__revelar {
+  position: absolute; inset-inline-end: var(--space-1);
+  display: grid; place-items: center;
+  width: var(--alvo-min); height: var(--alvo-min);
+  color: var(--texto); background: transparent; border: 0; border-radius: var(--r-pill);
+  cursor: pointer;
+}
+.campo__revelar[hidden] { display: none; }
+.campo__revelar:hover { background: var(--carmim-50); color: var(--carmim); }
+.campo__revelar[aria-pressed="true"] { background: var(--carmim-50); color: var(--carmim); }
+/* O olho é o ícone de traço do site (`assets/icones/olho.svg`), como máscara. */
+.campo__olho {
+  width: var(--icon-size-default); height: var(--icon-size-default);
+  background: currentColor;
+  mask: url("../assets/icones/olho.svg") center / contain no-repeat;
+}
+.campo__ajuda { color: var(--texto-suave); font-size: var(--t-small); line-height: 1.45; }
+.campo--erro .campo__rotulo { color: var(--carmim); }
+.campo--erro .campo__entrada { border: var(--border-medium) solid var(--carmim); }
+.campo__erro {
+  display: flex; gap: var(--space-2); align-items: start;
+  color: var(--carmim); font-size: var(--t-small); font-weight: 600; line-height: 1.45;
+}
+.campo__erro .icone { width: var(--icon-size-inline); height: var(--icon-size-inline); }
+
+/* --------------------------------------------------------------------- alerta */
+.alerta {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-3); align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--goiaba-100); color: var(--carmim);
+  border: var(--border-medium) solid var(--goiaba);
+  border-radius: var(--r-campo);
+}
+.alerta .icone { grid-row: span 2; }
+.alerta__titulo { font-weight: 600; font-size: var(--t-body); line-height: 1.3; color: inherit; }
+.alerta__texto { font-size: var(--t-small); line-height: 1.45; color: var(--ink); }
+
+/* ----------------------------------------------------------------------- ação
+ * No layout antigo era uma barra presa embaixo da tela. Aqui a ação fecha o
+ * cartão, logo abaixo do que ela envia: o cartão é curto e cabe inteiro.
+ */
+.acao { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+.acao > * { width: 100%; }
+.acao form { display: grid; }
+.acao__nota { color: var(--texto-suave); font-size: var(--t-small); line-height: 1.45; text-wrap: pretty; }
+.acao__titulo { font-family: var(--font-display); font-weight: 800; font-size: var(--t-h3); line-height: 1.2; color: var(--ink); text-wrap: balance; }
+
+/* --------------------------------------------------------------------- botões */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--alvo-min);
+  padding: var(--space-3) var(--web-site-px-p28);
+  font-family: var(--font-body); font-weight: 600;
+  font-size: var(--t-body); line-height: 1.2;
+  text-decoration: none; text-align: center;
+  border: var(--border-medium) solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--easing-standard), transform var(--motion-fast) var(--easing-standard);
+}
+.botao--primario { background: var(--carmim); color: var(--branco); }
+.botao--primario:hover { background: var(--carmim-hover); color: var(--branco); }
+.botao--secundario { background: transparent; color: var(--carmim); border-color: var(--carmim); }
+.botao--secundario:hover { background: var(--carmim-50); color: var(--carmim); }
+.botao--largo { width: 100%; min-height: var(--botao-h); }
+.botao[aria-disabled="true"], .botao:disabled { background: var(--borda-forte); color: var(--texto-suave); border-color: transparent; cursor: not-allowed; }
+.botao[aria-busy="true"] { cursor: progress; }
+.botao__giro { display: none; }
+.botao[aria-busy="true"] .botao__giro { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .botao:active { transform: scale(.97); }
+  .botao[aria-busy="true"] .botao__giro { animation: girar var(--motion-skeleton) linear infinite; }
+}
+@keyframes girar { to { transform: rotate(1turn); } }
+
+/* --------------------------------------------------------------------- rodapé
+ * A faixa de terra do rodapé do site, em versão curta: a onda, a marca, os
+ * links legais e a assinatura manuscrita. Sem o parque e sem as colunas, que
+ * são navegação do institucional.
+ */
+.conta-rodape { position: relative; z-index: 2; margin-top: calc(var(--onda) * -1); }
+.conta-rodape__onda { width: 100%; height: var(--onda); fill: var(--terra); }
+.conta-rodape__terra {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-5);
+  margin-top: var(--web-site-px-n1);
+  padding: var(--space-4) var(--gutter) var(--space-6);
+  background: var(--terra); color: var(--marfim);
+  font-size: var(--t-small); line-height: 1.45; text-align: center;
+}
+.conta-rodape__marca { font-family: var(--font-display); font-weight: 700; }
+.conta-rodape__links { display: flex; gap: var(--space-2); align-items: center; }
+.conta-rodape__link { display: inline-flex; align-items: center; min-height: var(--alvo-min); color: var(--marfim); text-underline-offset: var(--space-1); }
+.conta-rodape__link:hover { color: var(--marfim); text-decoration-thickness: var(--border-medium); }
+.conta-rodape__assinatura { flex-basis: 100%; font-family: var(--font-manuscrito); font-weight: 700; font-size: var(--web-site-px-p26); line-height: 1.1; color: var(--manteiga); }
+.conta-rodape :focus-visible { outline-color: var(--manteiga); }
+
+/* ------------------------------------------------------------ a partir de 600 */
+@media (min-width: 600px) {
+  :root { --gutter: var(--space-8); --onda: var(--space-12); }
+  .conta { padding-block: var(--space-16) calc(var(--space-16) + var(--onda)); }
+  .conta-cartao { padding: var(--space-10); gap: var(--space-6); }
+  .estado__titulo { font-size: var(--t-titulo); }
+  .conta-mancha--a { width: var(--web-site-px-p520); height: var(--web-site-px-p420); left: var(--web-site-px-n180); top: var(--web-site-px-n160); }
+  .conta-mancha--b { width: var(--web-site-px-p460); height: var(--web-site-px-p380); right: var(--web-site-px-n160); bottom: var(--web-site-px-n180); }
+  .conta-folha--a { top: var(--space-4); width: var(--web-site-px-p34); }
+  .conta-pata { width: var(--web-site-px-p28); bottom: calc(var(--onda) + var(--space-3)); }
+  .conta-pata--b { bottom: calc(var(--onda) + var(--space-6)); left: calc(8% + var(--web-site-px-p56)); }
+  .conta-pata--c { left: calc(8% + var(--web-site-px-p104)); }
+  .conta-rodape__terra { justify-content: space-between; padding: var(--space-5) var(--gutter) var(--space-6); text-align: start; }
+  .conta-rodape__assinatura { flex-basis: auto; }
+}
+
+/* ------------------------------------------------------------ a partir de 905
+ * Duas colunas, como a página de contato: a ilustração de um lado, o cartão do
+ * outro. A ilustração tem teto de largura para o cartão continuar sendo o
+ * assunto da tela.
+ */
+@media (min-width: 905px) {
+  .conta-palco { grid-template-columns: minmax(0, var(--web-site-px-p440)) minmax(0, var(--web-site-px-p520)); }
+  .conta-arte { display: block; }
+}
+@media (min-width: 1240px) {
+  .conta-palco { grid-template-columns: minmax(0, var(--web-site-px-p480)) minmax(0, var(--web-site-px-p520)); gap: var(--web-site-px-p96); }
+  .conta-folha--b { display: block; left: 2%; top: 64%; width: var(--web-site-px-p38); transform: rotate(-30deg); color: var(--verde); }
+  .conta-folha--c { display: block; right: 2%; top: 34%; width: var(--web-site-px-p30); transform: rotate(-20deg); color: var(--verde); }
+  .conta-rodape__terra { padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); }
+}
