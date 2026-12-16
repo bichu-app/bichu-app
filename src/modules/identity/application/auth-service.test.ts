@@ -29,6 +29,7 @@ import type { Mailer, Mensagem } from '../ports/mailer.js';
 import type { ResultadoDaVerificacao, TokenSigner } from '../ports/token-signer.js';
 import type { AvisoAoTitular, ContextoDaRequisicao } from './dependencies.js';
 import { criarAuthService } from './auth-service.js';
+import { criarAvisoDeReusoAoTitular } from './aviso-de-reuso.js';
 import { RepositorioQueRecusaTudo } from '../adapters/persistence/repositorio-que-recusa-tudo-de-teste.js';
 
 const VITIMA = '0192f3a1-7c2b-7e3d-9a10-6b4c8d2e5f01' as UserId;
@@ -264,6 +265,11 @@ function montar(opcoes: {
   relogio?: Clock | undefined;
   /** O provedor de e-mail fora do ar: todo envio lança com este motivo. */
   carteiroForaDoAr?: string | undefined;
+  /**
+   * Liga o aviso de reuso DE VERDADE (`aviso-de-reuso.ts`) no lugar do dublê
+   * que só anota: é ele que fala com o carteiro.
+   */
+  avisoDeReusoDeVerdade?: boolean | undefined;
 }): Bancada {
   const repo = new RepositorioFalso(
     opcoes.refresh,
@@ -319,6 +325,17 @@ function montar(opcoes: {
     jwks: () => [],
   };
 
+  const ids = {
+    uuidv7: () => 'id-novo',
+    opaqueToken: () => 'refresh-novo' as OpaqueToken,
+    random128: () => new Uint8Array(16),
+    random80: () => new Uint8Array(10),
+  };
+  const registrarOcorrencia = (campos: Record<string, unknown>, mensagem: string): void => {
+    ocorrencias.push({ campos, mensagem });
+  };
+  const baseDaWeb = 'https://bichu.test' as AbsoluteUrl;
+
   const servico = criarAuthService({
     urlDeMidia: (chave: string) => `https://midia.invalido/${chave}`,
     removerPushDaConta: () => Promise.resolve(0),
@@ -326,12 +343,7 @@ function montar(opcoes: {
     repositorio: repo,
     assinador,
     trilha,
-    ids: {
-      uuidv7: () => 'id-novo',
-      opaqueToken: () => 'refresh-novo' as OpaqueToken,
-      random128: () => new Uint8Array(16),
-      random80: () => new Uint8Array(10),
-    },
+    ids,
     clock: opcoes.relogio ?? relogioParado(agoraDaBancada),
     janelas: {
       idleTtlSeconds: 30 * 86_400,
@@ -339,15 +351,16 @@ function montar(opcoes: {
       absoluteTtlSeconds: 180 * 86_400,
     },
     hmacDeIp: () => null,
-    avisarTitular: (aviso) => {
-      avisos.push(aviso);
-      return Promise.resolve();
-    },
+    avisarTitular:
+      opcoes.avisoDeReusoDeVerdade === true
+        ? criarAvisoDeReusoAoTitular({ repositorio: repo, mailer, registrarOcorrencia, ids, baseDaWeb })
+        : (aviso) => {
+            avisos.push(aviso);
+            return Promise.resolve();
+          },
     mailer,
-    registrarOcorrencia: (campos, mensagem) => {
-      ocorrencias.push({ campos, mensagem });
-    },
-    baseDaWeb: 'https://bichu.test' as AbsoluteUrl,
+    registrarOcorrencia,
+    baseDaWeb,
   });
 
   return { servico, repo, eventos, avisos, mensagens, ocorrencias };
@@ -411,6 +424,44 @@ void describe('reuso de refresh token (BICHUS-15, critérios 4 e 10)', () => {
     ]);
 
     assert.deepEqual(bancada.mensagens, [], 'o serviço avisa pela porta, não pelo mailer');
+  });
+
+  void it('provedor de e-mail fora do ar no aviso: a renovação continua respondendo 401, e não 500 (15/12/2026)', async () => {
+    const bancada = montar({
+      refresh: refreshArmazenado({ rotatedToId: 'refresh-2' }),
+      conta: contaAtiva(0 as Instant),
+      avisoDeReusoDeVerdade: true,
+      carteiroForaDoAr: 'provedor de e-mail respondeu 503',
+    });
+
+    // `capturar` exige AppError: o erro cru do provedor, que é o que subia até
+    // 15/12/2026 e virava 500, reprova aqui.
+    const erro = await capturar(bancada.servico.renovar('refresh-roubado', CONTEXTO));
+
+    assert.equal(erro.problemType, 'token-expired');
+    assert.equal(erro.status, 401);
+    assert.deepEqual(
+      bancada.repo.revogacoes.map((r) => r.motivo),
+      ['reuse_detected'],
+      'a família foi revogada antes do aviso',
+    );
+    const falhas = bancada.ocorrencias.filter((o) => o.campos['evento'] === 'email.send_failed');
+    assert.deepEqual(
+      falhas.map((f) => f.campos),
+      [
+        {
+          evento: 'email.send_failed',
+          proposito: 'session_disavow',
+          userId: VITIMA,
+          correlationId: CONTEXTO.correlationId,
+          motivo: 'provedor de e-mail respondeu 503',
+        },
+      ],
+    );
+    assert.ok(
+      !JSON.stringify(bancada.ocorrencias).includes(contaAtiva(0 as Instant).email),
+      'o endereço da conta não vai para o log',
+    );
   });
 
   void it('deixa o reuso registrado na trilha, com a família como recurso', async () => {

@@ -1157,16 +1157,24 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       const conta = autenticado.conta;
       await derrubarTodasAsSessoes(conta.id, 'logout_all', contexto, deps.clock.now());
 
-      await deps.mailer.enviar({
-        para: conta.email,
-        assunto: 'Suas sessoes do Bichu foram encerradas',
-        corpo:
-          'Todas as sessoes da sua conta no Bichu acabaram de ser encerradas, ' +
-          'em todos os aparelhos.\n\n' +
-          'Se foi voce, basta entrar de novo.\n\n' +
-          'Se nao foi, troque a sua senha agora mesmo: quem fez isso estava ' +
-          'dentro da sua conta.',
-      });
+      // As sessões JÁ caíram: o aviso que não sai fica no log e não vira erro
+      // para quem acabou de sair de todos os aparelhos.
+      await avisarSemDerrubar(
+        {
+          para: conta.email,
+          assunto: 'Suas sessoes do Bichu foram encerradas',
+          corpo:
+            'Todas as sessoes da sua conta no Bichu acabaram de ser encerradas, ' +
+            'em todos os aparelhos.\n\n' +
+            'Se foi voce, basta entrar de novo.\n\n' +
+            'Se nao foi, troque a sua senha agora mesmo: quem fez isso estava ' +
+            'dentro da sua conta.',
+        },
+        conta.id,
+        contexto,
+        'logout_all_done',
+        'o aviso de sessões encerradas não saiu; as sessões seguem encerradas',
+      );
     },
 
     async reautenticar(
@@ -1324,15 +1332,23 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         resourceId: conta.id,
       });
 
-      await deps.mailer.enviar({
-        para: conta.email,
-        assunto: 'Sua senha do Bichu foi alterada',
-        corpo:
-          'A senha da sua conta no Bichu acabou de ser alterada, e todas as ' +
-          'sessoes foram encerradas.\n\n' +
-          'Se foi voce, e so entrar de novo com a senha nova.\n\n' +
-          'Se nao foi, peca uma nova senha agora mesmo pelo aplicativo.',
-      });
+      // A senha JÁ está gravada e as sessões derrubadas: o aviso que não sai
+      // fica no log e não vira erro de uma troca que aconteceu.
+      await avisarSemDerrubar(
+        {
+          para: conta.email,
+          assunto: 'Sua senha do Bichu foi alterada',
+          corpo:
+            'A senha da sua conta no Bichu acabou de ser alterada, e todas as ' +
+            'sessoes foram encerradas.\n\n' +
+            'Se foi voce, e so entrar de novo com a senha nova.\n\n' +
+            'Se nao foi, peca uma nova senha agora mesmo pelo aplicativo.',
+        },
+        conta.id,
+        contexto,
+        'password_change_done',
+        'o aviso de senha alterada não saiu; a senha nova segue gravada',
+      );
     },
 
     async excluirMinhaConta(
