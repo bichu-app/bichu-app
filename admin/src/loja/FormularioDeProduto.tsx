@@ -396,13 +396,13 @@ export default function FormularioDeProduto() {
       <CampoDeTexto
         dataCy="produto-descricao"
         id="f-desc"
-        rotulo="Descrição *"
+        rotulo="Descrição"
         valor={valores.resumo}
         aoMudar={(v) => mudar('resumo', v)}
         maximo={TETO_DA_DESCRICAO}
         linhas={5}
         contador
-        ajuda="Pode escrever em parágrafos: a quebra de linha aparece no app. No cartão da Loja aparecem os 500 primeiros caracteres, com um botão para ler o resto."
+        ajuda="Pode escrever em parágrafos: a quebra de linha aparece no app. Aparece na página do produto, inteira, na seção “Sobre o produto”. Deixar em branco é válido: o app esconde a seção."
         erro={erro('f-desc')}
       />
 
