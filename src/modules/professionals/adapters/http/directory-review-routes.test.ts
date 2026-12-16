@@ -76,6 +76,15 @@ const SEM_ENDERECO: EnderecoComercial = {
   complement: null,
 };
 
+/** Os campos de 16/12/2026, no estado normal: nada informado e nada etiquetado. */
+const SEM_CANAIS_NEM_ETIQUETAS = {
+  telefoneEhWhatsapp: false,
+  horario: null,
+  instagramUrl: null,
+  especies: [],
+  servicos: [],
+} as const;
+
 interface Espiao {
   readonly gravacoes: { autor: UserId; entrada: EntradaDaAvaliacao; criada: boolean }[];
 }
@@ -116,6 +125,7 @@ function repositorio(cenario: Cenario, espiao: Espiao): DirectoryRepository {
         podeAvaliar: temCanal(chamador),
         fotoPublicKey: null,
         enderecoComercial: cenario.enderecoComercial ?? SEM_ENDERECO,
+        canaisEEtiquetas: SEM_CANAIS_NEM_ETIQUETAS,
       });
     },
 

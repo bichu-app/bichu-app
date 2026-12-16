@@ -1,4 +1,5 @@
 import type {
+  CanaisEEtiquetasDoLocal,
   EnderecoComercial,
   EntradaDoDiretorio,
   TipoDeProfissional,
@@ -65,6 +66,13 @@ export interface LocalDoDiretorio {
   readonly fotoPublicKey: string | null;
   /** O ENDERECO COMERCIAL da entrada (cliente, 21/10/2026). */
   readonly enderecoComercial: EnderecoComercial;
+  /**
+   * OS CANAIS E AS ETIQUETAS de 16/12/2026 -- WhatsApp, horario, Instagram,
+   * especie atendida e servicos. **So no detalhe**, como o endereco comercial e a
+   * foto em faixa, e pelo mesmo criterio: o cartao de `Perto` responde "existe e
+   * fica perto", e estes respondem "e ali, e eu vou".
+   */
+  readonly canaisEEtiquetas: CanaisEEtiquetasDoLocal;
 }
 
 export interface RecorteDasAvaliacoes {

@@ -235,6 +235,10 @@ before(async () => {
           : [],
       handleDoInstagram: (valor) => valor.replace(/^@/, '').toLowerCase() || null,
     },
+    // 16/12/2026: a base do perfil, para a aprovacao montar `instagram_url` a
+    // partir do `@handle` que a fila guarda. O valor literal e o mesmo que
+    // `INSTAGRAM_PROFILE_BASE_URL` leva no produto.
+    baseDoPerfilDoInstagram: 'https://instagram.com/',
   });
   // O 2o argumento entrou em 18/10 com a avaliacao do local (o `ref` da
   // avaliacao e 128 bits de CSPRNG). Passa-se o `ids` que este arquivo ja

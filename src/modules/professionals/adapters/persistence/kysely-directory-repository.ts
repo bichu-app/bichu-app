@@ -3,11 +3,14 @@ import type { Db, DbExecutor } from '../../../../shared/db/pool.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type {
+  CanaisEEtiquetasDoLocal,
   EnderecoComercial,
   EntradaDoDiretorio,
+  EspecieAtendida,
   TipoDeEntidade,
   TipoDeProfissional,
 } from '../../domain/entrada-do-diretorio.js';
+import { ORDEM_DAS_ESPECIES } from '../../domain/entrada-do-diretorio.js';
 import type {
   DecisaoDaVerificacao,
   TipoDeEvidencia,
@@ -63,6 +66,45 @@ function comoEnderecoComercial(l: LinhaDoEnderecoComercial): EnderecoComercial {
     complement: l.complement,
   };
 }
+
+/** Os cinco campos de 16/12/2026, **so na pagina do local**. */
+interface LinhaDosCanaisEEtiquetas {
+  phone_is_whatsapp: boolean;
+  opening_hours: string | null;
+  instagram_url: string | null;
+  especies: EspecieAtendida[] | null;
+  servicos: readonly { code: string; label: string }[] | null;
+}
+
+function comoCanaisEEtiquetas(l: LinhaDosCanaisEEtiquetas): CanaisEEtiquetasDoLocal {
+  return {
+    telefoneEhWhatsapp: l.phone_is_whatsapp,
+    horario: l.opening_hours,
+    instagramUrl: l.instagram_url,
+    // A ordem e a do VOCABULARIO, garantida pela consulta; o filtro aqui e a rede
+    // embaixo dela, para etiqueta que o vocabulario perdeu nao virar rotulo vazio.
+    especies: ORDEM_DAS_ESPECIES.filter((e) => (l.especies ?? []).includes(e)),
+    servicos: (l.servicos ?? []).map((s) => ({ codigo: s.code, rotulo: s.label })),
+  };
+}
+
+/** As etiquetas de especie da entrada, na ordem de `ref_species.sort_order`. */
+const ESPECIES_DO_LOCAL = sql<EspecieAtendida[] | null>`(
+  SELECT array_agg(e.species ORDER BY r.sort_order)
+    FROM professional_species e JOIN ref_species r ON r.code = e.species
+   WHERE e.professional_id = professionals.id
+)`;
+
+/**
+ * Os servicos da entrada, **com o rotulo** e na ordem do vocabulario. O rotulo sai
+ * do servidor de proposito: e o que faz servico novo aparecer no aplicativo sem
+ * release nenhum.
+ */
+const SERVICOS_DO_LOCAL = sql<readonly { code: string; label: string }[] | null>`(
+  SELECT json_agg(json_build_object('code', v.code, 'label', v.label) ORDER BY v.sort_order)
+    FROM professional_services s JOIN ref_directory_services v ON v.code = s.service_code
+   WHERE s.professional_id = professionals.id
+)`;
 
 function pontoDeReferencia(chamador: UserId, familia: FamiliaDeSessao, agora: Instant) {
   return sql`(
@@ -382,6 +424,13 @@ export function criarDirectoryRepository(db: Db, ids: IdGenerator): DirectoryRep
           'street',
           'street_number',
           'complement',
+          // OS CINCO DE 16/12/2026, e SO AQUI: `listarPublicados` nao os pede, e a
+          // ausencia la e deliberada -- ver o comentario em `DirectoryEntryDetail`.
+          'phone_is_whatsapp',
+          'opening_hours',
+          'instagram_url',
+          ESPECIES_DO_LOCAL.as('especies'),
+          SERVICOS_DO_LOCAL.as('servicos'),
         ])
         .where('slug', '=', slug)
         .where('status', '=', 'published')
@@ -411,6 +460,7 @@ export function criarDirectoryRepository(db: Db, ids: IdGenerator): DirectoryRep
         podeAvaliar: canal.rows[0]?.tem_canal ?? false,
         fotoPublicKey: linha.photo_public_key,
         enderecoComercial: comoEnderecoComercial(linha),
+        canaisEEtiquetas: comoCanaisEEtiquetas(linha),
       };
     },
 
