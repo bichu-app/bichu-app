@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import type { ClienteDaApi, Esquemas } from '../api/cliente.ts';
-import { errosDoProblema, tipoDoProblema, versaoComoEtag } from '../api/problema.ts';
+import { errosDoProblema, esperaPorExtensoOuNada, tipoDoProblema, versaoComoEtag } from '../api/problema.ts';
 import { Banner, CampoDeTexto, ErroDoCampo } from '../componentes/basicos.tsx';
 import { CampoDeValorEmReais } from '../componentes/campos.tsx';
 import {
@@ -46,6 +46,8 @@ import {
   errosDoServidor,
   faltaParaPublicar,
   fraseDaFalta,
+  mensagemDoTetoDoProduto,
+  NOME_JA_USADO,
   ORDEM_DOS_CAMPOS,
   ROTULO_DO_CAMPO,
   TETO_DA_DESCRICAO,
@@ -259,7 +261,7 @@ export default function FormularioDeProduto() {
       let versaoAtual = etag;
       if (!editando) {
         const { data, error, response } = await api.POST('/admin/store/items', { body: corpoDeCriacao(valores) });
-        if (!data) return tratarRecusa(error, response.status);
+        if (!data) return tratarRecusa(error, response);
         atual = data;
         versaoAtual = versaoComoEtag(data.version);
         if (acao === 'rascunho') return sair(AVISO.rascunho);
@@ -268,7 +270,7 @@ export default function FormularioDeProduto() {
           params: { path: { itemSlug: atual.slug }, header: { 'If-Match': versaoAtual } },
           body: corpoDeAlteracao(valores, base),
         });
-        if (!data) return tratarRecusa(error, response.status);
+        if (!data) return tratarRecusa(error, response);
         atual = data;
         versaoAtual = versaoComoEtag(data.version);
         if (acao !== 'publicar') return sair(AVISO.salvo);
@@ -306,8 +308,20 @@ export default function FormularioDeProduto() {
     void navigate(`/loja/${slug}`, { replace: true, state: { falha: texto } });
   }
 
-  function tratarRecusa(error: unknown, status: number) {
+  function tratarRecusa(error: unknown, response: Response) {
+    const status = response.status;
     const tipo = tipoDoProblema(error);
+    // O 429 vem ANTES do resto: nao ha campo errado, e mandar "confira os campos"
+    // faz a pessoa reescrever o que ja estava certo (cliente, 16/12/2026).
+    if (status === 429 || tipo === 'rate-limited') {
+      return setFalha({ texto: mensagemDoTetoDoProduto(esperaPorExtensoOuNada(response.headers.get('Retry-After'))) });
+    }
+    // `slug-taken` e 409, e nunca passou por `errosDoServidor`: o apelido sai do
+    // nome, entao e o NOME que a tela precisa apontar.
+    if (tipo === 'slug-taken') {
+      setErrosDoServidorNaTela({ 'f-nome': NOME_JA_USADO });
+      return focarResumo();
+    }
     if (tipo === 'validation-failed') {
       const doServidor = errosDoServidor(errosDoProblema(error), {
         hostDoParceiro: parceiroEscolhido?.host,

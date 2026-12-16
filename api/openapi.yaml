@@ -13316,9 +13316,10 @@ paths:
       x-audit: { action: admin.catalog_image.intent_created, resource_kind: upload_intent }
       x-rate-limit:
         - dimension: [account]
-          limit: 60
+          limit: 300
           window: 1h
           on_exceed: deny_429
+          note: "era 60, e o cliente levou 429 catalogando (16/12/2026). Ha UMA conta de administrador, entao o balde e de todo o painel, e um produto pede ate 8 politicas; 300 cobre 37 produtos cheios na hora e ainda barra laco desgovernado"
       requestBody:
         required: true
         content:
