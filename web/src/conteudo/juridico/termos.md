@@ -10,7 +10,7 @@ O Bichu é uma plataforma desenvolvida e oferecida pela Tecla Consulting Ltda, C
 
 ## 2. O que é o Bichu
 
-O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC e QR que você prende na coleira. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
+O Bichu dá uma identidade digital ao seu pet, com uma plaquinha com NFC que você prende na coleira e na qual quem encontra o animal encosta o celular. Quando o pet se perde, o Bichu ajuda a avisar a vizinhança, liga quem encontrou o animal a quem cuida dele, sem expor o contato de ninguém, e reúne profissionais pet da sua região.
 
 ## 3. Quem pode usar
 
