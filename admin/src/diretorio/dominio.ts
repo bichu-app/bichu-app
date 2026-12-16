@@ -73,6 +73,63 @@ export const ORDEM_DAS_ESPECIES: readonly EspecieAtendida[] = ['dog', 'cat', 'ot
  */
 export const LIMITE_DO_HORARIO = 120;
 
+/** UM servico do vocabulario, como a resposta o entrega: codigo e rotulo. */
+export type ServicoDaEntrada = Esquemas['DirectoryService'];
+
+/**
+ * O EIXO NOVO DOS SERVICOS (cliente, 16/12/2026), **separado da ATIVIDADE**: quem
+ * ja e clinica, pet shop ou banho e tosa marca aqui o que TAMBEM oferece, e
+ * `kinds` nao muda.
+ *
+ * **Este mapa e a lista do SELETOR, e nao a verdade sobre o vocabulario.** A
+ * verdade mora em `ref_directory_services`, no servidor, e e de la que vem o
+ * rotulo das etiquetas que a entrada ja tem. O mapa existe porque uma tela de
+ * marcacao precisa saber o que OFERECER para quem ainda nao marcou nada, e nao
+ * ha rota que publique o vocabulario.
+ *
+ * Servico novo aparece no aplicativo e na pagina do local **sem release nenhum**,
+ * porque a resposta carrega o rotulo. No painel ele aparece sozinho nas entradas
+ * que JA o tem (ver `servicosOferecidos`), e precisa de uma linha aqui para
+ * passar a ser OFERECIDO a quem ainda nao marcou. Uma linha, e nao oito.
+ */
+export const SERVICOS = {
+  leva_e_traz: 'Leva e traz',
+} as const satisfies Record<string, string>;
+
+/** A ordem do seletor, escrita por EXTENSO. */
+export const ORDEM_DOS_SERVICOS: readonly string[] = ['leva_e_traz'];
+
+/**
+ * O que o seletor OFERECE: o vocabulario que o painel conhece, mais o que a
+ * entrada ja tem e ele nao conhece.
+ *
+ * A segunda metade e o que impede o pior desfecho desta tela: um servico que o
+ * servidor ganhou e o painel ainda nao conhece ficaria INVISIVEL no formulario, e
+ * o primeiro `PATCH` de `services` o apagaria em silencio -- porque a lista que
+ * vem substitui a lista que fica. Com ele visivel e marcado, salvar preserva.
+ */
+export function servicosOferecidos(
+  daEntrada: readonly ServicoDaEntrada[],
+): readonly ServicoDaEntrada[] {
+  const conhecidos = ORDEM_DOS_SERVICOS.map((code) => ({
+    code,
+    label: SERVICOS[code as keyof typeof SERVICOS],
+  }));
+  const extras = daEntrada.filter((s) => !ORDEM_DOS_SERVICOS.includes(s.code));
+  return [...conhecidos, ...extras];
+}
+
+/** Os servicos mudaram? **Conjunto e nao sequencia**, como as atividades. */
+export function servicosMudaram(
+  daTela: readonly string[],
+  doServidor: readonly ServicoDaEntrada[],
+): boolean {
+  if (daTela.length !== doServidor.length) return true;
+  const a = [...daTela].sort();
+  const b = doServidor.map((s) => s.code).sort();
+  return a.some((x, i) => x !== b[i]);
+}
+
 export const SITUACOES = {
   draft: 'Rascunho',
   published: 'No ar',

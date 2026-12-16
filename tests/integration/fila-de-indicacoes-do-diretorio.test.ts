@@ -372,6 +372,28 @@ void describe('a fila de indicações do Perto, contra Postgres', () => {
     // de site. O destino sai do `contact_kind` DECLARADO e nunca do formato do
     // valor -- adivinhar poria `@perfil` na coluna que a tela abre como URL.
     assert.equal(rascunho.entry.site_url, null, 'instagram nao vira site');
+
+    // O INSTAGRAM INDICADO SOBREVIVE A APROVACAO desde 16/12/2026, e esta
+    // assercao e o conserto medido que justificou a coluna
+    // `professionals.instagram_url` (`20261216000001`).
+    //
+    // ANTES DELA, pelo mesmo defeito que o site teve ate 21/10: a fila aceitava
+    // `contact_kind = 'instagram'` desde 17/10, o painel MOSTRAVA o perfil na
+    // tela de revisao, e a aprovacao nao tinha onde copia-lo. O dado era
+    // coletado, exibido e descartado.
+    //
+    // A FILA GUARDA `@handle` E A ENTRADA GUARDA URL, e a conversao e aqui: a
+    // regra do cliente de 17/10 e que todo campo de link e link completo.
+    assert.equal(
+      rascunho.entry.instagram_url,
+      'https://instagram.com/petiscasemtelefone/',
+      'o perfil indicado pela comunidade chega a entrada, em vez de morrer na fila',
+    );
+
+    // E O INSTAGRAM NAO MUDA A REGUA DE PUBLICACAO: a entrada acima continua
+    // `draft` faltando `phone_e164`, e o `missing_to_publish` nao ganhou item
+    // novo. Perfil nao e telefone.
+    assert.equal(noAr.entry.instagram_url, null, 'site nao vira instagram');
   });
 
   /**

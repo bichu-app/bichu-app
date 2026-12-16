@@ -57,6 +57,8 @@ import {
   SITUACOES,
   SITUACOES_DA_EDICAO,
   SITUACOES_DO_CADASTRO,
+  servicosMudaram,
+  servicosOferecidos,
   slugSugerido,
   type Entrada,
   type EspecieAtendida,
@@ -104,6 +106,11 @@ export interface Valores {
   instagram: string;
   /** AS ESPECIES ATENDIDAS. Etiqueta, e nao filtro de busca. */
   especies: EspecieAtendida[];
+  /**
+   * O EIXO NOVO: os CODIGOS dos servicos que a entrada tambem oferece. Codigos e
+   * nao objetos, porque e isso que a escrita manda; o rotulo vem do servidor.
+   */
+  servicos: string[];
   /** A logo e a foto guardam **o que a pessoa fez**, e nao a imagem gravada: */
   logoUploadId: string | null | undefined;
   fotoUploadId: string | null | undefined;
@@ -131,6 +138,7 @@ type Campo =
   | 'e-instagram'
   | 'e-horario'
   | 'e-especies'
+  | 'e-servicos'
   | 'e-logo'
   | 'e-foto'
   | 'e-galeria';
@@ -154,6 +162,7 @@ const ROTULOS: Record<Campo, string> = {
   'e-instagram': 'Instagram',
   'e-horario': 'Horário de funcionamento',
   'e-especies': 'Espécies atendidas',
+  'e-servicos': 'Também oferece',
   'e-logo': 'Logo',
   'e-foto': 'Foto do local',
   'e-galeria': 'Galeria de fotos',
@@ -164,6 +173,7 @@ const ORDEM: Campo[] = [
   'e-slug',
   'e-tipo-entidade',
   'e-atividade',
+  'e-servicos',
   'e-sobre',
   'e-cidade',
   'e-uf',
@@ -204,6 +214,7 @@ export const VAZIO: Valores = {
   horario: '',
   instagram: '',
   especies: [],
+  servicos: [],
   logoUploadId: undefined,
   fotoUploadId: undefined,
   imagens: [],
@@ -397,6 +408,7 @@ function valoresDa(entrada: Entrada): Valores {
     // A ORDEM e a do SELETOR e nao a da resposta: o servidor ja devolve na ordem
     // do vocabulario, e este filtro mantem as duas iguais mesmo se ela mudar.
     especies: ORDEM_DAS_ESPECIES.filter((especie) => entrada.species.includes(especie)),
+    servicos: entrada.services.map((servico) => servico.code),
     logoUploadId: undefined,
     fotoUploadId: undefined,
     imagens: [...entrada.images]
@@ -578,6 +590,7 @@ export default function FormularioDaEntrada() {
               ? {}
               : { instagram_url: ou(valores.instagram) as string }),
             ...(valores.especies.length === 0 ? {} : { species: valores.especies }),
+            ...(valores.servicos.length === 0 ? {} : { services: valores.servicos }),
             ...(typeof valores.logoUploadId === 'string'
               ? { logo_upload_id: valores.logoUploadId }
               : {}),
@@ -646,6 +659,9 @@ export default function FormularioDaEntrada() {
           : {}),
         ...(especiesMudaram(valores.especies, entrada.species)
           ? { species: valores.especies }
+          : {}),
+        ...(servicosMudaram(valores.servicos, entrada.services)
+          ? { services: valores.servicos }
           : {}),
         ...(logoNoPatch !== undefined ? { logo_upload_id: logoNoPatch } : {}),
         ...(fotoNoPatch !== undefined ? { photo_upload_id: fotoNoPatch } : {}),
@@ -740,6 +756,15 @@ export default function FormularioDaEntrada() {
           e['e-horario'] = `Entre 2 e ${String(LIMITE_DO_HORARIO)} caracteres.`;
         } else if (erro.field === 'species') {
           e['e-especies'] = 'Escolha entre cão, gato e outros animais.';
+        } else if (erro.field === 'services') {
+          // O `inactive_service` e o unico que o operador pode CORRIGIR sozinho: o
+          // servico saiu do ar e desmarca-lo resolve. Os demais sao desencontro
+          // entre o painel e o vocabulario, e a mensagem diz isso em vez de
+          // mandar o operador adivinhar.
+          e['e-servicos'] =
+            erro.code === 'inactive_service'
+              ? 'Este serviço saiu do ar. Desmarque para salvar.'
+              : 'Serviço desconhecido. Recarregue a página e tente de novo.';
         }
       }
       if (Object.keys(e).length) return mostrar(e);
@@ -893,6 +918,41 @@ export default function FormularioDaEntrada() {
             campo Tipo, acima.
           </span>
           {erros['e-atividade'] && <ErroDoCampo id="e-atividade-erro">{erros['e-atividade']}</ErroDoCampo>}
+        </fieldset>
+
+        {
+
+}
+        <fieldset
+          className={erros['e-servicos'] ? 'field err' : 'field'}
+          aria-describedby="e-servicos-ajuda"
+          aria-invalid={erros['e-servicos'] ? true : undefined}
+        >
+          <legend className="lab">Também oferece</legend>
+          <div className="checks">
+            {servicosOferecidos(entrada?.services ?? []).map((servico) => (
+              <label className="check" key={servico.code}>
+                <input
+                  type="checkbox"
+                  data-cy={`entrada-servico-${servico.code}`}
+                  checked={valores.servicos.includes(servico.code)}
+                  onChange={(e) =>
+                    mudar({
+                      servicos: e.target.checked
+                        ? [...valores.servicos, servico.code]
+                        : valores.servicos.filter((x) => x !== servico.code),
+                    })
+                  }
+                />
+                <span>{servico.label}</span>
+              </label>
+            ))}
+          </div>
+          <span className="help" id="e-servicos-ajuda">
+            Opcional, e não muda as atividades acima. Uma clínica que busca e devolve o pet continua
+            sendo clínica, e marca aqui o que ela também faz.
+          </span>
+          {erros['e-servicos'] && <ErroDoCampo id="e-servicos-erro">{erros['e-servicos']}</ErroDoCampo>}
         </fieldset>
 
         <CampoDeTexto
