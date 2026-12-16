@@ -1,13 +1,29 @@
-/// O que separa o QR da plaquinha do Bichu de qualquer outro QR do mundo.
+/// O que separa o endereco da plaquinha do Bichu de qualquer outro QR do
+/// mundo.
+///
+/// **16/12/2026:** o app deixou de RESOLVER codigo de tag -- a plaquinha virou
+/// NFC, encostar o celular abre `{WEB_BASE_URL}/t/{codigo}` no navegador, e o
+/// leitor de camera passou a ler so convite de conexao. Esta triagem continua
+/// viva, e com um proposito so: quando alguem mira a coleira em vez do convite,
+/// `TelaLeitorDeQr` precisa saber que o que entrou no visor E do Bichu, para
+/// dizer `ePlaquinhaNaoConvite` em vez de `naoEDoBichu`. O que saiu com a
+/// digitacao foi o DIAGNOSTICO de forma (`FormaDoCodigo`, a contagem de
+/// simbolos e a mascara), que so servia ao campo de 16 caracteres.
 library;
-
-import 'mascara_do_codigo_da_tag.dart';
 
 /// O caminho que a URL da tag sempre tem, e so ele.
 const String segmentoDaTag = 't';
 
 /// O hospedeiro de producao, e a raiz dos subdominios aceitos.
 const String hospedeiroDoBichu = 'bichu.app';
+
+/// Quantos simbolos tem um codigo de tag.
+const int simbolosDoCodigoDeTag = 16;
+
+/// Os 32 simbolos do Crockford Base32 **mais** `I`, `L` e `O`, que o servidor
+/// substitui por `1`, `1` e `0`. `U` e o unico alfanumerico de fora: ele nao
+/// tem substituicao em Crockford e nunca aparece num codigo emitido.
+final RegExp _aceitosNoCodigo = RegExp('[0-9A-TV-Z]');
 
 /// Extrai o codigo da tag de um QR lido, ou **nulo quando o QR nao e do
 /// Bichu**.
@@ -30,55 +46,15 @@ String? codigoDeTagDoQr(String conteudo, {required Uri apiBaseUrl}) {
 }
 
 /// Se [texto] tem a **forma** de um codigo de tag: 16 simbolos do alfabeto
-/// tolerante, com ou sem hifen, em qualquer caixa.
-bool temFormaDeCodigoDeTag(String texto) =>
-    formaDoCodigoDeTag(texto) == FormaDoCodigo.valida;
-
-/// O que ha de errado com a **forma** de um codigo digitado, quando ha algo.
-enum FormaDoCodigo {
-  /// 16 simbolos, todos do alfabeto tolerante.
-  valida,
-
-  /// Nenhum simbolo. Campo vazio, ou so separadores.
-  vazia,
-
-  /// Menos de 16 simbolos.
-  curta,
-
-  /// Mais de 16 simbolos. **O caso do cliente**: 26 simbolos colados de uma
-  /// plaquinha da forma antiga.
-  longa,
-
-  /// Tem caractere que o codigo nao usa -- na pratica `U`, o unico alfanumerico
-  /// de fora, porque ele nao tem substituicao em Crockford e nunca aparece num
-  /// codigo emitido.
-  foraDoAlfabeto,
-}
-
-/// Diagnostica a forma de [texto], contando simbolos como o servidor conta.
-FormaDoCodigo formaDoCodigoDeTag(String texto) {
+/// tolerante, com ou sem separador, em qualquer caixa.
+bool temFormaDeCodigoDeTag(String texto) {
   var simbolos = 0;
-  var temForasteiro = false;
   for (final caractere in texto.toUpperCase().split('')) {
     if (caractere == '-' || caractere == ' ' || caractere == '.') continue;
-    simbolos += 1;
-    if (!MascaraDoCodigoDaTag.aceitos.hasMatch(caractere)) temForasteiro = true;
-  }
-  if (simbolos == 0) return FormaDoCodigo.vazia;
-  if (simbolos < MascaraDoCodigoDaTag.simbolos) return FormaDoCodigo.curta;
-  if (simbolos > MascaraDoCodigoDaTag.simbolos) return FormaDoCodigo.longa;
-  if (temForasteiro) return FormaDoCodigo.foraDoAlfabeto;
-  return FormaDoCodigo.valida;
-}
-
-/// Quantos simbolos [texto] tem, ignorando os separadores da forma impressa.
-int simbolosDoCodigo(String texto) {
-  var simbolos = 0;
-  for (final caractere in texto.split('')) {
-    if (caractere == '-' || caractere == ' ' || caractere == '.') continue;
+    if (!_aceitosNoCodigo.hasMatch(caractere)) return false;
     simbolos += 1;
   }
-  return simbolos;
+  return simbolos == simbolosDoCodigoDeTag;
 }
 
 Uri? _comoUri(String bruto) {
