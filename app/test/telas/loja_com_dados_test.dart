@@ -32,7 +32,7 @@ import 'ajuda_de_tela.dart';
 Map<String, dynamic> itemDoContrato({
   String slug = 'bola-pop',
   String title = 'Bola Pop',
-  String summary = 'Bola de borracha atóxica que flutua.',
+  String? summary = 'Bola de borracha atóxica que flutua.',
   String category = 'toy',
   String? categoryLabel = 'Brinquedos',
   String? subcategory,
@@ -1282,6 +1282,64 @@ void main() {
 // ---------------------------------------------------------------------------
 
 void _oTextoAlternativoEAQuebraDeLinha() {
+  // -------------------------------------------------------------------------
+  // `summary` NULO NAO DERRUBA A LEITURA (16/12/2026)
+  // -------------------------------------------------------------------------
+
+  group('a descrição é opcional na leitura', () {
+    // ISCA -- em `modelos_loja.dart`, em `doJson`, volte `resumo is! String`
+    // para dentro da guarda do `FormatException`. Este caso reprova com o erro
+    // antigo, e e o pior erro possivel: quem le a pagina e um `map` sobre
+    // TODOS os itens, entao um item sem descricao derrubava a LISTA INTEIRA da
+    // Loja, e nao um cartao so.
+    test('ISCA -- `summary: null` é lido, e não lança FormatException', () {
+      final item = ItemDaLoja.doJson(itemDoContrato(summary: null));
+      expect(item.resumo, isNull);
+      expect(item.titulo, 'Bola Pop', reason: 'o resto do item chegou inteiro');
+      expect(item.temResumo, isFalse);
+    });
+
+    test('`summary` ausente do JSON vale como nulo', () {
+      final json = itemDoContrato()..remove('summary');
+      final item = ItemDaLoja.doJson(json);
+      expect(item.resumo, isNull);
+      expect(item.temResumo, isFalse);
+    });
+
+    test('descrição só de espaços conta como ausente', () {
+      final item = ItemDaLoja.doJson(itemDoContrato(summary: '   '));
+      expect(item.temResumo, isFalse, reason: 'espaço em branco não é conteúdo');
+    });
+
+    test('com descrição, `temResumo` continua verdadeiro', () {
+      final item = ItemDaLoja.doJson(itemDoContrato(summary: 'Bola atóxica.'));
+      expect(item.temResumo, isTrue);
+      expect(item.resumo, 'Bola atóxica.');
+    });
+
+    // O TIPO ERRADO VIRA AUSENCIA, E NAO EXCECAO: a leitura da vitrine nao
+    // pode ser o lugar onde um campo mal formado derruba a tela toda.
+    test('`summary` de tipo errado vira ausência, sem derrubar a página', () {
+      final json = itemDoContrato();
+      json['summary'] = 42;
+      final item = ItemDaLoja.doJson(json);
+      expect(item.resumo, isNull);
+      expect(item.temResumo, isFalse);
+    });
+
+    // A GUARDA CONTINUA EXISTINDO para os campos que a tela nao sabe desenhar
+    // sem: tirar `summary` dela nao foi tirar a guarda.
+    test('sem `title`, o FormatException continua', () {
+      final json = itemDoContrato()..remove('title');
+      expect(() => ItemDaLoja.doJson(json), throwsFormatException);
+    });
+
+    test('sem `target_url`, o FormatException continua', () {
+      final json = itemDoContrato()..remove('target_url');
+      expect(() => ItemDaLoja.doJson(json), throwsFormatException);
+    });
+  });
+
   group('o nome acessível da imagem do produto', () {
     // ISCA -- em `modelos_loja.dart`, em `ItemDaLoja.nomeDaImagem`, troque o
     // corpo por `return 'Foto de \$titulo';` (o que a tela fazia até
@@ -1377,7 +1435,7 @@ void _oTextoAlternativoEAQuebraDeLinha() {
 
     test('exatamente 500 caracteres cabem inteiros, e 501 não', () {
       final com500 = ItemDaLoja.doJson(itemDoContrato(summary: longo(500)));
-      expect(com500.resumo.length, 500);
+      expect(com500.resumo!.length, 500);
       expect(com500.resumoCabeNoCartao, isTrue);
       expect(com500.trechoDoResumo, com500.resumo, reason: 'sem corte e sem reticências');
 
@@ -1393,7 +1451,7 @@ void _oTextoAlternativoEAQuebraDeLinha() {
       // Sem as reticências, o trecho termina numa palavra completa: o caractere
       // seguinte no texto original é espaço (ou o trecho é o texto inteiro).
       final semReticencias = trecho.substring(0, trecho.length - 1);
-      expect(item.resumo[semReticencias.length], ' ');
+      expect(item.resumo![semReticencias.length], ' ');
       expect(semReticencias.endsWith('abcd'), isTrue, reason: 'palavra inteira, não "abc"');
     });
 

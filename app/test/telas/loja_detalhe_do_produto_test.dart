@@ -51,7 +51,7 @@ Map<String, dynamic> imagemDoContrato({required String url, String? altText}) {
 Map<String, dynamic> detalheDoContrato({
   String slug = 'bola-pop',
   String title = 'Bola Pop',
-  String summary = 'Bola de borracha atóxica que flutua.',
+  String? summary = 'Bola de borracha atóxica que flutua.',
   String category = 'toy',
   List<Map<String, dynamic>> images = const <Map<String, dynamic>>[],
   String targetUrl = 'https://cobasi.com.br/bola-pop-borracha',
@@ -502,6 +502,110 @@ void main() {
 
       await rolarAte(tester, find.text(comParagrafos));
       expect(find.text(comParagrafos), findsOneWidget);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // SEM DESCRICAO: A SECAO INTEIRA SOME (16/12/2026)
+  // -------------------------------------------------------------------------
+
+  group('sem descricao, a secao inteira some', () {
+    // A ABSENCIA SO VALE COM CONTROLE POSITIVO.
+    //
+    // O corpo do detalhe e um `ListView`: o que esta abaixo da dobra nao esta
+    // construido, e `findsNothing` ficaria verde por nao ter rolado ate la --
+    // verde que nao mede nada. Por isso os tres casos rolam ate `Compre
+    // agora`, que fica ABAIXO de onde a secao da descricao seria desenhada: se
+    // a secao existisse, a rolagem teria passado por ela e a construido.
+    //
+    // O primeiro caso e o controle: com descricao, o titulo APARECE depois da
+    // mesma rolagem. Sem ele, os dois seguintes passariam mesmo com a tela
+    // quebrada de outro jeito.
+    testWidgets('CONTROLE: com descricao, o titulo da secao aparece', (
+      tester,
+    ) async {
+      final urls = <Uri>[];
+      await abrirLoja(
+        tester,
+        rede: redeDaLojaEDoDetalhe(
+          itens: <Map<String, dynamic>>[itemDoContrato()],
+          detalhe: detalheDoContrato(summary: 'Bola de borracha atóxica.'),
+          urls: urls,
+        ),
+      );
+      await tocarNoCartao(tester, 'Bola Pop');
+
+      await rolarAte(tester, find.text('Compre agora'));
+      expect(
+        find.text('Sobre o produto'),
+        findsOneWidget,
+        reason:
+            'REPROVA o CONTROLE: com descricao a secao tem de aparecer. Se '
+            'este caso cai, os dois `findsNothing` abaixo nao medem nada.',
+      );
+      expect(find.text('Bola de borracha atóxica.'), findsOneWidget);
+    });
+
+    // ISCA -- em `produto_da_loja.dart`, troque `if (item.temResumo)` por
+    // `if (true)`. O caso reprova: o icone e o titulo "Sobre o produto"
+    // voltam a ser desenhados em cima de um `Text('')`, anunciando conteudo
+    // que nao existe.
+    testWidgets('summary NULO: nem o titulo nem o icone ficam na tela', (
+      tester,
+    ) async {
+      final urls = <Uri>[];
+      await abrirLoja(
+        tester,
+        rede: redeDaLojaEDoDetalhe(
+          itens: <Map<String, dynamic>>[itemDoContrato()],
+          detalhe: detalheDoContrato(summary: null),
+          urls: urls,
+        ),
+      );
+      await tocarNoCartao(tester, 'Bola Pop');
+
+      await rolarAte(tester, find.text('Compre agora'));
+      expect(
+        find.text('Sobre o produto'),
+        findsNothing,
+        reason:
+            'REPROVA: o cabecalho "Sobre o produto" ficou na tela sem texto '
+            'embaixo dele.',
+      );
+      expect(
+        find.byIcon(Icons.notes_outlined),
+        findsNothing,
+        reason: 'REPROVA: o icone da secao sobreviveu ao texto que ele anuncia.',
+      );
+    });
+
+    // ISCA -- em `modelos_loja.dart`, troque o `temResumo` por
+    // `resumo != null`. O caso reprova: o painel grava `null` quando o campo
+    // fica em branco, mas a massa ja publicada pode carregar `''` ou espaco, e
+    // essas duas formas desenham o mesmo nada.
+    testWidgets('summary VAZIO: a secao some igual, e nao so com nulo', (
+      tester,
+    ) async {
+      final urls = <Uri>[];
+      await abrirLoja(
+        tester,
+        rede: redeDaLojaEDoDetalhe(
+          itens: <Map<String, dynamic>>[itemDoContrato()],
+          detalhe: detalheDoContrato(summary: '   '),
+          urls: urls,
+        ),
+      );
+      await tocarNoCartao(tester, 'Bola Pop');
+
+      await rolarAte(tester, find.text('Compre agora'));
+      expect(
+        find.text('Sobre o produto'),
+        findsNothing,
+        reason:
+            'REPROVA: descricao so de espacos desenhou a secao. Para quem le '
+            'a tela, espaco em branco e a mesma ausencia que o nulo.',
+      );
+      expect(find.byIcon(Icons.notes_outlined), findsNothing);
     });
   });
 
