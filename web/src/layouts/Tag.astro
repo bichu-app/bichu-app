@@ -20,6 +20,7 @@ import RodapeAchador from '../componentes/RodapeAchador.astro';
 import logotipo from '../assets/marca/logo-horizontal.svg';
 import favicon from '../assets/marca/simbolo-reduzido.svg?url';
 import { MARCA, NAVEGACAO } from '../conteudo/comum.ts';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 
 interface Props {
   titulo: string;
@@ -55,5 +56,6 @@ const tituloCompleto = `${titulo} · ${MARCA.nome}`;
     </main>
     <slot name="acao" />
     <RodapeAchador />
+    <ValidacaoPtBr />
   </body>
 </html>

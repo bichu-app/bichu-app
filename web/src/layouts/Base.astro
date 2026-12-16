@@ -3,6 +3,7 @@ import '../styles/tokens.g.css';
 import '../styles/base.css';
 import favicon from '../assets/marca/simbolo-reduzido.svg?url';
 import { MARCA } from '../conteudo/comum.ts';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 
 interface Props {
   titulo: string;
@@ -49,5 +50,6 @@ const imagemAbsoluta = imagemOg ? new URL(imagemOg.src, Astro.site).href : null;
   </head>
   <body>
     <slot />
+    <ValidacaoPtBr />
   </body>
 </html>

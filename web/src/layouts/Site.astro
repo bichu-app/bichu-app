@@ -18,6 +18,7 @@ import Rodape from '../componentes/site/Rodape.astro';
 import { maior } from '../componentes/imagens-prontas.ts';
 import favicon from '../assets/marca/simbolo-reduzido.svg?url';
 import { MARCA } from '../conteudo/site.ts';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 
 interface Props {
   titulo: string;
@@ -59,5 +60,6 @@ const imagemOg = new URL(previa.src, Astro.site).href;
       <slot />
     </main>
     <Rodape />
+    <ValidacaoPtBr />
   </body>
 </html>
