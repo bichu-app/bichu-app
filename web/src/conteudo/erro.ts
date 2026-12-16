@@ -4,7 +4,7 @@ export const PAGINA_404 = {
   titulo: 'Esta página não existe.',
   texto: 'Confira o endereço. Se você chegou por um link nosso, ele pode ter mudado.',
   inicio: 'Ir para o início',
-  plaquinha: 'Achou um pet com a plaquinha do Bichu? Encoste o celular nela de novo ou leia o QR com a câmera.',
+  plaquinha: 'Achou um pet com a plaquinha do Bichu? Encoste o celular nela de novo.',
 };
 
 export const PAGINA_500 = {
