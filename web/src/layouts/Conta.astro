@@ -40,7 +40,7 @@ import logotipo from '../assets/marca/logo-horizontal.svg';
 // certa nos tamanhos pequenos, é amputada de propósito: o próprio `<desc>` dela
 // lista o que sai, o olho-que-pisca, os três bigodes e os dois brilhos.
 import simbolo from '../assets/marca/simbolo.svg';
-import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import IconesDoSite from '../componentes/IconesDoSite.astro';
 import { MARCA, NAVEGACAO, RODAPE_ACHADOR } from '../conteudo/comum.ts';
 import { RODAPE } from '../conteudo/site.ts';
 
@@ -60,7 +60,7 @@ const FOLHA = 'M12 2C6 6 4 12 6 20C14 20 20 14 20 4C17 6 13 6 10 9Z';
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <IconesDoSite />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={MARCA.nome} />
     <meta property="og:locale" content="pt_BR" />
