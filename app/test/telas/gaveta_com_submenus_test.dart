@@ -1134,7 +1134,7 @@ void main() {
       );
     });
 
-    test('o inventario de 27.5 tem 54 linhas, 18 destinos e 8 atalhos vivos', () {
+    test('o inventario de 27.5 tem 53 linhas, 17 destinos e 7 atalhos vivos', () {
       // Os quatro numeros estao escritos A MAO, e e de proposito: eles sao a
       // segunda fonte da verdade contra o registro, como `ordemDecidida` e
       // contra `CascaComAbas.destinos` na BICHUS-164.
@@ -1199,11 +1199,25 @@ void main() {
       // PROIBIDA por escrito ate 22/10 -- nao havia linha para subir, porque a
       // decisao anterior dizia "nunca, nem ao dono". Ela nasce `existe` porque
       // `TelaDeMinhasConexoes` e `/conexoes` entram no MESMO commit da linha.
+      // 54 -> 53 em 16/12/2026, e e a PRIMEIRA baixa de linha deste
+      // inventario. `Escanear uma tag` tinha DUAS linhas -- a porta primaria em
+      // `Pets` e a de conta em `Perfil` --, e as duas apontavam para a mesma
+      // rota. A de `Pets` foi APAGADA: a decisao do cliente tirou o leitor de
+      // plaquinha do app (ela virou NFC e abre no navegador), e `Pets` e a
+      // secao de quem procura e de quem acha, nao a de conhecer gente. A de
+      // `Perfil` ficou, com o rotulo novo (`Ler o QR de um tutor`), porque a
+      // tela continua existindo e serve conexao entre tutores.
+      //
+      // **Apagar linha de inventario e excecao, e esta e a razao:** a 27.5 e
+      // um inventario do que o produto TEM, e o que esta linha descrevia --
+      // uma porta em `Pets` para ler coleira -- o produto nao tem mais, nem
+      // como planejada. A outra linha nao foi apagada porque o DESTINO
+      // continua.
       expect(
         todos.length,
-        54,
+        53,
         reason:
-            'REPROVA: o inventario de 27.5 saiu de 54 linhas e foi para '
+            'REPROVA: o inventario de 27.5 saiu de 53 linhas e foi para '
             '${todos.length}. Se a UX acrescentou sub-destino, este numero '
             'sobe junto e de proposito; se alguem apagou linha, este caso e '
             'o unico lugar que acusa.',
@@ -1219,11 +1233,15 @@ void main() {
       // outras -- a tela tem `Scaffold`, barra de saida e endereco proprio. Ela
       // NAO e um bloco da aba, e nao e um terceiro segmento da tela de pedidos:
       // as duas razoes estao no cabecalho de `TelaDeMinhasConexoes`.
+      // 18 -> 17 em 16/12/2026: a linha apagada de `Escanear uma tag` em
+      // `Pets` era `destino`, entao ela saiu das duas contagens. Os dois
+      // numeros cairem JUNTOS e o que prova que foi uma linha inteira que saiu,
+      // e nao uma reclassificacao de forma.
       expect(
         destinos.length,
-        18,
+        17,
         reason:
-            'REPROVA: os destinos de MENU sairam de 18 e foram para '
+            'REPROVA: os destinos de MENU sairam de 17 e foram para '
             '${destinos.length}. A maioria das 48 linhas nunca foi item de '
             'menu -- filtro e folha, busca e campo, aviso e faixa -- e e a '
             'FORMA que decide. Mudanca aqui significa que alguem reclassificou '
@@ -1277,11 +1295,22 @@ void main() {
       // continua 54 e `destinos` continua 18, porque a linha nao foi apagada:
       // o inventario de 27.5 registra o que a UX NOMEIA, e ela continua
       // nomeando esta porta como reserva.
+      // OITO -> SETE em 16/12/2026, e e a SEGUNDA queda desta lista. A linha
+      // de `Escanear uma tag` em `Pets` foi apagada do inventario: ela nao
+      // desceu para `porConstruir` como as outras quedas, porque o produto nao
+      // tem mais essa porta nem como reserva. `porConstruir` continua 10, e e
+      // essa estabilidade que distingue uma linha APAGADA de uma linha que
+      // virou reserva -- nas quedas de 19/10 e 28/10 as duas listas se
+      // compensavam, e aqui o que cai e o total.
+      //
+      // **A funcao nao se perdeu:** o destino continua vivo pela linha de
+      // `Perfil`, com o rotulo novo `Ler o QR de um tutor`. O que morreu foi a
+      // SEGUNDA porta para ele, que era a de `Pets`.
       expect(
         vivos.length,
-        8,
+        7,
         reason:
-            'REPROVA: os atalhos VIVOS sairam de 8 e foram para '
+            'REPROVA: os atalhos VIVOS sairam de 7 e foram para '
             '${vivos.length}: ${vivos.map((d) => d.rotulo).join(', ')}. '
             'Subir e o caminho normal, e so quando a tela do outro lado '
             'existir; descer significa que um atalho da gaveta morreu.',
@@ -1524,15 +1553,20 @@ void main() {
       await abrirAGavetaDaSecao(tester, Rotas.pets);
 
       final ativaveis = rotulosAtivaveis(tester);
+      // **A ANCORA TROCOU EM 16/12/2026.** Era `Escanear uma tag`, o unico
+      // destino GLOBAL, que toda gaveta mostrava. O grupo global ficou vazio
+      // com a decisao do cliente -- a plaquinha virou NFC e o leitor que sobrou
+      // exige sessao --, e a ancora passou a ser um item PROPRIO de `Pets`.
+      // `Registrar achado avulso` e a escolhida por ser a primeira da secao e
+      // por nao depender de nada que esteja em revisao.
       expect(
-        // Mesmo motivo: `Adoções` nao e mais item vivo. `Escanear uma tag`
-        // e, e continua sendo a porta mais critica do produto.
-        ativaveis.any((l) => l.contains('Escanear uma tag')),
+        ativaveis.any((l) => l.contains('Registrar achado avulso')),
         isTrue,
         reason:
-            'REPROVA: a varredura nao achou `Escanear uma tag`, que e um item '
-            'VIVO da gaveta. Ela nao esta enxergando controle nenhum, e o '
-            'caso dos pendentes passou a nao medir nada.',
+            'REPROVA: a varredura nao achou `Registrar achado avulso`, que e '
+            'um item VIVO da gaveta de `Pets`. Ela nao esta enxergando '
+            'controle nenhum, e o caso dos pendentes passou a nao medir nada. '
+            'Achados: ${ativaveis.join(' · ')}',
       );
       handle.dispose();
     });
@@ -1773,7 +1807,14 @@ void main() {
       // cabecalho, titulo, explicacao -- reprova.
       await abrirOApp(tester, rede: _semServidor, deposito: depositoLogado());
 
+      // **SO AS SECOES COM ITEM PROPRIO, desde 16/12/2026**: com o grupo
+      // global vazio, `Rede`, `Mural` e `Loja` abrem gaveta sem `ListTile`
+      // nenhum, e uma isca de "nenhum item tem linha de apoio" sobre zero
+      // itens passa por vacuidade. A lista das tres e cobrada por igualdade na
+      // isca D, e o piso deste filtro esta no caso `ha secao com item proprio`
+      // do grupo 8.
       for (final destino in secoesDaBarra) {
+        if (RegistroDeSubDestinos.itensDe(destino.rota).isEmpty) continue;
         await abrirAGavetaDaSecao(tester, destino.rota);
 
         final tiles = tester
@@ -1789,7 +1830,9 @@ void main() {
           isNotEmpty,
           reason:
               'REPROVA: a gaveta de "${destino.rotulo}" nao tem item nenhum, e '
-              'esta isca passaria por vazio.',
+              'esta isca passaria por vazio. Ela TEM sub-destino proprio '
+              '(${RegistroDeSubDestinos.itensDe(destino.rota).map((i) => i.rotulo).join(', ')}), '
+              'entao a gaveta dela nao podia abrir vazia.',
         );
         for (final tile in tiles) {
           expect(
@@ -1905,6 +1948,12 @@ void main() {
       );
 
       for (final destino in secoesDaBarra) {
+        // **SO AS SECOES COM ITEM PROPRIO, desde 16/12/2026.** Com o grupo
+        // global vazio, `Rede`, `Mural` e `Loja` abrem gaveta sem texto
+        // nenhum, e procurar roadmap numa gaveta vazia passa por vacuidade --
+        // alem de o coletor reprovar com razao ao nao achar texto. Que elas
+        // abram vazias e cobrado na isca D, logo abaixo.
+        if (RegistroDeSubDestinos.itensDe(destino.rota).isEmpty) continue;
         await abrirAGavetaDaSecao(tester, destino.rota);
         // Rola a gaveta inteira: texto abaixo da dobra nao tem `Element`, e
         // uma isca que so olhasse a primeira tela aprovaria um paragrafo de
@@ -1982,31 +2031,70 @@ void main() {
       // para nada"*): nao ha gatilho em tela nenhuma, e a AUSENCIA dele e
       // medida em `casca_de_cinco_secoes_test.dart`.
       //
-      // **A OBRIGACAO 2 FICA, e ela e a que importa guardar**: nenhuma gaveta
-      // abre VAZIA. Ela e o que torna a reinstalacao defensavel -- no dia em
-      // que o `drawer:` voltar, ele volta mostrando conteudo e nao uma
-      // cortina que escurece a tela para nao oferecer nada. Era a objecao
-      // original desta isca, e e a unica metade que sobrevive a gaveta
-      // oculta.
+      // **A OBRIGACAO 2 CAIU EM 16/12/2026, E O CASO VIROU O REGISTRO DISSO.**
+      //
+      // Ela era *"nenhuma gaveta abre VAZIA"*, e o que a sustentava era o
+      // grupo GLOBAL: `Escanear uma tag` era o unico destino que valia em
+      // qualquer secao, porque ler a plaquinha de um bicho na rua faz sentido
+      // em qualquer lugar e nao exigia conta. A decisao do cliente deste dia
+      // tirou as duas razoes de uma vez -- a plaquinha virou NFC e nao se le
+      // mais por camera, e o leitor que ficou resolve CONVITE DE CONEXAO, que
+      // exige sessao e cuja porta ele poe no perfil.
+      //
+      // `RegistroDeSubDestinos.globais` ficou VAZIA, e com ela as tres secoes
+      // sem sub-destino proprio (`Rede`, `Mural`, `Loja`) passam a abrir
+      // gaveta VAZIA. **Isso e exatamente a objecao original desta isca
+      // voltando de pe**, e a unica razao de nao ser um defeito no produto e
+      // que a gaveta esta OCULTA desde 19/10: o `drawer:` saiu do `Scaffold`
+      // da casca, e nenhuma tela desenha o gatilho.
+      //
+      // Entao o caso mede as duas coisas que ainda dao para medir, e a segunda
+      // e a que importa:
+      //
+      //   (a) a secao que TEM sub-destino proprio continua mostrando os dela
+      //       -- apagar os itens de `Pets` ou `Perfil` reprova aqui;
+      //   (b) as que NAO tem abrem vazias, e a lista delas e cobrada por
+      //       igualdade logo abaixo -- se essa lista crescer, uma secao perdeu
+      //       os atalhos dela.
+      //
+      // **A QUEM FOR REINSTALAR A GAVETA:** nao a reinstale assim. Ou se
+      // escolhe um destino global novo, ou o `drawer:` so volta nas secoes que
+      // tem conteudo proprio. A ausencia do `drawer:` e medida em
+      // `casca_de_cinco_secoes_test.dart`, na isca `a casca NAO tem gaveta`, e
+      // e ela que impede esta gaveta vazia de chegar a alguem.
       final semSubmenuProprio = <String>[];
       for (final destino in secoesDaBarra) {
         final proprios = RegistroDeSubDestinos.itensDe(destino.rota);
         if (proprios.isEmpty) semSubmenuProprio.add(destino.rotulo);
 
         await abrirAGavetaDaSecao(tester, destino.rota);
-        expect(
-          find.descendant(
-            of: find.byType(Drawer),
-            matching: find.byType(ItemDaGaveta),
-          ),
-          findsWidgets,
-          reason:
-              'REPROVA: a gaveta de "${destino.rotulo}" abriu VAZIA. Gaveta '
-              'fixa so e defensavel porque o caso vazio tem conteudo: os '
-              'destinos globais. Sem eles, a padronizacao de 19/10 virou uma '
-              'cortina que escurece a tela para nao oferecer nada -- que e a '
-              'objecao que esta isca provava do outro lado ate 19/10.',
+        final itens = find.descendant(
+          of: find.byType(Drawer),
+          matching: find.byType(ItemDaGaveta),
         );
+        if (proprios.isEmpty) {
+          expect(
+            itens,
+            findsNothing,
+            reason:
+                'REPROVA: a gaveta de "${destino.rotulo}" pinta item sem ter '
+                'sub-destino proprio, e o grupo global esta vazio desde '
+                '16/12/2026. Ou alguem repos um global sem dizer, ou a secao '
+                'ganhou item proprio e a lista cobrada abaixo ficou para '
+                'tras.',
+          );
+        } else {
+          expect(
+            itens,
+            findsWidgets,
+            reason:
+                'REPROVA: a gaveta de "${destino.rotulo}" abriu VAZIA tendo '
+                '${proprios.length} sub-destino(s) proprio(s) '
+                '(${proprios.map((i) => i.rotulo).join(', ')}). Esta e a '
+                'metade que sobrou da obrigacao 2: a secao com conteudo '
+                'proprio tem de mostra-lo.',
+          );
+        }
       }
 
       expect(
@@ -2025,6 +2113,11 @@ void main() {
         // Ficou **tres das quatro** secoes abrindo so com o grupo global, e e
         // exatamente o cenario que esta isca existe para vigiar: a gaveta fixa
         // (quando ela voltar) so e defensavel se o caso vazio tiver conteudo.
+        //
+        // **E DESDE 16/12/2026 ESSAS TRES ABREM VAZIAS**, porque o grupo
+        // global ficou vazio. A lista continua sendo cobrada por igualdade
+        // pelo mesmo motivo de antes, e agora com um segundo: ela e a conta
+        // exata de quantas gavetas a reinstalacao teria de resolver.
         <String>['Rede', 'Mural', 'Loja'],
         reason:
             'REPROVA: as secoes sem sub-destino PROPRIO sao '
@@ -2068,7 +2161,32 @@ void main() {
       ];
     }
 
-    for (final destino in secoesDaBarra) {
+    // **SO AS SECOES COM SUB-DESTINO PROPRIO ENTRAM AQUI DESDE 16/12/2026.**
+    // Com o grupo global vazio, `Rede`, `Mural` e `Loja` nao pintam linha
+    // nenhuma, e um caso de glifo sobre zero linhas passaria por vacuidade. A
+    // lista das tres e cobrada por IGUALDADE na isca D deste mesmo arquivo:
+    // se uma secao sumir daqui sem entrar la, um dos dois casos reprova.
+    final comItemProprio = secoesDaBarra
+        .where((d) => RegistroDeSubDestinos.itensDe(d.rota).isNotEmpty)
+        .toList(growable: false);
+
+    test('ha secao com item proprio para os casos de glifo medirem', () {
+      // O PISO DO FILTRO ACIMA. Sem ele, o dia em que o registro ficar sem
+      // item vivo nenhum transformaria o grupo inteiro de glifos em zero caso,
+      // e zero caso nao reprova nada.
+      expect(
+        comItemProprio.map((d) => d.rotulo).toList(),
+        <String>['Pets'],
+        reason:
+            'REPROVA: as secoes da BARRA com sub-destino proprio sao '
+            '${comItemProprio.map((d) => d.rotulo).join(', ')} e nao `Pets`. '
+            'Se a lista encolher a zero, os casos de glifo abaixo deixam de '
+            'existir e o grupo passa por vacuidade; se crescer, uma secao '
+            'ganhou atalho e precisa de caso aqui.',
+      );
+    });
+
+    for (final destino in comItemProprio) {
       testWidgets(
         'a gaveta de "${destino.rotulo}" pinta um glifo em cada linha',
         (tester) async {
@@ -2243,13 +2361,26 @@ void main() {
   group('9. `Meus dados` saiu de `Pets` e de `Perto`, e nao ficou orfao', () {
     // **`Perto` SAIU DA LISTA em 19/10**: ela deixou de ser secao, e o
     // inventario dela foi absorvido pela `Rede`. `Mural` entrou no lugar.
+    //
+    // **A SEGUNDA METADE DESTE CASO MUDOU EM 16/12/2026.** Ela era `a gaveta
+    // NAO ficou vazia`, cobrada com `contains('Escanear uma tag')` -- o global
+    // que sobrava depois da saida de `Meus dados`. O grupo global ficou vazio
+    // com a decisao do cliente deste dia (a plaquinha virou NFC, e o leitor que
+    // ficou exige sessao), e `Rede`, `Mural` e `Loja` passaram a abrir vazias
+    // de verdade. Sem segunda metade, apagar os itens proprios de `Pets`
+    // passaria calado aqui; com `contains` de um global que nao existe, o caso
+    // so reprovaria. Entao ela virou a conta exata do que cada secao mostra, e
+    // a conta e lida do REGISTRO.
     for (final destino in secoesDaBarra) {
       testWidgets(
           '(a) a gaveta de "${destino.rotulo}" NAO oferece `Meus dados`', (
         tester,
       ) async {
+        final proprios = RegistroDeSubDestinos.itensDe(destino.rota);
         await abrirAGavetaDaSecao(tester, destino.rota);
-        final vistos = await textosDaGavetaInteira(tester);
+        final vistos = proprios.isEmpty
+            ? <String>[]
+            : (await textosDaGavetaInteira(tester)).toList();
         expect(
           vistos,
           isNot(contains('Meus dados')),
@@ -2262,16 +2393,21 @@ void main() {
               'secao, e este nao e.\n'
               'A gaveta mostrou: ${vistos.join(' · ')}',
         );
-        // E a gaveta NAO ficou vazia, que era a objecao que criou o grupo
-        // global. Sem esta metade, apagar os globais inteiros passaria.
+        // A SEGUNDA METADE: o que a gaveta mostra e EXATAMENTE o que o
+        // registro declara para a secao, nem mais nem menos. Sem ela, apagar
+        // os itens proprios de `Pets` passaria por este caso.
         expect(
-          vistos,
-          contains('Escanear uma tag'),
+          vistos..sort(),
+          proprios.map((i) => i.rotulo).toList()..sort(),
           reason:
-              'REPROVA: a gaveta de "${destino.rotulo}" perdeu `Escanear uma tag` '
-              'junto. Ela e o global que SOBROU, e e ela que mantem a gaveta '
-              'fixa defensavel: ler a plaquinha de um bicho na rua faz '
-              'sentido em qualquer secao e nao exige conta.',
+              'REPROVA: a gaveta de "${destino.rotulo}" mostra\n  '
+              '${vistos.join('\n  ')}\n'
+              'e o registro declara\n  '
+              '${proprios.map((i) => i.rotulo).join('\n  ')}\n'
+              'Para as secoes sem item proprio o esperado e lista VAZIA desde '
+              '16/12/2026, quando o grupo global esvaziou -- e esse vazio e a '
+              'razao de a gaveta so poder ser reinstalada com um global novo '
+              'ou so nas secoes que tem conteudo.',
         );
       });
     }

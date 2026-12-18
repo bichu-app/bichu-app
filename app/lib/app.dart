@@ -23,7 +23,6 @@ import 'api/envio_de_foto.dart';
 import 'api/fila_offline.dart';
 import 'api/fotos_pendentes.dart';
 import 'api/cache_de_imagens.dart';
-import 'api/imagem_do_qr.dart';
 import 'api/pets_api.dart';
 import 'api/passkeys_api.dart';
 import 'api/sonda_de_conexao.dart';
@@ -83,7 +82,6 @@ class BichuApp extends StatefulWidget {
     this.depositoDeIntencao,
     this.cacheDeMeusPets,
     this.depositoDaCidade,
-    this.cofreDoQr,
     this.cacheDeImagens,
     this.depositoDeOportunidades,
     this.depositoDePasskeyNoAparelho,
@@ -142,11 +140,6 @@ class BichuApp extends StatefulWidget {
 
   /// Onde a ultima cidade escolhida na listagem de perdidos e guardada.
   final DepositoDaCidade? depositoDaCidade;
-
-  /// Injetavel para teste, pelo mesmo motivo do [cacheDeMeusPets]: um caso
-  /// precisa conseguir OLHAR dentro dele depois do logout, e o que ele guarda e
-  /// uma credencial.
-  final CofreDaImagemDoQr? cofreDoQr;
 
   /// O CACHE DE IMAGEM NO APARELHO (BICHUS-296).
   final CacheDeImagensNoAparelho? cacheDeImagens;
@@ -208,7 +201,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final GoRouter _roteador;
   late final CacheDeMeusPets _cacheDeMeusPets;
   late final CidadeEscolhida _cidadeEscolhida;
-  late final CofreDaImagemDoQr _cofreDoQr;
   late final CacheDeImagensNoAparelho? _cacheDeImagens;
   late final OportunidadesDeAviso _oportunidades;
   late final AvisoDeCadastro _avisoDeCadastro;
@@ -229,7 +221,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _cacheDeMeusPets = widget.cacheDeMeusPets ?? CacheDeMeusPets();
     _cidadeEscolhida = CidadeEscolhida(deposito: widget.depositoDaCidade);
-    _cofreDoQr = widget.cofreDoQr ?? CofreDaImagemDoQr();
     _cacheDeImagens = widget.cacheDeImagens;
     _analitica = widget.analitica ?? const AnaliticaInerte();
     _api = ApiClient(
@@ -324,7 +315,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       guardaDeAcao: _guarda,
       limpezasAoSair: <LimpezaAoSair>[
         () async => _cacheDeMeusPets.limpar(),
-        _cofreDoQr.limpar,
         _fila.limpar,
         _fotosPendentes.limpar,
         _avisoDeCadastro.limpar,
@@ -465,7 +455,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       guarda: _guarda,
       cacheDeMeusPets: _cacheDeMeusPets,
       cidadeEscolhida: _cidadeEscolhida,
-      cofreDoQr: _cofreDoQr,
       avisoDeCadastro: _avisoDeCadastro,
       contadores: _contadores,
       contadorDeAvisos: _contadorDeAvisos,

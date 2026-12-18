@@ -217,12 +217,22 @@ class _TelaDoProdutoState extends State<TelaDoProduto> {
         ),
       const SizedBox(height: BichuEspaco.e4),
       _Margem(child: _Cabecalho(item: item)),
-      const SizedBox(height: BichuEspaco.e6),
-      _Secao(
-        icone: Icons.notes_outlined,
-        titulo: TelaDoProduto.tituloDaDescricao,
-        child: _DescricaoInteira(resumo: item.resumo),
-      ),
+      // A SECAO INTEIRA SOME SEM DESCRICAO, e nao so o texto dela.
+      //
+      // Desde 16/12/2026 a Descricao deixou de ser obrigatoria, entao produto
+      // publicado sem ela e estado normal. Desenhar a `_Secao` com texto vazio
+      // deixaria o icone e o titulo "Descricao" em cima de NADA -- um cabecalho
+      // anunciando conteudo que nao existe. O espacador tambem entra na
+      // condicao: fora dela, sobraria uma folga dupla entre o cabecalho e o
+      // bloco seguinte.
+      if (item.temResumo) ...<Widget>[
+        const SizedBox(height: BichuEspaco.e6),
+        _Secao(
+          icone: Icons.notes_outlined,
+          titulo: TelaDoProduto.tituloDaDescricao,
+          child: _DescricaoInteira(resumo: item.resumo ?? ''),
+        ),
+      ],
       if (item.destinoExterno case final Uri destino) ...<Widget>[
         const SizedBox(height: BichuEspaco.e6),
         // A INDICACAO VEM ACIMA DO BOTAO, no mesmo bloco, e nao numa faixa

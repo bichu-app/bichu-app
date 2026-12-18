@@ -117,13 +117,21 @@ export function validarProduto(
   const e: ErrosDoProduto = {};
   if (v.titulo.trim().length < 2) e['f-nome'] = 'Informe o nome do produto.';
 
+  // A DESCRICAO SAIU DAS DUAS REGUAS EM 16/12/2026, por decisao do cliente de
+  // tirar a obrigatoriedade da Descricao no cadastro de produto. Ela era o
+  // unico campo cobrado so na publicacao que agora segue a MESMA regra nos dois
+  // lados: vazia e valida, e o unico erro possivel e escrever uma letra so.
+  //
+  // Por isso a conferencia subiu para FORA do `if`, em vez de ser copiada nos
+  // dois ramos: duas copias da mesma regra e onde a proxima mudanca afrouxa um
+  // lado e esquece o outro.
+  if (v.resumo.trim() !== '' && v.resumo.trim().length < 2)
+    e['f-desc'] = 'Escreva ao menos duas letras, ou deixe vazio.';
+
   if (regua === 'publicacao') {
-    if (v.resumo.trim().length < 2) e['f-desc'] = 'Escreva uma descrição.';
     if (v.categoria === '') e['f-categoria'] = 'Escolha a categoria.';
     if (v.especies.length === 0) e['f-especies'] = 'Marque pelo menos um animal.';
     if (v.parceiro === '') e['f-parceiro'] = 'Informe o parceiro ou a loja.';
-  } else {
-    if (v.resumo.trim() !== '' && v.resumo.trim().length < 2) e['f-desc'] = 'Escreva ao menos duas letras, ou deixe vazio.';
   }
   if (v.categoria === '' && v.subcategoria !== '') {
     e['f-subcategoria'] = 'Escolha a categoria antes da subcategoria.';
@@ -164,7 +172,11 @@ export function validarProduto(
 export function faltaParaPublicar(v: ValoresDoProduto): string[] {
   const faltas: string[] = [];
   if (v.titulo.trim().length < 2) faltas.push(ROTULO_DO_CAMPO['f-nome']);
-  if (v.resumo.trim().length < 2) faltas.push(ROTULO_DO_CAMPO['f-desc']);
+  // A `Descricao` SAIU desta frase em 16/12/2026, junto com a obrigatoriedade.
+  // Esta lista e o que a tela promete antes de alguem clicar em publicar, e ela
+  // tem de bater com `missing_to_publish` do servidor: deixar a Descricao aqui
+  // faria o painel anunciar uma recusa que o servidor nao faz mais, que e pior
+  // que a recusa de hoje, porque o campo nem fica vermelho.
   if (v.categoria === '') faltas.push(ROTULO_DO_CAMPO['f-categoria']);
   if (v.especies.length === 0) faltas.push(ROTULO_DO_CAMPO['f-especies']);
   if (v.parceiro === '') faltas.push(ROTULO_DO_CAMPO['f-parceiro']);

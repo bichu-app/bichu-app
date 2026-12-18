@@ -26,7 +26,6 @@ import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/folha_destrutiva.dart';
 import '../../widgets/grupo_segmentado.dart';
 import '../../widgets/moldura.dart';
-import '../../widgets/qr_da_plaquinha.dart';
 import '../../widgets/recorte_de_imagem.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../rede/pecas_da_rede.dart';
@@ -50,12 +49,9 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
   Pet? _pet;
   String? _textoDaFalha;
 
-  EstadoDoQrDaPlaquinha _estadoDoQr = EstadoDoQrDaPlaquinha.carregando;
-
-  ImageProvider? _qr;
-
-  String _sufixoDaTag = '';
-
+  // O ESTADO DA IMAGEM DO QR SAIU EM 16/12/2026 (`_estadoDoQr`, `_qr` e
+  // `_sufixoDaTag`), com o bloco que a desenhava. A plaquinha virou NFC e a
+  // ficha do pet nao mostra mais quadrado nenhum ao dono.
   bool _temPedidoDePlaquinha = false;
 
   bool _encerrandoOCaso = false;
@@ -102,26 +98,25 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
         _pet = pet;
         _fase = _Fase.carregado;
       });
-      // AS TRES LEITURAS SECUNDARIAS SAEM JUNTAS (12/12/2026). Elas rodavam em
+      // AS LEITURAS SECUNDARIAS SAEM JUNTAS (12/12/2026). Elas rodavam em
       // fila, e o cartao do caso aberto -- o do pet perdido, com a acao de
-      // compartilhar -- so aparecia depois do QR e do pedido da plaquinha.
+      // compartilhar -- so aparecia depois das outras.
       //
-      // Conferido antes de paralelizar: cada uma trata o proprio erro (as tres
-      // tem `on Object`), nenhuma le estado que outra escreve (QR: `_qr`,
-      // `_sufixoDaTag`, `_estadoDoQr`; pedido: `_temPedidoDePlaquinha`; caso:
-      // `_casoAberto`) e as tres so dependem de `pet`, que e argumento.
+      // **ERAM TRES ATE 16/12/2026**: a da imagem do QR saiu com o bloco que a
+      // desenhava. As duas que ficaram seguem a mesma conferencia de antes de
+      // paralelizar: cada uma trata o proprio erro (as duas tem `on Object`),
+      // nenhuma le estado que a outra escreve (`_temPedidoDePlaquinha` e
+      // `_casoAberto`) e as duas so dependem de `pet`, que e argumento.
       //
-      // **As tres sao CHAMADAS aqui, na mesma linha de tempo do `mounted` de
+      // **As duas sao CHAMADAS aqui, na mesma linha de tempo do `mounted` de
       // cima**, e isso importa: o trecho sincrono de cada uma le o `Escopo`
-      // pelo `context`, e o do QR faz um `setState` antes do primeiro `await`.
-      // Quem trocar a lista por chamadas depois de um `await` reabre a leitura
-      // de `context` desmontado.
+      // pelo `context`. Quem trocar a lista por chamadas depois de um `await`
+      // reabre a leitura de `context` desmontado.
       //
-      // `Future.wait` espera as tres mesmo que uma lance (`eagerError` fica
+      // `Future.wait` espera as duas mesmo que uma lance (`eagerError` fica
       // desligado), e o `try` em volta continua recebendo o que escapar, como
       // recebia na fila.
       await Future.wait(<Future<void>>[
-        _carregarOQr(pet),
         _carregarOPedidoDaPlaquinha(pet),
         _carregarOCasoAberto(pet),
       ]);
@@ -194,72 +189,6 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
     );
     if (!mounted || abriu) return;
     setState(() => _erroAoCompartilhar = TextosDoDetalhe.folhaNaoAbriu);
-  }
-
-  Future<void> _carregarOQr(Pet pet) async {
-    final escopo = Escopo.of(context);
-    final api = escopo.api;
-    final pets = escopo.pets;
-    final cofre = escopo.cofreDoQr;
-
-    if (pet.semTag) {
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _sufixoDaTag = '';
-        _estadoDoQr = EstadoDoQrDaPlaquinha.semTag;
-      });
-      return;
-    }
-
-    setState(() {
-      _qr = null;
-      _estadoDoQr = EstadoDoQrDaPlaquinha.carregando;
-    });
-
-    try {
-      final tags = await pets.listarTags(pet.id);
-      TagDoPet? ativa;
-      for (final tag in tags) {
-        if (tag.ativa && tag.id.isNotEmpty) {
-          ativa = tag;
-          break;
-        }
-      }
-      if (ativa == null) {
-        if (!mounted) return;
-        setState(() {
-          _sufixoDaTag = '';
-          _estadoDoQr = EstadoDoQrDaPlaquinha.semTag;
-        });
-        return;
-      }
-
-      final TagDoPet tagAtiva = ativa;
-      final bytes = await api.baixarImagem(
-        pets.enderecoDaImagemDoQr(petId: pet.id, tagId: tagAtiva.id),
-      );
-      final provedor = await cofre.guardar(bytes);
-      if (!mounted) return;
-      setState(() {
-        _qr = provedor;
-        _sufixoDaTag = tagAtiva.sufixo;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.pronto;
-      });
-    } on FalhaDeChamada {
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.falhou;
-      });
-    } on Object catch (erro, pilha) {
-      registrarFalhaInesperada(erro, pilha, onde: 'ao carregar o QR do pet');
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.falhou;
-      });
-    }
   }
 
   void _marcarComoPerdido(Pet pet) {
@@ -531,10 +460,6 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
           aoTrocarACapa: () => _trocarACapa(pet),
           aoEditar: _editar,
           aoExcluir: _excluir,
-          estadoDoQr: _estadoDoQr,
-          qr: _qr,
-          sufixoDaTag: _sufixoDaTag,
-          aoTentarOQr: () => _carregarOQr(pet),
           aoMarcarPerdido: () => _marcarComoPerdido(pet),
           aoEncontrarOPet: () => _encontreiMeuPet(pet),
           encerrandoOCaso: _encerrandoOCaso,
@@ -703,10 +628,6 @@ class _Conteudo extends StatelessWidget {
     required this.aoTrocarACapa,
     required this.aoEditar,
     required this.aoExcluir,
-    required this.estadoDoQr,
-    required this.qr,
-    required this.sufixoDaTag,
-    required this.aoTentarOQr,
     required this.aoMarcarPerdido,
     required this.aoEncontrarOPet,
     required this.encerrandoOCaso,
@@ -733,10 +654,6 @@ class _Conteudo extends StatelessWidget {
 
   final VoidCallback aoEditar;
   final VoidCallback aoExcluir;
-  final EstadoDoQrDaPlaquinha estadoDoQr;
-  final ImageProvider? qr;
-  final String sufixoDaTag;
-  final VoidCallback aoTentarOQr;
   final VoidCallback aoMarcarPerdido;
 
   /// `Encontrei meu pet`: a acao inversa (cliente, 18/10/2026).
@@ -929,31 +846,19 @@ class _Conteudo extends StatelessWidget {
 
         ..._acaoDeEstadoDoPet(context),
 
-        const SizedBox(height: BichuEspaco.e6),
-        // O bloco do QR entra num cartao branco do sistema. A ORDEM dos
-        // filhos e a mesma da coluna solta de antes.
-        ..._emCartao(context, <Widget>[
-          Semantics(
-            header: true,
-            child: Text(QrDaPlaquinha.titulo, style: textos.titleMedium),
+        // O BLOCO `QR da plaquinha` SAIU EM 16/12/2026, por decisao do
+        // cliente: *"nao tem mais qrcode (...), o que tem e NFC para o usuario
+        // aproximar o celular da tag"*. O dono nao precisa mais ver um
+        // quadrado; a plaquinha na coleira e que carrega o endereco. O
+        // acompanhamento do PEDIDO da plaquinha ficou onde estava, logo abaixo.
+        if (temPedidoDePlaquinha) ...<Widget>[
+          const SizedBox(height: BichuEspaco.e6),
+          const SizedBox(height: BichuEspaco.e4),
+          _AcaoEmTexto(
+            rotulo: TextosDoDetalhe.acompanharPlaquinha,
+            aoTocar: aoAcompanharPlaquinha,
           ),
-          const SizedBox(height: BichuEspaco.e3),
-          QrDaPlaquinha(
-            estado: estadoDoQr,
-            provedor: qr,
-            sufixo: sufixoDaTag,
-            nomeDoPet: pet.nome,
-            aoTentarDeNovo: aoTentarOQr,
-          ),
-
-          if (temPedidoDePlaquinha) ...<Widget>[
-            const SizedBox(height: BichuEspaco.e4),
-            _AcaoEmTexto(
-              rotulo: TextosDoDetalhe.acompanharPlaquinha,
-              aoTocar: aoAcompanharPlaquinha,
-            ),
-          ],
-        ]),
+        ],
 
         const SizedBox(height: BichuEspaco.e6),
         _CartaoDeTexto(

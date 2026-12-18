@@ -20,7 +20,6 @@
 import 'dart:convert';
 
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
-import 'package:bichu/telas/escanear/tela_do_pet_da_tag.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/rede/busca_de_pessoas.dart';
 import 'package:bichu/telas/rede/secao_da_rede.dart';
@@ -153,7 +152,23 @@ void main() {
     return leitor;
   }
 
-  group('o leitor le DOIS QR, e o da plaquinha continua primeiro', () {
+  // =========================================================================
+  // ERAM DOIS QR ATE 16/12/2026, E AGORA E UM SO
+  // =========================================================================
+  //
+  // O grupo chamava-se "o leitor le DOIS QR, e o da plaquinha continua
+  // primeiro", e a ISCA (b) era o CONTRAPESO: ela garantia que a triagem nova
+  // do convite nao engolisse a URL da plaquinha, porque ler a plaquinha era a
+  // cunha do produto. O cliente tirou essa cunha do app: a plaquinha virou
+  // NFC, encostar o celular nela abre a pagina no navegador, e este leitor
+  // resolve convite e so convite.
+  //
+  // **A ISCA (b) NAO FOI APAGADA, ela virou o contrapeso do outro lado.** A
+  // triagem da plaquinha continua dentro de `_aoLer`, e o que ela faz agora e
+  // dizer a verdade a quem mirou uma coleira. O que o caso cobra inverteu
+  // junto: nenhuma chamada ao `/tags/`, nenhuma a resolucao de convite, e a
+  // mensagem certa das duas.
+  group('o leitor le UM QR, e sabe dizer o que o outro era', () {
     testWidgets('ISCA (a) -- o QR do convite abre o perfil de quem o emitiu', (
       tester,
     ) async {
@@ -185,19 +200,23 @@ void main() {
       );
     });
 
-    testWidgets('ISCA (b) CONTRAPESO -- o QR da plaquinha continua resolvendo', (
-      tester,
-    ) async {
-      // **ESTE CASO É O CONTRAPESO, e ele é mais importante que o (a).**
+    testWidgets('ISCA (b) CONTRAPESO -- o QR da plaquinha e RECUSADO, e a tela '
+        'diz o gesto novo', (tester) async {
+      // **ESTE CASO CONTINUA SENDO O CONTRAPESO, com o sinal trocado.**
       //
-      // O leitor passou a reconhecer dois conteúdos, e o caminho do achador é a
-      // cunha do produto: quem acha um cachorro na rua escaneia a plaquinha. Se
-      // a triagem nova engolisse a URL da plaquinha, o defeito só apareceria
-      // com um animal no colo de alguém.
+      // Ele garantia que a triagem do convite nao engolisse a URL da
+      // plaquinha, porque resolver a plaquinha era a cunha do produto. O
+      // cliente tirou essa cunha do app em 16/12/2026. O que ele garante agora
+      // e que a plaquinha nao seja MANDADA ao servidor nem confundida com
+      // lixo: ela e do Bichu, e o que ela nao e, e convite de tutor.
       //
-      // PARA DESLIGAR E VER REPROVAR: em `TelaLeitorDeQr._aoLer`, tente o
-      // convite ANTES da plaquinha e faça `tokenDeConviteDoQr` aceitar
-      // qualquer texto não vazio.
+      // Sem este caso, as duas regressoes passariam caladas: voltar a chamar
+      // `/tags/` (uma tela que o app nao alcanca mais) ou tratar a coleira de
+      // um bicho como QR de origem estranha.
+      //
+      // PARA DESLIGAR E VER REPROVAR: em `TelaLeitorDeQr._aoLer`, troque o
+      // ramo de `codigoDeTagDoQr` por
+      // `_mostrarAvisoEfemero(TelaLeitorDeQr.naoEDoBichu)`.
       final leitor = await abrirOLeitor(tester);
 
       leitor.ler(qrDaPlaquinha);
@@ -205,9 +224,10 @@ void main() {
 
       expect(
         chamadas.any((c) => c.contains('/tags/')),
-        isTrue,
-        reason: 'REPROVA: o QR da plaquinha deixou de ser resolvido como tag. '
-            'Chamadas: $chamadas',
+        isFalse,
+        reason: 'REPROVA: o QR da plaquinha voltou a ser resolvido como tag. '
+            'A plaquinha e NFC desde 16/12/2026 e abre no navegador; a tela '
+            'que esse codigo abria nao tem porta no app. Chamadas: $chamadas',
       );
       expect(
         chamadas,
@@ -217,16 +237,25 @@ void main() {
             'tentativas inválidas por hora.',
       );
       expect(
-        find.byType(TelaDoPetDaTag),
+        find.text(TelaLeitorDeQr.ePlaquinhaNaoConvite),
         findsOneWidget,
-        reason: 'REPROVA: a tela do pet da tag não abriu — o caminho do '
-            'achador quebrou. Esta é a tela que quem acha um animal na rua vê, '
-            'e ela é a cunha do produto.',
+        reason: 'REPROVA: quem apontou a camera para a coleira de um bicho nao '
+            'ouviu o que fazer. A triagem da plaquinha sobreviveu so para '
+            'isto: dizer que aquilo e um pet e nao um tutor, e que o gesto e '
+            'encostar o celular na plaquinha.',
       );
       expect(
-        find.textContaining('Toby'),
-        findsWidgets,
-        reason: 'REPROVA: a tela abriu sem o nome do pet que a tag resolveu.',
+        find.text(TelaLeitorDeQr.naoEDoBichu),
+        findsNothing,
+        reason: 'REPROVA: a plaquinha do Bichu foi tratada como QR de origem '
+            'estranha.',
+      );
+      expect(
+        find.text(TelaLeitorDeQr.instrucaoDoVisor),
+        findsOneWidget,
+        reason: 'REPROVA: a tela saiu da camera para recusar a plaquinha. A '
+            'recusa e local e efemera, e a pessoa ja esta apontando para o '
+            'proximo aparelho.',
       );
     });
 

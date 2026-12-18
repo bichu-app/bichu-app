@@ -16,7 +16,6 @@ import 'api/envio_de_foto.dart';
 import 'api/fotos_pendentes.dart';
 import 'api/fila_offline.dart';
 import 'api/cache_de_imagens.dart';
-import 'api/imagem_do_qr.dart';
 import 'api/pets_api.dart';
 import 'api/passkeys_api.dart';
 import 'dispositivo/avisos.dart';
@@ -73,7 +72,6 @@ class Escopo extends InheritedWidget {
     required this.guarda,
     required this.cacheDeMeusPets,
     required this.cidadeEscolhida,
-    required this.cofreDoQr,
     required this.avisoDeCadastro,
     required this.contadores,
     required this.contadorDeAvisos,
@@ -180,8 +178,12 @@ class Escopo extends InheritedWidget {
   /// aparelho**.
   final CidadeEscolhida cidadeEscolhida;
 
-  /// Onde a imagem do QR da tag fica depois de baixada (BICHUS-229).
-  final CofreDaImagemDoQr cofreDoQr;
+  // O COFRE DA IMAGEM DO QR SAIU EM 16/12/2026 (BICHUS-229 fechada por
+  // decisao). Ele guardava os bytes do `qr.png` -- que o contrato marca como
+  // `reveals_credential` -- e a limpeza dele era uma das `limpezasAoSair`. Com
+  // a plaquinha virando NFC nenhuma tela baixa mais a imagem, e o cofre deixou
+  // de ter o que guardar: credencial que nao entra no processo nao precisa de
+  // zero-fill.
 
   /// O CACHE DE IMAGEM NO APARELHO (BICHUS-296), ou **nulo**.
   final CacheDeImagensNoAparelho? cacheDeImagens;
@@ -237,7 +239,6 @@ class Escopo extends InheritedWidget {
       guarda != anterior.guarda ||
       cacheDeMeusPets != anterior.cacheDeMeusPets ||
       cidadeEscolhida != anterior.cidadeEscolhida ||
-      cofreDoQr != anterior.cofreDoQr ||
       avisoDeCadastro != anterior.avisoDeCadastro ||
       contadores != anterior.contadores ||
       contadorDeAvisos != anterior.contadorDeAvisos ||

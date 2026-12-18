@@ -409,7 +409,12 @@ void main() {
       await rolarAtePortaDeEscanear(tester);
       _exigirRotuloEAcao(
         tester,
-        rotulo: 'Escanear uma tag',
+        // **O ROTULO MUDOU EM 16/12/2026, e e lido da classe de proposito.**
+        // Era `Escanear uma tag`: a porta lia a plaquinha de um bicho na rua.
+        // Hoje ela le o QR de convite de outro tutor, e o rotulo diz isso. O
+        // caso continua cobrando o mesmo: a porta do leitor nao e muda para
+        // quem usa leitor de tela, e ela tem acao de toque.
+        rotulo: TelaLeitorDeQr.tituloDoLeitor,
         onde: 'a tela da conta',
       );
       handle.dispose();
@@ -600,9 +605,17 @@ void main() {
             'Sao 72 dp de faixa morta no pe de uma tela que nao cobre nada.',
       );
 
-      // **E `Pets` TEM o respiro, porque ela passou a ter flutuante.** Sem
-      // esta metade, a mudanca de alvo acima leria como o caso desistindo de
-      // medir `Pets`.
+      // **E `Pets` DEVOLVEU o respiro em 16/12/2026, porque ela perdeu o
+      // flutuante.** Ela o ganhara em 19/10 com `Escanear uma tag`, a porta
+      // primaria do leitor de plaquinha; a decisao do cliente deste dia tirou
+      // essa porta do app (a plaquinha virou NFC) e `Pets` ficou sem alvo
+      // nenhum -- `Registrar achado avulso` e `Cadastrar pet` ja tinham mudado
+      // para o menu do perfil em 20/10.
+      //
+      // Esta metade NAO virou um `findsNothing`: ela continua medindo o
+      // respiro, so que do outro lado. Sem ela, os 72 dp ficariam reservados
+      // para um alvo que nao existe, e seria faixa morta no pe da unica lista
+      // que a pessoa abre para procurar um animal perdido.
       await _irPara(tester, 'Pets');
       final listaDePets = find
           .descendant(
@@ -612,11 +625,19 @@ void main() {
           .first;
       expect(
         (tester.widget<ListView>(listaDePets).padding as EdgeInsets).bottom,
-        greaterThanOrEqualTo(72.0),
+        BichuEspaco.e4,
         reason:
-            'REPROVA: `Pets` tem acao flutuante desde 19/10 e NAO reserva o '
-            'respiro dela. O ultimo cartao de pet perdido termina embaixo do '
-            'alvo de criar, em toda rolagem.',
+            'REPROVA: `Pets` nao tem mais acao flutuante e continua reservando '
+            'o respiro dela. Sao 72 dp de faixa morta no pe da lista de '
+            'perdidos, que e a que a pessoa rola ate o fim.',
+      );
+      expect(
+        find.byType(AcaoDeCriarFlutuante),
+        findsNothing,
+        reason:
+            'REPROVA (a outra metade): `Pets` voltou a ter acao flutuante. Se '
+            'ela voltou de proposito, o respiro acima tem de voltar com ela, e '
+            'este caso e o lugar de dizer isso.',
       );
     });
   });
@@ -695,17 +716,33 @@ void main() {
       );
     });
 
-    testWidgets('SEM sessão: o ESCANEAR continua lá, e isso é deliberado',
-        (tester) async {
-      // A exceção medida, e não esquecida: `tela_leitor_de_qr.dart` diz que a
-      // autenticação da rota do leitor é OPCIONAL. Quem acha um animal na rua
-      // é exatamente quem pode não ter conta nenhuma, e esconder o leitor
-      // dessa pessoa é o oposto da cunha do produto.
-      // A exceção continua valendo, e só mudou de LUGAR: a porta não está
-      // mais em `Pets`, e sim na tela da conta — que é alcançável deslogado,
-      // pela foto da barra de topo. Se a tela da conta fosse só para quem tem
-      // sessão, esta mudança teria escondido o leitor de quem mais precisa
-      // dele, e é exatamente isso que este caso impede.
+    // ======================================================================
+    // A EXCEÇÃO DESLOGADA ACABOU EM 16/12/2026, E ESTE CASO VIROU A PROVA
+    // DISSO
+    // ======================================================================
+    //
+    // Ele era a exceção medida e não esquecida: a autenticação da rota do
+    // leitor era OPCIONAL de propósito, porque quem acha um animal na rua é
+    // exatamente quem pode não ter conta nenhuma. A porta mudou de lugar duas
+    // vezes em outubro (barra de `Pets`, depois tela da conta) e a exceção
+    // sobreviveu às duas, porque a tela da conta é alcançável deslogado.
+    //
+    // **A DECISÃO DO CLIENTE DESTE DIA TIROU A RAZÃO DA EXCEÇÃO, e não a
+    // exceção.** Quem acha um animal na rua agora encosta o celular na
+    // plaquinha: o NFC abre `{WEB_BASE_URL}/t/{codigo}` no navegador, sem app,
+    // sem conta e sem permissão de câmera. Esse caminho ficou MELHOR para essa
+    // pessoa do que era. O leitor de câmera que sobrou faz outra coisa --
+    // conecta dois tutores por QR de convite, *"nos eventos, um usuário pode
+    // escanear o celular do outro"* --, e conectar exige as duas contas: sem
+    // sessão não há convite a resolver nem perfil a abrir.
+    //
+    // **O CASO NÃO FOI APAGADO porque a perda é real e precisa de guarda.** Se
+    // alguém reabrir a porta deslogada por engano, a pessoa chega numa câmera
+    // que não tem o que resolver. E se alguém tirar o NFC da conversa, a frase
+    // abaixo é onde está escrito que o caminho de quem acha um animal passou a
+    // ser OUTRO, e não a desaparecer.
+    testWidgets('SEM sessão: a porta do leitor NÃO existe, e o caminho de quem '
+        'acha um animal é o NFC', (tester) async {
       await abrirOApp(tester, rede: _rede);
       // A ABA DE ARRANQUE E `Rede` DESDE 18/10/2026 (pedido do cliente), e o
       // assunto deste caso e a barra de `Pets`. O caso vai ate ela em voz alta.
@@ -715,14 +752,39 @@ void main() {
         findsNothing,
         reason: 'REPROVA: o ícone de QR voltou à barra de `Pets`.',
       );
-      await irAoLeitorDeQr(tester);
+
+      // A TELA DA CONTA DESLOGADA, que é onde a porta morava.
+      await tester.tap(find.byType(AvatarDaConta));
+      await tester.pumpAndSettle();
+
+      // O CONTROLE: este é mesmo o ramo deslogado. Sem ele o caso ficaria
+      // verde num app logado em que a porta sumiu por outro motivo -- a
+      // armadilha que esta mesma rodada já achou duas vezes.
       expect(
-        find.byType(TelaLeitorDeQr),
-        findsOneWidget,
-        reason: 'REPROVA: DESLOGADO, a porta do leitor não abre. Ler uma '
-            'plaquinha não exige conta, e a regra de "cadastrado e validado" '
-            'é para as ações de CRIAR — escanear não cria nada. Quem acha um '
-            'animal na rua é exatamente quem pode não ter conta nenhuma.',
+        find.text('Entrar'),
+        findsWidgets,
+        reason: 'REPROVA (controle): este caso NÃO está deslogado -- a tela da '
+            'conta não oferece `Entrar`, então a ausência medida abaixo não '
+            'prova nada sobre sessão.',
+      );
+
+      expect(
+        find.textContaining(TelaLeitorDeQr.tituloDoLeitor),
+        findsNothing,
+        reason: 'REPROVA: a porta do leitor voltou ao ramo DESLOGADO da tela '
+            'da conta. Ela resolve convite de conexão, e sem sessão não há '
+            'convite a resolver nem perfil a abrir: quem tocasse nela chegaria '
+            'numa câmera que não tem o que fazer com o que ela ler. Quem acha '
+            'um animal na rua não precisa mais desta porta -- encostar o '
+            'celular na plaquinha abre a página do pet no navegador, sem app e '
+            'sem conta.',
+      );
+      expect(
+        find.text('Escanear uma tag'),
+        findsNothing,
+        reason: 'REPROVA: o rótulo ANTIGO da porta voltou, deslogado. Ele '
+            'prometia ler a plaquinha de um bicho na rua, e essa leitura não '
+            'existe mais no app.',
       );
     });
 

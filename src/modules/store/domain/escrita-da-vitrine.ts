@@ -136,7 +136,20 @@ export function faltaParaPublicar(item: {
 }): readonly FaltaDaPublicacao[] {
   const falta = new Set<FaltaDaPublicacao>();
   if (item.partner === null) falta.add('partner_slug');
-  if (item.summary === null) falta.add('summary');
+  // `summary` SAIU DESTA CONTA EM 16/12/2026, por decisao do cliente de tirar a
+  // obrigatoriedade da Descricao no cadastro de produto da Loja. Publicar sem
+  // descricao deixou de ser recusa, e o `CHECK
+  // store_items_publicado_esta_completo` deixou de exigi-la na mesma frente
+  // (`20261216000002`), para que a regua do caso de uso e a rede do banco
+  // digam a MESMA coisa: uma das duas sozinha viraria `23514` sem tratamento,
+  // isto e, um `500` no lugar da recusa de campo.
+  //
+  // O VALOR `'summary'` CONTINUA NO TIPO E NO `enum` DO CONTRATO de proposito,
+  // e nao por esquecimento: tirar um valor que o servidor so deixou de EMITIR
+  // nao quebra cliente nenhum, enquanto encurtar o `enum` de
+  // `AdminStoreItem.missing_to_publish` quebraria quem o valida. Por isso
+  // `ORDEM_DA_FALTA` e `MENSAGEM_DA_FALTA` tambem o mantem: eles descrevem o
+  // vocabulario do contrato, e nao o que esta funcao produz hoje.
   if (item.category === null) falta.add('category');
   if (item.targetUrl === null) falta.add('target_url');
   if (item.species.length === 0) falta.add('species');

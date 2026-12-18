@@ -138,11 +138,11 @@ class TelaAchadoRegistrado extends StatelessWidget {
                 TextosDoAchado.passoDeCuidar,
               ],
             ),
-            const SizedBox(height: BichuEspaco.e3),
-            BotaoSecundario(
-              rotulo: TextosDoAchado.escanearAPlaquinha,
-              aoTocar: () => context.push(Rotas.escanear),
-            ),
+            // `Escanear a plaquinha` SAIU EM 16/12/2026. O passo 1 continua
+            // sendo procurar a plaquinha na coleira -- o que mudou e o gesto:
+            // encostar o celular nela abre a pagina do pet no navegador, sem
+            // passar pelo aplicativo. Nao ha botao porque nao ha tela nossa no
+            // caminho.
           ],
         ),
       ),

@@ -43,7 +43,6 @@ import 'package:bichu/widgets/marca.dart';
 import 'package:bichu/widgets/marca_da_pessoa.dart';
 import 'package:bichu/widgets/moldura.dart';
 import 'package:bichu/widgets/previa_da_foto.dart';
-import 'package:bichu/widgets/qr_da_plaquinha.dart';
 import 'package:bichu/widgets/qr_do_convite.dart';
 import 'package:bichu/widgets/rodape_da_paginacao.dart';
 import 'package:bichu/widgets/saida_da_tela.dart';
@@ -1072,40 +1071,7 @@ Prancha pranchaDeMarcaEIlustracao() => Prancha(
           token: 'https://bichu.app/c/previa-da-folha-17-12',
         ),
       ),
-      Peca(
-        nome: 'QrDaPlaquinha',
-        estado: 'sem plaquinha',
-        nota: 'lib/widgets/qr_da_plaquinha.dart',
-        filho: (_) => const QrDaPlaquinha(
-          estado: EstadoDoQrDaPlaquinha.semTag,
-          provedor: null,
-          sufixo: '',
-          nomeDoPet: 'Paçoca',
-          aoTentarDeNovo: _nada,
-        ),
-      ),
-      Peca(
-        nome: 'QrDaPlaquinha',
-        estado: 'carregando',
-        filho: (_) => const QrDaPlaquinha(
-          estado: EstadoDoQrDaPlaquinha.carregando,
-          provedor: null,
-          sufixo: 'A7K2',
-          nomeDoPet: 'Paçoca',
-          aoTentarDeNovo: _nada,
-        ),
-      ),
-      Peca(
-        nome: 'QrDaPlaquinha',
-        estado: 'falhou',
-        filho: (_) => const QrDaPlaquinha(
-          estado: EstadoDoQrDaPlaquinha.falhou,
-          provedor: null,
-          sufixo: 'A7K2',
-          nomeDoPet: 'Paçoca',
-          aoTentarDeNovo: _nada,
-        ),
-      ),
+      // `QrDaPlaquinha` saiu do app em 16/12/2026 (a plaquinha e NFC).
     ]),
   ],
 );

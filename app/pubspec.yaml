@@ -1,5 +1,5 @@
 name: bichu
-description: "Bichu — identidade digital do pet, tag QR e rede local de perdido e achado."
+description: "Bichu — identidade digital do pet, plaquinha NFC na coleira e rede local de perdido e achado."
 publish_to: 'none'
 
 # versionName / versionCode.
@@ -277,18 +277,20 @@ dependencies:
   geocoding: ^5.0.0
 
   # ---------------------------------------------------------------------------
-  # DESENHAR UM QR -- e por que este e o PRIMEIRO QR que o app desenha.
+  # DESENHAR UM QR -- e desde 16/12/2026 este e o UNICO QR que o app desenha.
   # ---------------------------------------------------------------------------
   #
-  # O app ja mostrava um QR antes deste pacote: o da plaquinha. Ele **nao e
-  # desenhado aqui** -- chega como PNG pronto de
-  # `GET /v1/pets/{petId}/tags/{tagId}/qr.png`, e o cabecalho de
-  # `lib/widgets/qr_da_plaquinha.dart` pede, com todas as letras, que a proxima
-  # pessoa NAO troque aquilo por um gerador local. Aquele pedido continua
-  # valendo e este pacote nao o contraria: a plaquinha continua vindo do
-  # servidor.
+  # O app mostrava DOIS QR quando este pacote entrou. O da plaquinha nao era
+  # desenhado aqui: chegava como PNG pronto de
+  # `GET /v1/pets/{petId}/tags/{tagId}/qr.png`. **Ele saiu das telas em
+  # 16/12/2026**, por decisao do cliente -- *"nao tem mais qrcode (...), o que
+  # tem e NFC para o usuario aproximar o celular da tag"* --, e com ele sairam
+  # `lib/widgets/qr_da_plaquinha.dart`, `lib/api/imagem_do_qr.dart` e a chamada
+  # da imagem. A ROTA `qr.png` CONTINUA NO CONTRATO e no servidor: tirar um
+  # `reveals_credential` de la arrasta os tres clientes gerados e e frente
+  # propria. O app simplesmente deixou de pedir a imagem.
   #
-  # O QR DO CONVITE E OUTRO CASO, e a diferenca esta no contrato:
+  # O QR DO CONVITE FICOU, e a diferenca esta no contrato:
   # `ConnectionInviteIssued` recusa devolver imagem e recusa devolver URL, com
   # o motivo escrito -- *"devolver URL absoluta amarraria o convite ao dominio
   # do dia"* -- e termina dizendo *"quem os monta e a tela"*. Nao ha PNG para
