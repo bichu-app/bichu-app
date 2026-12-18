@@ -66,6 +66,8 @@ import '../telas/perto/tela_de_minhas_indicacoes.dart';
 import '../telas/rede/criar_encontro.dart';
 import '../telas/rede/encontro_da_rede.dart';
 import '../telas/tela_de_abertura.dart';
+import 'links_do_site.dart';
+import 'pet_da_tag_pelo_endereco.dart';
 
 /// Os enderecos do app.
 abstract final class Rotas {
@@ -366,15 +368,29 @@ Widget _asConexoes(
 GoRouter criarRoteador(ControladorDeSessao sessao) {
   ligarPortaDoPerfilDoParticipante();
   ligarPortaDoDestinoDoAviso();
+  // O endereco do site que chegou enquanto a sessao ainda era lida do
+  // chaveiro. A regra de sempre (tudo espera na abertura ate a sessao
+  // carregar) continua valendo para ele; o que muda e que ele NAO se perde:
+  // quando a abertura sair, sai para ele em vez de sair para o arranque.
+  String? linkPendente;
   return GoRouter(
     navigatorKey: _navegadorRaiz,
     initialLocation: Rotas.abertura,
     refreshListenable: sessao,
     redirect: (context, estado) {
       final carregando = sessao.estado == EstadoDaSessao.carregando;
+      final doSite = rotaDoLinkDoSite(estado.uri);
+      if (doSite != null) {
+        if (!carregando) return doSite;
+        if (doSite != Rotas.abertura) linkPendente = doSite;
+        return Rotas.abertura;
+      }
       final naAbertura = estado.matchedLocation == Rotas.abertura;
       if (carregando) return naAbertura ? null : Rotas.abertura;
       if (naAbertura) {
+        final pendente = linkPendente;
+        linkPendente = null;
+        if (pendente != null) return pendente;
         return Rotas.destinoDoArranque(
           logado: sessao.estado == EstadoDaSessao.logado,
         );
@@ -413,11 +429,15 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
       GoRoute(
         path: Rotas.petDaTag,
         builder: (context, estado) {
-          final tag = estado.extra;
-          if (tag is! TagResolvida) return const TelaLeitorDeQr();
           final codigo =
               estado.pathParameters[Rotas.parametroDoCodigoDaTag] ?? '';
           if (codigo.isEmpty) return const TelaLeitorDeQr();
+          final tag = estado.extra;
+          // Sem `extra` e o caminho do link da plaquinha (App Links,
+          // 18/12/2026): o codigo e resolvido aqui, e nao no leitor.
+          if (tag is! TagResolvida) {
+            return PetDaTagPeloEndereco(codigo: codigo);
+          }
           return TelaDoPetDaTag(tag: tag, codigo: codigo);
         },
       ),
