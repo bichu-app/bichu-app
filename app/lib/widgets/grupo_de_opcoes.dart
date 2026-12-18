@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
 
 /// Uma opcao do grupo: o valor que a tela guarda e o rotulo que a pessoa le.
@@ -45,7 +46,16 @@ class GrupoDeOpcoes<T> extends StatelessWidget {
       children: <Widget>[
         Text(
           rotulo,
-          style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+          // SISTEMA H (bancada): o rotulo de grupo e terra, como o de campo.
+          // H CARMIM: com erro, o rotulo sai do carmim (paragrafo 6.4.1,
+          // item 3 do guia). Ver `SistemaH.carmimNaEstrutura`.
+          style: textos.labelLarge?.copyWith(
+            color: temErro && SistemaH.carmimNaEstrutura
+                ? cores.error
+                : SistemaH.ligado
+                ? cores.primary
+                : cores.textPrimary,
+          ),
         ),
         const SizedBox(height: BichuEspaco.e2),
         for (var i = 0; i < opcoes.length; i++) ...<Widget>[
@@ -111,8 +121,13 @@ class _Linha<T> extends StatelessWidget {
             horizontal: BichuEspaco.e4,
             vertical: BichuEspaco.e3,
           ),
+          // SISTEMA H (bancada): UM idioma de selecao no app. O escolhido e
+          // preenchido em terra (`primary`), com tinta clara e o conferido;
+          // o nao escolhido e branco com borda terra.
           decoration: BoxDecoration(
-            color: selecionada ? cores.primaryContainer : cores.surface,
+            color: selecionada
+                ? (SistemaH.ligado ? cores.primary : cores.primaryContainer)
+                : cores.surface,
             borderRadius: BorderRadius.circular(BichuRaio.md),
             border: Border.all(
               color: selecionada ? cores.primary : cores.outlineControl,
@@ -123,10 +138,17 @@ class _Linha<T> extends StatelessWidget {
             children: <Widget>[
               Icon(
                 selecionada
-                    ? Icons.radio_button_checked
+                    // SISTEMA H: UM desenho de conferido no app, o traco
+                    // arredondado em tinta clara na frente do rotulo, o
+                    // mesmo do chip e do segmento.
+                    ? (SistemaH.ligado
+                        ? Icons.check_rounded
+                        : Icons.radio_button_checked)
                     : Icons.radio_button_unchecked,
                 size: 24,
-                color: selecionada ? cores.primary : cores.textSecondary,
+                color: selecionada
+                    ? (SistemaH.ligado ? cores.onPrimary : cores.primary)
+                    : (SistemaH.ligado ? cores.primary : cores.textSecondary),
               ),
               const SizedBox(width: BichuEspaco.e3),
               Expanded(
@@ -137,8 +159,12 @@ class _Linha<T> extends StatelessWidget {
                       opcao.rotulo,
                       style: textos.labelLarge?.copyWith(
                         color: selecionada
-                            ? cores.onPrimaryContainer
-                            : cores.textPrimary,
+                            ? (SistemaH.ligado
+                                ? cores.onPrimary
+                                : cores.onPrimaryContainer)
+                            : (SistemaH.ligado
+                                ? cores.primary
+                                : cores.textPrimary),
                       ),
                     ),
                     if (detalhe != null) ...<Widget>[
@@ -146,7 +172,9 @@ class _Linha<T> extends StatelessWidget {
                       Text(
                         detalhe,
                         style: textos.bodySmall?.copyWith(
-                          color: cores.textSecondary,
+                          color: selecionada && SistemaH.ligado
+                              ? cores.onPrimary
+                              : cores.textSecondary,
                         ),
                       ),
                     ],

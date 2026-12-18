@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../api/modelos_rede.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
+import '../../theme/sistema_h.dart';
+import '../../widgets/vazio_com_cena.dart';
 
 /// A proporcao 16:9 da capa e do cartao (pedido de token P-M5, 24.12.7).
 const double proporcaoDaCapa = 16 / 9;
@@ -16,6 +18,25 @@ class BannerDaMarca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // SISTEMA H (bancada, acabamento de 17/12): a arte chapada sai. No lugar
+    // entra a cena do parque de `web/src/assets/prontas/`, a mesma do estado
+    // vazio: ceu marfim de borda a borda e a cena deitada no pe da faixa, na
+    // largura inteira. E so paisagem, sem gente, porque no detalhe do pet o
+    // retrato sobe por cima dela.
+    if (SistemaH.ligado) {
+      return ExcludeSemantics(
+        child: ColoredBox(
+          color: BichuCoresDoApp.claro.marfim,
+          child: const SizedBox.expand(
+            child: Image(
+              image: AssetImage(cenaDoParque),
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+      );
+    }
     return const ExcludeSemantics(
       child: CustomPaint(painter: _PintorDoBanner(), size: Size.infinite),
     );

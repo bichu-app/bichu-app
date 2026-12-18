@@ -37,6 +37,7 @@ import 'package:flutter/material.dart';
 
 import '../dispositivo/camera_e_galeria.dart';
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'botao_primario.dart';
 import 'faixa_de_aviso.dart';
@@ -405,11 +406,11 @@ class _QuadroVazio extends StatelessWidget {
       height: FaixaDeImagens.alturaDaMiniatura,
       width: FaixaDeImagens.larguraDaMiniatura,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: SistemaH.suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: enviando
           ? const SizedBox(
               height: BichuEspaco.e6,

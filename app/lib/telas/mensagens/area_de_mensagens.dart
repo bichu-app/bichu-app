@@ -11,6 +11,7 @@ import '../../api/modelos_conversa.dart';
 import '../../escopo.dart';
 import '../../formato/quando.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/barra_de_listagem.dart';
@@ -364,6 +365,60 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
       );
     }
 
+    // SISTEMA H (bancada, acabamento de 17/12): a lista de conversas e UM
+    // cartao branco do sistema com as linhas dentro e divisoria quente, no
+    // lugar das linhas soltas com filete de borda a borda. As linhas, a
+    // ordem, o rodape e a rolagem sao os mesmos: `DecoratedSliver` pinta o
+    // cartao por tras de uma lista que continua montando linha a linha.
+    if (SistemaH.ligado) {
+      final cores = BichuColors.of(context).cores;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          barra,
+          Expanded(
+            child: CustomScrollView(
+              controller: _rolagem,
+              slivers: <Widget>[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    BichuEspaco.e4,
+                    BichuEspaco.e2,
+                    BichuEspaco.e4,
+                    0,
+                  ),
+                  sliver: DecoratedSliver(
+                    decoration: SistemaH.cartaoDe(
+                      BoxDecoration(
+                        borderRadius: BorderRadius.circular(BichuRaio.lg),
+                      ),
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: _conversas.length,
+                      separatorBuilder: (context, i) => Divider(
+                        height: BichuBorda.hairline,
+                        indent: BichuEspaco.e4,
+                        endIndent: BichuEspaco.e4,
+                        color: cores.outline,
+                      ),
+                      // `Material` transparente: a tinta do toque da linha
+                      // precisa pintar POR CIMA do cartao, e nao no `Scaffold`
+                      // atras dele.
+                      itemBuilder: (context, i) => Material(
+                        type: MaterialType.transparency,
+                        child: LinhaDaConversa(conversa: _conversas[i]),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(child: _rodape()),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -527,8 +582,10 @@ class LinhaDaConversa extends StatelessWidget {
                           margin: const EdgeInsets.only(top: BichuEspaco.e2),
                           width: 10,
                           height: 10,
+                          // SISTEMA H (bancada): a marca de nao lido e da
+                          // familia do contador, e fica carmim.
                           decoration: BoxDecoration(
-                            color: cores.primary,
+                            color: SistemaH.carmim(cores),
                             shape: BoxShape.circle,
                           ),
                         ),

@@ -14,6 +14,7 @@ import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../roteamento/saida_da_mensagem.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
@@ -877,14 +878,14 @@ class _SemConexao extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(BichuEspaco.e4),
-            decoration: BoxDecoration(
+            decoration: SistemaH.cartaoDe(BoxDecoration(
               color: cores.surfaceSunken,
               borderRadius: BorderRadius.circular(BichuRaio.md),
               border: Border.all(
                 color: cores.outline,
                 width: BichuBorda.hairline,
               ),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[

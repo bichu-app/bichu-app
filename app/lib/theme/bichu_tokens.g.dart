@@ -180,6 +180,59 @@ class BichuCores {
   );
 }
 
+/// As 9 cores que so o app consome, nos dois temas.
+///
+/// Fonte: design/tokens.json, grupo `app.cor`. O visual do app
+/// aprovado em 17/12/2026; o escuro ainda espera o cliente. Os
+/// pares estao em design/contrast-pairs.json, prefixo `app-`.
+class BichuCoresDoApp {
+  const BichuCoresDoApp({
+    required this.pagina,
+    required this.papel,
+    required this.suave,
+    required this.sobreEstrutura,
+    required this.linha,
+    required this.barra,
+    required this.sobreBarra,
+    required this.fundoDaCena,
+    required this.snackbar,
+  });
+
+  final Color pagina;
+  final Color papel;
+  final Color suave;
+  final Color sobreEstrutura;
+  final Color linha;
+  final Color barra;
+  final Color sobreBarra;
+  final Color fundoDaCena;
+  final Color snackbar;
+
+  static const BichuCoresDoApp claro = BichuCoresDoApp(
+    pagina: Color(0xFFFAFAF8),
+    papel: Color(0xFFFFFFFF),
+    suave: Color(0xFFFFF7E8),
+    sobreEstrutura: Color(0xFFFFF7E8),
+    linha: Color(0xFFE3D6C7),
+    barra: Color(0xFF9E0B3A),
+    sobreBarra: Color(0xFFFFF7E8),
+    fundoDaCena: Color(0xFFFFF7E8),
+    snackbar: Color(0xFF880730),
+  );
+
+  static const BichuCoresDoApp escuro = BichuCoresDoApp(
+    pagina: Color(0xFF17150F),
+    papel: Color(0xFF201D15),
+    suave: Color(0xFF2B271C),
+    sobreEstrutura: Color(0xFF17150F),
+    linha: Color(0xFF38342A),
+    barra: Color(0xFF880730),
+    sobreBarra: Color(0xFFFFF7E8),
+    fundoDaCena: Color(0xFFFFF7E8),
+    snackbar: Color(0xFF880730),
+  );
+}
+
 /// Uma entrada da escala tipografica.
 ///
 /// `entrelinha` vem em pixels logicos, como no documento; o

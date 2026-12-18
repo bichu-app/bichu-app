@@ -6,6 +6,7 @@ import '../../api/falhas.dart';
 import '../../api/modelos_seguranca.dart';
 import '../../api/seguranca_api.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -158,11 +159,11 @@ class _EstadoDosBloqueados extends State<TelaDeBloqueados> {
     return Container(
       margin: const EdgeInsets.only(bottom: BichuEspaco.e3),
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
+      decoration: SistemaH.cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

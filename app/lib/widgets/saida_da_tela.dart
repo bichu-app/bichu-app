@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../roteamento/rotas.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/direcao_de_previa.dart';
+import '../theme/estilo_da_bancada.dart';
 
 /// O que a saida promete a quem toca nela.
 enum TipoDeSaida {
@@ -55,7 +57,11 @@ class SaidaDaTela extends StatelessWidget {
         context.go(escape);
       },
       tooltip: rotulo,
-      icon: Icon(voltar ? Icons.arrow_back : Icons.close),
+      icon: Icon(
+        BancadaDePrevia.comEstilo
+            ? (voltar ? Icons.arrow_back_rounded : Icons.close_rounded)
+            : (voltar ? Icons.arrow_back : Icons.close),
+      ),
       iconSize: 24,
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
@@ -82,11 +88,17 @@ class BarraDeConta extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.escape = Rotas.pets,
     this.resultado,
+    this.faixa,
   });
 
   final String titulo;
   final TipoDeSaida saida;
   final String escape;
+
+  /// BANCADA DE PREVIA (17/12/2026), direcoes B e C: o tom da faixa de topo.
+  /// A barra veste o mesmo preenchimento do palco da ilustracao, e os dois
+  /// viram um bloco so. Nulo, que e o que o app passa, pinta a barra de hoje.
+  final TomDeMarca? faixa;
 
   /// Repassado a [SaidaDaTela.resultado].
   final Object? Function()? resultado;
@@ -97,6 +109,43 @@ class BarraDeConta extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (BancadaDePrevia.comEstilo) {
+      // RODADA 3. A cor da barra e a do titulo ja vem do tema da variacao;
+      // aqui entra so a tinta da saida.
+      //
+      // A primeira passada tinha a trilha de patinhas da marca no canto
+      // direito. Saiu: numa barra de 64 dp cada patinha fica com 8 dp e le
+      // como sujeira, que e o que o paragrafo 10.4 do guia ja avisava.
+      final estilo = EstiloDaBancada.de(context);
+      return AppBar(
+        toolbarHeight: BichuAlvoDeToque.critico,
+        leadingWidth: BichuAlvoDeToque.critico,
+        leading: SaidaDaTela(
+          tipo: saida,
+          escape: escape,
+          resultado: resultado,
+          cor: estilo.tintaDaBarra,
+        ),
+        title: Text(titulo),
+      );
+    }
+    final tom = faixa;
+    if (tom != null) {
+      final cores = BichuColors.of(context).cores;
+      return AppBar(
+        toolbarHeight: BichuAlvoDeToque.critico,
+        leadingWidth: BichuAlvoDeToque.critico,
+        backgroundColor: tom.preenchimento(cores),
+        foregroundColor: tom.tinta(cores),
+        leading: SaidaDaTela(
+          tipo: saida,
+          escape: escape,
+          resultado: resultado,
+          cor: tom.tinta(cores),
+        ),
+        title: Text(titulo),
+      );
+    }
     return AppBar(
       toolbarHeight: BichuAlvoDeToque.critico,
       leadingWidth: BichuAlvoDeToque.critico,

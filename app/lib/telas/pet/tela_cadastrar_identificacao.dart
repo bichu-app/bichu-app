@@ -6,6 +6,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/cabecalho_ilustrado.dart';
+import '../../widgets/painel_da_previa.dart';
 import '../../widgets/saida_da_tela.dart';
 import 'campos_do_pet.dart';
 import 'rascunho_de_pet.dart';
@@ -48,9 +49,11 @@ class _TelaCadastrarIdentificacaoState
     final alturaDaTela = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
-      appBar: const BarraDeConta(
+      appBar: BarraDeConta(
         titulo: 'Cadastrar pet',
         saida: TipoDeSaida.voltar,
+        // BANCADA DE PREVIA (17/12/2026): nulo fora das direcoes B e C.
+        faixa: PalcoDaPrevia.faixaDe(IlustracoesDosFormularios.cadastroDePet),
       ),
       bottomNavigationBar: BarraDeAcaoFixa(
         acoes: <Widget>[
@@ -82,7 +85,13 @@ class _TelaCadastrarIdentificacaoState
               titulo: TextosDoCadastro.tituloIdentificacao,
             ),
             const SizedBox(height: BichuEspaco.e6),
-            CamposDeIdentificacao(key: _campos, rascunho: _rascunho),
+            // BANCADA DE PREVIA (17/12/2026): so desenha painel nas direcoes
+            // B e C. No tema de hoje e uma `Column` de um filho.
+            PainelDaPrevia(
+              children: <Widget>[
+                CamposDeIdentificacao(key: _campos, rascunho: _rascunho),
+              ],
+            ),
           ],
         ),
       ),

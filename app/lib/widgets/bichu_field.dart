@@ -5,6 +5,9 @@ import '../acessibilidade/anunciar.dart';
 import '../analytics/na_tela.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/direcao_de_previa.dart';
+import '../theme/estilo_da_bancada.dart';
+import '../theme/sistema_h.dart';
 import 'barra_do_teclado.dart';
 
 /// O campo de formulario do Bichu.
@@ -127,15 +130,60 @@ class _BichuFieldState extends State<BichuField> {
     final textos = Theme.of(context).textTheme;
     final temErro = widget.erro != null && widget.erro!.isNotEmpty;
 
+    // BANCADA DE PREVIA (17/12/2026), direcoes A, B e C: o contador sobe para a
+    // linha do rotulo, a direita. Ele continua existindo, com o mesmo texto e
+    // o mesmo nome acessivel; o que muda e que ele deixa de ocupar uma linha
+    // propria embaixo de cada campo. Com o rotulo escondido nao ha linha para
+    // onde subir, e ele fica embaixo como hoje.
+    // RODADA 3 da bancada: o rotulo continua ACIMA e sempre visivel, e o
+    // contador embaixo a direita, como o paragrafo 11.2 do guia manda.
+    final estilo =
+        BancadaDePrevia.comEstilo ? EstiloDaBancada.de(context) : null;
+    final contadorNoRotulo =
+        BancadaDePrevia.ligada &&
+        widget.rotuloVisivel &&
+        widget.limite != null;
+    // H CARMIM: o rotulo e carmim, e o paragrafo 6.4.1 (item 3) do guia nao
+    // deixa carmim dentro do campo em erro. Com erro, o rotulo vai para
+    // `error`. Nas outras direcoes, como antes.
+    final corDoRotulo = temErro && SistemaH.carmimNaEstrutura
+        ? cores.error
+        : estilo?.rotulo ??
+            (BancadaDePrevia.ligada
+                ? TintasDaDirecao.de(context).rotulo
+                : cores.textPrimary);
+    final estiloDoRotulo = textos.labelLarge;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (widget.rotuloVisivel) ...<Widget>[
+        if (widget.rotuloVisivel && contadorNoRotulo) ...<Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  widget.opcional
+                      ? '${widget.rotulo} (opcional)'
+                      : widget.rotulo,
+                  style: estiloDoRotulo?.copyWith(color: corDoRotulo),
+                ),
+              ),
+              const SizedBox(width: BichuEspaco.e2),
+              _contador(textos, cores),
+            ],
+          ),
+          const SizedBox(height: BichuEspaco.e2),
+        ] else if (widget.rotuloVisivel) ...<Widget>[
           Text(
             widget.opcional ? '${widget.rotulo} (opcional)' : widget.rotulo,
-            style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+            style: estiloDoRotulo?.copyWith(color: corDoRotulo),
           ),
-          const SizedBox(height: BichuEspaco.e1),
+          SizedBox(
+            height: BancadaDePrevia.ligada || estilo != null
+                ? BichuEspaco.e2
+                : BichuEspaco.e1,
+          ),
         ],
         if (widget.ajuda != null) ...<Widget>[
           Text(
@@ -182,27 +230,34 @@ class _BichuFieldState extends State<BichuField> {
             ),
           ),
         ),
-        if (widget.limite != null) ...<Widget>[
+        if (widget.limite != null && !contadorNoRotulo) ...<Widget>[
           const SizedBox(height: BichuEspaco.e1),
           Align(
             alignment: Alignment.centerRight,
-            child: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: widget.controlador,
-              builder: (context, valor, _) {
-                return Semantics(
-                  label: '${valor.text.characters.length} de ${widget.limite} '
-                      'caracteres',
-                  excludeSemantics: true,
-                  child: Text(
-                    '${valor.text.characters.length}/${widget.limite}',
-                    style: textos.bodySmall?.copyWith(color: cores.textMuted),
-                  ),
-                );
-              },
-            ),
+            child: _contador(textos, cores),
           ),
         ],
       ],
+    );
+  }
+
+  /// O contador de caracteres. Um widget so, desenhado embaixo do campo (hoje)
+  /// ou na linha do rotulo (bancada de previa).
+  Widget _contador(TextTheme textos, BichuCores cores) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: widget.controlador,
+      builder: (context, valor, _) {
+        return Semantics(
+          label:
+              '${valor.text.characters.length} de ${widget.limite} '
+              'caracteres',
+          excludeSemantics: true,
+          child: Text(
+            '${valor.text.characters.length}/${widget.limite}',
+            style: textos.bodySmall?.copyWith(color: cores.textMuted),
+          ),
+        );
+      },
     );
   }
 }
@@ -258,7 +313,13 @@ class BotaoRevelarSenha extends StatelessWidget {
         anunciar(context, visivel ? 'senha oculta' : 'senha visível');
       },
       tooltip: visivel ? 'Ocultar a senha' : 'Mostrar a senha',
-      icon: Icon(visivel ? Icons.visibility_off : Icons.visibility),
+      icon: Icon(
+        BancadaDePrevia.comEstilo
+            ? (visivel
+                ? Icons.visibility_off_rounded
+                : Icons.visibility_rounded)
+            : (visivel ? Icons.visibility_off : Icons.visibility),
+      ),
       iconSize: 24,
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.min,

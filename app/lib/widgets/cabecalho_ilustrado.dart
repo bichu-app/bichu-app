@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/direcao_de_previa.dart';
+import '../theme/estilo_da_bancada.dart';
+import 'formas_da_marca.dart';
 
 /// O CABECALHO ILUSTRADO DOS FORMULARIOS.
 ///
@@ -100,6 +104,12 @@ class CabecalhoIlustrado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (BancadaDePrevia.comEstilo) {
+      return _CenaDaBancada(caminho: caminho);
+    }
+    if (BancadaDePrevia.comPalco) {
+      return _Palco(caminho: caminho, altura: alturaPara(alturaDaTela));
+    }
     return Image.asset(
       caminho,
       height: alturaPara(alturaDaTela),
@@ -151,6 +161,23 @@ abstract final class IlustracoesDosFormularios {
   static const String criarConta =
       'assets/ilustracoes/tres-pessoas-no-parque.webp';
 
+  /// BANCADA DE PREVIA, RODADA 3. As duas cenas de borda a borda, copias sem
+  /// reencodar de `web/src/assets/prontas/ilustracao-piquenique-1200.webp` e
+  /// `ilustracao-casa-1200.webp` (1200 por 800, 3:2, com canal alfa).
+  static const String cenaDoPiquenique =
+      'assets/ilustracoes/cena-do-piquenique.webp';
+  static const String cenaDaCasa = 'assets/ilustracoes/cena-da-casa.webp';
+
+  /// A cena de borda a borda que a bancada poe no lugar da peca recortada de
+  /// cada tela, ou nulo quando a tela nao tem cena.
+  static String? cenaDe(String caminho) {
+    return switch (caminho) {
+      criarConta => cenaDoPiquenique,
+      cadastroDePet => cenaDaCasa,
+      _ => null,
+    };
+  }
+
   /// `Meus dados`.
   static const String dadosPessoais =
       'assets/ilustracoes/tutora-no-sofa.webp';
@@ -166,4 +193,219 @@ abstract final class IlustracoesDosFormularios {
   /// `Indicar um lugar`.
   static const String sugerirProfissional =
       'assets/ilustracoes/balcao-do-petshop.webp';
+}
+
+/// BANCADA DE PREVIA (17/12/2026), direcoes B e C: como cada peca sobe ao
+/// palco.
+///
+/// O palco tem duas camadas. A FAIXA e um bloco de cor que vai de uma borda a
+/// outra da tela e emenda com a barra de topo. A JANELA e uma mancha, a forma
+/// organica do site (`--r-mancha` em `web/src/estilos/site.css`), com a
+/// ilustracao recortada dentro.
+///
+/// A janela resolve um defeito que as pecas ja tinham sobre fundo liso: o
+/// abraco e o sofa foram geradas com corte RETO nas bordas do arquivo, e o
+/// recorte da mancha troca o corte reto pela curva dela.
+@immutable
+class PalcoDaPrevia {
+  const PalcoDaPrevia({
+    required this.faixa,
+    required this.janela,
+    required this.proporcao,
+    required this.foco,
+  });
+
+  /// O tom da faixa e da barra de topo.
+  final TomDeMarca faixa;
+
+  /// O tom da janela, ou nulo para a janela na cor da pagina.
+  final TomDeMarca? janela;
+
+  /// Largura da janela sobre a altura dela.
+  final double proporcao;
+
+  /// Que parte da peca fica na janela quando ela nao cabe inteira.
+  final Alignment foco;
+
+  static PalcoDaPrevia para(String caminho) => switch (caminho) {
+    IlustracoesDosFormularios.cadastroDePet => const PalcoDaPrevia(
+      faixa: TomDeMarca.goiaba,
+      janela: TomDeMarca.manteiga,
+      proporcao: 1.5,
+      foco: Alignment(0, -0.55),
+    ),
+    IlustracoesDosFormularios.dadosPessoais => const PalcoDaPrevia(
+      faixa: TomDeMarca.manteiga,
+      janela: null,
+      proporcao: 1.6,
+      foco: Alignment(0, -0.2),
+    ),
+    _ => const PalcoDaPrevia(
+      faixa: TomDeMarca.verde,
+      janela: null,
+      proporcao: 1.7,
+      foco: Alignment(0, -0.35),
+    ),
+  };
+
+  /// O tom que a barra de topo da tela veste, ou nulo fora das direcoes com
+  /// palco. E o que cada tela passa a `BarraDeConta.faixa`.
+  static TomDeMarca? faixaDe(String caminho) =>
+      BancadaDePrevia.comPalco ? para(caminho).faixa : null;
+}
+
+class _Palco extends StatelessWidget {
+  const _Palco({required this.caminho, required this.altura});
+
+  final String caminho;
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final tintas = TintasDaDirecao.de(context);
+    final palco = PalcoDaPrevia.para(caminho);
+    final larguraDaTela = MediaQuery.sizeOf(context).width;
+
+    // A faixa sangra para fora do recuo da rolagem: `e4` de cada lado, e `e4`
+    // para cima, ate encostar na barra de topo. E TRUQUE DE BANCADA: as telas
+    // poem o cabecalho DENTRO de uma rolagem com recuo, e mexer nisso em dez
+    // telas so para a previa nao se paga. Na entrega a faixa sai da rolagem.
+    const sangria = BichuEspaco.e4;
+    final alturaDaFaixa = altura + sangria + BichuEspaco.e4;
+    final larguraDaJanela = (altura * palco.proporcao).clamp(
+      altura,
+      larguraDaTela - BichuEspaco.e8 * 2,
+    );
+
+    return SizedBox(
+      width: double.infinity,
+      height: altura + BichuEspaco.e4,
+      child: OverflowBox(
+        minWidth: larguraDaTela,
+        maxWidth: larguraDaTela,
+        minHeight: alturaDaFaixa,
+        maxHeight: alturaDaFaixa,
+        alignment: Alignment.bottomCenter,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palco.faixa.preenchimento(cores),
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(BichuRaio.xl),
+            ),
+          ),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: BichuEspaco.e4),
+              child: SizedBox(
+                width: larguraDaJanela,
+                height: altura,
+                child: ClipRRect(
+                  borderRadius: _mancha(larguraDaJanela, altura),
+                  child: ColoredBox(
+                    color: palco.janela?.preenchimento(cores) ?? tintas.pagina,
+                    child: Image.asset(
+                      caminho,
+                      fit: BoxFit.cover,
+                      alignment: palco.foco,
+                      excludeFromSemantics: true,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A mancha: quatro cantos elipticos desiguais, na proporcao da janela.
+  ///
+  /// Os fatores sao GEOMETRIA DE BANCADA, escritos aqui e nao em
+  /// `design/tokens.json`. Na entrega eles viram token, como `--r-mancha` e no
+  /// site, e este metodo passa a ler de la.
+  static BorderRadius _mancha(double largura, double altura) {
+    return BorderRadius.only(
+      topLeft: Radius.elliptical(largura * 0.34, altura * 0.46),
+      topRight: Radius.elliptical(largura * 0.26, altura * 0.54),
+      bottomRight: Radius.elliptical(largura * 0.30, altura * 0.46),
+      bottomLeft: Radius.elliptical(largura * 0.24, altura * 0.54),
+    );
+  }
+}
+
+/// RODADA 3 da bancada (17/12/2026): a cena ocupa a AREA TODA.
+///
+/// O cliente, em 17/12: *"nao e melhor adotar um padrao que a foto pega a
+/// area toda, ao inves de ficar cortado do jeito que esta?"*. A cena entra em
+/// largura total, encostada nas duas bordas da tela e na base da barra de
+/// topo, na proporcao 3:2 do arquivo, sem cartao, sem canto arredondado e sem
+/// mascara. `BoxFit.contain` numa caixa 3:2: nada e cortado alem do que o
+/// arquivo ja corta.
+///
+/// O ARQUIVO TEM TRANSPARENCIA (o ceu do piquenique, a parede da casa): a
+/// caixa leva um fundo solido por tras, [EstiloDaBancada.fundoDaCena].
+///
+/// A FOLHA NAO SOBE POR CIMA DA CENA. A base das duas cenas e opaca e cheia
+/// de bicho: no piquenique as patas do cachorro preto encostam na ultima
+/// linha do arquivo, e qualquer sobreposicao as esconde. A transicao para a
+/// pagina e uma BAINHA embaixo da cena, na cor da barra de topo, com a pagina
+/// subindo por cima DELA no contorno de uma onda da marca.
+///
+/// A sangria e o mesmo truque de bancada do palco da rodada 1: as telas poem
+/// o cabecalho dentro de uma rolagem com recuo. Na entrega a cena sai do
+/// recuo da rolagem em vez de sangrar por `OverflowBox`.
+class _CenaDaBancada extends StatelessWidget {
+  const _CenaDaBancada({required this.caminho});
+
+  final String caminho;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = EstiloDaBancada.de(context);
+    final larguraDaTela = MediaQuery.sizeOf(context).width;
+    // 3:2, em dp inteiro: 390 de largura da 260 de altura.
+    final alturaDaCena = (larguraDaTela * 2 / 3).roundToDouble();
+    final bainha = estilo.bainha;
+    const sangria = BichuEspaco.e4;
+    const alturaDaBainha = BichuEspaco.e6;
+    final alturaDoBloco = alturaDaCena + (bainha == null ? 0 : alturaDaBainha);
+
+    return SizedBox(
+      width: double.infinity,
+      height: alturaDoBloco - sangria,
+      child: OverflowBox(
+        minWidth: larguraDaTela,
+        maxWidth: larguraDaTela,
+        minHeight: alturaDoBloco,
+        maxHeight: alturaDoBloco,
+        alignment: Alignment.bottomCenter,
+        child: Column(
+          children: <Widget>[
+            ColoredBox(
+              color: estilo.fundoDaCena,
+              child: Image.asset(
+                IlustracoesDosFormularios.cenaDe(caminho) ?? caminho,
+                width: larguraDaTela,
+                height: alturaDaCena,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+            if (bainha != null)
+              BainhaEmOnda(
+                cor: bainha,
+                pagina: estilo.pagina,
+                segunda: estilo.onda == OndaDaMarca.dois,
+                altura: alturaDaBainha,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

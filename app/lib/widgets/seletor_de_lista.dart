@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/direcao_de_previa.dart';
+import '../theme/estilo_da_bancada.dart';
+import '../theme/sistema_h.dart';
 
 /// Uma opcao da lista fechada.
 class ItemDeLista {
@@ -73,14 +76,67 @@ class SeletorDeLista extends StatelessWidget {
     final temErro = erro != null && erro!.isNotEmpty;
     final escolhido = _escolhido;
 
+    // BANCADA DE PREVIA (17/12/2026): nas direcoes A, B e C o seletor veste a
+    // mesma forma do campo de texto (preenchimento, raio `lg`, e o estado
+    // desabilitado plano, com borda decorativa). No tema de hoje cada valor
+    // abaixo e exatamente o que estava escrito aqui.
+    final previa = BancadaDePrevia.ligada;
+    final tintas = TintasDaDirecao.de(context);
+    final raio = previa ? BichuRaio.lg : BichuRaio.md;
+    final Color fundo = habilitado
+        ? (previa ? tintas.campo : cores.surface)
+        : (previa ? tintas.campoDesabilitado : cores.disabledSurface);
+    final Color borda = temErro
+        ? cores.error
+        : (previa && !habilitado
+              ? tintas.bordaDoCampoDesabilitado
+              : cores.outlineControl);
+
+    // RODADA 3 da bancada: o seletor veste a caixa do campo da variacao, e o
+    // desabilitado segue o paragrafo 11.2 do guia: `disabled-surface` no
+    // fundo, `on-disabled` na borda, no texto e no icone. Nulo no app.
+    final estilo =
+        BancadaDePrevia.comEstilo ? EstiloDaBancada.de(context) : null;
+    final BoxDecoration decoracao;
+    if (estilo == null) {
+      decoracao = BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(raio),
+        border: Border.all(
+          color: borda,
+          width: temErro ? BichuBorda.medium : BichuBorda.hairline,
+        ),
+      );
+    } else {
+      decoracao = BoxDecoration(
+        color: habilitado ? estilo.fundoDoCampo : cores.disabledSurface,
+        borderRadius: BorderRadius.circular(EstiloDaBancada.raioDoCampo),
+        border: Border.all(
+          color: temErro
+              ? cores.error
+              : (habilitado ? estilo.bordaDoCampo : cores.onDisabled),
+          width: temErro ? BichuBorda.medium : BichuBorda.hairline,
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
           rotulo,
-          style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+          // H CARMIM: com erro, o rotulo sai do carmim (paragrafo 6.4.1,
+          // item 3 do guia). Ver `SistemaH.carmimNaEstrutura`.
+          style: textos.labelLarge?.copyWith(
+            color: temErro && SistemaH.carmimNaEstrutura
+                ? cores.error
+                : estilo?.rotulo ??
+                    (previa ? tintas.rotulo : cores.textPrimary),
+          ),
         ),
-        const SizedBox(height: BichuEspaco.e1),
+        SizedBox(
+          height: previa || estilo != null ? BichuEspaco.e2 : BichuEspaco.e1,
+        ),
         if (ajuda != null) ...<Widget>[
           Text(
             ajuda!,
@@ -96,39 +152,36 @@ class SeletorDeLista extends StatelessWidget {
           onTap: habilitado ? () => _abrir(context) : null,
           child: InkWell(
             onTap: habilitado ? () => _abrir(context) : null,
-            borderRadius: BorderRadius.circular(BichuRaio.md),
+            borderRadius: BorderRadius.circular(raio),
             focusColor: cores.focusRing,
             child: Container(
               constraints: const BoxConstraints(
                 minHeight: BichuAlvoDeToque.min,
               ),
-              padding: const EdgeInsets.symmetric(
+              padding: EdgeInsets.symmetric(
                 horizontal: BichuEspaco.e4,
-                vertical: BichuEspaco.e3,
+                vertical: estilo != null ? BichuEspaco.e4 : BichuEspaco.e3,
               ),
-              decoration: BoxDecoration(
-                color: habilitado ? cores.surface : cores.disabledSurface,
-                borderRadius: BorderRadius.circular(BichuRaio.md),
-                border: Border.all(
-                  color: temErro ? cores.error : cores.outlineControl,
-                  width: temErro ? BichuBorda.medium : BichuBorda.hairline,
-                ),
-              ),
+              decoration: decoracao,
               child: Row(
                 children: <Widget>[
                   Expanded(
                     child: Text(
                       escolhido?.rotulo ?? estadoInicial,
                       style: textos.bodyLarge?.copyWith(
-                        color: escolhido == null
-                            ? cores.textMuted
-                            : cores.textPrimary,
+                        color: estilo != null && !habilitado
+                            ? cores.onDisabled
+                            : escolhido == null
+                                ? cores.textMuted
+                                : cores.textPrimary,
                       ),
                     ),
                   ),
                   Icon(
-                    Icons.expand_more,
-                    color: cores.textSecondary,
+                    estilo != null ? Icons.expand_more_rounded : Icons.expand_more,
+                    color: estilo != null && !habilitado
+                        ? cores.onDisabled
+                        : cores.textSecondary,
                     semanticLabel: '',
                   ),
                 ],

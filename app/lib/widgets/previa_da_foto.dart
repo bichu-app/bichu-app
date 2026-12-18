@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../dispositivo/camera_e_galeria.dart';
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
 
 /// A foto que a pessoa acabou de escolher, **desenhada**.
@@ -80,11 +81,11 @@ class PreviaDaFoto extends StatelessWidget {
         height: altura,
         alignment: Alignment.center,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
+        decoration: SistemaH.suaveDe(BoxDecoration(
           color: cores.surfaceSunken,
           borderRadius: BorderRadius.circular(BichuRaio.lg),
           border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-        ),
+        )),
         child: conteudo,
       ),
     );

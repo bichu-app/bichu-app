@@ -10,6 +10,8 @@ import '../../formato/email.dart';
 import '../../intencao/ir_para_o_destino.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_tokens.g.dart';
+import '../../theme/sistema_h.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/convite_de_passkey.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
@@ -282,6 +284,11 @@ class _IlustracaoDaEntrada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // SISTEMA H (bancada): a tela de entrar ganha a cena de borda a borda com
+    // a onda, a MESMA de `Criar conta` (as duas portas da mesma sala).
+    if (SistemaH.ligado) {
+      return CabecalhoIlustrado(caminho: caminho, alturaDaTela: alturaDaTela);
+    }
     return Image.asset(
       caminho,
       height: alturaPara(alturaDaTela),

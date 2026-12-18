@@ -9,11 +9,17 @@ import '../widgets/arrastar_para_atualizar.dart';
 import '../widgets/aviso_que_chegou.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/direcao_de_previa.dart';
+import '../theme/estilo_da_bancada.dart';
+import '../theme/sistema_h.dart';
+import '../widgets/formas_da_marca.dart';
+import '../widgets/icone_da_barra.dart';
 import '../theme/icones_da_barra.g.dart';
 import '../widgets/barra_de_listagem.dart';
 import '../widgets/listagem_preservada.dart';
 import '../widgets/imagem_da_rede.dart';
 import '../widgets/marca.dart';
+import '../widgets/vazio_com_cena.dart';
 
 /// O estado de uma secao no registro (UX 27.5).
 enum EstadoDaSecao { existe, casca, planejada }
@@ -364,7 +370,14 @@ class BarraDeBaixo extends StatelessWidget {
             _naoLidasDaAba(destino, contadores);
 
         return DecoratedBox(
-          decoration: BoxDecoration(
+          // SISTEMA H (bancada): a barra de baixo se separa do conteudo por
+          // SOMBRA para cima, e nao por linha.
+          decoration: SistemaH.ligado
+              ? BoxDecoration(
+                  color: cores.surface,
+                  boxShadow: SistemaH.sombraParaCima,
+                )
+              : BoxDecoration(
             border: Border(
               top: BorderSide(color: cores.outline, width: BichuBorda.hairline),
             ),
@@ -381,11 +394,11 @@ class BarraDeBaixo extends StatelessWidget {
                     label: destino.nomeAcessivelCom(naoLidasDe(destino)),
                     child: NavigationDestination(
                       icon: DistintivoDaAba(
-                        glifo: Icon(destino.icone),
+                        glifo: arteDaAba(destino, selecionado: false),
                         naoLidas: naoLidasDe(destino),
                       ),
                       selectedIcon: DistintivoDaAba(
-                        glifo: Icon(destino.iconeSelecionado),
+                        glifo: arteDaAba(destino, selecionado: true),
                         naoLidas: naoLidasDe(destino),
                       ),
                       label: destino.rotulo,
@@ -398,6 +411,38 @@ class BarraDeBaixo extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// A arte de um slot. E o glifo do registro, SEMPRE, no app. Na bancada,
+  /// com `BancadaDePrevia.iconesDaMarcaNaBarra` ligado, e o desenho da marca
+  /// do mesmo campo semantico: serve para o cliente comparar as duas barras,
+  /// e nao religa nada (`fonteAtivaDaBarra` continua `glifoDoMaterial`).
+  static Widget arteDaAba(
+    DestinoDeNavegacao destino, {
+    required bool selecionado,
+  }) {
+    final daMarca = BancadaDePrevia.iconesDaMarcaNaBarra
+        ? _desenhoDaMarca(destino.campoSemantico, selecionado)
+        : null;
+    if (daMarca != null) return IconeDaBarra(daMarca);
+    return Icon(selecionado ? destino.iconeSelecionado : destino.icone);
+  }
+
+  static DesenhoDoIcone? _desenhoDaMarca(CampoSemantico campo, bool cheio) {
+    switch (campo) {
+      case CampoSemantico.animal:
+        return cheio ? IconesDaBarra.petsSelecionado : IconesDaBarra.pets;
+      case CampoSemantico.comunidade:
+        return cheio ? IconesDaBarra.redeSelecionado : IconesDaBarra.rede;
+      case CampoSemantico.publicacao:
+        return cheio ? IconesDaBarra.muralSelecionado : IconesDaBarra.mural;
+      case CampoSemantico.compra:
+        return cheio ? IconesDaBarra.lojaSelecionado : IconesDaBarra.loja;
+      case CampoSemantico.conversa:
+        return cheio ? IconesDaBarra.auauSelecionado : IconesDaBarra.auau;
+      case CampoSemantico.conta:
+        return null;
+    }
   }
 
   static int? _naoLidasDaAba(
@@ -446,7 +491,15 @@ class DistintivoDaAba extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
-        IconTheme.merge(data: IconThemeData(color: cores.primary), child: glifo),
+        // SISTEMA H (bancada): o glifo nao muda de cor por ter contagem; quem
+        // diz que ha o que ler e o contador, que continua carmim.
+        if (SistemaH.ligado)
+          glifo
+        else
+          IconTheme.merge(
+            data: IconThemeData(color: cores.primary),
+            child: glifo,
+          ),
         Positioned(
           right: -BichuEspaco.e1,
           top: -BichuEspaco.e1,
@@ -454,8 +507,11 @@ class DistintivoDaAba extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: BichuEspaco.e1),
             constraints: const BoxConstraints(minWidth: BichuEspaco.e4),
             decoration: BoxDecoration(
-              color: cores.primary,
+              color: SistemaH.carmim(cores),
               borderRadius: BorderRadius.circular(BichuRaio.full),
+              // H CARMIM: na aba escolhida o glifo e carmim, e o contador
+              // carmim colava nele. Um aro branco separa os dois.
+              boxShadow: SistemaH.aroDoContador(cores),
             ),
             child: Text(
               texto,
@@ -463,7 +519,9 @@ class DistintivoDaAba extends StatelessWidget {
               semanticsLabel: '',
               // `primary` pede `on-primary`: o distintivo pintava
               // `on-action-fill` a 2.10:1 no claro (03/11/2026).
-              style: textos.labelSmall?.copyWith(color: cores.onPrimary),
+              style: textos.labelSmall?.copyWith(
+                color: SistemaH.sobreCarmim(cores),
+              ),
             ),
           ),
         ),
@@ -694,6 +752,20 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
               actions: <Widget>[
                 SinoDeNotificacoes(naoLidas: contadorDeAvisos.naoLidas),
               ],
+              // SISTEMA H (bancada): na tela de nivel de aba a barra terra
+              // termina na ONDA da marca, e nao em linha reta. A tela interna
+              // continua reta.
+              bottom: SistemaH.ligado && raizDeSecao
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(BichuEspaco.e4),
+                      child: BainhaEmOnda(
+                        cor: EstiloDaBancada.de(context).barraDeTopo,
+                        pagina: SistemaH.pagina,
+                        segunda: false,
+                        altura: BichuEspaco.e4,
+                      ),
+                    )
+                  : null,
             ),
             body: corpo,
             floatingActionButton: widget.acaoDeCriar,
@@ -747,7 +819,14 @@ class SinoDeNotificacoes extends StatelessWidget {
       icon: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
-          Icon(Icons.notifications_outlined, color: cores.textPrimary),
+          // SISTEMA H (bancada): o sino fica sobre a barra terra, na tinta
+          // clara da barra.
+          Icon(
+            Icons.notifications_outlined,
+            color: SistemaH.ligado
+                ? EstiloDaBancada.de(context).tintaDaBarra
+                : cores.textPrimary,
+          ),
           if (distintivo != null)
             Positioned(
               right: -BichuEspaco.e1,
@@ -758,7 +837,9 @@ class SinoDeNotificacoes extends StatelessWidget {
                 ),
                 constraints: const BoxConstraints(minWidth: BichuEspaco.e4),
                 decoration: BoxDecoration(
-                  color: cores.primary,
+                  // H CARMIM: o sino mora sobre a barra carmim, e o contador
+                  // carmim sumia nela. La ele e manteiga com tinta escura.
+                  color: SistemaH.contadorSobreABarra(cores).$1,
                   borderRadius: BorderRadius.circular(BichuRaio.full),
                 ),
                 child: Text(
@@ -768,7 +849,7 @@ class SinoDeNotificacoes extends StatelessWidget {
                   style: textos.labelSmall?.copyWith(
                     // `primary` pede `on-primary`: o distintivo do sino
                     // pintava `on-action-fill` a 2.10:1 no claro (03/11/2026).
-                    color: cores.onPrimary,
+                    color: SistemaH.contadorSobreABarra(cores).$2,
                   ),
                 ),
               ),
@@ -886,7 +967,14 @@ class _MarcaNeutra extends StatelessWidget {
         decoration: BoxDecoration(
           color: cores.surfaceSunken,
           shape: BoxShape.circle,
-          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+          // SISTEMA H (bancada): sobre a barra terra o aro do avatar e claro.
+          border: SistemaH.ligado
+              ? Border.all(
+                  color: EstiloDaBancada.de(context).tintaDaBarra,
+                  width: BichuBorda.medium,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                )
+              : Border.all(color: cores.outline, width: BichuBorda.hairline),
         ),
         alignment: Alignment.center,
         clipBehavior: foto == null ? Clip.none : Clip.antiAlias,
@@ -929,6 +1017,12 @@ class EstadoVazio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // SISTEMA H (bancada): o vazio e um cartao com a cena do parque, titulo
+    // em terra e a mesma acao.
+    if (SistemaH.ligado) {
+      return VazioComCena(titulo: titulo, explicacao: explicacao, acao: acao);
+    }
+
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 

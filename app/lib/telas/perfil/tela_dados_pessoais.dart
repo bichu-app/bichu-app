@@ -25,7 +25,9 @@ import '../../sessao/fiacao_do_passkey.dart';
 import '../../formato/telefone.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
+import '../../theme/direcao_de_previa.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
@@ -567,10 +569,12 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BarraDeConta(
+      appBar: BarraDeConta(
         titulo: _TextosDosDados.titulo,
         saida: TipoDeSaida.voltar,
         escape: Rotas.perfil,
+        // BANCADA DE PREVIA (17/12/2026): nulo fora das direcoes B e C.
+        faixa: PalcoDaPrevia.faixaDe(IlustracoesDosFormularios.dadosPessoais),
       ),
       bottomNavigationBar: _fase == _Fase.formulario
           ? BarraDeAcaoFixa(
@@ -964,13 +968,34 @@ class _QuadradoSemFoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // BANCADA DE PREVIA (17/12/2026), direcoes A, B e C: o lugar da foto deixa
+    // de ser um retangulo cinza e vira um bloco no verde da marca, com o
+    // mesmo icone na tinta que escreve sobre ele. Mesmo tamanho, mesmo nome
+    // acessivel; nenhum desenho entra no lugar da foto (regra 5.4).
+    if (BancadaDePrevia.ligada) {
+      return Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: TomDeMarca.verde.preenchimento(cores),
+          borderRadius: BorderRadius.circular(BichuRaio.xl),
+        ),
+        child: Semantics(
+          label: processando ? _TextosDosDados.processandoAFoto : null,
+          child: Icon(
+            processando ? Icons.hourglass_top : Icons.person_outline,
+            size: BichuEspaco.e12,
+            color: TomDeMarca.verde.tinta(cores),
+          ),
+        ),
+      );
+    }
     return Container(
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: SistemaH.suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Semantics(
         label: processando ? _TextosDosDados.processandoAFoto : null,
         child: Icon(
@@ -1263,11 +1288,11 @@ class _EstadoDoBlocoDoConvite extends State<_BlocoDoConvite> {
     final cores = BichuColors.of(context).cores;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: SistemaH.cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       padding: const EdgeInsets.all(BichuEspaco.e4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1543,11 +1568,11 @@ class _EstadoDoBlocoDoPasskey extends State<_BlocoDoPasskey> {
     final textos = Theme.of(context).textTheme;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: SistemaH.cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       padding: const EdgeInsets.all(BichuEspaco.e4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

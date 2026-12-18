@@ -8,9 +8,12 @@ import '../../api/falhas.dart';
 import '../../api/modelos_pet.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
+import '../../theme/direcao_de_previa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/faixa_de_aviso.dart';
+import '../../widgets/glifo_de_especie.dart';
 import '../../widgets/grupo_segmentado.dart';
 import '../../widgets/seletor_de_lista.dart';
 import 'rascunho_de_pet.dart';
@@ -266,6 +269,18 @@ class CamposDeIdentificacaoState extends State<CamposDeIdentificacao> {
               OpcaoSegmentada<Especie>(
                 valor: especie,
                 rotulo: especie.rotulo,
+                // BANCADA DE PREVIA (17/12/2026): so as direcoes A, B e C
+                // pintam o desenho e o tom. O tema de hoje ignora os dois.
+                glifo: switch (especie) {
+                  Especie.cao => BichoDoGlifo.cachorro,
+                  Especie.gato => BichoDoGlifo.gato,
+                  Especie.outro => BichoDoGlifo.outro,
+                },
+                tom: switch (especie) {
+                  Especie.cao => TomDeMarca.verde,
+                  Especie.gato => TomDeMarca.goiaba,
+                  Especie.outro => TomDeMarca.manteiga,
+                },
               ),
           ],
         ),
@@ -617,11 +632,11 @@ class _BlocoDeCuidados extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
+      decoration: SistemaH.cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

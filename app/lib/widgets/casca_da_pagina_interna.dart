@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/estilo_da_bancada.dart';
+import '../theme/sistema_h.dart';
 
 /// A CASCA DAS PAGINAS INTERNAS: capa, `Voltar` flutuante e a barra que volta
 /// com a rolagem.
@@ -60,6 +62,13 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
 
   bool get _barraVisivel => !widget.temCapa || _rolou;
 
+  /// SISTEMA H (bancada, acabamento de 17/12): a pagina com capa nasce com a
+  /// barra TERRA da casca, e a capa comeca LOGO ABAIXO dela, de borda a
+  /// borda, como a cena das telas de formulario. A barra nao cobre a capa: a
+  /// lista desce a altura da barra. Em repouso a barra so tem o `Voltar`; o
+  /// nome entra nela com a rolagem, no mesmo ponto de hoje.
+  bool get _barraDesdeORepouso => SistemaH.ligado && widget.temCapa;
+
   void _aoRolar() {
     final largura = MediaQuery.sizeOf(context).width;
     final limite =
@@ -72,9 +81,11 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
+    // SISTEMA H (bancada): a barra que volta com a rolagem e TERRA, como toda
+    // barra de topo do sistema, e nao a superficie cinza de hoje.
+    final estilo = SistemaH.ligado ? EstiloDaBancada.de(context) : null;
 
-    return Scaffold(
-      body: SafeArea(
+    final corpo = SafeArea(
         child: Semantics(
           scopesRoute: true,
           namesRoute: true,
@@ -84,20 +95,27 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
             children: <Widget>[
               ListView(
                 controller: _rolagem,
-                padding: widget.recuo,
+                padding: _barraDesdeORepouso
+                    ? const EdgeInsets.only(top: BichuAlvoDeToque.critico)
+                        .add(widget.recuo)
+                    : widget.recuo,
                 children: widget.filhos,
               ),
-              if (_barraVisivel)
+              if (_barraVisivel || _barraDesdeORepouso)
                 Positioned(
                   left: 0,
                   right: 0,
                   top: 0,
                   child: Material(
-                    color: cores.surface,
+                    color: estilo?.barraDeTopo ?? cores.surface,
                     elevation: 0,
                     child: Container(
                       height: BichuAlvoDeToque.critico,
-                      decoration: BoxDecoration(
+                      decoration: estilo != null
+                          ? BoxDecoration(
+                              boxShadow: _barraVisivel ? BichuSombra.sm : null,
+                            )
+                          : BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
                             color: cores.outline,
@@ -111,13 +129,26 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
                       ),
                       child: Row(
                         children: <Widget>[
+                          if (estilo != null)
+                            IconTheme.merge(
+                              data: IconThemeData(color: estilo.tintaDaBarra),
+                              child: BotaoVoltarNaBarra(
+                                aoTocar: widget.aoVoltar,
+                              ),
+                            )
+                          else
                           BotaoVoltarNaBarra(aoTocar: widget.aoVoltar),
+                          if (_barraVisivel)
                           Expanded(
                             child: Text(
                               widget.nome,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: textos.titleMedium,
+                              style: estilo != null
+                                  ? textos.titleMedium?.copyWith(
+                                      color: estilo.tintaDaBarra,
+                                    )
+                                  : textos.titleMedium,
                             ),
                           ),
                           const SizedBox(width: BichuEspaco.e4),
@@ -135,8 +166,30 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
             ],
           ),
         ),
-      ),
-    );
+      );
+
+    // SISTEMA H (bancada): a faixa da barra de status do aparelho e TERRA
+    // desde o repouso, com a barra visivel ou com o veu sobre a capa. A casca
+    // desenha a propria barra dentro da area segura, entao a faixa de cima e
+    // pintada aqui. A arvore e a mesma nos dois estados da barra, para a
+    // rolagem nao perder a posicao.
+    if (estilo != null) {
+      return Scaffold(
+        body: Stack(
+          children: <Widget>[
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: ColoredBox(color: estilo.barraDeTopo),
+            ),
+            corpo,
+          ],
+        ),
+      );
+    }
+    return Scaffold(body: corpo);
   }
 }
 
@@ -152,12 +205,18 @@ class BotaoVoltarNaBarra extends StatelessWidget {
     return IconButton(
       onPressed: aoTocar,
       tooltip: 'Voltar',
-      icon: const Icon(Icons.arrow_back),
+      icon: Icon(
+        SistemaH.ligado ? Icons.arrow_back_rounded : Icons.arrow_back,
+      ),
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
         minHeight: BichuAlvoDeToque.critico,
       ),
-      color: BichuColors.of(context).cores.textPrimary,
+      // SISTEMA H (bancada): este botao so vive em barra de topo, e a barra
+      // e terra; a seta vai na tinta que a barra da aos icones dela.
+      color: SistemaH.ligado
+          ? IconTheme.of(context).color
+          : BichuColors.of(context).cores.textPrimary,
     );
   }
 }
@@ -185,12 +244,14 @@ class BotaoVoltarSobreMidia extends StatelessWidget {
       child: IconButton(
         onPressed: aoTocar,
         tooltip: 'Voltar',
-        icon: const Icon(Icons.arrow_back),
+        icon: Icon(
+          SistemaH.ligado ? Icons.arrow_back_rounded : Icons.arrow_back,
+        ),
         constraints: const BoxConstraints(
           minWidth: BichuAlvoDeToque.min,
           minHeight: BichuAlvoDeToque.min,
         ),
-        color: cores.textPrimary,
+        color: SistemaH.ligado ? cores.primary : cores.textPrimary,
       ),
     );
   }

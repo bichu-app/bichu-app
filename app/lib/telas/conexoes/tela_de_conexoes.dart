@@ -9,6 +9,7 @@ import '../../api/conexoes_api.dart';
 import '../../api/falhas.dart';
 import '../../api/seguranca_api.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_h.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../seguranca/tela_de_bloqueados.dart';
 import 'tela_minhas_conexoes.dart';
@@ -152,12 +153,15 @@ class _RotuloComContador extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: BichuEspaco.e1),
             decoration: BoxDecoration(
-              color: cores.primary,
+              // SISTEMA H (bancada): contador de pendencia e carmim.
+              color: SistemaH.carmim(cores),
               borderRadius: BorderRadius.circular(BichuRaio.full),
             ),
             child: Text(
               '$quantos',
-              style: textos.labelSmall?.copyWith(color: cores.onPrimary),
+              style: textos.labelSmall?.copyWith(
+                color: SistemaH.sobreCarmim(cores),
+              ),
             ),
           ),
         ),

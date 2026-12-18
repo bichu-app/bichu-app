@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/falhas.dart';
 import '../api/mensagens_de_erro.dart';
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'alca_de_arraste.dart';
 import 'faixa_de_aviso.dart';
@@ -101,7 +102,9 @@ class _FolhaDestrutivaState extends State<FolhaDestrutiva> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const AlcaDeArraste(),
+              // SISTEMA H (bancada): UMA alca so, a do tema. Hoje a folha
+              // pinta a propria por baixo da do tema (achado 13).
+              if (!SistemaH.ligado) const AlcaDeArraste(),
               ExcludeSemantics(
                 child: Icon(
                   Icons.warning_amber_rounded,
@@ -287,7 +290,9 @@ class _BotaoDestrutivo extends StatelessWidget {
         child: FilledButton(
           onPressed: acao,
           style: FilledButton.styleFrom(
-            backgroundColor: cores.urgency,
+            // SISTEMA H (bancada): o destrutivo e o UNICO botao cheio que
+            // nao e manteiga, e a cor dele e a de ERRO.
+            backgroundColor: SistemaH.ligado ? cores.error : cores.urgency,
             foregroundColor: cores.onUrgency,
             disabledBackgroundColor: cores.disabledSurface,
             disabledForegroundColor: cores.onDisabled,

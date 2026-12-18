@@ -23,6 +23,7 @@ import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/cabecalho_ilustrado.dart';
+import '../../widgets/painel_da_previa.dart';
 import '../../widgets/convite_de_passkey.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/requisitos_da_senha.dart';
@@ -267,9 +268,11 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
     final alturaDaTela = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
-      appBar: const BarraDeConta(
+      appBar: BarraDeConta(
         titulo: 'Criar conta',
         saida: TipoDeSaida.voltar,
+        // BANCADA DE PREVIA (17/12/2026): nulo fora das direcoes B e C.
+        faixa: PalcoDaPrevia.faixaDe(IlustracoesDosFormularios.criarConta),
       ),
       bottomNavigationBar: BarraDeAcaoFixa(
         acoes: <Widget>[
@@ -310,98 +313,109 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                 ),
                 const SizedBox(height: BichuEspaco.e6),
               ],
-              BichuField(
-                key: _alvoDoNome,
-                rotulo: 'Nome',
-                tipoDeTeclado: TextInputType.name,
-                controlador: _nome,
-                erro: _erroDoNome,
-                limite: NomeDeExibicao.limite,
-                autofill: const <String>[AutofillHints.name],
-                capitalizacao: TextCapitalization.words,
-                acaoDeTeclado: TextInputAction.next,
-                aoMudar: (_) => setState(() {
-                  if (_erroDoNome != null) _erroDoNome = null;
-                }),
-              ),
-              const SizedBox(height: BichuEspaco.e6),
-              BichuField(
-                key: _alvoDoApelido,
-                rotulo: 'Apelido',
-                controlador: _apelido,
-                opcional: true,
-                erro: _erroDoApelido,
-                limite: maximoDoApelido,
-                exemplo: 'maria-silva',
-                formatadores: const <TextInputFormatter>[FiltroDeApelido()],
-                correcaoAutomatica: false,
-                capitalizacao: TextCapitalization.none,
-                acaoDeTeclado: TextInputAction.next,
-                aoMudar: (_) => setState(() {
-                  if (_erroDoApelido != null) _erroDoApelido = null;
-                }),
-              ),
-              const SizedBox(height: BichuEspaco.e6),
-              BichuField(
-                key: _alvoDoNascimento,
-                rotulo: 'Data de nascimento',
-                controlador: _nascimento,
-                erro: _erroDoNascimento,
-                limite: limiteDaData,
-                tipoDeTeclado: TextInputType.number,
-                exemplo: '31/12/1990',
-                formatadores: const <TextInputFormatter>[MascaraDeData()],
-                correcaoAutomatica: false,
-                autofill: const <String>[AutofillHints.birthday],
-                acaoDeTeclado: TextInputAction.next,
-                aoMudar: (_) => setState(() {
-                  if (_erroDoNascimento != null) _erroDoNascimento = null;
-                }),
-              ),
-              const SizedBox(height: BichuEspaco.e6),
-              BichuField(
-                key: _alvoDoEmail,
-                rotulo: 'E-mail',
-                controlador: _email,
-                foco: _focoDoEmail,
-                erro: _erroDoEmail,
-                tipoDeTeclado: TextInputType.emailAddress,
-                autofill: const <String>[AutofillHints.email],
-                correcaoAutomatica: false,
-                capitalizacao: TextCapitalization.none,
-                acaoDeTeclado: TextInputAction.next,
-                aoPerderFoco: _conferirOEmailAoSair,
-              ),
-              if (_erroDoEmail == MensagensDeErro.emailJaCadastrado)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => context.pushReplacement(
-                      Rotas.entrar,
-                      extra: _email.text.trim(),
-                    ),
-                    child: const Text('Entrar com este e-mail'),
+              // BANCADA DE PREVIA (17/12/2026): os dois `PainelDaPrevia`
+              // so desenham painel nas direcoes B e C. No tema de hoje
+              // cada um e a `Column` esticada dos mesmos filhos.
+              PainelDaPrevia(
+                children: <Widget>[
+                  BichuField(
+                    key: _alvoDoNome,
+                    rotulo: 'Nome',
+                    tipoDeTeclado: TextInputType.name,
+                    controlador: _nome,
+                    erro: _erroDoNome,
+                    limite: NomeDeExibicao.limite,
+                    autofill: const <String>[AutofillHints.name],
+                    capitalizacao: TextCapitalization.words,
+                    acaoDeTeclado: TextInputAction.next,
+                    aoMudar: (_) => setState(() {
+                      if (_erroDoNome != null) _erroDoNome = null;
+                    }),
                   ),
-                ),
-              const SizedBox(height: BichuEspaco.e6),
-              BichuField(
-                key: _alvoDaSenha,
-                rotulo: 'Senha',
-                controlador: _senha,
-                erro: _erroDaSenha,
-                obscurecer: !_senhaVisivel,
-                autofill: const <String>[AutofillHints.newPassword],
-                correcaoAutomatica: false,
-                acaoDeTeclado: TextInputAction.done,
-                aoEnviar: (_) => _criarConta(),
-                sufixo: BotaoRevelarSenha(
-                  visivel: _senhaVisivel,
-                  aoAlternar: () =>
-                      setState(() => _senhaVisivel = !_senhaVisivel),
-                ),
+                  const SizedBox(height: BichuEspaco.e6),
+                  BichuField(
+                    key: _alvoDoApelido,
+                    rotulo: 'Apelido',
+                    controlador: _apelido,
+                    opcional: true,
+                    erro: _erroDoApelido,
+                    limite: maximoDoApelido,
+                    exemplo: 'maria-silva',
+                    formatadores: const <TextInputFormatter>[FiltroDeApelido()],
+                    correcaoAutomatica: false,
+                    capitalizacao: TextCapitalization.none,
+                    acaoDeTeclado: TextInputAction.next,
+                    aoMudar: (_) => setState(() {
+                      if (_erroDoApelido != null) _erroDoApelido = null;
+                    }),
+                  ),
+                  const SizedBox(height: BichuEspaco.e6),
+                  BichuField(
+                    key: _alvoDoNascimento,
+                    rotulo: 'Data de nascimento',
+                    controlador: _nascimento,
+                    erro: _erroDoNascimento,
+                    limite: limiteDaData,
+                    tipoDeTeclado: TextInputType.number,
+                    exemplo: '31/12/1990',
+                    formatadores: const <TextInputFormatter>[MascaraDeData()],
+                    correcaoAutomatica: false,
+                    autofill: const <String>[AutofillHints.birthday],
+                    acaoDeTeclado: TextInputAction.next,
+                    aoMudar: (_) => setState(() {
+                      if (_erroDoNascimento != null) _erroDoNascimento = null;
+                    }),
+                  ),
+                ],
               ),
-              const SizedBox(height: BichuEspaco.e2),
-              RequisitosDaSenha(senha: _senha, email: _email, nome: _nome),
+              const SizedBox(height: BichuEspaco.e6),
+              PainelDaPrevia(
+                children: <Widget>[
+                  BichuField(
+                    key: _alvoDoEmail,
+                    rotulo: 'E-mail',
+                    controlador: _email,
+                    foco: _focoDoEmail,
+                    erro: _erroDoEmail,
+                    tipoDeTeclado: TextInputType.emailAddress,
+                    autofill: const <String>[AutofillHints.email],
+                    correcaoAutomatica: false,
+                    capitalizacao: TextCapitalization.none,
+                    acaoDeTeclado: TextInputAction.next,
+                    aoPerderFoco: _conferirOEmailAoSair,
+                  ),
+                  if (_erroDoEmail == MensagensDeErro.emailJaCadastrado)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => context.pushReplacement(
+                          Rotas.entrar,
+                          extra: _email.text.trim(),
+                        ),
+                        child: const Text('Entrar com este e-mail'),
+                      ),
+                    ),
+                  const SizedBox(height: BichuEspaco.e6),
+                  BichuField(
+                    key: _alvoDaSenha,
+                    rotulo: 'Senha',
+                    controlador: _senha,
+                    erro: _erroDaSenha,
+                    obscurecer: !_senhaVisivel,
+                    autofill: const <String>[AutofillHints.newPassword],
+                    correcaoAutomatica: false,
+                    acaoDeTeclado: TextInputAction.done,
+                    aoEnviar: (_) => _criarConta(),
+                    sufixo: BotaoRevelarSenha(
+                      visivel: _senhaVisivel,
+                      aoAlternar: () =>
+                          setState(() => _senhaVisivel = !_senhaVisivel),
+                    ),
+                  ),
+                  const SizedBox(height: BichuEspaco.e2),
+                  RequisitosDaSenha(senha: _senha, email: _email, nome: _nome),
+                ],
+              ),
               if (_faixa != null) ...<Widget>[
                 const SizedBox(height: BichuEspaco.e6),
                 FaixaDeAviso(
