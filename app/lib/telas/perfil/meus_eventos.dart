@@ -9,7 +9,7 @@ import '../../api/modelos_rede.dart';
 import '../../api/rede_api.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/convite_para_entrar.dart';
@@ -354,7 +354,7 @@ class CartaoDoMeuEncontro extends StatelessWidget {
     final anoCorrente = DateTime.now().year;
     final capa = encontro.capa;
 
-    return SistemaH.sombraDeCartao(Material(
+    return SistemaVisual.de(context).sombraDeCartao(Material(
       color: cores.surface,
       borderRadius: BorderRadius.circular(BichuRaio.lg),
       clipBehavior: Clip.antiAlias,
@@ -363,7 +363,7 @@ class CartaoDoMeuEncontro extends StatelessWidget {
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         excludeFromSemantics: true,
         child: Container(
-          decoration: SistemaH.cartaoDe(BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(
               color: cores.outline,
@@ -485,18 +485,7 @@ class _UmaLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // SISTEMA H (bancada): o vazio de uma linha ganha a cena do parque.
-    if (SistemaH.ligado) return VazioComCena(titulo: texto);
-    final cores = BichuColors.of(context).cores;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BichuEspaco.e6),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      )),
-      child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-    );
+    // O vazio de uma linha ganha a cena do parque.
+    return VazioComCena(titulo: texto);
   }
 }

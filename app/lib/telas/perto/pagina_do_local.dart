@@ -13,7 +13,7 @@ import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../roteamento/saida_da_mensagem.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
@@ -1462,7 +1462,7 @@ class _CartaoDeAvaliacao extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: minha ? cores.surfaceSunken : cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(
@@ -1586,20 +1586,16 @@ class _ChipsDeOrdem extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: BichuEspaco.e4,
                     ),
-                    // SISTEMA H (bancada): o idioma unico de selecao. O
-                    // escolhido e preenchido em terra com tinta clara; o
-                    // outro, branco com borda terra.
+                    // O idioma unico de selecao: o escolhido e preenchido
+                    // em carmim com tinta clara; o outro, branco com borda
+                    // carmim.
                     decoration: BoxDecoration(
                       color: o == ordem
-                          ? (SistemaH.ligado
-                              ? cores.primary
-                              : cores.primaryContainer)
+                          ? cores.primary
                           : cores.surface,
                       borderRadius: BorderRadius.circular(BichuRaio.full),
                       border: Border.all(
-                        color: o == ordem || SistemaH.ligado
-                            ? cores.primary
-                            : cores.outline,
+                        color: cores.primary,
                         width: o == ordem
                             ? BichuBorda.medium
                             : BichuBorda.hairline,
@@ -1609,12 +1605,8 @@ class _ChipsDeOrdem extends StatelessWidget {
                       o.rotulo,
                       style: textos.labelLarge?.copyWith(
                         color: o == ordem
-                            ? (SistemaH.ligado
-                                ? cores.onPrimary
-                                : cores.onPrimaryContainer)
-                            : (SistemaH.ligado
-                                ? cores.primary
-                                : cores.textPrimary),
+                            ? cores.onPrimary
+                            : cores.primary,
                       ),
                     ),
                   ),
@@ -1887,7 +1879,7 @@ class _Caixa extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -1964,7 +1956,7 @@ class _Selo extends StatelessWidget {
         horizontal: BichuEspaco.e3,
         vertical: BichuEspaco.e1,
       ),
-      decoration: SistemaH.suaveDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.full),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

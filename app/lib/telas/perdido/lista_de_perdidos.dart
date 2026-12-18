@@ -16,7 +16,7 @@ import '../../roteamento/rotas.dart';
 import '../../sessao/localizacao_da_sessao.dart';
 import '../../sessao/cidade_escolhida.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_listagem.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -846,20 +846,15 @@ class _LinhaDoRecorte extends StatelessWidget {
     final textos = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
-      // SISTEMA H (bancada, acabamento de 17/12): cartao compacto, igual ao
+      // Cartao compacto, igual ao
       // `CidadePorLocalizacao`.
-      padding: SistemaH.ligado
-          ? const EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
               BichuEspaco.e4,
               BichuEspaco.e3,
               BichuEspaco.e4,
               0,
-            )
-          : const EdgeInsets.symmetric(
-              horizontal: BichuEspaco.e4,
-              vertical: BichuEspaco.e3,
             ),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -872,17 +867,16 @@ class _LinhaDoRecorte extends StatelessWidget {
             child: Text(_texto, style: textos.bodyMedium),
           ),
           if (cidade != null || podeOferecerLocalizacao) ...<Widget>[
-            if (!SistemaH.ligado) const SizedBox(height: BichuEspaco.e2),
             Wrap(
               spacing: BichuEspaco.e4,
               children: <Widget>[
                 if (cidade != null)
-                  SistemaH.acaoCompacta(
+                  SistemaVisual.acaoCompacta(
                     rotulo: ListaDePerdidos.rotuloDeVerTodas,
                     aoTocar: aoVerTodas,
                   ),
                 if (podeOferecerLocalizacao)
-                  SistemaH.acaoCompacta(
+                  SistemaVisual.acaoCompacta(
                     rotulo: ListaDePerdidos.rotuloDeUsarLocalizacao,
                     icone: Icons.my_location_rounded,
                     aoTocar: aoUsarLocalizacao,
@@ -904,19 +898,8 @@ class _UmaLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // SISTEMA H (bancada): o vazio de uma linha ganha a cena do parque.
-    if (SistemaH.ligado) return VazioComCena(titulo: texto);
-    final cores = BichuColors.of(context).cores;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BichuEspaco.e6),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      )),
-      child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-    );
+    // O vazio de uma linha ganha a cena do parque.
+    return VazioComCena(titulo: texto);
   }
 }
 
@@ -930,7 +913,7 @@ class _EsqueletoDePerdido extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

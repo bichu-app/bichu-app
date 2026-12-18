@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
-import '../theme/estilo_da_bancada.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 
 /// A CASCA DAS PAGINAS INTERNAS: capa, `Voltar` flutuante e a barra que volta
 /// com a rolagem.
@@ -62,12 +61,12 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
 
   bool get _barraVisivel => !widget.temCapa || _rolou;
 
-  /// SISTEMA H (bancada, acabamento de 17/12): a pagina com capa nasce com a
+  /// A pagina com capa nasce com a
   /// barra TERRA da casca, e a capa comeca LOGO ABAIXO dela, de borda a
   /// borda, como a cena das telas de formulario. A barra nao cobre a capa: a
   /// lista desce a altura da barra. Em repouso a barra so tem o `Voltar`; o
   /// nome entra nela com a rolagem, no mesmo ponto de hoje.
-  bool get _barraDesdeORepouso => SistemaH.ligado && widget.temCapa;
+  bool get _barraDesdeORepouso => widget.temCapa;
 
   void _aoRolar() {
     final largura = MediaQuery.sizeOf(context).width;
@@ -79,11 +78,10 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
 
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
-    // SISTEMA H (bancada): a barra que volta com a rolagem e TERRA, como toda
-    // barra de topo do sistema, e nao a superficie cinza de hoje.
-    final estilo = SistemaH.ligado ? EstiloDaBancada.de(context) : null;
+    // A barra que volta com a rolagem e CARMIM, como toda barra de topo do
+    // sistema, com a tinta marfim.
+    final visual = SistemaVisual.de(context);
 
     final corpo = SafeArea(
         child: Semantics(
@@ -107,48 +105,33 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
                   right: 0,
                   top: 0,
                   child: Material(
-                    color: estilo?.barraDeTopo ?? cores.surface,
+                    color: visual.barra,
                     elevation: 0,
                     child: Container(
                       height: BichuAlvoDeToque.critico,
-                      decoration: estilo != null
-                          ? BoxDecoration(
-                              boxShadow: _barraVisivel ? BichuSombra.sm : null,
-                            )
-                          : BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: cores.outline,
-                            width: BichuBorda.hairline,
-                          ),
-                        ),
-                        boxShadow:
-                            Theme.of(context).brightness == Brightness.dark
-                                ? null
-                                : BichuSombra.sm,
+                      // Sem sombra no escuro (paragrafo 9.3 do guia).
+                      decoration: BoxDecoration(
+                        boxShadow: _barraVisivel && !visual.escuro
+                            ? BichuSombra.sm
+                            : null,
                       ),
                       child: Row(
                         children: <Widget>[
-                          if (estilo != null)
-                            IconTheme.merge(
-                              data: IconThemeData(color: estilo.tintaDaBarra),
-                              child: BotaoVoltarNaBarra(
-                                aoTocar: widget.aoVoltar,
-                              ),
-                            )
-                          else
-                          BotaoVoltarNaBarra(aoTocar: widget.aoVoltar),
+                          IconTheme.merge(
+                            data: IconThemeData(color: visual.sobreBarra),
+                            child: BotaoVoltarNaBarra(
+                              aoTocar: widget.aoVoltar,
+                            ),
+                          ),
                           if (_barraVisivel)
                           Expanded(
                             child: Text(
                               widget.nome,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: estilo != null
-                                  ? textos.titleMedium?.copyWith(
-                                      color: estilo.tintaDaBarra,
-                                    )
-                                  : textos.titleMedium,
+                              style: textos.titleMedium?.copyWith(
+                                color: visual.sobreBarra,
+                              ),
                             ),
                           ),
                           const SizedBox(width: BichuEspaco.e4),
@@ -168,28 +151,24 @@ class _CascaDaPaginaInternaState extends State<CascaDaPaginaInterna> {
         ),
       );
 
-    // SISTEMA H (bancada): a faixa da barra de status do aparelho e TERRA
-    // desde o repouso, com a barra visivel ou com o veu sobre a capa. A casca
-    // desenha a propria barra dentro da area segura, entao a faixa de cima e
-    // pintada aqui. A arvore e a mesma nos dois estados da barra, para a
-    // rolagem nao perder a posicao.
-    if (estilo != null) {
-      return Scaffold(
-        body: Stack(
-          children: <Widget>[
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: MediaQuery.paddingOf(context).top,
-              child: ColoredBox(color: estilo.barraDeTopo),
-            ),
-            corpo,
-          ],
-        ),
-      );
-    }
-    return Scaffold(body: corpo);
+    // A faixa da barra de status do aparelho e CARMIM desde o repouso, com a
+    // barra visivel ou com o veu sobre a capa. A casca desenha a propria barra
+    // dentro da area segura, entao a faixa de cima e pintada aqui. A arvore e
+    // a mesma nos dois estados da barra, para a rolagem nao perder a posicao.
+    return Scaffold(
+      body: Stack(
+        children: <Widget>[
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: ColoredBox(color: visual.barra),
+          ),
+          corpo,
+        ],
+      ),
+    );
   }
 }
 
@@ -205,18 +184,14 @@ class BotaoVoltarNaBarra extends StatelessWidget {
     return IconButton(
       onPressed: aoTocar,
       tooltip: 'Voltar',
-      icon: Icon(
-        SistemaH.ligado ? Icons.arrow_back_rounded : Icons.arrow_back,
-      ),
+      icon: const Icon(Icons.arrow_back_rounded),
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
         minHeight: BichuAlvoDeToque.critico,
       ),
-      // SISTEMA H (bancada): este botao so vive em barra de topo, e a barra
-      // e terra; a seta vai na tinta que a barra da aos icones dela.
-      color: SistemaH.ligado
-          ? IconTheme.of(context).color
-          : BichuColors.of(context).cores.textPrimary,
+      // Este botao so vive em barra de topo, e a barra e carmim; a seta vai
+      // na tinta que a barra da aos icones dela.
+      color: IconTheme.of(context).color,
     );
   }
 }
@@ -244,14 +219,12 @@ class BotaoVoltarSobreMidia extends StatelessWidget {
       child: IconButton(
         onPressed: aoTocar,
         tooltip: 'Voltar',
-        icon: Icon(
-          SistemaH.ligado ? Icons.arrow_back_rounded : Icons.arrow_back,
-        ),
+        icon: const Icon(Icons.arrow_back_rounded),
         constraints: const BoxConstraints(
           minWidth: BichuAlvoDeToque.min,
           minHeight: BichuAlvoDeToque.min,
         ),
-        color: SistemaH.ligado ? cores.primary : cores.textPrimary,
+        color: cores.primary,
       ),
     );
   }

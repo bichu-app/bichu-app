@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api/modelos_pet.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 
 /// O acompanhamento de UM pedido da plaquinha: a ilustracao, o numero do pedido
@@ -305,7 +305,7 @@ class _ValorCopiavel extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e3),
-      decoration: SistemaH.suaveDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline),

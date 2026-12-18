@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../api/modelos_rede.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import 'pecas_da_rede.dart';
 
@@ -40,7 +40,7 @@ class CartaoDoEncontro extends StatelessWidget {
     final e = encontro;
     final cancelado = e.situacao == SituacaoDoEncontro.cancelado;
 
-    return SistemaH.sombraDeCartao(Material(
+    return SistemaVisual.de(context).sombraDeCartao(Material(
       color: cores.surface,
       borderRadius: BorderRadius.circular(BichuRaio.lg),
       clipBehavior: Clip.antiAlias,
@@ -48,7 +48,7 @@ class CartaoDoEncontro extends StatelessWidget {
         onTap: aoTocar,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: Container(
-          decoration: SistemaH.cartaoDe(BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(
               color: cores.outline,

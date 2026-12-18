@@ -7,7 +7,7 @@ import '../../api/modelos_pet.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/botao_primario.dart';
@@ -368,7 +368,7 @@ class _EsqueletoDeCartao extends StatelessWidget {
     return ExcludeSemantics(
       child: Container(
         padding: const EdgeInsets.all(BichuEspaco.e4),
-        decoration: SistemaH.cartaoDe(BoxDecoration(
+        decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
           color: cores.surface,
           borderRadius: BorderRadius.circular(BichuRaio.lg),
           border: Border.all(color: cores.outline, width: BichuBorda.hairline),

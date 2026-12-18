@@ -8,7 +8,7 @@ import '../../api/modelos_rede.dart';
 import '../../dispositivo/saida_do_app.dart';
 import '../../dispositivo/textos_do_app_de_mapas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 
 /// Em que ponto esta o ponto do encontro.
@@ -267,7 +267,7 @@ class _LocalDoEncontroState extends State<LocalDoEncontro> {
 
     return Container(
       width: double.infinity,
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

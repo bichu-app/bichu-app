@@ -10,7 +10,7 @@ import '../../dispositivo/saida_do_app.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/casca_da_pagina_interna.dart';
@@ -623,7 +623,7 @@ class _AvisoDeCancelado extends StatelessWidget {
         horizontal: BichuEspaco.e4,
         vertical: BichuEspaco.e3,
       ),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -659,7 +659,7 @@ class _CaixaQuando extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceAlt,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -822,7 +822,7 @@ class _Pilula extends StatelessWidget {
         horizontal: BichuEspaco.e3,
         vertical: BichuEspaco.e1,
       ),
-      decoration: SistemaH.suaveDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.full),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

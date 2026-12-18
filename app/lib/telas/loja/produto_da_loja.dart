@@ -8,7 +8,7 @@ import '../../api/problem.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../casca_com_abas.dart';
@@ -432,7 +432,7 @@ class _PilulaDaCategoria extends StatelessWidget {
         horizontal: BichuEspaco.e3,
         vertical: BichuEspaco.e1,
       ),
-      decoration: SistemaH.suaveDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.full),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -523,12 +523,14 @@ class _BotaoVoltar extends StatelessWidget {
     return IconButton(
       onPressed: aoTocar,
       tooltip: 'Voltar',
-      icon: const Icon(Icons.arrow_back),
+      icon: const Icon(Icons.arrow_back_rounded),
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
         minHeight: BichuAlvoDeToque.critico,
       ),
-      color: BichuColors.of(context).cores.textPrimary,
+      // Vive na barra de topo carmim: a seta vai na tinta que a barra da aos
+      // icones dela.
+      color: IconTheme.of(context).color,
     );
   }
 }

@@ -10,7 +10,7 @@ import '../../api/mural_api.dart';
 import '../../roteamento/rotas.dart';
 import '../../roteamento/saida_da_mensagem.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/convite_para_entrar.dart';
@@ -374,7 +374,7 @@ class _CartaoDaPublicacao extends StatelessWidget {
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -645,9 +645,9 @@ class _AcoesDaPublicacaoState extends State<_AcoesDaPublicacao> {
           // na mesma lista.
           icon: Icon(
             _curti ? Icons.favorite : Icons.favorite_border,
-            // SISTEMA H (bancada): o coracao curtido e um dos quatro lugares
+            // O coracao curtido e um dos quatro lugares
             // em que o carmim fica.
-            color: _curti ? SistemaH.carmim(cores) : cores.textSecondary,
+            color: _curti ? SistemaVisual.de(context).carmim : cores.textSecondary,
           ),
         ),
         Text(

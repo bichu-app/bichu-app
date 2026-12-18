@@ -12,11 +12,12 @@ import '../../dispositivo/oportunidades_de_aviso.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/faixa_de_aviso.dart';
+import '../../widgets/qr_do_convite.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../avisos/antessala_de_aviso.dart';
 import '../avisos/pedido_de_aviso.dart';
@@ -360,11 +361,16 @@ class _BlocoDoCodigo extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      )),
+      // O cartao e o papel do tema, e o texto dele segue o tema. O branco
+      // que a leitura do codigo exige mora so atras do simbolo
+      // (`_ImagemDoQr`): no escuro, o cartao inteiro branco deixava o rosa e
+      // o cinza claros do tema escuro sobre o branco, ilegiveis.
+      decoration: SistemaVisual.de(context).cartaoDe(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(BichuRaio.lg),
+          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -381,8 +387,10 @@ class _BlocoDoCodigo extends StatelessWidget {
               Expanded(
                 child: SelectableText(
                   tag.codigo,
+                  // O codigo segue a tinta do tema: o cartao deixou de ser
+                  // branco nos dois temas (so o simbolo do QR fica no branco).
                   style: textos.titleLarge?.copyWith(
-                    color: const Color(0xFF000000),
+                    color: cores.textPrimary,
                     fontFeatures: const <FontFeature>[
                       FontFeature.slashedZero(),
                       FontFeature.tabularFigures(),
@@ -470,11 +478,22 @@ class _ImagemDoQr extends StatelessWidget {
           child: Semantics(
             image: true,
             label: codigo,
-            child: Image(
-              image: imagem,
-              width: _ladoDoQr,
-              height: _ladoDoQr,
-              gaplessPlayback: false,
+            // O simbolo sobre o branco, com a folga silenciosa, nos dois
+            // temas: modulo preto sobre o papel escuro nao se le.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: QrDoConvite.brancoDoSimbolo,
+                borderRadius: BorderRadius.circular(BichuRaio.sm),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(QrDoConvite.folgaSilenciosa),
+                child: Image(
+                  image: imagem,
+                  width: _ladoDoQr,
+                  height: _ladoDoQr,
+                  gaplessPlayback: false,
+                ),
+              ),
             ),
           ),
         );

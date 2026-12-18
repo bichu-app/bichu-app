@@ -1,31 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
-import '../theme/direcao_de_previa.dart';
-import '../theme/estilo_da_bancada.dart';
-import 'glifo_de_especie.dart';
 
 /// Uma opcao do grupo segmentado: o valor que vai ao servidor e o rotulo que a
 /// pessoa le.
 class OpcaoSegmentada<T> {
-  const OpcaoSegmentada({
-    required this.valor,
-    required this.rotulo,
-    this.glifo,
-    this.tom,
-  });
+  const OpcaoSegmentada({required this.valor, required this.rotulo});
 
   final T valor;
   final String rotulo;
-
-  /// BANCADA DE PREVIA (17/12/2026): o desenho da opcao. So as direcoes A, B e
-  /// C o pintam; o tema de hoje ignora o campo.
-  final BichoDoGlifo? glifo;
-
-  /// BANCADA DE PREVIA: o preenchimento de marca atras do [glifo].
-  final TomDeMarca? tom;
 }
 
 /// O grupo segmentado do sistema (design system 11.17): `SegmentedButton` do M3
@@ -66,41 +50,16 @@ class GrupoSegmentado<T> extends StatelessWidget {
             Text(
               rotulo,
               style: textos.labelLarge?.copyWith(
-                // H CARMIM: com erro, o rotulo sai do carmim (paragrafo
-                // 6.4.1, item 3 do guia). Ver `SistemaH.carmimNaEstrutura`.
-                color: temErro && SistemaH.carmimNaEstrutura
-                    ? cores.error
-                    : BancadaDePrevia.comEstilo
-                    ? EstiloDaBancada.de(context).rotulo
-                    : BancadaDePrevia.ligada
-                        ? TintasDaDirecao.de(context).rotulo
-                        : cores.textPrimary,
+                // O rotulo e carmim, como o do campo. Com erro ele vai para a
+                // cor de erro: nada em `primary` dentro do componente em erro
+                // (paragrafo 6.4.1, item 3 do guia).
+                color: temErro ? cores.error : cores.primary,
               ),
             ),
             const SizedBox(height: BichuEspaco.e2),
           ],
-          if (BancadaDePrevia.ligada &&
-              opcoes.every((opcao) => opcao.glifo != null))
-            // BANCADA DE PREVIA: as opcoes com desenho viram ladrilhos lado a
-            // lado, de largura igual. Mesma ordem, mesmo rotulo, mesma
-            // semantica de grupo exclusivo; o alvo de cada um cresce.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (var i = 0; i < opcoes.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(width: BichuAlvoDeToque.gapMin),
-                  Expanded(
-                    child: _Ladrilho<T>(
-                      opcao: opcoes[i],
-                      selecionado: opcoes[i].valor == selecionado,
-                      aoTocar: () => aoSelecionar(opcoes[i].valor),
-                    ),
-                  ),
-                ],
-              ],
-            )
-          else if (BancadaDePrevia.comEstilo && opcoes.length <= 3)
-            // RODADA 3: ate tres opcoes ficam lado a lado, com largura igual,
+          if (opcoes.length <= 3)
+            // Ate tres opcoes ficam lado a lado, com largura igual,
             // so com texto. E o maximo de tres segmentos do paragrafo 11.17
             // do guia.
             Row(
@@ -113,6 +72,7 @@ class GrupoSegmentado<T> extends StatelessWidget {
                       opcao: opcoes[i],
                       selecionado: opcoes[i].valor == selecionado,
                       aoTocar: () => aoSelecionar(opcoes[i].valor),
+                      largo: true,
                     ),
                   ),
                 ],
@@ -128,6 +88,7 @@ class GrupoSegmentado<T> extends StatelessWidget {
                     opcao: opcao,
                     selecionado: opcao.valor == selecionado,
                     aoTocar: () => aoSelecionar(opcao.valor),
+                    largo: false,
                   ),
               ],
             ),
@@ -152,103 +113,33 @@ class _Segmento<T> extends StatelessWidget {
     required this.opcao,
     required this.selecionado,
     required this.aoTocar,
+    required this.largo,
   });
 
   final OpcaoSegmentada<T> opcao;
   final bool selecionado;
   final VoidCallback aoTocar;
 
+  /// Verdadeiro quando o grupo tem ate tres opcoes, lado a lado.
+  final bool largo;
+
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
-    if (BancadaDePrevia.comEstilo) {
-      // RODADA 3: ladrilho so com texto. O escolhido e PREENCHIDO, engrossa a
-      // borda de `hairline` para `medium` e ganha a marca de conferido
-      // montada no canto: o estado nunca depende so de cor.
-      //
-      // O selo fica A CAVALO no canto, e nao dentro do ladrilho: dentro ele
-      // encostava no rotulo ("Cachorro" ocupa quase a largura toda).
-      //
-      // 56 dp de altura, a mesma do campo, para a coluna ter um ritmo so. O
-      // alvo de toque cresce de 48 para 56; nao diminui.
-      final estilo = EstiloDaBancada.de(context);
-      final tinta =
-          selecionado ? estilo.tintaDoLadrilhoEscolhido : estilo.rotulo;
-      final raio = BorderRadius.circular(EstiloDaBancada.raioDoCampo);
-      return Semantics(
-        inMutuallyExclusiveGroup: true,
-        selected: selecionado,
-        button: true,
-        label: opcao.rotulo,
-        excludeSemantics: true,
-        onTap: aoTocar,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: raio,
-          focusColor: cores.focusRing,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: BichuAlvoDeToque.min + BichuEspaco.e2,
-            ),
-            decoration: BoxDecoration(
-              color: selecionado ? estilo.ladrilhoEscolhido : estilo.ladrilho,
-              borderRadius: raio,
-              border: Border.all(
-                color: estilo.bordaDoCampo,
-                width: selecionado ? BichuBorda.medium : BichuBorda.hairline,
-              ),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: BichuEspaco.e2,
-                    vertical: BichuEspaco.e4,
-                  ),
-                  child: _RotuloComConferido(
-                    rotulo: opcao.rotulo,
-                    conferido: selecionado && SistemaH.ligado,
-                    estilo: textos.labelLarge?.copyWith(color: tinta),
-                  ),
-                ),
-                // O selo a cavalo no canto e das direcoes I e J. No sistema H
-                // o conferido e UM so no app: o traco na frente do rotulo.
-                if (selecionado && !SistemaH.ligado)
-                  Positioned(
-                    top: -BichuEspaco.e2,
-                    right: -BichuEspaco.e2,
-                    child: Container(
-                      width: BichuEspaco.e6,
-                      height: BichuEspaco.e6,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: estilo.selo,
-                        shape: BoxShape.circle,
-                        // O aro na cor do cartao solta o selo do ladrilho e
-                        // do vizinho.
-                        border: Border.all(
-                          color: estilo.cartao,
-                          width: BichuBorda.medium,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: BichuEspaco.e4,
-                        color: estilo.tintaDoSelo,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
+    // Ate tres opcoes ficam lado a lado (o [largo]), na altura de 56 dp do
+    // campo, para a coluna ter um ritmo so: o alvo de toque cresce de 48 para
+    // 56, nunca diminui. Com mais de tres o grupo quebra em linhas, cada
+    // segmento na largura do rotulo e no alvo de 48.
+    //
+    // O escolhido e PREENCHIDO de carmim, engrossa a borda de `hairline` para
+    // `medium` e ganha o conferido em linha na frente do rotulo: o estado
+    // nunca depende so de cor (criterio 1.4.1).
+    final raio = BorderRadius.circular(BichuRaio.md);
+    final tinta = selecionado
+        ? cores.onPrimary
+        : (largo ? cores.primary : cores.textPrimary);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       selected: selecionado,
@@ -258,38 +149,36 @@ class _Segmento<T> extends StatelessWidget {
       onTap: aoTocar,
       child: InkWell(
         onTap: aoTocar,
-        borderRadius: BorderRadius.circular(BichuRaio.md),
+        borderRadius: raio,
         focusColor: cores.focusRing,
         child: Container(
-          constraints: const BoxConstraints(
-            minWidth: 80,
-            minHeight: BichuAlvoDeToque.min,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: BichuEspaco.e4),
+          constraints: largo
+              ? const BoxConstraints(
+                  minHeight: BichuAlvoDeToque.min + BichuEspaco.e2,
+                )
+              : const BoxConstraints(
+                  minWidth: 80,
+                  minHeight: BichuAlvoDeToque.min,
+                ),
+          padding: largo
+              ? const EdgeInsets.symmetric(
+                  horizontal: BichuEspaco.e2,
+                  vertical: BichuEspaco.e4,
+                )
+              : const EdgeInsets.symmetric(horizontal: BichuEspaco.e4),
           alignment: Alignment.center,
-          // SISTEMA H (bancada): com mais de tres opcoes o grupo quebra em
-          // linhas, e o escolhido segue o idioma unico: preenchido em terra,
-          // tinta clara.
           decoration: BoxDecoration(
-            color: selecionado
-                ? (SistemaH.ligado ? cores.primary : cores.primaryContainer)
-                : cores.surface,
-            borderRadius: BorderRadius.circular(BichuRaio.md),
+            color: selecionado ? cores.primary : cores.surface,
+            borderRadius: raio,
             border: Border.all(
-              color: selecionado ? cores.primary : cores.outlineControl,
+              color: cores.outlineControl,
               width: selecionado ? BichuBorda.medium : BichuBorda.hairline,
             ),
           ),
           child: _RotuloComConferido(
             rotulo: opcao.rotulo,
-            conferido: selecionado && SistemaH.ligado,
-            estilo: textos.labelLarge?.copyWith(
-              color: selecionado
-                  ? (SistemaH.ligado
-                      ? cores.onPrimary
-                      : cores.onPrimaryContainer)
-                  : cores.textPrimary,
-            ),
+            conferido: selecionado,
+            estilo: textos.labelLarge?.copyWith(color: tinta),
           ),
         ),
       ),
@@ -297,8 +186,7 @@ class _Segmento<T> extends StatelessWidget {
   }
 }
 
-/// O rotulo do segmento, com o conferido do sistema H na frente quando ele e
-/// o escolhido: o traco arredondado na tinta do rotulo, o mesmo desenho do
+/// O rotulo do segmento, com o conferido na frente quando ele e o escolhido: o traco arredondado na tinta do rotulo, o mesmo desenho do
 /// chip e da opcao. Sem conferido devolve o `Text` de sempre.
 class _RotuloComConferido extends StatelessWidget {
   const _RotuloComConferido({
@@ -323,103 +211,6 @@ class _RotuloComConferido extends StatelessWidget {
         const SizedBox(width: BichuEspaco.e1),
         Flexible(child: texto),
       ],
-    );
-  }
-}
-
-/// BANCADA DE PREVIA (17/12/2026): a opcao desenhada como ladrilho.
-///
-/// O estado selecionado nao depende so de cor (criterio 1.4.1): a borda
-/// engrossa de `hairline` para `medium` e entra a marca de conferido no canto.
-class _Ladrilho<T> extends StatelessWidget {
-  const _Ladrilho({
-    required this.opcao,
-    required this.selecionado,
-    required this.aoTocar,
-  });
-
-  final OpcaoSegmentada<T> opcao;
-  final bool selecionado;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    final tintas = TintasDaDirecao.de(context);
-    final textos = Theme.of(context).textTheme;
-    final tom = opcao.tom ?? TomDeMarca.verde;
-
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      selected: selecionado,
-      button: true,
-      label: opcao.rotulo,
-      excludeSemantics: true,
-      onTap: aoTocar,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        focusColor: cores.focusRing,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: BichuAlvoDeToque.min),
-          padding: const EdgeInsets.symmetric(
-            horizontal: BichuEspaco.e2,
-            vertical: BichuEspaco.e3,
-          ),
-          decoration: BoxDecoration(
-            color: selecionado ? cores.primaryContainer : tintas.campo,
-            borderRadius: BorderRadius.circular(BichuRaio.lg),
-            border: Border.all(
-              color: selecionado ? cores.primary : tintas.bordaDoCampo,
-              width: selecionado ? BichuBorda.medium : BichuBorda.hairline,
-            ),
-          ),
-          child: Stack(
-            alignment: Alignment.topCenter,
-            children: <Widget>[
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Container(
-                    width: BichuEspaco.e12,
-                    height: BichuEspaco.e12,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tom.preenchimento(cores),
-                      shape: BoxShape.circle,
-                    ),
-                    child: GlifoDeEspecie(
-                      bicho: opcao.glifo!,
-                      cor: tom.tinta(cores),
-                      tamanho: BichuEspaco.e8,
-                    ),
-                  ),
-                  const SizedBox(height: BichuEspaco.e2),
-                  Text(
-                    opcao.rotulo,
-                    textAlign: TextAlign.center,
-                    style: textos.labelLarge?.copyWith(
-                      color: selecionado
-                          ? cores.onPrimaryContainer
-                          : tintas.rotulo,
-                    ),
-                  ),
-                ],
-              ),
-              if (selecionado)
-                Positioned(
-                  top: BichuEspaco.e0,
-                  right: BichuEspaco.e0,
-                  child: Icon(
-                    Icons.check_circle,
-                    size: BichuEspaco.e5,
-                    color: cores.primary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

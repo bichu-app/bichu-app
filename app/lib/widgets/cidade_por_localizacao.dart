@@ -9,7 +9,7 @@ import '../dispositivo/localizacao.dart';
 import '../escopo.dart';
 import '../sessao/localizacao_da_sessao.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 
 /// O que a caixa diz quando ha algo a dizer.
@@ -206,21 +206,16 @@ class CaixaDeLocalizacao extends StatelessWidget {
     final texto = textoDoAviso(aviso);
     return Container(
       width: double.infinity,
-      // SISTEMA H (bancada, acabamento de 17/12): cartao compacto. A acao
+      // Cartao compacto. A acao
       // encosta no texto, alinhada a esquerda com ele, e traz o proprio
       // respiro de baixo (o alvo de 48 dp), entao o recuo de baixo encolhe.
-      padding: SistemaH.ligado
-          ? const EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
               BichuEspaco.e4,
               BichuEspaco.e3,
               BichuEspaco.e4,
               0,
-            )
-          : const EdgeInsets.symmetric(
-              horizontal: BichuEspaco.e4,
-              vertical: BichuEspaco.e3,
             ),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -232,10 +227,9 @@ class CaixaDeLocalizacao extends StatelessWidget {
             liveRegion: true,
             child: Text(texto ?? explicacao, style: textos.bodyMedium),
           ),
-          if (!SistemaH.ligado) const SizedBox(height: BichuEspaco.e2),
           Align(
             alignment: Alignment.centerLeft,
-            child: SistemaH.acaoCompacta(
+            child: SistemaVisual.acaoCompacta(
               rotulo: rotuloDeUsarLocalizacao,
               icone: Icons.my_location_rounded,
               aoTocar: aoUsarLocalizacao,

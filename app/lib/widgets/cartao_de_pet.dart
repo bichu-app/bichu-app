@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/modelos_pet.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'moldura.dart';
 
@@ -65,10 +65,10 @@ class CartaoDePet extends StatelessWidget {
       onTap: aoTocar,
       label: rotuloAcessivelDe(pet, linhaDeAviso: linhaDeAviso),
       excludeSemantics: true,
-      child: SistemaH.sombraDeCartao(ClipRRect(
+      child: SistemaVisual.de(context).sombraDeCartao(ClipRRect(
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: DecoratedBox(
-          decoration: SistemaH.cartaoDe(BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.surface,
             border: Border.all(
               color: cores.outline,
@@ -182,21 +182,17 @@ class _SeloPerdido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         vertical: BichuEspaco.e1,
         horizontal: BichuEspaco.e2,
       ),
-      // SISTEMA H (bancada): o selo "Perdido" e UM so no app, o do cartao da
-      // lista de perdidos: pastilha de carmim suave com tinta carmim. Hoje
-      // ha dois desenhos para o mesmo estado (achado 10 do levantamento).
+      // O selo "Perdido" e UM so no app, o do cartao da lista de perdidos:
+      // pastilha de carmim suave com tinta carmim.
       decoration: BoxDecoration(
-        color: SistemaH.ligado ? SistemaH.carmimSuave(cores) : cores.urgency,
-        borderRadius: BorderRadius.circular(
-          SistemaH.ligado ? BichuRaio.full : BichuRaio.sm,
-        ),
+        color: SistemaVisual.de(context).carmimSuave,
+        borderRadius: BorderRadius.circular(BichuRaio.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -204,17 +200,13 @@ class _SeloPerdido extends StatelessWidget {
           Icon(
             Icons.search,
             size: 16,
-            color: SistemaH.ligado
-                ? SistemaH.sobreCarmimSuave(cores)
-                : cores.onUrgency,
+            color: SistemaVisual.de(context).sobreCarmimSuave,
           ),
           const SizedBox(width: BichuEspaco.e1),
           Text(
             'PERDIDO',
             style: textos.labelSmall?.copyWith(
-              color: SistemaH.ligado
-                  ? SistemaH.sobreCarmimSuave(cores)
-                  : cores.onUrgency,
+              color: SistemaVisual.de(context).sobreCarmimSuave,
             ),
           ),
         ],

@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/falhas.dart';
 import '../api/mensagens_de_erro.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
-import 'alca_de_arraste.dart';
 import 'faixa_de_aviso.dart';
 
 /// A folha inferior destrutiva do paragrafo 11.9.1 do design system.
@@ -102,9 +100,8 @@ class _FolhaDestrutivaState extends State<FolhaDestrutiva> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // SISTEMA H (bancada): UMA alca so, a do tema. Hoje a folha
-              // pinta a propria por baixo da do tema (achado 13).
-              if (!SistemaH.ligado) const AlcaDeArraste(),
+              // UMA alca so, a do tema (`showDragHandle`): a folha nao pinta
+              // a propria por baixo da do tema.
               ExcludeSemantics(
                 child: Icon(
                   Icons.warning_amber_rounded,
@@ -290,9 +287,11 @@ class _BotaoDestrutivo extends StatelessWidget {
         child: FilledButton(
           onPressed: acao,
           style: FilledButton.styleFrom(
-            // SISTEMA H (bancada): o destrutivo e o UNICO botao cheio que
-            // nao e manteiga, e a cor dele e a de ERRO.
-            backgroundColor: SistemaH.ligado ? cores.error : cores.urgency,
+            // O destrutivo e o UNICO botao cheio que nao e manteiga. Fica no
+            // par `urgency`/`on-urgency` (7,31:1 no claro), e NAO na cor de
+            // erro: no escuro o erro e o ember.300 claro, e a tinta clara
+            // sobre ele mede 2,11:1 (medido pelo portao de widgets reais).
+            backgroundColor: cores.urgency,
             foregroundColor: cores.onUrgency,
             disabledBackgroundColor: cores.disabledSurface,
             disabledForegroundColor: cores.onDisabled,

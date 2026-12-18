@@ -10,7 +10,7 @@ import '../intencao/leitura_como_intencao.dart';
 import '../roteamento/rotas.dart';
 import '../sessao/controlador_de_sessao.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'botao_primario.dart';
 
@@ -61,7 +61,7 @@ class ConviteParaEntrar extends StatelessWidget {
       padding: const EdgeInsets.all(BichuEspaco.e6),
       decoration: emFolha
           ? null
-          : SistemaH.cartaoDe(BoxDecoration(
+          : SistemaVisual.de(context).cartaoDe(BoxDecoration(
               color: cores.surfaceSunken,
               borderRadius: BorderRadius.circular(BichuRaio.lg),
               border: Border.all(

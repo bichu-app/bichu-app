@@ -4,6 +4,7 @@ import '../api/mensagens_de_erro.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'faixa_de_aviso.dart';
+import 'qr_do_convite.dart';
 
 /// O QR da plaquinha do pet, para alguem escanear (pedido do cliente, 18/10).
 class QrDaPlaquinha extends StatelessWidget {
@@ -100,11 +101,23 @@ class QrDaPlaquinha extends StatelessWidget {
               child: Semantics(
                 image: true,
                 label: rotuloDaImagem(sufixo),
-                child: Image(
-                  image: imagem,
-                  width: lado,
-                  height: lado,
-                  gaplessPlayback: false,
+                // O simbolo fica SEMPRE no branco, com a folga silenciosa do
+                // QR de convite: no escuro o cartao e escuro, e modulo preto
+                // sobre ele nao se le (camera nem olho).
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: QrDoConvite.brancoDoSimbolo,
+                    borderRadius: BorderRadius.circular(BichuRaio.sm),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(QrDoConvite.folgaSilenciosa),
+                    child: Image(
+                      image: imagem,
+                      width: lado,
+                      height: lado,
+                      gaplessPlayback: false,
+                    ),
+                  ),
                 ),
               ),
             ),

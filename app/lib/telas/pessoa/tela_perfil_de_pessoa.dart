@@ -12,7 +12,7 @@ import '../../api/pessoas_api.dart';
 import '../../api/problem.dart';
 import '../../api/seguranca_api.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/botao_primario.dart';
@@ -463,7 +463,7 @@ class _EstadoDoPerfilDePessoa extends State<TelaDePerfilDePessoa> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

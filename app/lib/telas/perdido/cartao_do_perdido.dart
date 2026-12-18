@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../api/cache_de_imagens.dart';
 import '../../api/modelos_perdido.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/imagem_da_rede.dart';
 import '../../widgets/moldura.dart';
@@ -99,7 +99,7 @@ class CartaoDoPerdido extends StatelessWidget {
 
     final conteudo = Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
@@ -185,14 +185,14 @@ class _Selo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
-    // SISTEMA H (bancada): o selo "Perdido" e um dos quatro lugares em que o
+    // O selo "Perdido" e um dos quatro lugares em que o
     // carmim fica. `primaryContainer` virou marfim, entao ele e pedido por nome.
     final fundo = doReencontro
         ? cores.successContainer
-        : SistemaH.carmimSuave(cores);
+        : SistemaVisual.de(context).carmimSuave;
     final tinta = doReencontro
         ? cores.textPrimary
-        : SistemaH.sobreCarmimSuave(cores);
+        : SistemaVisual.de(context).sobreCarmimSuave;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: BichuEspaco.e2,

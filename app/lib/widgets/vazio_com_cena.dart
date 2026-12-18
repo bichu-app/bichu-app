@@ -1,7 +1,7 @@
 /// BANCADA DE PREVIA, SISTEMA H (17/12/2026). NAO E ENTREGA.
 ///
-/// O estado vazio do sistema H: um cartao branco com a cena do parque no
-/// alto, o titulo em terra e a acao que a tela ja tinha. Nenhum texto novo e
+/// O estado vazio do visual do app: um cartao branco com a cena do parque no
+/// alto, o titulo em carmim e a acao que a tela ja tinha. Nenhum texto novo e
 /// nenhuma acao nova: tudo o que ele mostra vem de quem chama.
 library;
 
@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 
 /// A cena do vazio: copia sem reencodar de
 /// `web/src/assets/prontas/ilustracao-parque-rodape-1200.webp` (1200 por 438,
@@ -22,23 +22,35 @@ class VazioComCena extends StatelessWidget {
     super.key,
     this.explicacao,
     this.acao,
+    this.comCena = true,
   });
 
   final String titulo;
   final String? explicacao;
   final Widget? acao;
 
+  /// Falso quando outro vazio com cena vem logo abaixo na mesma tela: duas
+  /// cenas iguais empilhadas repetem a imagem e empurram o conteudo. O cartao
+  /// fica, so sem a cena.
+  final bool comCena;
+
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
-    const app = BichuCoresDoApp.claro;
+    final visual = SistemaVisual.de(context);
     final textos = Theme.of(context).textTheme;
 
     return DecoratedBox(
+      // A sombra fica por tras do cartao; a linha do escuro, por cima, para a
+      // cena recortada nao a cobrir.
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(BichuRaio.lg),
-        boxShadow: BichuSombra.sm,
+        boxShadow: visual.sombraDeCartaoOuNada,
+        border: visual.bordaDeCartao,
       ),
+      position: visual.escuro
+          ? DecorationPosition.foreground
+          : DecorationPosition.background,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: ColoredBox(
@@ -48,21 +60,22 @@ class VazioComCena extends StatelessWidget {
             children: <Widget>[
               // DECORATIVA (criterio 1.1.1): nao diz nada que o titulo nao
               // diga.
-              ColoredBox(
-                color: app.marfim,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: BichuEspaco.e4),
-                  child: AspectRatio(
-                    aspectRatio: 1200 / 438,
-                    child: Image.asset(
-                      cenaDoParque,
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                      filterQuality: FilterQuality.medium,
+              if (comCena)
+                ColoredBox(
+                  color: visual.fundoDaCena,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: BichuEspaco.e4),
+                    child: AspectRatio(
+                      aspectRatio: 1200 / 438,
+                      child: Image.asset(
+                        cenaDoParque,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        filterQuality: FilterQuality.medium,
+                      ),
                     ),
                   ),
                 ),
-              ),
               Padding(
                 padding: const EdgeInsets.all(BichuEspaco.e6),
                 child: Column(
@@ -71,7 +84,7 @@ class VazioComCena extends StatelessWidget {
                     Text(
                       titulo,
                       style: textos.titleLarge?.copyWith(
-                        color: SistemaH.estrutura,
+                        color: visual.estrutura,
                       ),
                     ),
                     if (explicacao != null) ...<Widget>[

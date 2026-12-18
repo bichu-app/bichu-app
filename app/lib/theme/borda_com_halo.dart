@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'bichu_tokens.g.dart';
 
-/// BANCADA DE PREVIA, RODADA 3 (17/12/2026). NAO E ENTREGA.
-///
-/// A borda do campo EM FOCO das direcoes H, I e J: a borda de 2 dp do
-/// paragrafo 11.2 do guia, mais um anel de `focus-width` (3 dp) POR FORA
-/// dela, que e o anel do paragrafo 11.0. O cliente pediu "foco bem marcado",
-/// e com a borda de repouso em terra a troca para o carmim sozinha era pouca.
+/// A borda do campo EM FOCO (visual aprovado em 17/12/2026): a borda de
+/// `focus-width` (3 dp), mais um anel manteiga de `focus-width` POR FORA
+/// dela, que e o anel do paragrafo 11.0 do guia. O cliente pediu "foco bem
+/// marcado", e com a borda de repouso ja em carmim a troca de cor sozinha
+/// nao marcava nada.
 ///
 /// O anel e pintado fora da caixa do campo. Ele nao muda a medida do campo
 /// nem empurra o que esta em volta.

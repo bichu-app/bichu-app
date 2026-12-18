@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
-import '../theme/sistema_h.dart';
+import '../theme/sistema_visual.dart';
 
 /// Uma acao que [AcoesDeCriarFlutuantes] oferece: a principal, ou uma das
 /// secundarias da folha.
@@ -82,7 +82,7 @@ class AcoesDeCriarFlutuantes extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        SistemaH.sombraDeFlutuante(FloatingActionButton(
+        SistemaVisual.de(context).sombraDeFlutuante(FloatingActionButton(
           key: chaveDoSecundario,
           heroTag: null,
           tooltip: rotuloDasOutras,
@@ -90,7 +90,7 @@ class AcoesDeCriarFlutuantes extends StatelessWidget {
           child: const Icon(Icons.more_horiz),
         )),
         const SizedBox(width: BichuEspaco.e4),
-        SistemaH.sombraDeFlutuante(FloatingActionButton(
+        SistemaVisual.de(context).sombraDeFlutuante(FloatingActionButton(
           key: chaveDoPrincipal,
           heroTag: null,
           tooltip: principal.rotulo,

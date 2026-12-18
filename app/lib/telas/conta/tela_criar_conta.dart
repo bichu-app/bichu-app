@@ -23,7 +23,7 @@ import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/cabecalho_ilustrado.dart';
-import '../../widgets/painel_da_previa.dart';
+import '../../widgets/painel_de_campos.dart';
 import '../../widgets/convite_de_passkey.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/requisitos_da_senha.dart';
@@ -271,8 +271,6 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
       appBar: BarraDeConta(
         titulo: 'Criar conta',
         saida: TipoDeSaida.voltar,
-        // BANCADA DE PREVIA (17/12/2026): nulo fora das direcoes B e C.
-        faixa: PalcoDaPrevia.faixaDe(IlustracoesDosFormularios.criarConta),
       ),
       bottomNavigationBar: BarraDeAcaoFixa(
         acoes: <Widget>[
@@ -313,10 +311,9 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                 ),
                 const SizedBox(height: BichuEspaco.e6),
               ],
-              // BANCADA DE PREVIA (17/12/2026): os dois `PainelDaPrevia`
-              // so desenham painel nas direcoes B e C. No tema de hoje
-              // cada um e a `Column` esticada dos mesmos filhos.
-              PainelDaPrevia(
+              // Os campos agrupados em dois cartoes do sistema: quem voce e,
+              // e como voce entra.
+              PainelDeCampos(
                 children: <Widget>[
                   BichuField(
                     key: _alvoDoNome,
@@ -369,7 +366,7 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                 ],
               ),
               const SizedBox(height: BichuEspaco.e6),
-              PainelDaPrevia(
+              PainelDeCampos(
                 children: <Widget>[
                   BichuField(
                     key: _alvoDoEmail,

@@ -6,9 +6,7 @@ import '../api/mensagens_de_erro.dart';
 import '../api/problem.dart';
 import '../api/reautenticacao.dart';
 import '../theme/bichu_colors.dart';
-import '../theme/sistema_h.dart';
 import '../theme/bichu_tokens.g.dart';
-import 'alca_de_arraste.dart';
 import 'bichu_field.dart';
 import 'faixa_de_aviso.dart';
 
@@ -286,8 +284,8 @@ class _FolhaDeSenhaState extends State<FolhaDeSenha> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // SISTEMA H (bancada): UMA alca so, a do tema (achado 13).
-              if (!SistemaH.ligado) const AlcaDeArraste(),
+              // UMA alca so, a do tema (`showDragHandle`): a folha nao pinta
+              // a propria por baixo da do tema.
               ExcludeSemantics(
                 child: Icon(
                   Icons.lock_outline,
@@ -404,13 +402,11 @@ class _BotaoDeConfirmar extends StatelessWidget {
     // Mesmo mecanismo e mesmo conserto de `widgets/botao_primario.dart`
     // (03/11/2026). Achado pelo portao de contraste de widget real, nao pelo
     // relato: o cliente viu a pastilha de filtro, nao este botao.
-    // SISTEMA H (bancada): a acao principal tem UMA cor no app inteiro, a
-    // manteiga. Hoje esta folha pinta o bordo (achado 22).
+    // A acao principal tem UMA cor no app inteiro, a manteiga com a tinta
+    // escura (visual de 17/12/2026); esta folha pintava o carmim.
     final Color tinta = acao == null
         ? cores.onDisabled
-        : SistemaH.ligado
-            ? cores.onActionFill
-            : cores.onPrimary;
+        : cores.onActionFill;
 
     return Semantics(
       button: true,
@@ -426,11 +422,9 @@ class _BotaoDeConfirmar extends StatelessWidget {
         child: FilledButton(
           onPressed: acao,
           style: FilledButton.styleFrom(
-            backgroundColor: SistemaH.ligado
-                ? cores.actionFillRawDoNotUseAsText
-                : cores.primary,
+            backgroundColor: cores.actionFillRawDoNotUseAsText,
             foregroundColor:
-                SistemaH.ligado ? cores.onActionFill : cores.onPrimary,
+                cores.onActionFill,
             disabledBackgroundColor: cores.disabledSurface,
             disabledForegroundColor: cores.onDisabled,
             minimumSize: const Size(double.infinity, BichuAlvoDeToque.min),

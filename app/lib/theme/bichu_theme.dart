@@ -4,55 +4,40 @@ import 'bichu_colors.dart';
 import 'bichu_tokens.g.dart';
 import 'bichu_typography.dart';
 import 'borda_com_halo.dart';
-import 'direcao_de_previa.dart';
-import 'estilo_da_bancada.dart';
-import 'sistema_h.dart';
+import 'sistema_visual.dart';
 
 /// O tema do Bichu sobre o Material 3.
 abstract final class BichuTheme {
-  // BANCADA DE PREVIA: com a direcao `h` ligada (so os geradores de imagem
-  // ligam), o tema claro e o do sistema H: outra tabela de papeis mais os
-  // temas de componente de `sistema_h.dart`. No app, e o de sempre.
-  static ThemeData get claro => SistemaH.ligado
-      ? SistemaH.tema(_tema(SistemaH.bichu, Brightness.light))
-      : _tema(BichuColors.claro, Brightness.light);
+  // O visual aprovado em 17/12/2026 (`sistema_visual.dart`): outra tabela de
+  // papeis mais os temas de componente que papel nenhum alcanca. O escuro e
+  // a contraparte desenhada pelo guia, ainda sem aprovacao do cliente.
+  static ThemeData get claro => SistemaVisual.claro.tema(
+        _tema(SistemaVisual.bichuClaro, Brightness.light, SistemaVisual.claro),
+      );
 
-  static ThemeData get escuro =>
-      _tema(BichuColors.temaEscuro, Brightness.dark);
+  static ThemeData get escuro => SistemaVisual.temaEscuro.tema(
+        _tema(
+          SistemaVisual.bichuEscuro,
+          Brightness.dark,
+          SistemaVisual.temaEscuro,
+        ),
+      );
 
-  static ThemeData _tema(BichuColors bichu, Brightness brilho) {
+  static ThemeData _tema(
+    BichuColors bichu,
+    Brightness brilho,
+    SistemaVisual visual,
+  ) {
     final c = bichu.cores;
     final esquema = _colorScheme(bichu, brilho);
     final textos = BichuTipografia.textTheme(c.textPrimary);
-
-    // BANCADA DE PREVIA (17/12/2026): ver `direcao_de_previa.dart`. Com a
-    // direcao em `hoje`, que e o padrao e o unico valor que o app usa, `t`
-    // devolve os mesmos papeis que estavam escritos aqui e `previa` e falso.
-    final t = TintasDaDirecao.para(
-      c,
-      brilho == Brightness.dark
-          ? BichuCoresDoApp.escuro
-          : BichuCoresDoApp.claro,
-    );
-    final previa = BancadaDePrevia.ligada;
-
-    // RODADA 3 da bancada: o desenho das direcoes H, I e J mora em
-    // `EstiloDaBancada`. Nulo no app, e nas direcoes de hoje, A, B e C.
-    final estilo = BancadaDePrevia.comEstilo
-        ? EstiloDaBancada.para(
-            c,
-            brilho == Brightness.dark
-                ? BichuCoresDoApp.escuro
-                : BichuCoresDoApp.claro,
-          )
-        : null;
 
     return ThemeData(
       useMaterial3: true,
       brightness: brilho,
       colorScheme: esquema,
       extensions: <ThemeExtension<dynamic>>[bichu],
-      scaffoldBackgroundColor: estilo?.pagina ?? t.pagina,
+      scaffoldBackgroundColor: visual.pagina,
       canvasColor: c.surface,
       textTheme: textos,
       fontFamily: 'Inter',
@@ -64,19 +49,15 @@ abstract final class BichuTheme {
       visualDensity: VisualDensity.standard,
 
       appBarTheme: AppBarTheme(
-        backgroundColor: estilo?.barraDeTopo ?? t.pagina,
-        foregroundColor: estilo?.tintaDaBarra ?? c.textPrimary,
+        backgroundColor: visual.barra,
+        foregroundColor: visual.sobreBarra,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        // Na rodada 3 o titulo da barra e o `title` de 18/24 do paragrafo
-        // 11.23 do guia, na tinta da barra.
-        titleTextStyle: estilo != null
-            ? textos.titleMedium?.copyWith(color: estilo.tintaDaBarra)
-            : previa
-                ? textos.headlineSmall?.copyWith(color: t.titulo)
-                : textos.headlineSmall,
+        // O titulo da barra e o `title` de 18/24 do paragrafo 11.23 do guia,
+        // na tinta da barra.
+        titleTextStyle: textos.titleMedium?.copyWith(color: visual.sobreBarra),
       ),
 
       filledButtonTheme: FilledButtonThemeData(
@@ -144,28 +125,7 @@ abstract final class BichuTheme {
         ),
       ),
 
-      inputDecorationTheme: estilo != null
-          ? _camposDaBancada(c, estilo, textos)
-          : previa
-          ? _camposDaPrevia(c, t, textos)
-          : InputDecorationTheme(
-              filled: true,
-              fillColor: c.surface,
-              isDense: false,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: BichuEspaco.e4,
-                vertical: BichuEspaco.e3,
-              ),
-              hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
-              helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
-              errorStyle: textos.bodyMedium?.copyWith(color: c.error),
-              border: _borda(c.outlineControl, BichuBorda.hairline),
-              enabledBorder: _borda(c.outlineControl, BichuBorda.hairline),
-              focusedBorder: _borda(c.focusRing, BichuBorda.medium),
-              errorBorder: _borda(c.error, BichuBorda.medium),
-              focusedErrorBorder: _borda(c.error, BichuBorda.medium),
-              disabledBorder: _borda(c.onDisabled, BichuBorda.hairline),
-            ),
+      inputDecorationTheme: _campos(c, visual, textos),
 
       cardTheme: CardThemeData(
         color: c.surface,
@@ -248,27 +208,22 @@ abstract final class BichuTheme {
     );
   }
 
-  static OutlineInputBorder _borda(Color cor, double largura) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(BichuRaio.md),
-      borderSide: BorderSide(color: cor, width: largura),
-    );
-  }
-
-  /// O campo das direcoes H, I e J (rodada 3 da bancada).
+  /// O campo do app.
   ///
   /// E o campo em caixa do paragrafo 11.2 do guia (rotulo acima, 56 dp, raio
-  /// 12, borda de 1 dp em repouso e de 2 dp em foco), com duas trocas pedidas
-  /// pelo cliente: a borda de repouso sai do cinza `outline-control` e vai
-  /// para a terra, e o foco ganha o anel de fora ([BordaComHalo]).
+  /// 12, borda de 1 dp em repouso), com as trocas aprovadas em 17/12/2026: a
+  /// borda de repouso sai do cinza `outline-control` e vai para o carmim de
+  /// estrutura, e o FOCO sobe a borda para `focus-width` (3 dp) e ganha o
+  /// anel manteiga por fora ([BordaComHalo]). Como a borda de repouso ja e
+  /// carmim, so a troca de cor nao marcaria o foco.
   ///
   /// O FOCO troca a borda, e nao o preenchimento (paragrafo 11.0).
-  static InputDecorationTheme _camposDaBancada(
+  static InputDecorationTheme _campos(
     BichuCores c,
-    EstiloDaBancada e,
+    SistemaVisual visual,
     TextTheme textos,
   ) {
-    final raio = BorderRadius.circular(EstiloDaBancada.raioDoCampo);
+    final raio = BorderRadius.circular(BichuRaio.md);
     OutlineInputBorder borda(Color cor, double largura) {
       return OutlineInputBorder(
         borderRadius: raio,
@@ -276,18 +231,11 @@ abstract final class BichuTheme {
       );
     }
 
-    // H CARMIM: a borda de repouso ja e carmim, entao o foco nao pode ser so
-    // a troca de cor. A borda sobe para `focus-width` (3 dp), e o anel
-    // manteiga continua por fora. Nas outras direcoes, 2 dp como antes.
-    final larguraDoFoco = SistemaH.carmimNaEstrutura
-        ? BichuBorda.focusWidth
-        : BichuBorda.medium;
-
     BordaComHalo emFoco(Color cor) {
       return BordaComHalo(
-        halo: e.haloDoFoco,
+        halo: visual.manteiga,
         borderRadius: raio,
-        borderSide: BorderSide(color: cor, width: larguraDoFoco),
+        borderSide: BorderSide(color: cor, width: BichuBorda.focusWidth),
       );
     }
 
@@ -295,7 +243,7 @@ abstract final class BichuTheme {
       filled: true,
       fillColor: WidgetStateColor.resolveWith((estados) {
         if (estados.contains(WidgetState.disabled)) return c.disabledSurface;
-        return e.fundoDoCampo;
+        return visual.papel;
       }),
       isDense: false,
       // 16 + 24 + 16 = 56, o tamanho `lg` do paragrafo 11.2 do guia.
@@ -303,54 +251,12 @@ abstract final class BichuTheme {
       hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
       helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
       errorStyle: textos.bodyMedium?.copyWith(color: c.error),
-      border: borda(e.bordaDoCampo, BichuBorda.hairline),
-      enabledBorder: borda(e.bordaDoCampo, BichuBorda.hairline),
+      border: borda(visual.estrutura, BichuBorda.hairline),
+      enabledBorder: borda(visual.estrutura, BichuBorda.hairline),
       focusedBorder: emFoco(c.focusRing),
       errorBorder: borda(c.error, BichuBorda.medium),
       focusedErrorBorder: emFoco(c.error),
       disabledBorder: borda(c.onDisabled, BichuBorda.hairline),
-    );
-  }
-
-  /// O campo das direcoes A, B e C da bancada de previa.
-  ///
-  /// O que muda contra o campo de hoje: o preenchimento deixa de ser o da
-  /// pagina, o raio sobe de `md` para `lg`, e o foco troca o preenchimento
-  /// alem da borda. Os 3:1 do criterio 1.4.11 continuam na BORDA
-  /// (`outline-control`), porque nenhum par de preenchimento claro chega la.
-  static InputDecorationTheme _camposDaPrevia(
-    BichuCores c,
-    TintasDaDirecao t,
-    TextTheme textos,
-  ) {
-    OutlineInputBorder borda(Color cor, double largura) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        borderSide: BorderSide(color: cor, width: largura),
-      );
-    }
-
-    return InputDecorationTheme(
-      filled: true,
-      fillColor: WidgetStateColor.resolveWith((estados) {
-        if (estados.contains(WidgetState.disabled)) return t.campoDesabilitado;
-        if (estados.contains(WidgetState.focused)) return t.campoEmFoco;
-        return t.campo;
-      }),
-      isDense: false,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: BichuEspaco.e4,
-        vertical: BichuEspaco.e3,
-      ),
-      hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
-      helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
-      errorStyle: textos.bodyMedium?.copyWith(color: c.error),
-      border: borda(t.bordaDoCampo, BichuBorda.hairline),
-      enabledBorder: borda(t.bordaDoCampo, BichuBorda.hairline),
-      focusedBorder: borda(c.focusRing, BichuBorda.medium),
-      errorBorder: borda(c.error, BichuBorda.medium),
-      focusedErrorBorder: borda(c.error, BichuBorda.medium),
-      disabledBorder: borda(t.bordaDoCampoDesabilitado, BichuBorda.hairline),
     );
   }
 

@@ -13,7 +13,7 @@ import '../../formato/quando.dart';
 import '../../perdido/rascunho_do_caso.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../api/envio_de_foto.dart';
 import '../../api/pets_api.dart';
@@ -930,11 +930,9 @@ class _Conteudo extends StatelessWidget {
         ..._acaoDeEstadoDoPet(context),
 
         const SizedBox(height: BichuEspaco.e6),
-        // SISTEMA H (bancada, acabamento de 17/12): o bloco do QR deixa de
-        // ficar solto na pagina e entra num cartao branco do sistema. A ORDEM
-        // dos filhos e a mesma; fora do sistema H `_emCartao` devolve a lista
-        // como veio.
-        ..._emCartao(<Widget>[
+        // O bloco do QR entra num cartao branco do sistema. A ORDEM dos
+        // filhos e a mesma da coluna solta de antes.
+        ..._emCartao(context, <Widget>[
           Semantics(
             header: true,
             child: Text(QrDaPlaquinha.titulo, style: textos.titleMedium),
@@ -1044,9 +1042,10 @@ class _Conteudo extends StatelessWidget {
         // particulares, Cuidados abaixo de Sinais, Editar e Excluir por ultimo.
         // E decisao do cliente de 22/10/2026 e tem caso de teste que mede a
         // coordenada vertical (`ordem_do_detalhe_do_pet_test.dart`).
-        // SISTEMA H (bancada): as tres acoes em texto viram UM cartao branco,
-        // com divisoria quente entre elas no lugar do respiro.
+        // As tres acoes em texto viram UM cartao branco, com divisoria
+        // quente entre elas no lugar do respiro.
         ..._emCartao(
+          context,
           <Widget>[
             _AcaoEmTexto(
               rotulo: pet.urlDaCapa == null
@@ -1054,9 +1053,9 @@ class _Conteudo extends StatelessWidget {
                   : TextosDoDetalhe.trocarACapa,
               aoTocar: aoTrocarACapa,
             ),
-            _respiroOuLinha(cores),
+            _linha(cores),
             _AcaoEmTexto(rotulo: TextosDoDetalhe.editar, aoTocar: aoEditar),
-            _respiroOuLinha(cores),
+            _linha(cores),
             _AcaoEmTexto(
               rotulo: TextosDoDetalhe.excluir,
               aoTocar: aoExcluir,
@@ -1069,21 +1068,19 @@ class _Conteudo extends StatelessWidget {
     );
   }
 
-  /// SISTEMA H (bancada): um grupo de filhos do corpo dentro de um cartao
-  /// branco do sistema. Fora do sistema H devolve os filhos como vieram, e a
-  /// coluna fica identica a de hoje.
+  /// Um grupo de filhos do corpo dentro de um cartao branco do sistema.
   static List<Widget> _emCartao(
+    BuildContext context,
     List<Widget> filhos, {
     double recuoVertical = BichuEspaco.e4,
   }) {
-    if (!SistemaH.ligado) return filhos;
     return <Widget>[
       Container(
         padding: EdgeInsets.symmetric(
           horizontal: BichuEspaco.e4,
           vertical: recuoVertical,
         ),
-        decoration: SistemaH.cartaoDe(
+        decoration: SistemaVisual.de(context).cartaoDe(
           BoxDecoration(borderRadius: BorderRadius.circular(BichuRaio.lg)),
         ),
         child: Column(
@@ -1094,11 +1091,9 @@ class _Conteudo extends StatelessWidget {
     ];
   }
 
-  /// Entre duas acoes em texto: o respiro de hoje, ou a divisoria do cartao
-  /// no sistema H.
-  static Widget _respiroOuLinha(BichuCores cores) => SistemaH.ligado
-      ? Divider(height: BichuBorda.hairline, color: cores.outline)
-      : const SizedBox(height: BichuEspaco.e4);
+  /// Entre duas acoes em texto: a divisoria do cartao.
+  static Widget _linha(BichuCores cores) =>
+      Divider(height: BichuBorda.hairline, color: cores.outline);
 }
 
 /// A margem horizontal de 16 dp que saiu do `padding` da lista.
@@ -1186,13 +1181,13 @@ class _FaixaDaCapa extends StatelessWidget {
             ),
           )
         else if (!temCapa)
-          // SISTEMA H (bancada, acabamento de 17/12): no canto de BAIXO o
+          // No canto de BAIXO o
           // retrato, que sobe 56 dp sobre a capa, cortava a pastilha. Ela vai
           // para o canto de cima, na altura do `Voltar`, inteira.
           Positioned(
             right: BichuEspaco.e3,
-            top: SistemaH.ligado ? BichuEspaco.e3 : null,
-            bottom: SistemaH.ligado ? null : BichuEspaco.e3,
+            top: BichuEspaco.e3,
+            bottom: null,
             child: _PastilhaDeAdicionarCapa(aoTocar: aoTocar),
           ),
       ],
@@ -1232,19 +1227,12 @@ class _PastilhaDeAdicionarCapa extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: cores.surface,
-        // SISTEMA H (bancada): a pastilha e uma peca branca do sistema, que
-        // se solta da capa pela sombra e nao pela linha.
-        elevation: SistemaH.ligado ? 2 : 0,
-        shadowColor: SistemaH.ligado ? cores.textPrimary : null,
-        surfaceTintColor: SistemaH.ligado ? Colors.transparent : null,
-        shape: SistemaH.ligado
-            ? const StadiumBorder()
-            : StadiumBorder(
-                side: BorderSide(
-                  color: cores.outline,
-                  width: BichuBorda.hairline,
-                ),
-              ),
+        // A pastilha e uma peca branca do sistema, que se solta da capa pela
+        // sombra e nao pela linha.
+        elevation: 2,
+        shadowColor: cores.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        shape: const StadiumBorder(),
         child: InkWell(
           onTap: aoTocar,
           customBorder: const StadiumBorder(),
@@ -1398,7 +1386,7 @@ class _CartaoDeTexto extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: SistemaH.cartaoDe(BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),

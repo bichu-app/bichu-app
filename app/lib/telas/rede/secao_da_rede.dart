@@ -9,7 +9,7 @@ import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../sessao/controlador_de_sessao.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/acao_de_criar_flutuante.dart';
 import '../../widgets/barra_de_listagem.dart';
@@ -194,7 +194,7 @@ class _SecaoDaRedeState extends State<SecaoDaRede>
     final cores = BichuColors.of(context).cores;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: SistemaH.faixa(cores),
+        color: SistemaVisual.de(context).pagina,
         border: Border(
           bottom: BorderSide(color: cores.outline, width: BichuBorda.hairline),
         ),

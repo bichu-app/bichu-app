@@ -8,7 +8,7 @@ import '../../api/vitrine_api.dart';
 import '../../dispositivo/camera_e_galeria.dart';
 import '../../roteamento/saida_da_mensagem.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/botao_primario.dart';
@@ -430,7 +430,7 @@ class _EstadoDaVitrine extends State<VitrineDeFotosDoUsuario> {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(BichuEspaco.e4),
-          decoration: SistemaH.cartaoDe(BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.surfaceSunken,
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(color: cores.outline, width: BichuBorda.hairline),

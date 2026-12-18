@@ -10,7 +10,7 @@ import '../../api/modelos_loja.dart';
 import '../../dispositivo/saida_do_app.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_h.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_listagem.dart';
 import '../../widgets/carrossel_de_fotos.dart';
@@ -494,7 +494,7 @@ class CartaoDaLoja extends StatelessWidget {
     final textos = Theme.of(context).textTheme;
     final destino = item.destinoExterno;
 
-    return SistemaH.sombraDeCartao(Material(
+    return SistemaVisual.de(context).sombraDeCartao(Material(
       color: cores.surface,
       borderRadius: BorderRadius.circular(BichuRaio.lg),
       child: InkWell(
@@ -505,7 +505,7 @@ class CartaoDaLoja extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(BichuEspaco.e4),
-          decoration: SistemaH.cartaoDe(BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(
               color: cores.outline,
