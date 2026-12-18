@@ -7,7 +7,7 @@ import { comoIso } from '../../../shared/time/clock.js';
 import type { AuditAction, AuditLog } from '../../audit/ports/audit-log.js';
 import type { Clock } from '../../../shared/ports/index.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
-import type { UserId } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, UserId } from '../../../shared/types/brands.js';
 import type { ArestaGuardada, ConexaoProjetada, OrigemDoPedido } from '../domain/conexao.js';
 import { arestaMorta, projetarConexao } from '../domain/conexao.js';
 import {
@@ -53,6 +53,12 @@ export interface DependenciasDaConexao {
   readonly trilha: AuditLog;
   readonly ids: IdGenerator;
   readonly clock: Clock;
+  /**
+   * A raiz pública da mídia, de onde sai a URL da foto da outra pessoa no
+   * pedido (cliente, 18/12/2026). A mesma raiz que as rotas já recebem para a
+   * lista das próprias conexões.
+   */
+  readonly baseDeMidia: AbsoluteUrl;
 }
 
 function refDaAresta(ids: IdGenerator): string {
@@ -150,7 +156,7 @@ export class ConexaoEntrePessoas {
 
     const existente = await this.deps.conexoes.arestaDoPar(contexto.userId, alvo, agora);
     if (existente !== undefined && !arestaMorta(existente, agora)) {
-      const projetada = projetarConexao(existente, agora, comoIso);
+      const projetada = projetarConexao(existente, agora, comoIso, this.deps.baseDeMidia);
       if (projetada !== undefined) return projetada;
       recusaLegivel('connection_resting', campo);
     }
@@ -173,7 +179,7 @@ export class ConexaoEntrePessoas {
     if (criada === undefined) recusaLegivel('connection_exists', campo);
 
     await this.registrar(contexto, 'connection.requested', criada.ref, { origin: origem });
-    const projetada = projetarConexao(criada, agora, comoIso);
+    const projetada = projetarConexao(criada, agora, comoIso, this.deps.baseDeMidia);
     if (projetada === undefined) throw problemas.naoEncontrado();
     return projetada;
   }
@@ -194,7 +200,7 @@ export class ConexaoEntrePessoas {
     if (aceita === undefined) recusaLegivel('connection_limit_reached', 'connectionRef');
 
     await this.registrar(contexto, 'connection.accepted', ref, {});
-    const projetada = projetarConexao(aceita, agora, comoIso);
+    const projetada = projetarConexao(aceita, agora, comoIso, this.deps.baseDeMidia);
     if (projetada === undefined) throw problemas.naoEncontrado();
     return projetada;
   }
@@ -222,7 +228,7 @@ export class ConexaoEntrePessoas {
       agora,
     });
     const itens = encontrados.itens
-      .map((aresta: ArestaGuardada) => projetarConexao(aresta, agora, comoIso))
+      .map((aresta: ArestaGuardada) => projetarConexao(aresta, agora, comoIso, this.deps.baseDeMidia))
       .filter((p): p is ConexaoProjetada => p !== undefined);
     return { itens, total: encontrados.total };
   }

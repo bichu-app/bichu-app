@@ -96,6 +96,7 @@ export function conexoesEmMemoria(
         apelido: pessoa?.apelido ?? null,
         nomeDeExibicao: pessoa?.nomeDeExibicao ?? null,
         canalVerificado: pessoa?.canalVerificado ?? false,
+        chaveDaFoto: pessoa?.chaveDaFoto ?? null,
       },
     };
   }

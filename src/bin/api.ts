@@ -884,6 +884,7 @@ export async function main(): Promise<void> {
         trilha,
         ids,
         clock: systemClock,
+        baseDeMidia: config.mediaPublicBaseUrl,
       }),
       autenticador: {
         autenticar: async (token: string) => ({ userId: (await auth.autenticar(token)).conta.id }),

@@ -227,6 +227,14 @@ async function ligar(
   );
 }
 
+/** O bloqueio, de `quem` para `alvo`. `bloqueio_entre` é simétrica. */
+async function bloquear(quem: UserId, alvo: UserId): Promise<void> {
+  await cliente.query(
+    'INSERT INTO user_blocks (id, blocker_user_id, blocked_user_id) VALUES ($1,$2,$3)',
+    [randomUUID(), quem, alvo],
+  );
+}
+
 async function desabilitar(conta: UserId): Promise<void> {
   await cliente.query('UPDATE users SET deleted_at = now() WHERE id = $1', [conta]);
 }
@@ -307,6 +315,7 @@ async function servidorPara(quemChama: UserId) {
           random80: () => randomBytes(10),
         },
         clock: { now: () => AGORA },
+        baseDeMidia: BASE_DE_MIDIA,
       }),
       autenticador,
       contrato,
@@ -1190,6 +1199,155 @@ void describe('`connection_state` na busca contra Postgres: o conserto do botão
         'conta desabilitada "não é mais encontrada em nenhuma página ou funcionalidade"',
       );
       await reabilitar(saiu);
+    })();
+  });
+});
+
+interface PedidoDoCorpo {
+  readonly ref: string;
+  readonly state: string;
+  readonly person: {
+    readonly handle: string | null;
+    readonly display_name: string | null;
+    readonly contact_channel_verified: boolean;
+    readonly photo_icon_url?: string | null;
+  };
+}
+
+function caixaDe(quemChama: UserId, direcao: 'received' | 'sent'): Promise<Resposta> {
+  return pedir(quemChama, `/v1/connections/requests?direction=${direcao}`);
+}
+
+function pedidos(corpo: Record<string, unknown>): readonly PedidoDoCorpo[] {
+  return corpo['items'] as readonly PedidoDoCorpo[];
+}
+
+function pedidoDe(corpo: Record<string, unknown>, apelido: string): PedidoDoCorpo | undefined {
+  return pedidos(corpo).find((p) => p.person.handle === apelido);
+}
+
+/**
+ * **A FOTO NA CAIXA DE PEDIDOS, CONTRA POSTGRES** (cliente, 18/12/2026: *"na tela
+ * de conexões pendentes, quando um usuário adicionar o outro, a foto do usuário
+ * tem que aparecer, além do nome"*).
+ *
+ * A subconsulta da foto mora em `COLUNAS_DA_ARESTA`, que é outra `sql` template
+ * da junção que declara `outro` e `quem`: o alcance dos dois apelidos só se
+ * prova executando. E cada caso negativo vem com o positivo NA MESMA LEITURA,
+ * pelo motivo do cabeçalho deste arquivo: uma subconsulta que devolvesse nulo
+ * para tudo passaria em todos os negativos.
+ */
+void describe('`GET /v1/connections/requests` contra Postgres: a foto de quem pediu', () => {
+  void it('CONTROLE POSITIVO: o pedido recebido traz a URL da thumb de quem pediu', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Caixa');
+      const bia = await criarConta('Bia Caixa');
+      await darApelido(ana, 'ana-caixa');
+      const apelidoDaBia = await darApelido(bia, 'bia-caixa');
+      const thumb = await darFoto(bia, 'bia-caixa');
+      await ligar(bia, ana, 'pending');
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      const pedido = pedidoDe(r.corpo, apelidoDaBia);
+      assert.ok(pedido !== undefined, 'o pedido semeado NÃO pode faltar na caixa');
+      assert.equal(pedido.state, 'pending_received');
+      assert.equal(pedido.person.photo_icon_url, `${BASE_DE_MIDIA}/${thumb}`);
+      assert.deepEqual(Object.keys(pedido.person).sort(), [
+        'contact_channel_verified',
+        'display_name',
+        'handle',
+        'photo_icon_url',
+      ]);
+    })();
+  });
+
+  void it('ENVIADOS: a foto de quem recebeu o pedido sai do mesmo jeito', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Enviou');
+      const bia = await criarConta('Bia Recebeu');
+      await darApelido(ana, 'ana-enviou');
+      const apelidoDaBia = await darApelido(bia, 'bia-recebeu');
+      const thumb = await darFoto(bia, 'bia-recebeu');
+      await ligar(ana, bia, 'pending');
+
+      const r = await caixaDe(ana, 'sent');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      const pedido = pedidoDe(r.corpo, apelidoDaBia);
+      assert.ok(pedido !== undefined, 'o pedido enviado NÃO pode faltar na caixa');
+      assert.equal(pedido.state, 'pending_sent');
+      assert.equal(pedido.person.photo_icon_url, `${BASE_DE_MIDIA}/${thumb}`);
+    })();
+  });
+
+  void it('foto que não está pronta sai com nulo EXPLÍCITO, ao lado de uma que está', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Pronta');
+      const comFoto = await criarConta('Com Foto');
+      const processando = await criarConta('Processando');
+      await darApelido(ana, 'ana-pronta');
+      const apelidoComFoto = await darApelido(comFoto, 'com-foto');
+      const apelidoProcessando = await darApelido(processando, 'processando');
+      const thumb = await darFoto(comFoto, 'com-foto');
+      await darFotoNaoPronta(processando);
+      await ligar(comFoto, ana, 'pending');
+      await ligar(processando, ana, 'pending');
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.equal(
+        pedidoDe(r.corpo, apelidoComFoto)?.person.photo_icon_url,
+        `${BASE_DE_MIDIA}/${thumb}`,
+        'o controle positivo da mesma leitura',
+      );
+      const semFoto = pedidoDe(r.corpo, apelidoProcessando);
+      assert.ok(semFoto !== undefined);
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(semFoto.person, 'photo_icon_url'),
+        'a chave vem sempre: nulo e ausência não podem ser dois estados',
+      );
+      assert.equal(semFoto.person.photo_icon_url, null);
+    })();
+  });
+
+  void it('COM BLOQUEIO, nos dois sentidos, a foto não sai; sem bloqueio, na mesma leitura, sai', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Bloqueio');
+      const livre = await criarConta('Livre');
+      const bloqueadaPelaAna = await criarConta('Bloqueada Pela Ana');
+      const bloqueouAAna = await criarConta('Bloqueou A Ana');
+      await darApelido(ana, 'ana-bloq');
+      const apelidoLivre = await darApelido(livre, 'livre-bloq');
+      const apelidoBloqueada = await darApelido(bloqueadaPelaAna, 'bloqueada');
+      const apelidoQueBloqueou = await darApelido(bloqueouAAna, 'bloqueou');
+      const thumb = await darFoto(livre, 'livre-bloq');
+      await darFoto(bloqueadaPelaAna, 'bloqueada');
+      await darFoto(bloqueouAAna, 'bloqueou');
+      await ligar(livre, ana, 'pending');
+      await ligar(bloqueadaPelaAna, ana, 'pending');
+      await ligar(bloqueouAAna, ana, 'pending');
+      await bloquear(ana, bloqueadaPelaAna);
+      await bloquear(bloqueouAAna, ana);
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.equal(
+        pedidoDe(r.corpo, apelidoLivre)?.person.photo_icon_url,
+        `${BASE_DE_MIDIA}/${thumb}`,
+        'CONTROLE POSITIVO: sem ele, uma subconsulta que devolvesse nulo para tudo ' +
+          'passaria nos dois casos de bloqueio abaixo',
+      );
+      // O pedido de quem tem bloqueio com a Ana pode estar na caixa ou não: este
+      // caso mede a FOTO, e a presença do pedido é outro assunto. O que ele não
+      // pode é trazer o rosto.
+      for (const apelido of [apelidoBloqueada, apelidoQueBloqueou]) {
+        const pedido = pedidoDe(r.corpo, apelido);
+        assert.equal(
+          pedido?.person.photo_icon_url ?? null,
+          null,
+          `a foto de \`${apelido}\` saiu com bloqueio entre as duas contas`,
+        );
+      }
     })();
   });
 });

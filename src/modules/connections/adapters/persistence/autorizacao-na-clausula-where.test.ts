@@ -510,3 +510,48 @@ void describe('ISCA: o contador de convidados tem os DOIS sinais no WHERE', () =
     assert.match(sql, /conta_habilitada\(c\.addressee_user_id\)/);
   });
 });
+
+void describe('a foto da outra ponta na aresta (cliente, 18/12/2026)', () => {
+  const DA_ARESTA = [
+    'arestaPorRef',
+    'arestaDoPar',
+    'pedido',
+    'aceite',
+    'pedidosRecebidos',
+    'pedidosEnviados',
+  ] as const;
+
+  for (const nome of DA_ARESTA) {
+    void it(`\`${nome}\` projeta a foto com o predicado da busca, e nula com bloqueio`, () => {
+      const { sql } = TODAS[nome]();
+      assert.match(sql, /as photo_key/i, `\`${nome}\` não projeta \`photo_key\``);
+      assert.match(sql, /foto\.id = outro\.photo_image_id/);
+      assert.match(sql, /foto\.purpose = 'user_photo'/);
+      assert.match(sql, /foto\.status = 'ready'/);
+      assert.match(sql, /foto\.thumb_key is not null/i);
+      assert.match(
+        sql,
+        /case when bloqueio_entre\(outro\.id, [^)]+\) then null/i,
+        `\`${nome}\` mostra a foto mesmo com bloqueio entre as duas contas. A busca de ` +
+          'pessoas, que é o limite desta foto, não mostra quem está bloqueado.',
+      );
+    });
+  }
+
+  void it('o bloqueio é perguntado contra QUEM CHAMA, e não contra uma constante', () => {
+    assert.match(TODAS.pedidosRecebidos().sql, /bloqueio_entre\(outro\.id, quem\.id\)/);
+    const pedido = TODAS.pedido();
+    assert.match(pedido.sql, /bloqueio_entre\(outro\.id, \$\d+::uuid\)/);
+    assert.ok(pedido.parameters.includes(CHAMADOR));
+    const aceite = TODAS.aceite();
+    assert.match(aceite.sql, /bloqueio_entre\(outro\.id, \$\d+::uuid\)/);
+    assert.ok(aceite.parameters.includes(CHAMADOR));
+  });
+
+  void it('a lista das próprias conexões continua com o MESMO predicado de foto pronta', () => {
+    const { sql } = TODAS.listaDasProprias();
+    assert.match(sql, /foto\.status = 'ready'/);
+    assert.match(sql, /foto\.thumb_key is not null/i);
+    assert.match(sql, /as photo_key/i);
+  });
+});

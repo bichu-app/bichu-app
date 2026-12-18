@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { AppError } from '../../../shared/http/errors.js';
 import type { Clock } from '../../../shared/ports/index.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
-import type { Instant, UserId } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant, UserId } from '../../../shared/types/brands.js';
 import type { AuditEvent, AuditLog } from '../../audit/ports/audit-log.js';
 import {
   conexoesEmMemoria,
@@ -121,6 +121,7 @@ function montar(opcoes: {
       trilha: log,
       ids,
       clock,
+      baseDeMidia: 'https://midia.exemplo.test' as AbsoluteUrl,
     }),
     bancada,
     trilha,

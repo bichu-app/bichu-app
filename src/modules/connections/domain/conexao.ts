@@ -1,4 +1,4 @@
-import type { Instant } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant } from '../../../shared/types/brands.js';
 
 /** O estado guardado na coluna. */
 export type EstadoGuardado = 'pending' | 'accepted' | 'declined';
@@ -23,6 +23,14 @@ export interface PessoaDaAresta {
    * outra ponta tem um canal de contato confirmado.
    */
   readonly canalVerificado: boolean;
+  /**
+   * **A FOTO** (cliente, 18/12/2026: *"na tela de conexões pendentes, quando um
+   * usuário adicionar o outro, a foto do usuário tem que aparecer, além do
+   * nome"*). A chave da derivada `thumb`, **ou nula** quando não há foto pronta:
+   * o predicado é o MESMO da lista de conexões e da busca de pessoas
+   * (`purpose = 'user_photo'`, `status = 'ready'`, `thumb_key IS NOT NULL`).
+   */
+  readonly chaveDaFoto: string | null;
 }
 
 /** A aresta como o repositório a devolve, já recortada por conta habilitada. */
@@ -48,7 +56,18 @@ export interface ConexaoProjetada {
     readonly display_name: string | null;
     /** O selo de validado. Ver [PessoaDaAresta.canalVerificado]. */
     readonly contact_channel_verified: boolean;
+    /** A URL da derivada `thumb`, ou nula. Ver [PessoaDaAresta.chaveDaFoto]. */
+    readonly photo_icon_url: string | null;
   };
+}
+
+/**
+ * **A URL pública de uma chave de mídia**, ou nula quando não há chave. É a
+ * mesma montagem da lista das próprias conexões: a raiz sem a barra final, uma
+ * barra, e a chave.
+ */
+export function urlDaFoto(baseDeMidia: AbsoluteUrl, chave: string | null): string | null {
+  return chave === null ? null : `${baseDeMidia.replace(/\/$/, '')}/${chave}`;
 }
 
 /** A aresta já pode ser substituída por um pedido novo? */
@@ -92,6 +111,7 @@ export function projetarConexao(
   aresta: ArestaGuardada,
   agora: Instant,
   comoIso: (instante: Instant) => string,
+  baseDeMidia: AbsoluteUrl,
 ): ConexaoProjetada | undefined {
   const state = estadoNoApp(aresta, agora);
   if (state === undefined) return undefined;
@@ -103,6 +123,7 @@ export function projetarConexao(
       handle: aresta.outraPessoa.apelido,
       display_name: aresta.outraPessoa.nomeDeExibicao,
       contact_channel_verified: aresta.outraPessoa.canalVerificado,
+      photo_icon_url: urlDaFoto(baseDeMidia, aresta.outraPessoa.chaveDaFoto),
     },
   };
 }
