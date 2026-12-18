@@ -366,6 +366,7 @@ picture { display: block; }
    SELOS DAS LOJAS
    ======================================================================= */
 .selos-lojas { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.selos-lojas__link { display: flex; }
 .selos-lojas img { height: var(--web-site-px-p56); width: auto; }
 .selos-lojas .selo-google { height: var(--web-site-px-p73); margin-block: var(--web-site-px-n8); }
 .baixar .selos-lojas img { height: var(--web-site-px-p44); }

@@ -7,11 +7,23 @@ const PAGINAS = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato', '/
 // estava VISIVEL, na forma da frase "Em breve na App Store e no Google Play.".
 // O cliente trocou a frase pelos DOIS icones, sem "em breve" e sem link, e a
 // cobertura continua: o que tem de estar visivel agora sao os dois selos.
-test('nenhum link sem destino, e os dois icones das lojas presentes e nao clicaveis', async ({ page }) => {
+//
+// 18/12/2026: o app Android esta publicado, e o selo do Google Play passou a
+// levar a pagina dele na loja. REAPONTAMENTO, E NAO AFROUXAMENTO: o caso
+// continua proibindo link morto e link para a App Store (nao ha app la), e
+// passou a exigir o endereco EXATO da loja no selo do Google Play, em toda
+// pagina, e que a App Store continue figura, sem <a> nem <button>.
+const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=app.bichu';
+
+test('nenhum link sem destino, os dois icones das lojas presentes, e so o Google Play clicavel', async ({ page }) => {
   for (const rota of PAGINAS) {
     await page.goto(rota);
     await expect(page.locator('a[href="#"], a:not([href])'), rota).toHaveCount(0);
-    await expect(page.locator('a[href*="apps.apple.com"], a[href*="play.google.com"]'), rota).toHaveCount(0);
+    await expect(page.locator('a[href*="apps.apple.com"]'), rota).toHaveCount(0);
+    // Todo link para o Google Play e o da pagina do app, e nenhum outro.
+    const play = page.locator('a[href*="play.google.com"]');
+    expect(await play.count(), rota).toBeGreaterThan(0);
+    for (const href of await play.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) expect(href, rota).toBe(GOOGLE_PLAY);
     // O CTA 'Baixar o app' do cabecalho existe em toda pagina; no telefone ele
     // vive dentro do menu <details> fechado (fora da arvore de acessibilidade),
     // por isso a presenca se confere pelo DOM (toBeAttached), nao por getByRole.
@@ -34,8 +46,12 @@ test('nenhum link sem destino, e os dois icones das lojas presentes e nao clicav
     await expect(selo, nome).toBeVisible();
     expect(await selo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), `${nome}: a arte nao carregou`).toBe(true);
   }
-  // Sem endereco de loja, um selo clicavel produz clique morto: nem <a> nem <button>.
-  await expect(lojas.locator('a, button')).toHaveCount(0);
+  // O Google Play e um link so, nomeado pela frase do selo, para a loja.
+  await expect(lojas.getByRole('link', { name: 'Disponível no Google Play', exact: true })).toHaveAttribute('href', GOOGLE_PLAY);
+  // Sem endereco de loja, um selo clicavel produz clique morto: a App Store
+  // segue sem <a> e sem <button>, e a lista tem exatamente um link.
+  await expect(lojas.getByRole('img', { name: 'Baixar na App Store', exact: true }).locator('xpath=ancestor::a | ancestor::button')).toHaveCount(0);
+  await expect(lojas.locator('a, button')).toHaveCount(1);
   // E a frase que saiu nao volta por descuido.
   await expect(page.getByText('Em breve na App Store e no Google Play.')).toHaveCount(0);
 });

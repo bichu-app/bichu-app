@@ -2,6 +2,13 @@ import type { ResolucaoDaTag } from './telas-da-tag.ts';
 
 type Pet = ResolucaoDaTag['pet'];
 
+/**
+ * Os sinais que a frase usa. Estrutural, e nao o `pet` da tag, porque o caso
+ * publico (`PublicLostCase`, pagina `/p/`) traz os mesmos campos com o mesmo
+ * nome e a mesma frase serve as duas paginas.
+ */
+type Sinais = Pick<Pet, 'species' | 'size'> & { breed_label?: string | null; primary_color?: string | null };
+
 const ESPECIE: Record<Pet['species'], string> = { dog: 'Cão', cat: 'Gato', other: 'Pet' };
 const PORTE: Record<Pet['size'], string> = {
   P: 'porte pequeno',
@@ -11,7 +18,7 @@ const PORTE: Record<Pet['size'], string> = {
 };
 
 /** "Cão, SRD, porte médio, preto e branco." Os sinais do tutor ficam em frase propria. */
-export function descricaoDoPet(pet: Pet): string {
+export function descricaoDoPet(pet: Pet | Sinais): string {
   const partes = [ESPECIE[pet.species], pet.breed_label, PORTE[pet.size], pet.primary_color]
     .map((p) => (typeof p === 'string' ? p.trim() : ''))
     .filter((p) => p.length > 0);

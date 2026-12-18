@@ -485,7 +485,8 @@ main > .secao--comunidade:last-child { padding-bottom: calc(var(--space-16) * 1.
 .grade-posts img { width: 100%; aspect-ratio: 1; object-fit: cover; }
 
 /* BAIXE O APP: o fecho de tres paginas. Texto e selos de um lado, foto do
-   outro, dentro de uma faixa. Os selos das lojas seguem sem link. */
+   outro, dentro de uma faixa. O selo do Google Play leva a loja; o da App
+   Store segue sem link (ver base.css). */
 .baixe-app { padding-bottom: var(--respiro-do-fim); }
 .baixe-app .lojas { margin-top: var(--space-2); }
 @media (min-width: 905px) { .baixe-app .titulo-secao { font-size: var(--type-display-lg-size); line-height: var(--type-display-lg-line); } }

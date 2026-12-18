@@ -247,7 +247,7 @@ const servidor = createServer(async (req, res) => {
   }
 
   const porChave = CENARIOS[rota.op.operationId] ?? {};
-  const chave = params.code ?? params.token ?? params.eventSlug ?? corpo?.token ?? '';
+  const chave = params.code ?? params.token ?? params.eventSlug ?? params.shareToken ?? corpo?.token ?? '';
   const cenario = porChave[`${chave}|${corpo?.new_password ?? ''}`] ?? porChave[chave] ?? porChave['*'];
   if (!cenario) {
     registro.erro = 'sem cenario';

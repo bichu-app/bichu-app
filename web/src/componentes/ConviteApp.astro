@@ -1,0 +1,19 @@
+---
+/**
+ * O convite para baixar o app, com os selos das lojas, numa caixa. Usado nas
+ * paginas que um link do app tambem abre (`/t/` e `/p/`) para quem chegou sem
+ * o app instalado. Secundario: entra depois do que a pagina tem de principal.
+ */
+import Lojas from './Lojas.astro';
+
+interface Props {
+  texto: string;
+  titulo?: string;
+}
+const { texto, titulo } = Astro.props;
+---
+<div class="caixa convite-app">
+  {titulo && <h2 class="caixa__titulo">{titulo}</h2>}
+  <p>{texto}</p>
+  <Lojas />
+</div>

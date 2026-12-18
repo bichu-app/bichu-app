@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-export { CODIGOS, TOKENS, SENHAS } from '../mock/cenarios.mjs';
+export { CASOS, CODIGOS, TOKENS, SENHAS } from '../mock/cenarios.mjs';
 
 export const MOCK = 'http://127.0.0.1:4399';
 

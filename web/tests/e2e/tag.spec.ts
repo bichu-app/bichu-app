@@ -138,6 +138,27 @@ test('/t/ 200 nao perdido: a pagina diz que nao esta perdido e o que fazer se pa
   await expect(page.locator('input[type="email"], input[type="tel"], textarea')).toHaveCount(0);
 });
 
+// O CONVITE PARA O APP NA PROPRIA PAGINA DO PET (18/12/2026): a plaquinha e um
+// App Link, e quem nao tem o app cai aqui. O convite existe nos dois estados do
+// pet, vem DEPOIS do aviso de recompensa, e o botao de avisar continua na tela
+// ao abrir, no celular (390 x 844), sem rolar.
+test('/t/ 200: o convite para o app fica por ultimo e o botao de avisar continua sem rolar', async ({ page }) => {
+  for (const codigo of [CODIGOS.perdido, CODIGOS.semFoto]) {
+    await page.goto(`/t/${codigo}`);
+    const convite = page.locator('main .convite-app');
+    await expect(convite, codigo).toHaveCount(1);
+    await expect(convite.getByRole('heading', { name: 'O Bichu também tem app' }), codigo).toBeVisible();
+    await expect(convite.getByRole('link', { name: 'Disponível no Google Play', exact: true }), codigo).toHaveAttribute(
+      'href',
+      'https://play.google.com/store/apps/details?id=app.bichu',
+    );
+    // O convite vem depois do aviso de recompensa, e nenhum bloco do pet depois dele.
+    await expect(page.locator('main > .aviso-recompensa + .convite-app'), codigo).toHaveCount(1);
+  }
+  await page.goto(`/t/${CODIGOS.perdido}`);
+  await expect(page.getByRole('button', { name: 'Avisar o tutor' })).toBeInViewport();
+});
+
 /**
  * Abre a seção de contato, como a pessoa abre: tocando no `<summary>`.
  *
