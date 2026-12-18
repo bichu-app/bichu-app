@@ -283,7 +283,10 @@ void describe('ISCA (b): o AUTOR da publicacao sai sem foto e sem pet', () => {
     }
   });
 
-  void it('ISCA -- `photo_icon_url` tem uma LISTA FECHADA de hospedeiros, e sao QUATRO', () => {
+  // A QUINTA (`ConnectionPerson`, a caixa de pedidos) entrou em 18/12/2026 por
+  // pedido literal do cliente: *"na tela de conexoes pendentes, quando um usuario
+  // adicionar o outro, a foto do usuario tem que aparecer, alem do nome"*.
+  void it('ISCA -- `photo_icon_url` tem uma LISTA FECHADA de hospedeiros, e sao CINCO', () => {
     const hospedeiros = caminhosDaPropriedade(spec, 'photo_icon_url');
     assert.deepEqual(
       hospedeiros,
@@ -292,11 +295,13 @@ void describe('ISCA (b): o AUTOR da publicacao sai sem foto e sem pet', () => {
         'components.schemas.PersonSearchResult',
         'components.schemas.PublicationAuthor',
         'components.schemas.ConnectedPerson',
+        'components.schemas.ConnectionPerson',
       ].sort(),
       'a foto de pessoa ganhou hospedeiro novo, ou perdeu um. O ADR-0010 a limita as ' +
-        'superficies das emendas 3 e 5, a emenda de 21/10/2026 (o resultado da busca) e ' +
-        'a de 22/10/2026 (a lista das proprias conexoes), por nome, e abrir uma quinta ' +
-        'e decisao do cliente -- nao de quem implementa',
+        'superficies das emendas 3 e 5, a emenda de 21/10/2026 (o resultado da busca), ' +
+        'a de 22/10/2026 (a lista das proprias conexoes) e o pedido de 18/12/2026 (a ' +
+        'caixa de pedidos), por nome, e abrir uma sexta e decisao do cliente -- nao de ' +
+        'quem implementa',
     );
   });
 
