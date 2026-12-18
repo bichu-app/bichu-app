@@ -11,6 +11,7 @@ import type { AbsoluteUrl, Instant, UserId } from '../../../../shared/types/bran
 import { ConexaoEntrePessoas } from '../../application/conexao-entre-pessoas.js';
 import {
   conexoesEmMemoria,
+  type BancadaDeConexoes,
   type PessoaDeTeste,
 } from '../persistence/conexoes-em-memoria-de-teste.js';
 import { comoRespostaDaConexao, registrarRotasDeConexao } from './connection-routes.js';
@@ -22,6 +23,9 @@ const MIDIA = 'https://midia.exemplo.test' as AbsoluteUrl;
 
 const ANA = '018f3a2b-0000-7000-8000-0000000000aa' as UserId;
 const BIA = '018f3a2b-0000-7000-8000-0000000000bb' as UserId;
+const CARLA = '018f3a2b-0000-7000-8000-0000000000cc' as UserId;
+const DORA = '018f3a2b-0000-7000-8000-0000000000dd' as UserId;
+const ELO = '018f3a2b-0000-7000-8000-0000000000ee' as UserId;
 const AGORA = 1_800_000_000_000 as Instant;
 
 const PESSOAS: readonly PessoaDeTeste[] = [
@@ -34,13 +38,30 @@ const PESSOAS: readonly PessoaDeTeste[] = [
     pets: 2,
     chaveDaFoto: 'u/ab/cdef/thumb.jpg',
   },
+  {
+    id: CARLA,
+    apelido: 'carla-ong',
+    nomeDeExibicao: 'Carla',
+    habilitada: true,
+    chaveDaFoto: 'u/ca/rla/thumb.jpg',
+  },
+  { id: DORA, apelido: 'dora-passeio', nomeDeExibicao: 'Dora', habilitada: true },
+  {
+    id: ELO,
+    apelido: 'elo-tutor',
+    nomeDeExibicao: 'Elo',
+    habilitada: true,
+    chaveDaFoto: 'u/e/lo/thumb.jpg',
+  },
 ];
 
 function levanta(): never {
   throw new Error('a lista NAO escreve');
 }
 
-async function bancada(): Promise<{ app: RegistradorDeRotas; autenticacoes: string[] }> {
+async function bancada(
+  semearMais: (banca: BancadaDeConexoes) => void = () => undefined,
+): Promise<{ app: RegistradorDeRotas; autenticacoes: string[] }> {
   const contrato = carregarContrato(CAMINHO_DA_SPEC);
   const app = criarServidor({
     problemBaseUrl: BASE_DE_PROBLEMAS,
@@ -51,6 +72,7 @@ async function bancada(): Promise<{ app: RegistradorDeRotas; autenticacoes: stri
 
   const banca = conexoesEmMemoria(PESSOAS, AGORA);
   banca.semear({ pedinte: ANA, destinatario: BIA, estado: 'accepted' });
+  semearMais(banca);
   const autenticacoes: string[] = [];
 
   await app.register(
@@ -69,6 +91,7 @@ async function bancada(): Promise<{ app: RegistradorDeRotas; autenticacoes: stri
             opaqueToken: levanta,
           },
           clock: { now: () => AGORA },
+          baseDeMidia: MIDIA,
         }),
         autenticador: {
           autenticar: (token: string) => {
@@ -279,5 +302,76 @@ void describe('`GET /v1/connections`: a lista das PRÓPRIAS conexões na borda',
       headers: { authorization: 'Bearer t' },
     });
     assert.equal(resposta.headers['cache-control'], 'private, no-store');
+  });
+});
+
+interface PedidoDoCorpo {
+  readonly ref: string;
+  readonly state: string;
+  readonly person: Record<string, unknown>;
+}
+
+/**
+ * **A FOTO NA CAIXA DE PEDIDOS** (cliente, 18/12/2026: *"na tela de conexões
+ * pendentes, quando um usuário adicionar o outro, a foto do usuário tem que
+ * aparecer, além do nome"*). O recorte de bloqueio e de foto pronta é do SQL, e
+ * é medido no teste do SQL compilado e no de integração; aqui se mede a borda:
+ * a URL é montada com a raiz da mídia e a chave vem sempre, com nulo explícito.
+ */
+void describe('`GET /v1/connections/requests`: a foto de quem pediu', () => {
+  async function caixa(direcao: 'received' | 'sent'): Promise<readonly PedidoDoCorpo[]> {
+    const { app } = await bancada((banca) => {
+      banca.semear({ pedinte: CARLA, destinatario: ANA, estado: 'pending' });
+      banca.semear({ pedinte: DORA, destinatario: ANA, estado: 'pending' });
+      banca.semear({ pedinte: ANA, destinatario: ELO, estado: 'pending' });
+    });
+    const resposta = await app.inject({
+      method: 'GET',
+      url: `/v1/connections/requests?direction=${direcao}`,
+      headers: { authorization: 'Bearer t' },
+    });
+    assert.equal(resposta.statusCode, 200, resposta.body);
+    return (JSON.parse(resposta.body) as { items: readonly PedidoDoCorpo[] }).items;
+  }
+
+  function daPessoa(itens: readonly PedidoDoCorpo[], apelido: string): Record<string, unknown> {
+    const achado = itens.find((item) => item.person['handle'] === apelido);
+    assert.ok(achado !== undefined, `o pedido de \`${apelido}\` não está na caixa`);
+    return achado.person;
+  }
+
+  void it('RECEBIDOS: com foto pronta sai a URL da thumb, montada com a raiz da mídia', async () => {
+    const itens = await caixa('received');
+    assert.equal(itens.length, 2, 'dois pedidos recebidos semeados');
+    assert.equal(
+      daPessoa(itens, 'carla-ong')['photo_icon_url'],
+      'https://midia.exemplo.test/u/ca/rla/thumb.jpg',
+    );
+  });
+
+  void it('RECEBIDOS: sem foto a chave vem com nulo EXPLÍCITO, e nunca ausente', async () => {
+    const pessoa = daPessoa(await caixa('received'), 'dora-passeio');
+    assert.ok(Object.prototype.hasOwnProperty.call(pessoa, 'photo_icon_url'));
+    assert.equal(pessoa['photo_icon_url'], null);
+  });
+
+  void it('ENVIADOS: a foto de quem recebeu o pedido sai do mesmo jeito', async () => {
+    const itens = await caixa('sent');
+    assert.equal(itens.length, 1);
+    assert.equal(
+      daPessoa(itens, 'elo-tutor')['photo_icon_url'],
+      'https://midia.exemplo.test/u/e/lo/thumb.jpg',
+    );
+  });
+
+  void it('a pessoa do pedido tem exatamente as QUATRO chaves de `ConnectionPerson`', async () => {
+    for (const item of await caixa('received')) {
+      assert.deepEqual(Object.keys(item.person).sort(), [
+        'contact_channel_verified',
+        'display_name',
+        'handle',
+        'photo_icon_url',
+      ]);
+    }
   });
 });

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,6 +23,7 @@ import '../../widgets/moldura.dart';
 import '../../widgets/rodape_da_paginacao.dart';
 import '../casca_com_abas.dart';
 import 'pagina_do_local.dart';
+import '../../widgets/vazio_com_cena.dart' show proporcaoDaCenaBaixa;
 
 /// `Perto` — o diretorio de profissionais e estabelecimentos.
 class ListaDoDiretorio extends StatefulWidget {
@@ -52,6 +52,15 @@ class ListaDoDiretorio extends StatefulWidget {
   static const String explicacaoDoVazio =
       'O Bichu está convidando veterinários, banhos e tosas e clínicas da sua '
       'região. Quando os primeiros entrarem, eles aparecem nesta lista.';
+
+  /// O vazio de uma CIDADE sem profissional (cliente, 18/12/2026): diz qual
+  /// cidade esta recortando, e oferece tirar so ela.
+  static String tituloDoVazioNaCidade(String cidade) =>
+      'Ainda não há profissionais em $cidade';
+
+  static const String explicacaoDoVazioNaCidade =
+      'O Bichu está convidando os profissionais desta cidade. Enquanto isso, '
+      'veja os de todas as cidades.';
 
   /// O vazio **depois de filtrar**.
   static const String tituloDoVazioFiltrado = 'Nada com esses filtros';
@@ -125,7 +134,7 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
 
   final TextEditingController _busca = TextEditingController();
 
-  final SplayTreeSet<String> _cidadesConhecidas = SplayTreeSet<String>();
+  final CidadesConhecidas _cidadesConhecidas = CidadesConhecidas();
 
   CidadeDoAparelho? _cidadeDoAparelho;
 
@@ -175,6 +184,33 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
 
   String? get _cidadeEmUso =>
       _folhaDecidiuACidade ? _recorte.cidade : _cidadeDoAparelho?.cidade;
+
+  /// A cidade escolhida na pastilha `Em <cidade>` ou no vazio, e nulo para
+  /// TODAS as cidades. Todas as cidades e uma decisao: a do aparelho nao volta
+  /// sozinha enquanto esta tela viver.
+  void _escolherCidade(String? cidade) {
+    final doAparelho = _cidadeDoAparelho?.cidade;
+    final eADoAparelho = cidade != null &&
+        doAparelho != null &&
+        chaveDaCidade(cidade) == chaveDaCidade(doAparelho);
+    _folhaDecidiuACidade = !eADoAparelho;
+    _trocarRecorte(
+      eADoAparelho || cidade == null
+          ? _recorte.com(limparCidade: true, pagina: 1)
+          : _recorte.com(cidade: cidade, pagina: 1),
+    );
+  }
+
+  void _abrirAFolhaDaCidade() {
+    unawaited(
+      abrirFolhaDaCidade(
+        context,
+        cidades: _cidadesConhecidas,
+        cidadeEmUso: _cidadeEmUso,
+        aoEscolher: _escolherCidade,
+      ),
+    );
+  }
 
   RecorteDoDiretorio _paraAChamada(RecorteDoDiretorio base) {
     final cidade = _cidadeEmUso;
@@ -368,6 +404,10 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
           ordenacao: pagina == null ? null : _controleDeOrdenacao(pagina),
           aoAplicar: _aplicarAFolha,
         ),
+        if (_cidadeEmUso case final cidade?) ...<Widget>[
+          CidadeEmUso(cidade: cidade, aoTocar: _abrirAFolhaDaCidade),
+          const SizedBox(height: BichuEspaco.e3),
+        ],
         if (_fase != _Fase.carregando) ...<Widget>[
           CaixaDeLocalizacao(
             cidadeEmUso: _cidadeEmUso,
@@ -412,9 +452,10 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
   }
 
   ControleDeFiltro _controleDeFiltro() {
-    final cidades = SplayTreeSet<String>.from(_cidadesConhecidas);
-    final emUso = _cidadeEmUso;
-    if (emUso != null) cidades.add(emUso);
+    final cidades = CidadesConhecidas()..addAll(_cidadesConhecidas);
+    final emUsoCru = _cidadeEmUso;
+    if (emUsoCru != null) cidades.add(emUsoCru);
+    final emUso = emUsoCru == null ? null : cidades.comoAparece(emUsoCru);
     return ControleDeFiltro(
       campos: <CampoDeTextoDoFiltro>[
         CampoDeTextoDoFiltro(
@@ -475,7 +516,10 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
     var limparCidade = false;
     if (escolha.filtros.containsKey('city')) {
       final escolhida = escolha.filtros['city'];
-      if (escolhida == _cidadeDoAparelho?.cidade) {
+      final doAparelho = _cidadeDoAparelho?.cidade;
+      if (escolhida != null &&
+          doAparelho != null &&
+          chaveDaCidade(escolhida) == chaveDaCidade(doAparelho)) {
         cidade = null;
         limparCidade = true;
       } else {
@@ -542,8 +586,30 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
     }
 
     if (_itens.isEmpty) {
+      // O recorte que DE FATO foi a rota: a cidade do aparelho entra em
+      // `_paraAChamada`, e nao em `_recorte`.
+      final enviado = _paraAChamada(_recorte);
+      final cidade = _cidadeEmUso;
+      if (cidade != null &&
+          enviado.termoQueVai == null &&
+          enviado.quantidadeDeFiltros == 1) {
+        return <Widget>[
+          EstadoVazio(
+            titulo: ListaDoDiretorio.tituloDoVazioNaCidade(cidade),
+            explicacao: ListaDoDiretorio.explicacaoDoVazioNaCidade,
+            proporcaoDaCena: proporcaoDaCenaBaixa,
+            acao: OutlinedButton(
+              onPressed: () => _escolherCidade(null),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(BichuAlvoDeToque.min),
+              ),
+              child: const Text(rotuloDeVerDeTodasAsCidades),
+            ),
+          ),
+        ];
+      }
       return <Widget>[
-        if (_recorte.quantidadeDeFiltros > 0)
+        if (enviado.quantidadeDeFiltros > 0)
           const EstadoVazio(
             titulo: ListaDoDiretorio.tituloDoVazioFiltrado,
             explicacao: ListaDoDiretorio.explicacaoDoVazioFiltrado,

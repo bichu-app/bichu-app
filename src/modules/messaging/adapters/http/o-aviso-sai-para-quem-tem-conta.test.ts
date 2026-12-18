@@ -31,6 +31,7 @@ function obrigatoriosDeSchema(nome: string): readonly string[] {
 function conversaVisivel(): ConversaVisivel {
   return {
     id: CONVERSA,
+    origem: 'found_report',
     foundReportId: AVISO,
     fotoAlcancaOutroLado: true,
     caseId: null,
@@ -97,7 +98,7 @@ void describe('BICHUS-35: `found_report_id` sai para quem tem conta, e não para
 void describe('BICHUS-35: `photo_reaches_other_side` diz a VERDADE sobre o alcance', () => {
   const comAchador = (achadorTemConta: boolean): ConversaVisivel => ({
     ...conversaVisivel(),
-    fotoAlcancaOutroLado: fotoAlcancaOutroLado({ achadorTemConta }),
+    fotoAlcancaOutroLado: fotoAlcancaOutroLado({ achadorTemConta, origem: 'found_report' }),
   });
 
   const responder = (achadorTemConta: boolean): Promise<Record<string, unknown>> =>
@@ -166,7 +167,7 @@ void describe('BICHUS-35: `photo_reaches_other_side` diz a VERDADE sobre o alcan
   });
 
   void it('CONTROLE NEGATIVO: a função do domínio é a MESMA que a borda usa', () => {
-    assert.equal(fotoAlcancaOutroLado({ achadorTemConta: false }), false);
-    assert.equal(fotoAlcancaOutroLado({ achadorTemConta: true }), true);
+    assert.equal(fotoAlcancaOutroLado({ achadorTemConta: false, origem: 'found_report' }), false);
+    assert.equal(fotoAlcancaOutroLado({ achadorTemConta: true, origem: 'found_report' }), true);
   });
 });

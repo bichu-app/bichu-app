@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { comoIso } from '../../../shared/time/clock.js';
-import type { Instant } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant } from '../../../shared/types/brands.js';
 import {
   arestaMorta,
   estadoNoApp,
@@ -16,11 +16,17 @@ import {
 const AGORA = 1_800_000_000_000 as Instant;
 const DIA = 86_400_000;
 const ISO = (i: Instant) => comoIso(i);
+const MIDIA = 'https://midia.exemplo.test/' as AbsoluteUrl;
 
 function aresta(
   estado: EstadoGuardado,
   souQuemPediu: boolean,
-  opcoes: { expiraEm?: number; descansoAte?: number | null; canalVerificado?: boolean } = {},
+  opcoes: {
+    expiraEm?: number;
+    descansoAte?: number | null;
+    canalVerificado?: boolean;
+    chaveDaFoto?: string | null;
+  } = {},
 ): ArestaGuardada {
   return {
     ref: 'Zm9vYmFyMTIzNDU2Nzg5MA',
@@ -40,6 +46,7 @@ function aresta(
       apelido: 'maria-silva',
       nomeDeExibicao: 'Maria',
       canalVerificado: opcoes.canalVerificado ?? false,
+      chaveDaFoto: opcoes.chaveDaFoto ?? null,
     },
   };
 }
@@ -75,8 +82,8 @@ void describe('a recusa é silenciosa', () => {
   });
 
   void it('para quem pediu, o corpo projetado é indistinguível entre os dois', () => {
-    const doPendente = projetarConexao(aresta('pending', true), AGORA, ISO);
-    const doRecusado = projetarConexao(aresta('declined', true), AGORA, ISO);
+    const doPendente = projetarConexao(aresta('pending', true), AGORA, ISO, MIDIA);
+    const doRecusado = projetarConexao(aresta('declined', true), AGORA, ISO, MIDIA);
     assert.deepEqual(doRecusado, doPendente);
   });
 
@@ -128,32 +135,64 @@ void describe('a aresta morta é reaproveitada, e só ela', () => {
 
 void describe('o apelido é a chave de leitura, e nada quebra com ele nulo', () => {
   void it('com apelido, lê-se `@apelido`', () => {
-    assert.equal(nomeParaLer({ apelido: 'maria-silva', nomeDeExibicao: 'Maria', canalVerificado: false }), '@maria-silva');
+    assert.equal(nomeParaLer({ apelido: 'maria-silva', nomeDeExibicao: 'Maria', canalVerificado: false, chaveDaFoto: null }), '@maria-silva');
   });
 
   void it('sem apelido, cai para o nome de exibição', () => {
-    assert.equal(nomeParaLer({ apelido: null, nomeDeExibicao: 'Maria', canalVerificado: false }), 'Maria');
+    assert.equal(nomeParaLer({ apelido: null, nomeDeExibicao: 'Maria', canalVerificado: false, chaveDaFoto: null }), 'Maria');
   });
 
   void it('apelido vazio é tratado como ausente, e não vira `@`', () => {
-    assert.equal(nomeParaLer({ apelido: '', nomeDeExibicao: 'Maria', canalVerificado: false }), 'Maria');
+    assert.equal(nomeParaLer({ apelido: '', nomeDeExibicao: 'Maria', canalVerificado: false, chaveDaFoto: null }), 'Maria');
   });
 
   void it('sem os dois, devolve nulo — o servidor não escreve na tela', () => {
-    assert.equal(nomeParaLer({ apelido: null, nomeDeExibicao: null, canalVerificado: false }), null);
+    assert.equal(nomeParaLer({ apelido: null, nomeDeExibicao: null, canalVerificado: false, chaveDaFoto: null }), null);
   });
 
   void it('a projeção sobrevive aos dois nulos, que é o estado de hoje', () => {
     const semNada: ArestaGuardada = {
       ...aresta('pending', false),
-      outraPessoa: { apelido: null, nomeDeExibicao: null, canalVerificado: false },
+      outraPessoa: { apelido: null, nomeDeExibicao: null, canalVerificado: false, chaveDaFoto: null },
     };
-    const projetada = projetarConexao(semNada, AGORA, ISO);
+    const projetada = projetarConexao(semNada, AGORA, ISO, MIDIA);
     assert.deepEqual(projetada?.person, {
       handle: null,
       display_name: null,
       contact_channel_verified: false,
+      photo_icon_url: null,
     });
+  });
+});
+
+void describe('a foto da outra pessoa no pedido (cliente, 18/12/2026)', () => {
+  void it('com chave, sai a URL da raiz da mídia sem barra dobrada', () => {
+    const projetada = projetarConexao(
+      aresta('pending', false, { chaveDaFoto: 'u/ab/cdef/thumb.jpg' }),
+      AGORA,
+      ISO,
+      MIDIA,
+    );
+    assert.equal(projetada?.person.photo_icon_url, 'https://midia.exemplo.test/u/ab/cdef/thumb.jpg');
+  });
+
+  void it('sem chave, a chave vem com nulo EXPLÍCITO, e nunca ausente', () => {
+    const projetada = projetarConexao(aresta('pending', false), AGORA, ISO, MIDIA);
+    assert.ok(projetada !== undefined);
+    assert.ok(Object.prototype.hasOwnProperty.call(projetada.person, 'photo_icon_url'));
+    assert.equal(projetada.person.photo_icon_url, null);
+  });
+
+  void it('sai igual nas duas caixas: no pedido recebido e no enviado', () => {
+    for (const souQuemPediu of [true, false]) {
+      const projetada = projetarConexao(
+        aresta('pending', souQuemPediu, { chaveDaFoto: 'u/x/thumb.jpg' }),
+        AGORA,
+        ISO,
+        MIDIA,
+      );
+      assert.equal(projetada?.person.photo_icon_url, 'https://midia.exemplo.test/u/x/thumb.jpg');
+    }
   });
 });
 
@@ -163,7 +202,7 @@ void describe('ISCA (f): nenhum identificador interno na projeção', () => {
   void it('o corpo projetado não contém nada com forma de UUID', () => {
     for (const estado of ['pending', 'accepted', 'declined'] as const) {
       for (const souQuemPediu of [true, false]) {
-        const projetada = projetarConexao(aresta(estado, souQuemPediu), AGORA, ISO);
+        const projetada = projetarConexao(aresta(estado, souQuemPediu), AGORA, ISO, MIDIA);
         if (projetada === undefined) continue;
         assert.doesNotMatch(
           JSON.stringify(projetada),
@@ -176,7 +215,7 @@ void describe('ISCA (f): nenhum identificador interno na projeção', () => {
 
   void it('ISCA: a varredura REPROVA um corpo que carregue UUID num campo novo', () => {
     const comVazamento = {
-      ...projetarConexao(aresta('accepted', true), AGORA, ISO),
+      ...projetarConexao(aresta('accepted', true), AGORA, ISO, MIDIA),
       person_id: '018f3a2b-0000-7000-8000-0000000000aa',
     };
     assert.match(
@@ -188,7 +227,7 @@ void describe('ISCA (f): nenhum identificador interno na projeção', () => {
   });
 
   void it('a forma projetada tem exatamente quatro chaves, e nenhuma é de pessoa', () => {
-    const projetada = projetarConexao(aresta('accepted', true), AGORA, ISO);
+    const projetada = projetarConexao(aresta('accepted', true), AGORA, ISO, MIDIA);
     assert.deepEqual(Object.keys(projetada ?? {}).sort(), [
       'person',
       'ref',
@@ -199,6 +238,7 @@ void describe('ISCA (f): nenhum identificador interno na projeção', () => {
       'contact_channel_verified',
       'display_name',
       'handle',
+      'photo_icon_url',
     ]);
   });
 });

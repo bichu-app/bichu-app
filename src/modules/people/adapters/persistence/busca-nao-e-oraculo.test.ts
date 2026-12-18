@@ -38,6 +38,16 @@ function selecaoDa(sql: string): string {
   return sql.slice(0, corte);
 }
 
+/**
+ * O SQL **depois** do `FROM` de topo: a juncao e o `WHERE`. Desde 18/12/2026 a
+ * contagem `connections_count`, que mora na LISTA DE SELECAO, tambem tem
+ * `NOT bloqueio_entre` (a conexao aceita entre contas bloqueadas nao conta), e
+ * uma varredura no SQL inteiro acharia aquele predicado mesmo sem o do `WHERE`.
+ */
+function clausulaDa(sql: string): string {
+  return sql.slice(selecaoDa(sql).length);
+}
+
 void describe('a busca de pessoas NAO e um oraculo: os predicados estao no WHERE', () => {
   void it('ISCA -- conta DESABILITADA nao aparece na busca', () => {
     assert.match(
@@ -60,7 +70,7 @@ void describe('a busca de pessoas NAO e um oraculo: os predicados estao no WHERE
 
   void it('ISCA -- quem te BLOQUEOU nao aparece, e e simetrico', () => {
     assert.match(
-      sqlDaBusca(),
+      clausulaDa(sqlDaBusca()),
       /not\s+bloqueio_entre\(/i,
       'sem este predicado a busca entrega, de uma vez, exatamente o que o bloqueio ' +
         'existe para negar -- e entrega por DIFERENCA: quem some da lista de hoje e ' +
@@ -103,7 +113,7 @@ void describe('a busca de pessoas NAO e um oraculo: os predicados estao no WHERE
       /not\s+perfil_ocultado_para_quem_denunciou\(/i,
       /conta_habilitada\(\$\d+::uuid\)/,
     ]) {
-      const mutilado = sqlDaBusca().replace(re, 'true');
+      const mutilado = clausulaDa(sqlDaBusca()).replace(re, 'true');
       assert.doesNotMatch(mutilado, re, 'a isca passou: a expressao nao ve a ausencia');
     }
   });
@@ -229,6 +239,17 @@ void describe('o SELECT da busca nao tem foto, nem identificador, nem endereco',
       /count\(\*\) over \(\)/i,
       'duas consultas com os mesmos seis predicados sao duas chances de os predicados ' +
         'divergirem, e a pagina e o total discordariam sem nada acusar.',
+    );
+  });
+});
+
+void describe('connections_count na busca não conta conexão aceita entre contas bloqueadas (18/12/2026)', () => {
+  void it('a contagem, na lista de seleção, usa a aceita SEM bloqueio entre as duas pontas', () => {
+    assert.match(
+      selecaoDa(sqlDaBusca()),
+      /\(uc\.state = 'accepted'\s+AND NOT bloqueio_entre\(uc\.requester_user_id, uc\.addressee_user_id\)\)/,
+      'bloquear desfaz a conexão (cliente, 18/12/2026); a aceita antiga entre contas ' +
+        'bloqueadas some na leitura, e o número da pessoa na busca tem de cair junto',
     );
   });
 });

@@ -311,3 +311,65 @@ No mesmo dia o app passou a declarar o filtro de App Links com
 `android:autoVerify="true"` para `bichu.app` e `tag.bichu.app` (ver o
 comentario no `AndroidManifest.xml`). Sem `www.bichu.app`: ele responde 308
 tambem aqui, e associacao redirecionada nao vale.
+
+## 2026-12-18, mais tarde: o Team ID chegou, e o arquivo da Apple deixou de estar vazio
+
+O cliente abriu a conta Apple Developer e registrou o App ID `app.bichu` sob o
+Team ID `PMGLXX95PP`, com as capabilities Associated Domains e Push
+Notifications. As secoes de 28/10 acima ("CONTINUAM VAZIOS", "POR QUE VAZIO")
+descrevem o estado daquele dia e ficam como estao. O de hoje:
+
+```json
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["PMGLXX95PP.app.bichu"],
+        "components": [
+          { "/": "/t/?*" },
+          { "/": "/encontro/?*" },
+          { "/": "/p/?*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["PMGLXX95PP.app.bichu"] }
+}
+```
+
+(o arquivo servido leva tambem um `comment` por componente.)
+
+**Os caminhos sao os do Android, no formato atual da Apple.** `components`
+substitui o `paths` antigo (iOS 13 em diante). `?*` e "um caractere ou mais",
+o equivalente exato do `..*` do `pathPattern` do Android: `/t/` sozinho e a
+pagina de procurar codigo do site, que o app nao tem, e continua abrindo no
+navegador.
+
+**A unica diferenca para o Android, e ela e estrutural.** O Android separa os
+hospedeiros em dois filtros (`tag.bichu.app` so com `/t/`), e o arquivo da
+Apple nao tem como dizer hospedeiro: ele e lido EM cada hospedeiro, e este
+arquivo e um so para os tres blocos da borda (ADR-0028 item 6). Entao no iOS
+`tag.bichu.app/encontro/<x>` e `tag.bichu.app/p/<x>` tambem abrem o app, que
+os manda para a tela inicial (`rotaDoLinkDoSite` em
+`app/lib/roteamento/links_do_site.dart`). No navegador esses enderecos sao 404
+na borda, e nenhum link nosso os gera. Separar exigiria um arquivo por
+hospedeiro, que e a divergencia que o ADR proibe.
+
+**O par do lado do app.** `app/ios/Runner/Runner.entitlements` ganhou
+`applinks:bichu.app` e `applinks:tag.bichu.app` (os hospedeiros do Android;
+`hml.bichu.app` fica de fora como la) e `aps-environment`. O
+`project.pbxproj` ganhou `DEVELOPMENT_TEAM = PMGLXX95PP` nos tres blocos do
+`Runner`, com assinatura automatica.
+
+**O portao.** A impressao de `PMGLXX95PP.app.bichu` foi declarada para os tres
+destinos em `infra/verificacao/digitais-de-associacao-por-destino.txt`, e
+`verificar_borda_local.py` passou a julgar as DUAS listas deste arquivo, cada
+uma como caso proprio e sem dispensa: a `ios` saiu de
+`.github/quality-gates.yml`. O `--autoteste` tambem julga os dois arquivos
+desta pasta, lidos do disco, contra a declaracao, nos tres destinos.
+
+**O que isto ainda nao prova.** Que o iOS baixou e aceitou a associacao. A
+Apple busca este arquivo pela CDN dela
+(`app-site-association.cdn-apple.com`), com cache proprio, e so depois do
+deploy da borda; a conferencia e num iPhone com o app instalado pelo
+TestFlight, tocando num link `https://tag.bichu.app/t/<codigo>`.

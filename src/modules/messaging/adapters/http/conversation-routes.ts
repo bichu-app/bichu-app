@@ -37,6 +37,18 @@ export const rotaDeListagemDeConversas = defineRoute({
   effects: [],
 });
 
+/**
+ * `POST /v1/conversations` -- abre, ou reabre, a conversa com uma conexao aceita
+ * (cliente, 06/12/2026; `adr/ADR-0035-conversa-entre-conexoes.md`).
+ */
+export const rotaDeAberturaPorConexao = defineRoute({
+  operationId: 'openConnectionConversation',
+  method: 'post',
+  path: '/conversations',
+  effects: [],
+  rateLimit: [{ dimension: ['account'], limit: 60, window: '1h', onExceed: 'deny_429' }],
+});
+
 /** `POST /v1/me/conversations-seen` -- a area de mensagens foi VISTA. */
 export const rotaDeListaVista = defineRoute({
   operationId: 'markMyConversationsSeen',
@@ -211,10 +223,13 @@ export async function comoResposta(
   const base = baseDeMidia.replace(/\/$/, '');
   return {
     id: conversa.id,
-    found_report_id: conversa.foundReportId,
+    origin: conversa.origem,
+    // A conversa de CONEXAO nao tem aviso, caso nem pet: os tres campos NAO SAEM,
+    // em vez de sair nulos -- o contrato os declara opcionais e nao anulaveis.
+    ...(conversa.foundReportId === null ? {} : { found_report_id: conversa.foundReportId }),
     photo_reaches_other_side: conversa.fotoAlcancaOutroLado,
-    case_id: conversa.caseId,
-    pet_display_name: conversa.petDisplayName,
+    ...(conversa.origem === 'connection' ? {} : { case_id: conversa.caseId }),
+    ...(conversa.petDisplayName === null ? {} : { pet_display_name: conversa.petDisplayName }),
     status: conversa.status,
     viewer_role: conversa.papelDoChamador,
     participants: conversa.participants.map((p) => ({
@@ -274,6 +289,27 @@ export function registrarRotasDeConversas(
         unread_count: pagina_.naoLidas,
         next_cursor: pagina_.nextCursor,
       });
+    },
+  );
+
+  registrarRota(
+    app,
+    rotaDeAberturaPorConexao,
+    {
+      schema: { body: corpoDe(deps.contrato, rotaDeAberturaPorConexao.operationId) },
+      resolvedores: { account: (request) => contaDoTeto(request, deps) },
+    },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const chamador = await chamadorAutenticado(request, deps);
+      const corpo = request.body as { handle: string };
+      const aberta = await deps.conversas.abrirPorConexao(
+        corpo.handle,
+        chamador,
+        paginaDaQuery(request),
+      );
+      return reply
+        .status(aberta.criada ? 201 : 200)
+        .send(await comoResposta(aberta.conversa, deps.baseDeMidia, deps.assinarFoto));
     },
   );
 

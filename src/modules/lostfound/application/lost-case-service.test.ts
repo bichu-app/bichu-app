@@ -1293,3 +1293,33 @@ void describe('resendLostCaseAlert: reusa a máquina de disparo, uma vez por dia
     assert.doesNotMatch(JSON.stringify(evento.metadata), COORDENADA);
   });
 });
+
+void describe('onde o pet foi visto entra em NFC (18/12/2026)', () => {
+  // A cidade com o til COMBINANTE (NFD). A listagem publica compara cidade e
+  // bairro por `texto_para_busca`; a escrita grava a forma composta.
+  const CIDADE_NFD = 'São Paulo'.normalize('NFD');
+  const BAIRRO_NFD = 'Jardim São Luís'.normalize('NFD');
+
+  void it('abrir grava cidade e bairro em NFC e aparados', async () => {
+    assert.notEqual(CIDADE_NFD, CIDADE_NFD.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    const { casos, registro } = servico();
+    await casos.abrir(
+      PET,
+      entradaPadrao({ city: ` ${CIDADE_NFD} `, neighborhood: BAIRRO_NFD, state: 'SP' }),
+      chamador(DONO),
+    );
+    assert.equal(registro.abriu[0]?.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(registro.abriu[0]?.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+    assert.equal(registro.abriu[0]?.state, 'SP');
+  });
+
+  void it('atualizar grava a cidade em NFC', async () => {
+    const { casos } = servico({ caso: { dono: DONO, gravado: casoAberto() } });
+    const { caso } = await casos.atualizar(
+      CASO,
+      { lastSeenAt: ONTEM, city: CIDADE_NFD, neighborhood: BAIRRO_NFD },
+      contextoDoTutor,
+    );
+    assert.equal(caso.areaLabel, 'São Paulo'.normalize('NFC'));
+  });
+});

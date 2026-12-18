@@ -74,6 +74,8 @@ import { ConexaoEntrePessoas } from '../../src/modules/connections/application/c
 import { criarLeitorDeConexao } from '../../src/modules/connections/application/leitor-de-conexao.js';
 import { registrarRotasDeConexao } from '../../src/modules/connections/adapters/http/connection-routes.js';
 import { semBloqueioConhecido } from '../../src/modules/connections/ports/leitor-de-bloqueio.js';
+import { criarSafetyRepository } from '../../src/modules/safety/adapters/persistence/kysely-safety-repository.js';
+import type { RefPublicoDaPessoa } from '../../src/modules/safety/ports/safety-repository.js';
 import { criarBuscaDePessoasRepository } from '../../src/modules/people/adapters/persistence/kysely-busca-de-pessoas.js';
 import { BuscaDePessoas } from '../../src/modules/people/application/busca-de-pessoas.js';
 import { registrarRotasDeBuscaDePessoas } from '../../src/modules/people/adapters/http/people-search-routes.js';
@@ -227,6 +229,14 @@ async function ligar(
   );
 }
 
+/** O bloqueio, de `quem` para `alvo`. `bloqueio_entre` é simétrica. */
+async function bloquear(quem: UserId, alvo: UserId): Promise<void> {
+  await cliente.query(
+    'INSERT INTO user_blocks (id, blocker_user_id, blocked_user_id) VALUES ($1,$2,$3)',
+    [randomUUID(), quem, alvo],
+  );
+}
+
 async function desabilitar(conta: UserId): Promise<void> {
   await cliente.query('UPDATE users SET deleted_at = now() WHERE id = $1', [conta]);
 }
@@ -307,6 +317,7 @@ async function servidorPara(quemChama: UserId) {
           random80: () => randomBytes(10),
         },
         clock: { now: () => AGORA },
+        baseDeMidia: BASE_DE_MIDIA,
       }),
       autenticador,
       contrato,
@@ -1190,6 +1201,444 @@ void describe('`connection_state` na busca contra Postgres: o conserto do botão
         'conta desabilitada "não é mais encontrada em nenhuma página ou funcionalidade"',
       );
       await reabilitar(saiu);
+    })();
+  });
+});
+
+interface PedidoDoCorpo {
+  readonly ref: string;
+  readonly state: string;
+  readonly person: {
+    readonly handle: string | null;
+    readonly display_name: string | null;
+    readonly contact_channel_verified: boolean;
+    readonly photo_icon_url?: string | null;
+  };
+}
+
+function caixaDe(quemChama: UserId, direcao: 'received' | 'sent'): Promise<Resposta> {
+  return pedir(quemChama, `/v1/connections/requests?direction=${direcao}`);
+}
+
+function pedidos(corpo: Record<string, unknown>): readonly PedidoDoCorpo[] {
+  return corpo['items'] as readonly PedidoDoCorpo[];
+}
+
+function pedidoDe(corpo: Record<string, unknown>, apelido: string): PedidoDoCorpo | undefined {
+  return pedidos(corpo).find((p) => p.person.handle === apelido);
+}
+
+/**
+ * **A FOTO NA CAIXA DE PEDIDOS, CONTRA POSTGRES** (cliente, 18/12/2026: *"na tela
+ * de conexões pendentes, quando um usuário adicionar o outro, a foto do usuário
+ * tem que aparecer, além do nome"*).
+ *
+ * A subconsulta da foto mora em `COLUNAS_DA_ARESTA`, que é outra `sql` template
+ * da junção que declara `outro` e `quem`: o alcance dos dois apelidos só se
+ * prova executando. E cada caso negativo vem com o positivo NA MESMA LEITURA,
+ * pelo motivo do cabeçalho deste arquivo: uma subconsulta que devolvesse nulo
+ * para tudo passaria em todos os negativos.
+ */
+void describe('`GET /v1/connections/requests` contra Postgres: a foto de quem pediu', () => {
+  void it('CONTROLE POSITIVO: o pedido recebido traz a URL da thumb de quem pediu', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Caixa');
+      const bia = await criarConta('Bia Caixa');
+      await darApelido(ana, 'ana-caixa');
+      const apelidoDaBia = await darApelido(bia, 'bia-caixa');
+      const thumb = await darFoto(bia, 'bia-caixa');
+      await ligar(bia, ana, 'pending');
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      const pedido = pedidoDe(r.corpo, apelidoDaBia);
+      assert.ok(pedido !== undefined, 'o pedido semeado NÃO pode faltar na caixa');
+      assert.equal(pedido.state, 'pending_received');
+      assert.equal(pedido.person.photo_icon_url, `${BASE_DE_MIDIA}/${thumb}`);
+      assert.deepEqual(Object.keys(pedido.person).sort(), [
+        'contact_channel_verified',
+        'display_name',
+        'handle',
+        'photo_icon_url',
+      ]);
+    })();
+  });
+
+  void it('ENVIADOS: a foto de quem recebeu o pedido sai do mesmo jeito', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Enviou');
+      const bia = await criarConta('Bia Recebeu');
+      await darApelido(ana, 'ana-enviou');
+      const apelidoDaBia = await darApelido(bia, 'bia-recebeu');
+      const thumb = await darFoto(bia, 'bia-recebeu');
+      await ligar(ana, bia, 'pending');
+
+      const r = await caixaDe(ana, 'sent');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      const pedido = pedidoDe(r.corpo, apelidoDaBia);
+      assert.ok(pedido !== undefined, 'o pedido enviado NÃO pode faltar na caixa');
+      assert.equal(pedido.state, 'pending_sent');
+      assert.equal(pedido.person.photo_icon_url, `${BASE_DE_MIDIA}/${thumb}`);
+    })();
+  });
+
+  void it('foto que não está pronta sai com nulo EXPLÍCITO, ao lado de uma que está', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Pronta');
+      const comFoto = await criarConta('Com Foto');
+      const processando = await criarConta('Processando');
+      await darApelido(ana, 'ana-pronta');
+      const apelidoComFoto = await darApelido(comFoto, 'com-foto');
+      const apelidoProcessando = await darApelido(processando, 'processando');
+      const thumb = await darFoto(comFoto, 'com-foto');
+      await darFotoNaoPronta(processando);
+      await ligar(comFoto, ana, 'pending');
+      await ligar(processando, ana, 'pending');
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.equal(
+        pedidoDe(r.corpo, apelidoComFoto)?.person.photo_icon_url,
+        `${BASE_DE_MIDIA}/${thumb}`,
+        'o controle positivo da mesma leitura',
+      );
+      const semFoto = pedidoDe(r.corpo, apelidoProcessando);
+      assert.ok(semFoto !== undefined);
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(semFoto.person, 'photo_icon_url'),
+        'a chave vem sempre: nulo e ausência não podem ser dois estados',
+      );
+      assert.equal(semFoto.person.photo_icon_url, null);
+    })();
+  });
+
+  void it('COM BLOQUEIO, nos dois sentidos, a foto não sai; sem bloqueio, na mesma leitura, sai', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Bloqueio');
+      const livre = await criarConta('Livre');
+      const bloqueadaPelaAna = await criarConta('Bloqueada Pela Ana');
+      const bloqueouAAna = await criarConta('Bloqueou A Ana');
+      await darApelido(ana, 'ana-bloq');
+      const apelidoLivre = await darApelido(livre, 'livre-bloq');
+      const apelidoBloqueada = await darApelido(bloqueadaPelaAna, 'bloqueada');
+      const apelidoQueBloqueou = await darApelido(bloqueouAAna, 'bloqueou');
+      const thumb = await darFoto(livre, 'livre-bloq');
+      await darFoto(bloqueadaPelaAna, 'bloqueada');
+      await darFoto(bloqueouAAna, 'bloqueou');
+      await ligar(livre, ana, 'pending');
+      await ligar(bloqueadaPelaAna, ana, 'pending');
+      await ligar(bloqueouAAna, ana, 'pending');
+      await bloquear(ana, bloqueadaPelaAna);
+      await bloquear(bloqueouAAna, ana);
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.equal(
+        pedidoDe(r.corpo, apelidoLivre)?.person.photo_icon_url,
+        `${BASE_DE_MIDIA}/${thumb}`,
+        'CONTROLE POSITIVO: sem ele, uma subconsulta que devolvesse nulo para tudo ' +
+          'passaria nos dois casos de bloqueio abaixo',
+      );
+      // O pedido de quem tem bloqueio com a Ana pode estar na caixa ou não: este
+      // caso mede a FOTO, e a presença do pedido é outro assunto. O que ele não
+      // pode é trazer o rosto.
+      for (const apelido of [apelidoBloqueada, apelidoQueBloqueou]) {
+        const pedido = pedidoDe(r.corpo, apelido);
+        assert.equal(
+          pedido?.person.photo_icon_url ?? null,
+          null,
+          `a foto de \`${apelido}\` saiu com bloqueio entre as duas contas`,
+        );
+      }
+    })();
+  });
+});
+
+/**
+ * **BLOQUEAR DESFAZ O PAR, CONTRA POSTGRES** (cliente, 18/12/2026: *"pode
+ * corrigir o pedido ao bloquear também"* e *"sim, bloquear também desfaz a
+ * conexão"*).
+ *
+ * O bloqueio aqui passa pelo repositório de segurança DE VERDADE
+ * (`criarSafetyRepository`), e não pelo `INSERT` cru do ajudante `bloquear`: é
+ * nele que mora a transação que desfaz o par e dispensa o aviso. O ajudante cru
+ * continua servindo para semear o par ANTIGO, o que nasceu antes da regra e que
+ * a leitura tem de esconder.
+ */
+const idsDaSeguranca = {
+  uuidv7: () => randomUUID(),
+  opaqueToken: () => refPublica() as never,
+  random128: () => randomBytes(16),
+  random80: () => randomBytes(10),
+};
+
+async function refPublicaDe(conta: UserId): Promise<RefPublicoDaPessoa> {
+  const r = await cliente.query<{ public_ref: string }>(
+    'SELECT public_ref FROM users WHERE id = $1',
+    [conta],
+  );
+  return r.rows[0]!.public_ref;
+}
+
+async function bloquearPeloProduto(quem: UserId, alvo: UserId): Promise<void> {
+  const desfecho = await criarSafetyRepository(db, idsDaSeguranca).bloquear(
+    quem,
+    await refPublicaDe(alvo),
+    AGORA,
+  );
+  assert.equal(desfecho, 'feito');
+}
+
+async function desbloquearPeloProduto(quem: UserId, alvo: UserId): Promise<void> {
+  const desfecho = await criarSafetyRepository(db, idsDaSeguranca).desbloquear(
+    quem,
+    await refPublicaDe(alvo),
+  );
+  assert.equal(desfecho, 'feito');
+}
+
+async function estadoDoPar(um: UserId, outro: UserId): Promise<string | undefined> {
+  const r = await cliente.query<{ state: string }>(
+    `SELECT state FROM user_connections
+      WHERE pair_low = least($1::uuid, $2::uuid) AND pair_high = greatest($1::uuid, $2::uuid)`,
+    [um, outro],
+  );
+  return r.rows[0]?.state;
+}
+
+/** O aviso de pedido de conexão que `pedinte` gerou para `destinatario`. */
+async function avisoDoPedido(
+  destinatario: UserId,
+  pedinte: UserId,
+): Promise<{ readonly dispensado: boolean } | undefined> {
+  const r = await cliente.query<{ dispensado: boolean }>(
+    `SELECT dismissed_at IS NOT NULL AS dispensado FROM notification_items
+      WHERE recipient_user_id = $1 AND author_user_id = $2 AND item_kind = 'connection_requested'`,
+    [destinatario, pedinte],
+  );
+  return r.rows[0];
+}
+
+async function sino(conta: UserId): Promise<number> {
+  const r = await cliente.query<{ total: number }>(
+    'SELECT contagem_de_notificacoes($1) AS total',
+    [conta],
+  );
+  return r.rows[0]!.total;
+}
+
+async function conectadosNoResumo(conta: UserId): Promise<unknown> {
+  const r = await pedir(conta, '/v1/connections/summary');
+  assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  return r.corpo['connected_count'];
+}
+
+async function recebidosNoResumo(conta: UserId): Promise<unknown> {
+  const r = await pedir(conta, '/v1/connections/summary');
+  assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  return r.corpo['requests_received_count'];
+}
+
+void describe('bloquear contra Postgres: o pedido pendente e a conexão aceita deixam de existir', () => {
+  void it('quem RECEBEU bloqueia: o pedido some da caixa, do badge e do sino', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Recebeu Bloqueia');
+      const bia = await criarConta('Bia Pediu');
+      await darApelido(ana, 'ana-rec-bloq');
+      const apelidoDaBia = await darApelido(bia, 'bia-ped-bloq');
+      await ligar(bia, ana, 'pending');
+
+      const antes = await caixaDe(ana, 'received');
+      assert.ok(
+        pedidoDe(antes.corpo, apelidoDaBia) !== undefined,
+        'CONTROLE POSITIVO: o pedido semeado tem de estar na caixa antes do bloqueio',
+      );
+      assert.equal(await recebidosNoResumo(ana), 1);
+      assert.deepEqual(await avisoDoPedido(ana, bia), { dispensado: false });
+      assert.equal(await sino(ana), 1);
+
+      await bloquearPeloProduto(ana, bia);
+
+      assert.equal(await estadoDoPar(ana, bia), undefined, 'a linha pendente do par foi apagada');
+      assert.equal(pedidoDe((await caixaDe(ana, 'received')).corpo, apelidoDaBia), undefined);
+      assert.equal(await recebidosNoResumo(ana), 0, 'o badge "Pendentes" cai junto');
+      assert.deepEqual(
+        await avisoDoPedido(ana, bia),
+        { dispensado: true },
+        'o aviso fica como evidência, dispensado, e não aponta mais para o pedido',
+      );
+      assert.equal(await sino(ana), 0);
+      assert.equal(pessoas((await caixaDe(bia, 'sent')).corpo).length, 0);
+      assert.equal(await sino(bia), 0, 'quem pediu não recebe aviso de recusa');
+    })();
+  });
+
+  void it('quem PEDIU bloqueia: o pedido some da caixa de quem recebeu', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Pediu Bloqueia');
+      const bia = await criarConta('Bia Recebeu');
+      const apelidoDaAna = await darApelido(ana, 'ana-ped-bloq');
+      await darApelido(bia, 'bia-rec-bloq');
+      await ligar(ana, bia, 'pending');
+      assert.ok(pedidoDe((await caixaDe(bia, 'received')).corpo, apelidoDaAna) !== undefined);
+      assert.equal(await recebidosNoResumo(bia), 1);
+
+      await bloquearPeloProduto(ana, bia);
+
+      assert.equal(await estadoDoPar(ana, bia), undefined);
+      assert.equal(pedidoDe((await caixaDe(bia, 'received')).corpo, apelidoDaAna), undefined);
+      assert.equal(await recebidosNoResumo(bia), 0);
+      assert.deepEqual(await avisoDoPedido(bia, ana), { dispensado: true });
+      assert.equal(await sino(bia), 0);
+    })();
+  });
+
+  for (const quemBloqueia of ['quem PEDIU', 'quem ACEITOU'] as const) {
+    void it(`a conexão ACEITA é desfeita quando ${quemBloqueia} bloqueia, e os contadores caem`, () => {
+      return (async () => {
+        const ana = await criarConta('Ana Pediu Conexao');
+        const bia = await criarConta('Bia Aceitou Conexao');
+        const lado = quemBloqueia === 'quem PEDIU' ? 'p' : 'a';
+        const apelidoDaAna = await darApelido(ana, `ana-con-bloq${lado}`);
+        const apelidoDaBia = await darApelido(bia, `bia-con-bloq${lado}`);
+        await ligar(ana, bia, 'accepted');
+
+        assert.ok(
+          apelidos((await listar(ana)).corpo).includes(apelidoDaBia),
+          'CONTROLE POSITIVO: a conexão semeada tem de estar na lista antes do bloqueio',
+        );
+        assert.equal(await conectadosNoResumo(ana), 1);
+        assert.equal(await conectadosNoResumo(bia), 1);
+
+        if (quemBloqueia === 'quem PEDIU') await bloquearPeloProduto(ana, bia);
+        else await bloquearPeloProduto(bia, ana);
+
+        assert.equal(
+          await estadoDoPar(ana, bia),
+          undefined,
+          'o mesmo dado do "desfazer conexão": a linha do par não existe mais',
+        );
+        assert.ok(!apelidos((await listar(ana)).corpo).includes(apelidoDaBia));
+        assert.ok(!apelidos((await listar(bia)).corpo).includes(apelidoDaAna));
+        assert.equal(await conectadosNoResumo(ana), 0);
+        assert.equal(await conectadosNoResumo(bia), 0);
+        assert.equal(await sino(ana), 0, 'ninguém é avisado de conexão desfeita');
+        assert.equal(await sino(bia), 0, 'ninguém é avisado de conexão desfeita');
+      })();
+    });
+  }
+
+  void it('desbloquear NÃO refaz a conexão', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Desbloqueia Con');
+      const bia = await criarConta('Bia Era Conexao');
+      await darApelido(ana, 'ana-desbl-con');
+      const apelidoDaBia = await darApelido(bia, 'bia-desbl-con');
+      await ligar(ana, bia, 'accepted');
+
+      await bloquearPeloProduto(ana, bia);
+      await desbloquearPeloProduto(ana, bia);
+
+      assert.equal(await estadoDoPar(ana, bia), undefined);
+      assert.ok(!apelidos((await listar(ana)).corpo).includes(apelidoDaBia));
+      assert.equal(await conectadosNoResumo(ana), 0);
+      assert.equal(await conectadosNoResumo(bia), 0);
+    })();
+  });
+
+  void it('a conexão aceita ANTIGA entre contas já bloqueadas some da lista e das contagens, na leitura', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Aceita Antiga');
+      const bia = await criarConta('Bia Aceita Antiga');
+      const carla = await criarConta('Carla Aceita Antiga');
+      const apelidoDaAna = await darApelido(ana, 'ana-acant');
+      const apelidoDaBia = await darApelido(bia, 'bia-acant');
+      const apelidoDaCarla = await darApelido(carla, 'carla-acant');
+      await ligar(ana, bia, 'accepted');
+      await ligar(carla, ana, 'accepted');
+      // O `INSERT` cru, sem desfazer: é o estado de quem bloqueou antes da regra.
+      await bloquear(bia, ana);
+
+      const daAna = await listar(ana);
+      assert.equal(daAna.status, 200, JSON.stringify(daAna.corpo));
+      assert.deepEqual(
+        apelidos(daAna.corpo),
+        [apelidoDaCarla],
+        'CONTROLE POSITIVO e negativo na MESMA leitura: Carla fica, Bia sai',
+      );
+      assert.equal(daAna.corpo['total'], 1);
+      assert.ok(!apelidos(daAna.corpo).includes(apelidoDaBia));
+      assert.equal(await conectadosNoResumo(ana), 1);
+      assert.equal(await conectadosNoResumo(bia), 0);
+
+      const daCarla = await listar(carla);
+      const anaNaListaDaCarla = pessoas(daCarla.corpo).find((p) => p.handle === apelidoDaAna);
+      assert.ok(anaNaListaDaCarla !== undefined);
+      assert.equal(
+        anaNaListaDaCarla.connections_count,
+        1,
+        'o connections_count da Ana, visto por outra pessoa, também não conta a conexão escondida',
+      );
+      assert.ok(!apelidos((await listar(bia)).corpo).includes(apelidoDaAna));
+      assert.equal(
+        await estadoDoPar(ana, bia),
+        'accepted',
+        'a leitura esconde e não escreve: nada muda no banco',
+      );
+    })();
+  });
+
+  void it('desbloquear NÃO ressuscita o pedido', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Desbloqueia');
+      const bia = await criarConta('Bia Pediu Antes');
+      await darApelido(ana, 'ana-desbloq');
+      const apelidoDaBia = await darApelido(bia, 'bia-desbloq');
+      await ligar(bia, ana, 'pending');
+
+      await bloquearPeloProduto(ana, bia);
+      await desbloquearPeloProduto(ana, bia);
+
+      assert.equal(await estadoDoPar(ana, bia), undefined);
+      assert.equal(pedidoDe((await caixaDe(ana, 'received')).corpo, apelidoDaBia), undefined);
+      assert.equal(await recebidosNoResumo(ana), 0);
+      assert.deepEqual(await avisoDoPedido(ana, bia), { dispensado: true });
+      assert.equal(await sino(ana), 0);
+    })();
+  });
+
+  void it('o pendente ANTIGO entre contas já bloqueadas sai da caixa na leitura, nos dois sentidos', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Antigo');
+      const livre = await criarConta('Livre Antigo');
+      const bloqueadaPelaAna = await criarConta('Bloqueada Antigo');
+      const bloqueouAAna = await criarConta('Bloqueou Antigo');
+      await darApelido(ana, 'ana-antigo');
+      const apelidoLivre = await darApelido(livre, 'livre-antigo');
+      const apelidoBloqueada = await darApelido(bloqueadaPelaAna, 'bloqda-antigo');
+      const apelidoQueBloqueou = await darApelido(bloqueouAAna, 'bloqou-antigo');
+      await ligar(livre, ana, 'pending');
+      await ligar(bloqueadaPelaAna, ana, 'pending');
+      await ligar(bloqueouAAna, ana, 'pending');
+      // O `INSERT` cru, sem o encerramento: é o estado de quem bloqueou antes da regra.
+      await bloquear(ana, bloqueadaPelaAna);
+      await bloquear(bloqueouAAna, ana);
+
+      const r = await caixaDe(ana, 'received');
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.ok(
+        pedidoDe(r.corpo, apelidoLivre) !== undefined,
+        'CONTROLE POSITIVO: o pedido sem bloqueio continua na caixa',
+      );
+      assert.equal(pedidoDe(r.corpo, apelidoBloqueada), undefined);
+      assert.equal(pedidoDe(r.corpo, apelidoQueBloqueou), undefined);
+      assert.equal(r.corpo['total'], 1);
+      assert.equal(await recebidosNoResumo(ana), 1);
+      assert.equal(
+        await estadoDoPar(ana, bloqueadaPelaAna),
+        'pending',
+        'a leitura esconde e não escreve: nada muda no banco',
+      );
     })();
   });
 });

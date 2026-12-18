@@ -96,6 +96,7 @@ export function conexoesEmMemoria(
         apelido: pessoa?.apelido ?? null,
         nomeDeExibicao: pessoa?.nomeDeExibicao ?? null,
         canalVerificado: pessoa?.canalVerificado ?? false,
+        chaveDaFoto: pessoa?.chaveDaFoto ?? null,
       },
     };
   }
@@ -298,7 +299,10 @@ export function conexoesEmMemoria(
       const antes = linhas.length;
       for (let i = linhas.length - 1; i >= 0; i -= 1) {
         const l = linhas[i] as LinhaEmMemoria;
-        if (par(l.pedinte, l.destinatario) === par(um, outro)) linhas.splice(i, 1);
+        // Pendente e aceita, como o SQL (18/12/2026): a recusa fica.
+        if (par(l.pedinte, l.destinatario) === par(um, outro) && l.estado !== 'declined') {
+          linhas.splice(i, 1);
+        }
       }
       return Promise.resolve(antes - linhas.length);
     },

@@ -58,6 +58,30 @@ class ConversasApi {
     return conversa;
   }
 
+  /// `POST /v1/conversations` (`openConnectionConversation`, 18/12/2026): abre,
+  /// ou reabre, a conversa com uma CONEXAO ACEITA, enderecada pelo apelido.
+  ///
+  /// `201` (nasceu agora) e `200` (ja existia) sao a mesma coisa para a tela:
+  /// a conversa entre os dois, com a primeira pagina de mensagens. As recusas
+  /// saem como [FalhaDaApi]: `404` identico para tudo o que nao pode (sem
+  /// conexao aceita, bloqueio, conta desabilitada, apelido inexistente) e `409
+  /// contact-channel-unverified` para quem ainda nao confirmou o e-mail.
+  Future<Conversa> abrirComConexao(String apelido) async {
+    final limpo = apelido.startsWith('@') ? apelido.substring(1) : apelido;
+    final json = await _api.post(
+      '/conversations',
+      corpo: <String, dynamic>{'handle': limpo.trim()},
+    );
+    final conversa = _ler(() => Conversa.doJson(json));
+    if (conversa == null) {
+      throw const FormatException(
+        'resposta de abertura de conversa fora do contrato: `id` ou `status` '
+        'ausente',
+      );
+    }
+    return conversa;
+  }
+
   /// `POST /v1/conversations/{conversationId}/messages`
   /// (`postConversationMessage`).
   Future<MensagemDaConversa> enviar(

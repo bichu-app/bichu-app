@@ -1,4 +1,5 @@
 import { problemas } from '../../../shared/http/errors.js';
+import { textoDeLugarOpcional } from '../../../shared/lugar/texto-de-lugar.js';
 import type { AuditLog } from '../../audit/ports/audit-log.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import {
@@ -151,6 +152,20 @@ function problemaDoBloqueio(bloqueio: Bloqueio): ReturnType<typeof problemas.nao
   }
 }
 
+/**
+ * Onde o pet foi visto, como entra no banco: em NFC e aparado (ver
+ * `shared/lugar/texto-de-lugar.ts`). A listagem publica compara
+ * `last_seen_city` e `last_seen_neighborhood` por `texto_para_busca`, e duas
+ * formas Unicode da mesma cidade nao se encontram nela.
+ */
+function lugarDoCaso(entrada: Pick<EntradaDoCaso, 'city' | 'neighborhood' | 'state'>) {
+  return {
+    city: textoDeLugarOpcional(entrada.city),
+    neighborhood: textoDeLugarOpcional(entrada.neighborhood),
+    state: textoDeLugarOpcional(entrada.state),
+  };
+}
+
 export class LostCaseService {
   constructor(private readonly deps: DependenciasDeCasos) {}
 
@@ -191,9 +206,7 @@ export class LostCaseService {
       lastSeenAt: entrada.lastSeenAt,
       lat: entrada.lat,
       lon: entrada.lon,
-      city: entrada.city,
-      neighborhood: entrada.neighborhood,
-      state: entrada.state,
+      ...lugarDoCaso(entrada),
       description: entrada.description,
       shareToPublicList: entrada.shareToPublicList ?? true,
       shareToken: this.deps.ids.opaqueToken(),
@@ -288,9 +301,7 @@ export class LostCaseService {
       lastSeenAt: entrada.lastSeenAt,
       lat: entrada.lat,
       lon: entrada.lon,
-      city: entrada.city,
-      neighborhood: entrada.neighborhood,
-      state: entrada.state,
+      ...lugarDoCaso(entrada),
       description: entrada.description,
       shareToPublicList: entrada.shareToPublicList,
     });

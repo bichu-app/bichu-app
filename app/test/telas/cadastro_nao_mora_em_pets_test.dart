@@ -133,6 +133,7 @@ DepositoEmMemoria _depositoComPendencia() {
           email: 'marina@exemplo.com.br',
           emailVerificado: false,
           canalConfirmado: false,
+          apelido: 'marina-teste',
           pendencias: const <PendenciaDeCadastro>[
             PendenciaDeCadastro.verificacaoDeEmail,
           ],

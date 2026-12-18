@@ -61,6 +61,7 @@ import 'sessao/releitura_do_cadastro.dart';
 import 'sessao/fiacao_do_passkey.dart';
 import 'sessao/deposito_de_sessao.dart';
 import 'telas/perfil/meus_pets.dart';
+import 'telas/atualizacao/atualizacao_em_segundo_plano.dart';
 import 'telas/atualizacao/portao_de_versao.dart';
 import 'telas/conta/portao_de_aceite_dos_termos.dart';
 import 'theme/bichu_theme.dart';
@@ -214,6 +215,11 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final ContadorDeAvisos _contadorDeAvisos;
 
   late final VersaoApi _versao;
+
+  /// A atualizacao flexivel da Play: um por processo, para o download nao
+  /// recomecar quando o vigia muda de lugar na arvore.
+  final AtualizacaoEmSegundoPlano _atualizacaoEmSegundoPlano =
+      AtualizacaoEmSegundoPlano();
 
   late final TermosApi _termos;
 
@@ -487,17 +493,29 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
                 versaoApi: _versao,
                 versaoDoApp: widget.config.versaoDoApp,
                 sonda: SondaDeConexao(_api),
+                // A ATUALIZACAO FLEXIVEL so comeca depois do veredito, e nunca
+                // com `update_required`: ai quem manda e a tela de bloqueio.
+                aoDecidir: (veredito) {
+                  if (veredito == VereditoDeVersao.bloqueado) return;
+                  unawaited(_atualizacaoEmSegundoPlano.aoAbrir());
+                },
                 // O PORTAO DO ACEITE POR DENTRO DO DE VERSAO, e a ordem e
                 // deliberada: APK bloqueado por versao minima nao pede aceite,
                 // porque a pessoa nao tem como usar o aplicativo nem aceitando --
                 // e dois recados em cima do outro nao dao saida para nenhum.
-                child: PortaoDeAceiteDosTermos(
-                  termosApi: _termos,
-                  tokenValido: _sessao.tokenValido,
-                  versaoExigida: widget.config.versaoDosTermos,
-                  urlDosTermos: widget.config.urlDosTermos,
-                  urlDaPrivacidade: widget.config.urlDaPrivacidade,
-                  child: filho ?? const SizedBox.shrink(),
+                //
+                // O VIGIA DA ATUALIZACAO FLEXIVEL tambem fica por dentro: com
+                // a tela de bloqueio na frente o aviso de reiniciar nao aparece.
+                child: VigiaDaAtualizacaoPelaLoja(
+                  controle: _atualizacaoEmSegundoPlano,
+                  child: PortaoDeAceiteDosTermos(
+                    termosApi: _termos,
+                    tokenValido: _sessao.tokenValido,
+                    versaoExigida: widget.config.versaoDosTermos,
+                    urlDosTermos: widget.config.urlDosTermos,
+                    urlDaPrivacidade: widget.config.urlDaPrivacidade,
+                    child: filho ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ),

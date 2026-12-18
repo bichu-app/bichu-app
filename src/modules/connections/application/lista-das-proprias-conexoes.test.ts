@@ -8,7 +8,7 @@ import {
 } from '../adapters/persistence/conexoes-em-memoria-de-teste.js';
 import { ConexaoEntrePessoas, type ContextoDoChamador } from './conexao-entre-pessoas.js';
 import type { AuditLog } from '../../audit/ports/audit-log.js';
-import type { Instant, UserId } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant, UserId } from '../../../shared/types/brands.js';
 
 const ANA = '018f3a2b-0000-7000-8000-0000000000aa' as UserId;
 const BIA = '018f3a2b-0000-7000-8000-0000000000bb' as UserId;
@@ -66,6 +66,7 @@ function bancada(): { banca: BancadaDeConexoes; servico: ConexaoEntrePessoas } {
       },
     },
     clock: { now: () => AGORA },
+    baseDeMidia: 'https://midia.exemplo.test' as AbsoluteUrl,
   });
   return { banca, servico };
 }

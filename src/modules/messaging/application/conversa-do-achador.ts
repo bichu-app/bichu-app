@@ -92,6 +92,9 @@ export class ConversaDoAchadorService {
       petDisplayName: conversa.petDisplayName,
       status: estadoDe(conversa),
       participants: participantesVisiveis({
+        // O token do achador so resolve conversa de ACHADO: a de conexao nao tem
+        // aviso, e o token e do aviso.
+        origem: 'found_report',
         nomeDoTutor: conversa.nomeDoTutor,
         nomeDoAchador: conversa.nomeDoAchador,
         tutorDesabilitado: conversa.tutorDesabilitado,
@@ -336,6 +339,8 @@ function estadoDe(conversa: ConversaDoAchador): EstadoDaConversa {
     bloqueadaEm: conversa.bloqueadaEm,
     casoEncerrado: conversa.caso !== null && !conversa.caso.aberto,
     participanteDesabilitado: conversa.tutorDesabilitado || conversa.achadorDesabilitado,
+    // Conversa de achado: o bloqueio entre pessoas nao a fecha (20261018000031).
+    conexaoInterrompida: false,
   });
 }
 

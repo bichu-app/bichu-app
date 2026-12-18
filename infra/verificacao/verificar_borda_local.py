@@ -311,6 +311,15 @@ def dispensa_vencida(raiz: Path, portao: str, hoje: _dt.date) -> bool:
 # de `quality-gates.yml`, e o caso `assetlinks.json` passou a `portao=None`:
 # conteudo errado nele reprova duro, sem prazo. O caso da Apple segue pela
 # dispensa `ios`.
+#
+# 18/12/2026, MAIS TARDE: E A APPLE TAMBEM. O cliente abriu a conta Apple
+# Developer (Team ID PMGLXX95PP), o `apple-app-site-association` passou a
+# servir `PMGLXX95PP.app.bichu` em `applinks.details` E em
+# `webcredentials.apps`, a impressao entrou na declaracao para os tres
+# destinos e a dispensa `ios` saiu de `quality-gates.yml`. Os dois casos da
+# Apple (um por lista) estao com `portao=None`. Nenhum caso consulta prazo
+# hoje; `dispensa_vencida` e `desfecho` ficam para o dia em que um insumo novo
+# do cliente precisar de dispensa outra vez.
 ARQUIVO_DE_DECLARACAO = Path("infra") / "verificacao" / "digitais-de-associacao-por-destino.txt"
 
 # Declaracao que diz "nenhuma digital e aceitavel aqui ainda". E a mais ESTRITA
@@ -515,13 +524,32 @@ CASOS = [
         comparaveis=lambda v: [str(x) for x in v],
         normalizar=normalizar_digital,
     ),
+    # OS DOIS CASOS DA APPLE, SEM DISPENSA DESDE 18/12/2026: a `ios` saiu de
+    # `.github/quality-gates.yml` quando o Team ID PMGLXX95PP chegou e o
+    # `appID` entrou no arquivo servido e na declaracao por destino.
+    #
+    # SAO DOIS CASOS, UM POR LISTA, e nao um que leia as duas. As duas listas
+    # sao insumo do MESMO `appID` e servem a coisas diferentes: `applinks` e o
+    # Universal Link (a plaquinha, o encontro, o cartaz) e `webcredentials` e o
+    # passkey. Lidas juntas, a regra "qualquer servido casa qualquer declarado"
+    # aprovaria o arquivo com uma das duas vazia, e uma lista vazia aqui falha
+    # sem sintoma nenhum (ver `infra/caddy/well-known/LEIA-ME.md`).
     Caso(
         caminho="/.well-known/apple-app-site-association",
-        portao="ios",
+        portao=None,
         exigencia="appid-da-apple",
-        insumo="o `appID` da Apple, que depende do Team ID",
+        insumo="o `appID` da Apple em `applinks.details` (Universal Links)",
         extrair=lambda d: d["applinks"]["details"],
         comparaveis=appids_dos_detalhes,
+        normalizar=normalizar_appid,
+    ),
+    Caso(
+        caminho="/.well-known/apple-app-site-association",
+        portao=None,
+        exigencia="appid-da-apple",
+        insumo="o `appID` da Apple em `webcredentials.apps` (passkey no iOS)",
+        extrair=lambda d: d["webcredentials"]["apps"],
+        comparaveis=lambda v: [str(x) for x in v],
         normalizar=normalizar_appid,
     ),
 ]
@@ -644,9 +672,10 @@ def verificar_conteudo_pendente(base: str, raiz: Path, hoje: _dt.date) -> tuple[
             )
         if caso.portao is None:
             falhas.append(
-                mensagem + ". Este caso nao tem dispensa desde 18/12/2026: as digitais do "
-                f"Play estao declaradas em {ARQUIVO_DE_DECLARACAO}, entao o arquivo servido "
-                "neste endereco nao e o do repositorio, ou a declaracao perdeu a linha"
+                mensagem + ". Este caso nao tem dispensa desde 18/12/2026: o valor esta "
+                f"declarado em {ARQUIVO_DE_DECLARACAO} (as digitais do Play e o `appID` "
+                "da Apple), entao o arquivo servido neste endereco nao e o do repositorio, "
+                "ou a declaracao perdeu a linha"
             )
             continue
         if desfecho_do_caso(
@@ -780,12 +809,12 @@ def autoteste() -> int:
         falhas += 1
 
     hosts, exig = interpretar_declaracoes(_DECL_BOA, "<isca>")
-    assetlinks, apple = CASOS
+    assetlinks, apple, apple_passkey = CASOS
 
     def estado(caso, destino, valores):
         return julgar_valores(caso, destino, valores, exig)[0]
 
-    print("autoteste do portao da borda local: as iscas da digital por destino (25 casos)")
+    print("autoteste do portao da borda local: as iscas da digital por destino (29 casos)")
 
     # OS TRES ESTADOS DO CONTEUDO ------------------------------------------
     igual(1, "lista VAZIA no assetlinks e acusada",
@@ -881,11 +910,31 @@ def autoteste() -> int:
     igual(24, "caso sem dispensa e ok nao consulta prazo; caso com dispensa segue a escalada",
           ("nada", "aviso", "falha"),
           lambda: (desfecho_do_caso("ok", None, dispensa_que_explode),
-                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "ios", lambda _p: False),
-                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "ios", lambda _p: True)),
+                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "dispensa-de-isca", lambda _p: False),
+                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "dispensa-de-isca", lambda _p: True)),
           e_aprovacao=True)
-    igual(25, "assetlinks.json nao tem dispensa e o da Apple continua com `ios`",
-          (None, "ios"), lambda: (assetlinks.portao, apple.portao), e_aprovacao=True)
+    # 18/12/2026: a dispensa `ios` saiu junto com a `apk-assinado`. Nenhum dos
+    # tres casos consulta prazo.
+    igual(25, "nenhum dos tres casos tem dispensa (assetlinks e as duas listas da Apple)",
+          (None, None, None),
+          lambda: (assetlinks.portao, apple.portao, apple_passkey.portao), e_aprovacao=True)
+
+    # AS DUAS LISTAS DA APPLE SAO JULGADAS CADA UMA (18/12/2026) -------------
+    igual(26, "`webcredentials.apps` VAZIO e acusado mesmo com `applinks` certo",
+          ("ok", "LISTA_VAZIA"),
+          lambda: (
+              estado(apple, "local", apple.comparaveis(apple.extrair(
+                  {"applinks": {"details": [{"appIDs": [_APPID_DECLARADO]}]},
+                   "webcredentials": {"apps": []}}))),
+              estado(apple_passkey, "local", apple_passkey.comparaveis(apple_passkey.extrair(
+                  {"applinks": {"details": [{"appIDs": [_APPID_DECLARADO]}]},
+                   "webcredentials": {"apps": []}})))),
+          e_aprovacao=False)
+    igual(27, "`webcredentials.apps` com o appID declarado PASSA, com o falso e acusado",
+          ("ok", "DIGITAL_NAO_DECLARADA"),
+          lambda: (estado(apple_passkey, "local", [_APPID_DECLARADO]),
+                   estado(apple_passkey, "local", [_APPID_FALSO])),
+          e_aprovacao=True)
 
     # CONTROLE POSITIVO DA DECLARACAO REAL ---------------------------------
     def declaracao_real() -> tuple:
@@ -899,6 +948,41 @@ def autoteste() -> int:
 
     igual(22, "a declaracao RASTREADA deste repositorio cobre os enderecos das tres chamadas",
           ("local", "hml", True), declaracao_real, e_aprovacao=True)
+
+    # OS ARQUIVOS RASTREADOS CONTRA A DECLARACAO RASTREADA (18/12/2026). O
+    # portao de verdade so le o que a borda SERVE, e por isso precisa de pilha
+    # de pe. Esta isca le os dois arquivos de `infra/caddy/well-known/` direto
+    # do disco e os julga com as MESMAS funcoes, nos tres destinos: quem trocar
+    # o JSON sem a declaracao (ou o contrario) fica vermelho aqui, sem docker.
+    pasta_well_known = RAIZ_DO_REPOSITORIO / "infra" / "caddy" / "well-known"
+
+    def arquivos_reais() -> tuple:
+        _h, e = ler_declaracoes(RAIZ_DO_REPOSITORIO)
+        lidos = {
+            "/.well-known/assetlinks.json": json.loads(
+                (pasta_well_known / "assetlinks.json").read_text(encoding="utf-8")),
+            "/.well-known/apple-app-site-association": json.loads(
+                (pasta_well_known / "apple-app-site-association").read_text(encoding="utf-8")),
+        }
+        return tuple(
+            julgar_valores(caso, destino, caso.comparaveis(caso.extrair(lidos[caso.caminho])), e)[0]
+            for destino in ("local", "hml", "prod")
+            for caso in CASOS
+        )
+
+    igual(28, "os dois arquivos RASTREADOS casam com a declaracao nos tres destinos",
+          ("ok",) * 9, arquivos_reais, e_aprovacao=True)
+
+    # Controle positivo da isca 28: a MESMA leitura, com a declaracao de
+    # brinquedo, tem de acusar. Sem isto a 28 poderia estar verde por ler
+    # nada.
+    def arquivos_reais_contra_isca() -> str:
+        lido = json.loads(
+            (pasta_well_known / "apple-app-site-association").read_text(encoding="utf-8"))
+        return julgar_valores(apple, "local", apple.comparaveis(apple.extrair(lido)), exig)[0]
+
+    igual(29, "o arquivo da Apple RASTREADO, julgado pela declaracao de isca, e acusado",
+          "DIGITAL_NAO_DECLARADA", arquivos_reais_contra_isca, e_aprovacao=False)
 
     if falhas:
         print(f"\nREPROVADO: {falhas} caso(s) de autoteste. O portao da digital por destino "

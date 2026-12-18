@@ -55,6 +55,7 @@ import pg from 'pg';
 import { createDb, type Db, type DbHandle } from '../../src/shared/db/pool.js';
 import { criarConversationRepository } from '../../src/modules/messaging/adapters/persistence/kysely-conversation-repository.js';
 import { criarFotoDaConversa } from '../../src/modules/messaging/adapters/persistence/kysely-foto-da-conversa.js';
+import { criarLeitorDeEvidenciasDeCanal } from '../../src/shared/db/canal-de-contato-confirmado.js';
 import { ConversationService } from '../../src/modules/messaging/application/conversation-service.js';
 import { registrarRotasDeConversas } from '../../src/modules/messaging/adapters/http/conversation-routes.js';
 import { escoparRotas } from '../../src/shared/http/registrar-rota.js';
@@ -275,6 +276,9 @@ async function servidorPara(quemChama: UserId) {
   registrarRotasDeConversas(escopo, {
     conversas: new ConversationService({
       repositorio: criarConversationRepository(db),
+      // A exigencia de canal so morde na conversa de CONEXAO; este arquivo so le
+      // conversas de ACHADO, e o leitor de verdade fica no caminho mesmo assim.
+      evidencias: criarLeitorDeEvidenciasDeCanal(db),
       // BICHUS-35. Este arquivo mede `photo_icon_url` -- a foto de PERFIL do
       // outro participante --, que e outro campo e outra decisao. A foto da
       // MENSAGEM usa o adaptador de verdade, porque so a leitura e exercida

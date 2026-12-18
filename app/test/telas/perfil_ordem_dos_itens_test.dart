@@ -145,6 +145,8 @@ Future<http.Response> _servidor(
       'id': 'u-1',
       'email': 'marina@exemplo.com.br',
       'email_verified': emailVerificado,
+      // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+      'handle': 'marina-teste',
       'display_name': 'Marina',
       'phone_e164': '+5511987654321',
       'pending_profile_fields': <String>[],

@@ -80,10 +80,11 @@ void describe('a foto de pessoa não sai em resposta pública (contrato)', () =>
     const linhas = contrato.match(/^\s+photo_icon_url:\s*$/gm) ?? [];
     assert.equal(
       linhas.length,
-      4,
-      'o número de declarações de `photo_icon_url` mudou. QUATRO são as emendas 3, 5, a ' +
-        'de 21/10/2026 (o resultado da busca) e a de 22/10/2026 (a lista das PRÓPRIAS ' +
-        'conexões); QUEM SÃO está no caso da lista fechada, e é lá que uma quinta reprova',
+      5,
+      'o número de declarações de `photo_icon_url` mudou. CINCO são as emendas 3, 5, a ' +
+        'de 21/10/2026 (o resultado da busca), a de 22/10/2026 (a lista das PRÓPRIAS ' +
+        'conexões) e a de 18/12/2026 (a caixa de pedidos de conexão); QUEM SÃO está no ' +
+        'caso da lista fechada, e é lá que uma sexta reprova',
     );
     const conversa = JSON.stringify(spec.components.schemas['Conversation']);
     assert.match(conversa, /photo_icon_url/, 'a emenda 3 perdeu o hospedeiro dela');
@@ -143,7 +144,11 @@ void describe('a foto de pessoa não sai em resposta pública (contrato)', () =>
     assert.equal(ocorrencias.length, 2, 'um `photo:` a mais é uma superfície a mais');
   });
 
-  void it('`photo_icon_url` tem uma LISTA FECHADA de hospedeiros, e sao QUATRO', () => {
+  // **A QUINTA ENTROU EM 18/12/2026, POR PEDIDO DO CLIENTE**, literal: *"na tela
+  // de conexões pendentes, quando um usuário adicionar o outro, a foto do usuário
+  // tem que aparecer, além do nome"*. É `ConnectionPerson`, a pessoa da caixa de
+  // pedidos, com o recorte da busca (conta habilitada, sem bloqueio).
+  void it('`photo_icon_url` tem uma LISTA FECHADA de hospedeiros, e sao CINCO', () => {
     const hospedeiros: string[] = [];
     const andar = (no: unknown, caminho: string): void => {
       if (no === null || typeof no !== 'object') return;
@@ -170,13 +175,15 @@ void describe('a foto de pessoa não sai em resposta pública (contrato)', () =>
       hospedeiros.sort(),
       [
         'components.schemas.ConnectedPerson',
+        'components.schemas.ConnectionPerson',
         'components.schemas.Conversation.properties.participants.items',
         'components.schemas.PersonSearchResult',
         'components.schemas.PublicationAuthor',
       ].sort(),
       'a foto de pessoa ganhou hospedeiro novo, ou perdeu um. O ADR-0010 a limita ' +
-        'às superfícies das emendas 3 e 5 e à emenda de 21/10/2026 (o resultado da ' +
-        'busca), por nome, e abrir uma quarta é decisão do cliente — não de quem ' +
+        'às superfícies das emendas 3 e 5, às emendas de 21/10/2026 (o resultado da ' +
+        'busca) e de 22/10/2026 (a lista das próprias conexões) e ao pedido de ' +
+        '18/12/2026 (a caixa de pedidos), por nome, e abrir uma sexta é decisão do cliente — não de quem ' +
         'implementa. `FinderConversation.participants` NÃO está nesta lista, e a ' +
         'ausência é estrutural: ele serve o achador SEM CONTA, que não tem conexão ' +
         'com ninguém.',

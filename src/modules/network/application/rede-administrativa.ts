@@ -1,5 +1,6 @@
 import { AppError, problemas } from '../../../shared/http/errors.js';
 import type { ProblemFieldError } from '../../../shared/http/problem.js';
+import { textoDeLugar } from '../../../shared/lugar/texto-de-lugar.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import { comoData as comoDataDoRelogio } from '../../../shared/time/clock.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
@@ -215,9 +216,9 @@ function errosDoLugar(lugar: LugarDoCorpo, prefixo = 'place'): ProblemFieldError
 function lugarDoCorpo(lugar: LugarDoCorpo): Lugar {
   return {
     placeName: lugar.place_name.trim(),
-    neighborhood: lugar.neighborhood.trim(),
-    city: lugar.city.trim(),
-    state: lugar.state,
+    neighborhood: textoDeLugar(lugar.neighborhood),
+    city: textoDeLugar(lugar.city),
+    state: textoDeLugar(lugar.state),
     ponto: lugar.point ?? null,
   };
 }

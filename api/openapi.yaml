@@ -209,7 +209,7 @@ tags:
   - name: found
     description: Avisos vindos da tag e achados avulsos.
   - name: conversations
-    description: Contato mediado entre tutor e achador.
+    description: Contato mediado entre tutor e achador, e a conversa entre conexoes aceitas.
   - name: public
     description: Superficie publica, listagem de perdidos e dados de referencia.
   - name: directory
@@ -5488,6 +5488,107 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+    # A CONVERSA ENTRE CONEXOES (decisao do cliente de 06/12/2026, construida
+    # em 18/12/2026). Ver `adr/ADR-0035-conversa-entre-conexoes.md`.
+    post:
+      operationId: openConnectionConversation
+      security:
+        - bearerAuth: []
+      tags: [conversations]
+      # VAZIO E VERDADE: abrir nao manda mensagem, nao notifica ninguem e nao
+      # gera trabalho humano. A primeira mensagem passa por
+      # `postConversationMessage`, que declara os efeitos dela.
+      x-effects: []
+      x-rate-limit:
+        - dimension: [account]
+          limit: 60
+          window: 1h
+          on_exceed: deny_429
+          note: "o mesmo teto de `requestConnection`. Abrir e idempotente e a tela o chama a cada toque em uma pessoa da lista, mas sessenta pessoas diferentes por hora ja nao e conversa: e varredura de apelidos"
+      summary: Abre, ou reabre, a conversa com uma conexao aceita
+      description: |
+        **Decisao do cliente de 06/12/2026**: pessoas CONECTADAS conversam pela
+        plataforma, alem da conversa de quem acha o pet e aciona o tutor. Ate
+        aqui toda conversa nascia de um aviso de achado
+        (`conversations.found_report_id NOT NULL UNIQUE`) e este contrato nao
+        tinha operacao que criasse conversa. Esta e a primeira, e ela so cria
+        a conversa de CONEXAO; a do achado continua nascendo do aviso.
+
+        **Uma conversa por par de pessoas.** Chamar de novo devolve a MESMA
+        conversa (`200`), e nunca uma segunda. `201` so quando ela nasceu
+        nesta chamada. A conversa e a mesma vista pelos dois lados: quem
+        chama primeiro abre, e o outro a encontra na propria lista.
+
+        **A outra pessoa e enderecada pelo apelido**, que e o endereco que o
+        app ja tem nas duas portas desta operacao -- a linha da lista de
+        conexoes (`ConnectedPerson.handle`) e o perfil
+        (`PersonProfile.handle`). Conexao sem apelido nao tem como ser
+        enderecada aqui, como ja nao tem pagina de perfil.
+
+        **So com conexao ACEITA**, e o recorte e a clausula `WHERE` do
+        `INSERT` (ADR-0021): apelido inexistente, pessoa que nao e conexao
+        aceita, pedido pendente ou recusado, conta desabilitada de qualquer
+        lado, bloqueio entre os dois em qualquer sentido, perfil que quem chama
+        denunciou e o proprio apelido de quem chama respondem o **mesmo 404**,
+        nunca 403. Um 404 diferente seria oraculo de existencia de apelido e
+        de bloqueio.
+
+        **Conversa que ja existe e cuja conexao foi desfeita, ou cujo par se
+        bloqueou, nao reabre por aqui**: a operacao responde 404, e a conversa
+        continua na lista dos dois em modo leitura (`status: closed`). Quando
+        a conexao volta a ser aceita, esta operacao devolve a MESMA conversa,
+        aberta de novo, com o historico.
+
+        **Exige canal de contato verificado** (`409
+        contact-channel-unverified`), pela decisao do cliente de 02/11/2026:
+        *"enviar mensagens a usuarios, se o perfil nao estiver verificado, ele
+        nao pode"* (`conversa_entre_pessoas` na matriz de capacidades). A
+        conversa do ACHADO continua livre do inicio ao fim.
+
+        Devolve a conversa com a primeira pagina de mensagens, como
+        `getConversation`, e marca a conversa como lida por quem chamou.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [handle]
+              properties:
+                handle:
+                  type: string
+                  minLength: 5
+                  maxLength: 20
+                  pattern: '^[a-z0-9][a-z0-9-]{3,18}[a-z0-9]$'
+                  description: |
+                    O apelido da conexao aceita, o mesmo de
+                    `ConnectedPerson.handle` e de `PersonProfile.handle`.
+      responses:
+        '200':
+          description: A conversa que ja existia entre os dois.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+        '201':
+          description: A conversa nasceu nesta chamada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            Sem canal de contato verificado (`contact-channel-unverified`): so
+            conta VALIDADA conversa com conexoes. O tipo e o mesmo de
+            `suggestDirectoryEntry`, porque a pergunta e a mesma; o texto
+            muda. A trava e do SERVIDOR.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   # A area de mensagens foi VISTA. Zera o contador do sino, e nada mais.
   #
   # ## Por que e uma rota propria, e nao um efeito do GET da lista
@@ -5649,6 +5750,12 @@ paths:
             `photo-rejected` (os bytes nao servem, escolha outra) ou
             `upload-not-received` (os bytes nunca chegaram). A mensagem
             **nao foi gravada** em nenhum dos tres.
+
+            Na conversa entre conexoes (`origin: connection`) ha um quarto:
+            `contact-channel-unverified`, quando a conta nao tem e-mail nem
+            telefone confirmado (decisao do cliente de 02/11/2026: sem canal
+            confirmado nao se manda mensagem a outro usuario). A conversa do
+            achado nunca responde este. A mensagem tambem nao foi gravada.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -13760,6 +13867,16 @@ paths:
         contaria a quem chama um estado que ele ja escolheu, e obrigaria a tela
         a ter um segundo caminho para nada.
 
+        **O bloqueio DESFAZ O PAR, na mesma escrita** (cliente, 18/12/2026:
+        *"pode corrigir o pedido ao bloquear tambem"* e *"sim, bloquear tambem
+        desfaz a conexao"*). O pedido de conexao PENDENTE entre as duas contas
+        deixa de existir, nos dois sentidos, e o aviso dele sai da caixa; a
+        conexao ACEITA e desfeita pelo mesmo caminho de dados de "desfazer
+        conexao" (`endConnection`). Ninguem e avisado. A recusa fica, com o
+        descanso dela. Pedido e conexao anteriores a esta regra, entre contas
+        ja bloqueadas, somem na leitura: caixa de pedidos, lista de conexoes e
+        todas as contagens.
+
         ## O QUE ESTE BLOQUEIO NAO FECHA, e e a decisao mais consequente da fatia
 
         **Ele NAO fecha a conversa mediada de um caso de pet ABERTO.**
@@ -16244,9 +16361,21 @@ components:
         `display_name`, e com os dois nulos quem desenha decide o texto.
 
         **Nada de conectado entra aqui**: sem bairro, sem cidade, sem pets, sem
-        contagens, sem foto, sem publicacoes. Esta forma e a mesma no pedido
+        contagens, sem publicacoes. Esta forma e a mesma no pedido
         recebido e na conexao aceita, de proposito: o que muda com o aceite e o
         que as OUTRAS superficies passam a mostrar, nao esta.
+
+        **A FOTO ENTROU EM 18/12/2026** em `photo_icon_url`, por pedido do
+        cliente, literal: *"na tela de conexoes pendentes, quando um usuario
+        adicionar o outro, a foto do usuario tem que aparecer, alem do nome"*.
+        Este paragrafo dizia "sem foto" ate essa data. A foto nao contraria o
+        paragrafo acima pela mesma razao do selo: ela **nao e dado de
+        conectado**. A busca de pessoas (`PersonSearchResult.photo_icon_url`)
+        ja a mostra a qualquer conta habilitada que nao esteja bloqueada, sem
+        aresta nenhuma, e aqui o recorte e o mesmo: a aresta so existe entre
+        contas habilitadas, e com bloqueio entre as duas, em qualquer sentido,
+        a foto sai nula. Mostrar aqui o que a busca ja mostra nao abre nada
+        novo.
 
         **O SELO DE VALIDADO ENTROU EM 21/10/2026** em
         `contact_channel_verified`, e a emenda do ADR-0010 que o autoriza nomeia
@@ -16275,6 +16404,24 @@ components:
             **Nao anulavel, so o booleano, e `false` nao desenha nada.** As tres
             regras estao escritas por extenso em `PublicationAuthor`, e nao se
             repetem aqui para que exista UM lugar onde elas mudam.
+        photo_icon_url:
+          type: string
+          format: uri
+          nullable: true
+          description: |
+            A foto da pessoa, derivada **`thumb`** -- a MESMA escolha e o MESMO
+            nome de `ConnectedPerson.photo_icon_url` e de
+            `PersonSearchResult.photo_icon_url` (cliente, 18/12/2026).
+
+            **Nulo quando nao ha foto pronta, ou quando ha bloqueio entre as
+            duas contas em qualquer sentido**: o predicado e
+            `purpose = 'user_photo'`, `status = 'ready'`,
+            `thumb_key IS NOT NULL` e `NOT bloqueio_entre`, na consulta. A tela
+            cai para a inicial no circulo, sem dizer por que.
+
+            **Opcional, por compatibilidade**: entrou depois do schema, e um
+            leitor que nao o conhece continua valido. O servidor o envia sempre,
+            com nulo quando nao ha foto, e quem le trata ausencia como nulo.
 
     Connection:
       type: object
@@ -16753,6 +16900,19 @@ components:
         # O custo, dito em voz alta: quem nao preencher fica sem identificador
         # ate editar o perfil, e a tela cai para o nome de exibicao -- que e o
         # que ela ja faz hoje.
+        #
+        # **18/12/2026: O APELIDO PASSOU A SER OBRIGATORIO, E CONTINUA FORA DE
+        # `required` AQUI, de proposito.** Decisao do cliente ("segue com a
+        # opcao a"): apelido obrigatorio, e quem nao tem e convidado a criar um
+        # ao abrir o app (ADR-0035, adendo). Quem exige e o APP: o cadastro
+        # recusa o campo vazio, e a conta sem apelido so anda pela tela de
+        # escolha, gravada por `updateMe`. O contrato nao muda porque o app
+        # 1.0.0 publicado cria conta sem a chave, e `required` seria quebra
+        # (`request-property-became-required`) para quem ainda nao atualizou;
+        # a conta que nascer por ele e pega pela tela de escolha quando a
+        # pessoa atualizar. Quando o 1.0.0 sair de circulacao, exigir aqui e o
+        # caminho nomeado de sempre: `required` com dispensa datada em
+        # `.github/quality-gates.yml`.
         handle:
           $ref: '#/components/schemas/Handle'
         accepted_terms_version: { type: string, maxLength: 20 }
@@ -18565,21 +18725,59 @@ components:
 
     Conversation:
       type: object
-      required: [status, participants, messages, unread, photo_reaches_other_side, viewer_role]
+      required: [status, participants, messages, unread, photo_reaches_other_side, viewer_role, origin]
       description: |
         Vista do chamador **autenticado**. O achador sem conta recebe
         `FinderConversation`, que e outro schema e nao tem `id` nem `case_id`
         (SEC-001). A omissao e por schema, nao por comportamento em tempo de
         execucao: campo que so some quando o codigo lembra de tira-lo volta na
         primeira refatoracao.
+
+        **Desde 18/12/2026 ha DUAS origens** (`origin`): a conversa do ACHADO,
+        que nasce do aviso, e a conversa entre CONEXOES, que nasce de
+        `openConnectionConversation`. As duas tem a mesma forma, as mesmas
+        regras de leitura, bloqueio, denuncia e conta desabilitada, e moram na
+        mesma lista. Na de conexao nao ha pet nem aviso: `found_report_id`,
+        `case_id` e `pet_display_name` nao saem.
       properties:
         id: { type: string, format: uuid }
+        origin:
+          type: string
+          enum: [found_report, connection]
+          description: |
+            De onde a conversa nasceu. `found_report`: do aviso de quem achou o
+            pet (plaquinha lida ou achado confirmado). `connection`: aberta por
+            uma das duas pessoas de uma conexao aceita
+            (`openConnectionConversation`, decisao do cliente de 06/12/2026).
+
+            **Na conversa de conexao, `viewer_role` e `participants[].role` sao
+            POSICOES, e nao papeis de produto.** Os dois lados guardam os
+            valores `tutor` e `finder` porque a conversa tem dois lados e o
+            banco os nomeia assim (leitura, bloqueio e denuncia sao por lado),
+            mas ali ninguem achou pet nenhum: a tela le `viewer_role` so para
+            saber qual lado e o seu, e nunca escreve "tutor" ou "quem achou"
+            numa conversa de conexao.
+
+            **A conversa de conexao fica so leitura (`status: closed`) quando a
+            conexao deixa de estar aceita ou quando ha bloqueio entre os dois,
+            em qualquer sentido**, alem dos motivos que ja valem para as duas
+            origens (conta desabilitada, bloqueio da conversa). Conexao
+            desfeita e bloqueio entre pessoas saem com o MESMO valor, e nao
+            `blocked`: desfazer nao avisa ninguem e bloquear e silencioso, e um
+            valor por motivo contaria ao outro lado o que aconteceu. A conversa
+            nao some da lista: o historico continua legivel pelos dois, e
+            `reportConversation` continua aceitando a denuncia.
+
+            **Foto na mensagem nao existe na conversa de conexao**: a intencao
+            de envio de foto e enderecada pelo aviso (`found_report_id`), que
+            esta conversa nao tem. `photo_reaches_other_side` sai `false`.
         found_report_id:
           type: string
           format: uuid
           description: |
             O AVISO que abriu esta conversa (`conversations.found_report_id`,
-            `NOT NULL UNIQUE` -- um aviso, uma conversa).
+            `UNIQUE` -- um aviso, uma conversa). **Ausente na conversa de
+            conexao** (`origin: connection`), que nao nasce de aviso.
 
             **Existe para que o TUTOR consiga anexar foto.** O corpo de
             `createFoundReportPhotoUploadIntent` EXIGE `found_report_id`, e o
@@ -18627,7 +18825,9 @@ components:
             **`FinderConversation` nao tem este campo**, pela mesma razao de
             `found_report_id`: aquele lado nao decide nada com ele.
         case_id: { type: string, format: uuid, nullable: true }
-        pet_display_name: { type: string }
+        pet_display_name:
+          type: string
+          description: O nome do pet do achado. **Ausente na conversa de conexao**, que nao e sobre pet.
         status: { type: string, enum: [open, blocked, closed] }
         viewer_role:
           type: string

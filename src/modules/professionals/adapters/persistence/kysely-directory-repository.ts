@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Db, DbExecutor } from '../../../../shared/db/pool.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
+import { textoDeLugarOpcional } from '../../../../shared/lugar/texto-de-lugar.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type {
   CanaisEEtiquetasDoLocal,
@@ -197,7 +198,7 @@ export function construtorDaListagem(db: DbExecutor, recorte: RecorteDoDiretorio
     );
   }
 
-  const cidade = recorte.city?.trim();
+  const cidade = textoDeLugarOpcional(recorte.city);
   if (cidade !== undefined && cidade !== '') {
     consulta = consulta.where(
       sql<boolean>`texto_para_busca(professionals.city) = texto_para_busca(${cidade})`,
@@ -207,7 +208,7 @@ export function construtorDaListagem(db: DbExecutor, recorte: RecorteDoDiretorio
   if (uf !== undefined && uf !== '') {
     consulta = consulta.where(sql<boolean>`upper(state) = upper(${uf})`);
   }
-  const bairro = recorte.neighborhood?.trim();
+  const bairro = textoDeLugarOpcional(recorte.neighborhood);
   if (bairro !== undefined && bairro !== '') {
     consulta = consulta.where(
       sql<boolean>`texto_para_busca(professionals.neighborhood) = texto_para_busca(${bairro})`,

@@ -478,6 +478,13 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
   // `network_events_revisao_so_da_comunidade`, que existia so para amarra-lo a
   // origem `community`, saiu na mesma migracao -- por isso ele tambem nao esta
   // mais em CHECKS_QUE_NAO_SAO_LISTA_FECHADA. Sao TRES valores, e nao quatro.
+  // A ORIGEM DA CONVERSA (`20261218000001`, ADR-0035). `OrigemDaConversa` em
+  // `src/shared/db/schema.ts` e em `messaging/domain/conversa-mediada.ts`, e o
+  // `origin` de `Conversation` no contrato. Os tres andam juntos.
+  'public.conversations.conversations_origin_conhecida': {
+    coluna: 'origin',
+    valores: ['found_report', 'connection'],
+  },
   'public.network_events.network_events_origem_conhecida': {
     coluna: 'origin',
     valores: ['admin', 'community'],
@@ -1608,6 +1615,11 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   // função que produz estes dois valores.
   'public.conversations.conversations_held_reason_conhecido':
     "CHECK (((held_reason IS NULL) OR (held_reason = ANY (ARRAY['message_volume'::text, 'serial_finder'::text]))))",
+  // Exatamente UMA origem (`20261218000001`, ADR-0035): a do achado com aviso e
+  // pet, a de conexao sem aviso, sem pet, sem caso e com o par ORDENADO. O
+  // achador nulo cabe nos dois ramos, para o `SET NULL` da exclusao definitiva.
+  'public.conversations.conversations_uma_origem':
+    "CHECK ((((origin = 'found_report'::text) AND (found_report_id IS NOT NULL) AND (pet_id IS NOT NULL)) OR ((origin = 'connection'::text) AND (found_report_id IS NULL) AND (pet_id IS NULL) AND (case_id IS NULL) AND ((finder_user_id IS NULL) OR (tutor_user_id < finder_user_id)))))",
   'public.entity_verifications.entity_verifications_decidida_tem_quando':
     "CHECK ((((decision = 'pending'::text) AND (reviewed_at IS NULL)) OR ((decision <> 'pending'::text) AND (reviewed_at IS NOT NULL))))",
   'public.entity_verifications.entity_verifications_motivo_so_com_recusa':

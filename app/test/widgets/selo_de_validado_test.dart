@@ -654,7 +654,14 @@ final String url = 'http://exemplo/nao-e-comentario';
           isTrue,
           reason: '$caminho deixou de importar o selo: a leitura de fonte pode estar cega',
         );
-        expect(fonte.contains('NomeComSelo('), isTrue, reason: '$caminho nao constroi `NomeComSelo`');
+        // `FichaDaPessoa(` vale como `NomeComSelo(` pela razao que a isca de
+        // mensagens acima escreve: ela COMPOE `NomeComSelo`. A caixa de pedidos
+        // passou a usa-la em 18/12/2026, para pintar a foto ao lado do nome.
+        expect(
+          fonte.contains('NomeComSelo(') || fonte.contains('FichaDaPessoa('),
+          isTrue,
+          reason: '$caminho nao constroi `NomeComSelo` nem `FichaDaPessoa`',
+        );
       }
     });
   });

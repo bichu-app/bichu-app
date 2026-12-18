@@ -1,6 +1,5 @@
 import '../../widgets/arrastar_para_atualizar.dart';
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
@@ -21,6 +20,7 @@ import '../casca_com_abas.dart';
 import 'cartao_do_encontro.dart';
 import 'encontro_da_rede.dart';
 import 'pecas_da_rede.dart';
+import '../../widgets/vazio_com_cena.dart' show proporcaoDaCenaBaixa;
 
 /// `Rede`: a agenda dos encontros (design system 24.14 com 24.15 a 24.17,
 /// textos da UX 28.7.4).
@@ -65,6 +65,14 @@ class AgendaDaRede extends StatefulWidget {
 
   static String tituloDoVazioComBusca(String termo) =>
       'Nenhum evento com “$termo”';
+
+  /// O vazio de uma CIDADE sem evento (cliente, 18/12/2026): diz qual cidade
+  /// esta recortando, e oferece tirar so ela.
+  static String tituloDoVazioNaCidade(String cidade) =>
+      'Ainda não há eventos em $cidade';
+  static const String explicacaoDoVazioNaCidade =
+      'Quando criarem um evento nesta cidade, ele aparece aqui. Enquanto isso, '
+      'veja os eventos de todas as cidades.';
 
   @override
   State<AgendaDaRede> createState() => _AgendaDaRedeState();
@@ -147,7 +155,7 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
 
   bool? _logadoDaUltimaCarga;
 
-  final SplayTreeSet<String> _cidadesConhecidas = SplayTreeSet<String>();
+  final CidadesConhecidas _cidadesConhecidas = CidadesConhecidas();
   final TextEditingController _buscaControlador = TextEditingController();
 
   CidadeDoAparelho? _cidadeDoAparelho;
@@ -206,6 +214,38 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
 
   String? get _cidadeEmUso =>
       _folhaDecidiuACidade ? _recorte.cidade : _cidadeDoAparelho?.cidade;
+
+  /// A cidade que a pessoa escolheu na pastilha `Em <cidade>` ou no vazio, e
+  /// nulo para TODAS as cidades.
+  ///
+  /// **Todas as cidades e uma decisao, e nao a ausencia de uma**: ela marca
+  /// [_folhaDecidiuACidade], e a cidade do aparelho nao volta sozinha enquanto
+  /// esta tela viver. So o toque em `Usar minha localizacao` a traz de volta.
+  void _escolherCidade(String? cidade) {
+    final doAparelho = _cidadeDoAparelho?.cidade;
+    final eADoAparelho = cidade != null &&
+        doAparelho != null &&
+        chaveDaCidade(cidade) == chaveDaCidade(doAparelho);
+    setState(() {
+      _folhaDecidiuACidade = !eADoAparelho;
+      _recorte = _recorte.copiar(
+        cidade: eADoAparelho ? null : cidade,
+        semCidade: eADoAparelho || cidade == null,
+      );
+    });
+    _carregar();
+  }
+
+  void _abrirAFolhaDaCidade() {
+    unawaited(
+      abrirFolhaDaCidade(
+        context,
+        cidades: _cidadesConhecidas,
+        cidadeEmUso: _cidadeEmUso,
+        aoEscolher: _escolherCidade,
+      ),
+    );
+  }
 
   Future<void> _usarMinhaLocalizacao() async {
     final resolvedor = _cidadeDoAparelho;
@@ -570,6 +610,10 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
               ),
               const SizedBox(height: BichuEspaco.e6),
             ],
+            if (_cidadeEmUso case final cidade?) ...<Widget>[
+              CidadeEmUso(cidade: cidade, aoTocar: _abrirAFolhaDaCidade),
+              const SizedBox(height: BichuEspaco.e3),
+            ],
             if (_fase != _Fase.carregando) ...<Widget>[
               CaixaDeLocalizacao(
                 cidadeEmUso: _cidadeEmUso,
@@ -691,10 +735,11 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
           ],
         ),
       );
-      final cidades = SplayTreeSet<String>.from(_cidadesConhecidas);
+      final cidades = CidadesConhecidas()..addAll(_cidadesConhecidas);
       if (r.cidade != null) cidades.add(r.cidade!);
-      final emUso = _cidadeEmUso;
-      if (emUso != null) cidades.add(emUso);
+      final emUsoCru = _cidadeEmUso;
+      if (emUsoCru != null) cidades.add(emUsoCru);
+      final emUso = emUsoCru == null ? null : cidades.comoAparece(emUsoCru);
       grupos.add(
         GrupoDeFiltro(
           chave: 'city',
@@ -741,7 +786,10 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
     Object? cidadeDaFolha = const _Nada();
     if (filtros.containsKey('city')) {
       final escolhida = filtros['city'];
-      if (escolhida == _cidadeDoAparelho?.cidade) {
+      final doAparelho = _cidadeDoAparelho?.cidade;
+      if (escolhida != null &&
+          doAparelho != null &&
+          chaveDaCidade(escolhida) == chaveDaCidade(doAparelho)) {
         cidadeDaFolha = null;
       } else {
         cidadeDaFolha = escolhida;
@@ -874,6 +922,23 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
   Widget _vazio() {
     final r = _recorte;
     final filtros = _controleDeFiltro().ativos;
+    final cidade = _cidadeEmUso;
+    // A CIDADE SOZINHA nao e "filtro que nao achou nada": e uma cidade sem
+    // evento, e o vazio diz qual e oferece tirar so ela (18/12/2026).
+    if (cidade != null && !r.temBusca && filtros == 1) {
+      return EstadoVazio(
+        titulo: AgendaDaRede.tituloDoVazioNaCidade(cidade),
+        explicacao: AgendaDaRede.explicacaoDoVazioNaCidade,
+        proporcaoDaCena: proporcaoDaCenaBaixa,
+        acao: OutlinedButton(
+          onPressed: () => _escolherCidade(null),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(BichuAlvoDeToque.min),
+          ),
+          child: const Text(rotuloDeVerDeTodasAsCidades),
+        ),
+      );
+    }
     if (!r.temBusca && filtros == 0) {
       return const EstadoVazio(
         titulo: AgendaDaRede.tituloDoVazio,
@@ -890,6 +955,11 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
     final limpar = OutlinedButton(
       onPressed: () {
         if (r.temBusca) _buscaControlador.clear();
+        // LIMPAR TIRA A CIDADE TAMBEM, e ela nao volta (defeito de
+        // 18/12/2026): o recorte novo nasce sem cidade, mas sem esta marca
+        // `_cidadeEmUso` voltava a ler a do aparelho e a consulta seguinte
+        // saia com ela.
+        _folhaDecidiuACidade = true;
         _trocarRecorte(RecorteDaRede(ordem: r.ordem));
       },
       style: OutlinedButton.styleFrom(

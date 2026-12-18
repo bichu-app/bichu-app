@@ -37,8 +37,14 @@ class MarcaDaPessoa extends StatelessWidget {
   final String? apelido;
 
   /// A letra que representa um nome: a **primeira**, em maiuscula.
+  ///
+  /// **A arroba do apelido nao e letra** (18/12/2026): onde a pessoa e escrita
+  /// como `@apelido` (a caixa de pedidos, e as listas que caem para o apelido
+  /// quando falta nome), a inicial e a primeira letra do apelido, e nao um
+  /// circulo com `@`.
   static String letraDe(String nome) {
-    final limpo = nome.trim();
+    var limpo = nome.trim();
+    if (limpo.startsWith('@')) limpo = limpo.substring(1).trim();
     if (limpo.isEmpty) return '';
     return limpo.characters.first.toUpperCase();
   }

@@ -100,6 +100,8 @@ Map<String, dynamic> me({
     // quase todo caso deste arquivo mede; [emailConfirmado] e
     // [telefoneConfirmado] existem para o caso que separa os dois.
     'email_verified': emailConfirmado ?? validado,
+    // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+    'handle': 'marina-teste',
     'contact_channel_verified': validado,
     'display_name': semNome ? null : 'Marina',
     'phone_e164': telefoneConfirmado ? '+5511999998888' : null,

@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { AppError } from '../../../shared/http/errors.js';
 import type { Clock } from '../../../shared/ports/index.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
-import type { Instant, OpaqueToken, UserId } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant, OpaqueToken, UserId } from '../../../shared/types/brands.js';
 import type { AuditEvent, AuditLog } from '../../audit/ports/audit-log.js';
 import { conexoesEmMemoria, type PessoaDeTeste } from '../adapters/persistence/conexoes-em-memoria-de-teste.js';
 import type { LeitorDeBloqueio } from '../ports/leitor-de-bloqueio.js';
@@ -61,6 +61,7 @@ function montar(alvo: UserId | undefined, bloqueado = false) {
       trilha: log,
       ids,
       clock,
+      baseDeMidia: 'https://midia.exemplo.test' as AbsoluteUrl,
     }),
     bancada,
     trilha,

@@ -1,6 +1,7 @@
 import { sql, type CompiledQuery, type Kysely } from 'kysely';
 
 import { audienciaDaPublicacao } from '../../../../shared/db/audiencia-da-publicacao.js';
+import { construtorDoParDesfeitoPeloBloqueio } from '../../../../shared/db/par-desfeito-pelo-bloqueio.js';
 import type { Database } from '../../../../shared/db/schema.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type { IdGenerator } from '../../../../shared/ports/index.js';
@@ -122,11 +123,20 @@ export function criarSafetyRepository(db: Kysely<Database>, ids: IdGenerator): S
       if (idDoAlvo === undefined) return 'ausente';
       if (idDoAlvo === chamador) return 'eu_mesmo';
 
-      await sql`
-        INSERT INTO user_blocks (id, blocker_user_id, blocked_user_id, created_at)
-        VALUES (${ids.uuidv7()}::uuid, ${chamador}::uuid, ${idDoAlvo}::uuid, ${comoData(agora)}::timestamptz)
-        ON CONFLICT (blocker_user_id, blocked_user_id) DO NOTHING
-      `.execute(db);
+      // O BLOQUEIO DESFAZ O PAR NA MESMA TRANSAÇÃO (cliente, 18/12/2026): o
+      // pedido pendente e a conexão aceita saem pelo mesmo `DELETE` do "desfazer
+      // conexão". Roda também quando o bloqueio já existia (`ON CONFLICT DO
+      // NOTHING`): bloquear de novo limpa o que nasceu antes desta regra.
+      await db.transaction().execute(async (trx) => {
+        await sql`
+          INSERT INTO user_blocks (id, blocker_user_id, blocked_user_id, created_at)
+          VALUES (${ids.uuidv7()}::uuid, ${chamador}::uuid, ${idDoAlvo}::uuid, ${comoData(agora)}::timestamptz)
+          ON CONFLICT (blocker_user_id, blocked_user_id) DO NOTHING
+        `.execute(trx);
+        await trx.executeQuery(
+          construtorDoParDesfeitoPeloBloqueio(trx, chamador, idDoAlvo as UserId, agora),
+        );
+      });
 
       return 'feito';
     },

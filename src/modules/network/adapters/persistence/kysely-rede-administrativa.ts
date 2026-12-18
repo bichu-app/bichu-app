@@ -1,5 +1,6 @@
 import { sql, type SqlBool } from 'kysely';
 import type { Db, DbExecutor, DbTransaction } from '../../../../shared/db/pool.js';
+import { textoDeLugarOpcional } from '../../../../shared/lugar/texto-de-lugar.js';
 import type {
   EstruturaDoLocal,
   IdadeDosCaes,
@@ -534,8 +535,11 @@ export function criarRedeAdministrativaRepository(
           : sql<SqlBool>`e.publication_status = ${recorte.publicacao}`,
       );
       if (recorte.visibilidade !== undefined) condicoes.push(sql<SqlBool>`e.visibility = ${recorte.visibilidade}`);
-      const cidade = recorte.city?.trim();
-      if (cidade !== undefined && cidade !== '') condicoes.push(sql<SqlBool>`lower(e.city) = lower(${cidade})`);
+      // A mesma regra de cidade da agenda publica: sem acento, sem caixa, NFC.
+      const cidade = textoDeLugarOpcional(recorte.city);
+      if (cidade !== undefined && cidade !== '') {
+        condicoes.push(sql<SqlBool>`texto_para_busca(e.city) = texto_para_busca(${cidade})`);
+      }
       if (recorte.tempo === 'upcoming') condicoes.push(sql<SqlBool>`e.starts_at > ${agora}::timestamptz`);
       if (recorte.tempo === 'happening') {
         condicoes.push(sql<SqlBool>`e.starts_at <= ${agora}::timestamptz AND e.ends_at >= ${agora}::timestamptz`);

@@ -2,7 +2,7 @@ import { sql, type RawBuilder } from 'kysely';
 
 import type { Db } from '../../../../shared/db/pool.js';
 import { JANELA_DE_AGRUPAMENTO_EM_MS } from '../../../tags/ports/tag-repository.js';
-import type { Papel } from '../../domain/conversa-mediada.js';
+import type { OrigemDaConversa, Papel } from '../../domain/conversa-mediada.js';
 import type { MotivoDeRetencao } from '../../domain/retencao-para-revisao.js';
 import {
   ESPECIE_DA_DIVULGACAO,
@@ -11,6 +11,8 @@ import {
 } from '../../domain/divulgacao-de-contato.js';
 import type {
   AberturaPorAviso,
+  AberturaPorConexao,
+  ConversaDaConexao,
   ConversaDoAchador,
   ConversaDoChamador,
   ConversationRepository,
@@ -33,10 +35,11 @@ import type {
 
 interface LinhaDaConversa {
   id: string;
-  found_report_id: string;
+  origin: OrigemDaConversa;
+  found_report_id: string | null;
   finder_user_id: string | null;
   case_id: string | null;
-  pet_display_name: string;
+  pet_display_name: string | null;
   opened_at: Date;
   papel_do_chamador: string;
   closed_at: Date | null;
@@ -52,6 +55,7 @@ interface LinhaDaConversa {
   ultima_mensagem_em: Date | null;
   apelido_do_outro: string | null;
   chave_da_foto_do_outro: string | null;
+  conexao_viva: boolean;
 }
 
 interface LinhaDaMensagem {
@@ -66,7 +70,9 @@ interface LinhaDaMensagem {
 function comoConversa(linha: LinhaDaConversa): ConversaDoChamador {
   return {
     id: linha.id as ConversationId,
-    foundReportId: linha.found_report_id as FoundReportId,
+    origem: linha.origin === 'connection' ? 'connection' : 'found_report',
+    foundReportId:
+      linha.found_report_id === null ? null : (linha.found_report_id as FoundReportId),
     caseId: linha.case_id === null ? null : (linha.case_id as CaseId),
     petDisplayName: linha.pet_display_name,
     abertaEm: linha.opened_at,
@@ -85,6 +91,7 @@ function comoConversa(linha: LinhaDaConversa): ConversaDoChamador {
     ultimaMensagemEm: linha.ultima_mensagem_em,
     apelidoDoOutro: linha.apelido_do_outro,
     chaveDaFotoDoOutro: linha.chave_da_foto_do_outro,
+    conexaoViva: linha.conexao_viva,
   };
 }
 
@@ -127,13 +134,20 @@ const CONEXAO_ACEITA_ENTRE = (chamador: UserId, outro: RawBuilder<unknown>) =>
            AND conta_habilitada(uc.addressee_user_id))
       AND NOT bloqueio_entre(${chamador}::uuid, ${outro})`;
 
-/** A leitura comum às duas rotas de conversa, com o chamador no `WHERE`. */
+/**
+ * A leitura comum às duas rotas de conversa, com o chamador no `WHERE`.
+ *
+ * `pets` e `found_reports` entram por `LEFT JOIN` desde `20261218000001`: a
+ * conversa entre conexões não tem pet nem aviso, e uma junção interna a apagaria
+ * da lista em silêncio. A autorização não mora nessas junções, mora no `WHERE`
+ * (as duas pontas), e por isso trocá-las não abre nada.
+ */
 export function construtorDaLeituraDoChamador(db: Db, chamador: UserId) {
   return db
     .selectFrom('conversations')
-    .innerJoin('pets', 'pets.id', 'conversations.pet_id')
+    .leftJoin('pets', 'pets.id', 'conversations.pet_id')
     .innerJoin('users as tutor', 'tutor.id', 'conversations.tutor_user_id')
-    .innerJoin('found_reports', 'found_reports.id', 'conversations.found_report_id')
+    .leftJoin('found_reports', 'found_reports.id', 'conversations.found_report_id')
     .leftJoin('lost_cases', 'lost_cases.id', 'conversations.case_id')
     .leftJoin('users as achador', 'achador.id', 'conversations.finder_user_id')
     .leftJoin('conversation_reads as leitura', (join) =>
@@ -155,6 +169,7 @@ export function construtorDaLeituraDoChamador(db: Db, chamador: UserId) {
     )
     .select((eb) => [
       'conversations.id',
+      'conversations.origin',
       'conversations.found_report_id',
       'conversations.case_id',
       'pets.name as pet_display_name',
@@ -201,6 +216,16 @@ export function construtorDaLeituraDoChamador(db: Db, chamador: UserId) {
            AND foto.thumb_key IS NOT NULL
            AND ${CONEXAO_ACEITA_ENTRE(chamador, sql`outro.id`)}
       )`.as('chave_da_foto_do_outro'),
+      /*
+       * A conversa de CONEXÃO só aceita mensagem enquanto a conexão vive: o MESMO
+       * predicado das duas subconsultas acima (aceita, contas habilitadas, sem
+       * bloqueio em sentido nenhum). A do achado responde sempre verdadeiro por
+       * construção: o bloqueio entre pessoas não fecha o canal de um pet achado.
+       */
+      sql<boolean>`(conversations.origin <> 'connection'
+        OR (${CONEXAO_ACEITA_ENTRE(chamador, CONTA_DO_OUTRO_LADO(chamador))}))`.as(
+        'conexao_viva',
+      ),
     ])
     .where((eb) =>
       eb.or([
@@ -313,6 +338,12 @@ export function construtorDosCasosDistintosDaConta(db: Db, conta: UserId, desde:
     )
     .where('conversation_messages.sender_user_id', '=', conta)
     .where('conversations.finder_user_id', '=', conta)
+    /*
+     * Só a conversa do ACHADO. Na de conexão `finder_user_id` é a posição do maior
+     * id do par, e não quem achou: sem este recorte, quem conversa com três
+     * conexões num dia seria retido como "falso achador em série".
+     */
+    .where('conversations.origin', '=', 'found_report')
     .where('conversation_messages.created_at', '>=', new Date(desde));
 }
 
@@ -474,6 +505,57 @@ function comoConversaDoAchador(linha: LinhaDaConversaDoAchador): ConversaDoAchad
   };
 }
 
+/**
+ * **A OUTRA PONTA, resolvida pelo apelido e já recortada.**
+ *
+ * Os predicados são os do pedido por apelido (`construtorDoAlvoPorApelido`, em
+ * `connections`) mais a conexão ACEITA: conta habilitada dos dois lados, sem
+ * bloqueio em sentido nenhum, perfil não denunciado por quem chama, e não é o
+ * próprio chamador. Tudo no `WHERE`: o apelido que não passa não produz linha, e
+ * o 404 de cada motivo é o mesmo 404.
+ */
+function alvoDaConexao(chamador: UserId, apelido: string) {
+  return sql<{ id: string }>`
+    SELECT u.id
+      FROM handles h
+      JOIN users u ON u.id = h.user_id
+     WHERE h.handle = ${apelido}::citext
+       AND h.kind = 'pessoa'
+       AND u.id <> ${chamador}::uuid
+       AND conta_habilitada(u.id)
+       AND conta_habilitada(${chamador}::uuid)
+       AND NOT perfil_ocultado_para_quem_denunciou(u.public_ref, ${chamador}::uuid)
+       AND ${CONEXAO_ACEITA_ENTRE(chamador, sql`u.id`)}`;
+}
+
+/** O `INSERT` da conversa de conexão, com o recorte inteiro no `SELECT`. */
+export function construtorDaAberturaPorConexao(db: Db, abertura: AberturaPorConexao) {
+  const { chamador, apelido } = abertura;
+  return sql<{ id: string }>`
+    INSERT INTO conversations (id, origin, tutor_user_id, finder_user_id)
+    SELECT ${abertura.id}, 'connection',
+           least(${chamador}::uuid, alvo.id), greatest(${chamador}::uuid, alvo.id)
+      FROM (${alvoDaConexao(chamador, apelido)}) alvo
+    ON CONFLICT (tutor_user_id, finder_user_id) WHERE origin = 'connection' DO NOTHING
+    RETURNING id`.compile(db);
+}
+
+/**
+ * A conversa de conexão que JÁ EXISTE entre os dois, pelo MESMO recorte da
+ * abertura: conexão desfeita ou par bloqueado não a devolve por aqui, e ela
+ * continua só na lista, em modo leitura.
+ */
+export function construtorDaConversaDaConexao(db: Db, chamador: UserId, apelido: string) {
+  return sql<{ id: string }>`
+    SELECT c.id
+      FROM conversations c
+      JOIN (${alvoDaConexao(chamador, apelido)}) alvo
+        ON c.tutor_user_id = least(${chamador}::uuid, alvo.id)
+       AND c.finder_user_id = greatest(${chamador}::uuid, alvo.id)
+     WHERE c.origin = 'connection'
+       AND c.moderation_removed_at IS NULL`.compile(db);
+}
+
 export function criarConversationRepository(db: Db): ConversationRepository {
   return {
     async abrirPorAviso(abertura: AberturaPorAviso): Promise<void> {
@@ -494,6 +576,23 @@ export function criarConversationRepository(db: Db): ConversationRepository {
           AND pets.owner_user_id IS DISTINCT FROM ${abertura.achadorComConta}
         ON CONFLICT (found_report_id) DO NOTHING
       `.execute(db);
+    },
+
+    async abrirPorConexao(abertura): Promise<ConversaDaConexao | undefined> {
+      /*
+       * Duas sentenças, e não uma com CTE: numa sentença só, o `SELECT` da linha
+       * existente não enxerga a que outra transação acabou de gravar (a foto é
+       * tirada no começo da sentença), e os dois lados abrindo ao mesmo tempo
+       * dariam 404 a um deles. Em `READ COMMITTED` a segunda sentença enxerga.
+       */
+      const nova = await db.executeQuery(construtorDaAberturaPorConexao(db, abertura));
+      const criada = nova.rows[0];
+      if (criada !== undefined) return { id: criada.id as ConversationId, criada: true };
+      const existente = await db.executeQuery(
+        construtorDaConversaDaConexao(db, abertura.chamador, abertura.apelido),
+      );
+      const linha = existente.rows[0];
+      return linha === undefined ? undefined : { id: linha.id as ConversationId, criada: false };
     },
 
     async porAviso(foundReportId: FoundReportId): Promise<ConversationId | undefined> {

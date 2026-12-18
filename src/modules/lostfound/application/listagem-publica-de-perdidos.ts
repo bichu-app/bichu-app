@@ -1,3 +1,4 @@
+import { textoDeLugarOpcional } from '../../../shared/lugar/texto-de-lugar.js';
 import { comoData, type Clock } from '../../../shared/time/clock.js';
 import type { components } from '../../../shared/types/generated/api.js';
 import {
@@ -85,9 +86,9 @@ export class ListagemPublicaDePerdidosService {
     const janela = pedido.period;
     const pagina = pedido.page ?? PAGINA_INICIAL;
     const limite = pedido.limit ?? TAMANHO_PADRAO;
-    const bairro = aparado(pedido.neighborhood);
+    const bairro = aparado(textoDeLugarOpcional(pedido.neighborhood));
     const termo = aparado(pedido.q);
-    const cidade = aparado(pedido.city);
+    const cidade = aparado(textoDeLugarOpcional(pedido.city));
 
     const recorte: RecorteDePerdidos = {
       conjunto: conjuntoPedido(pedido.caseState),
