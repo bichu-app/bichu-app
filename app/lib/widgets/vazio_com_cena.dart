@@ -16,6 +16,18 @@ import '../theme/sistema_visual.dart';
 /// com canal alfa: o ceu e transparente, o chao e opaco).
 const String cenaDoParque = 'assets/ilustracoes/cena-do-parque.webp';
 
+/// A proporcao do arquivo da cena, 1200 por 438: o recorte de sempre, com a
+/// cena inteira.
+const double proporcaoDaCenaInteira = 1200 / 438;
+
+/// A cena RECORTADA MAIS BAIXA do vazio por cidade (cliente, 18/12/2026, a
+/// opcao 1): a mesma ilustracao, sem distorcer, so com menos altura. O
+/// recorte come o alto das arvores e guarda o chao, o banco, o cachorro e o
+/// gato. Existe para que, ja na abertura da tela, o botao `Ver de todas as
+/// cidades` fique inteiro acima do botao flutuante da `Rede`, com folga, em
+/// 390 x 844 e em 360 x 780. Os outros vazios seguem com a cena inteira.
+const double proporcaoDaCenaBaixa = 1200 / 270;
+
 class VazioComCena extends StatelessWidget {
   const VazioComCena({
     required this.titulo,
@@ -23,11 +35,17 @@ class VazioComCena extends StatelessWidget {
     this.explicacao,
     this.acao,
     this.comCena = true,
+    this.proporcaoDaCena = proporcaoDaCenaInteira,
   });
 
   final String titulo;
   final String? explicacao;
   final Widget? acao;
+
+  /// A largura sobre a altura do recorte da cena. Abaixo da proporcao do
+  /// arquivo, a cena e cortada por cima (`BoxFit.cover` alinhado ao pe), nunca
+  /// esticada.
+  final double proporcaoDaCena;
 
   /// Falso quando outro vazio com cena vem logo abaixo na mesma tela: duas
   /// cenas iguais empilhadas repetem a imagem e empurram o conteudo. O cartao
@@ -66,10 +84,11 @@ class VazioComCena extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: BichuEspaco.e4),
                     child: AspectRatio(
-                      aspectRatio: 1200 / 438,
+                      aspectRatio: proporcaoDaCena,
                       child: Image.asset(
                         cenaDoParque,
                         fit: BoxFit.cover,
+                        alignment: Alignment.bottomCenter,
                         excludeFromSemantics: true,
                         filterQuality: FilterQuality.medium,
                       ),

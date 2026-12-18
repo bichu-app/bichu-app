@@ -962,6 +962,7 @@ class EstadoVazio extends StatelessWidget {
     super.key,
     this.acao,
     this.comCena = true,
+    this.proporcaoDaCena = proporcaoDaCenaInteira,
   });
 
   final String titulo;
@@ -970,6 +971,9 @@ class EstadoVazio extends StatelessWidget {
 
   /// Ver [VazioComCena.comCena].
   final bool comCena;
+
+  /// Ver [VazioComCena.proporcaoDaCena].
+  final double proporcaoDaCena;
 
   @override
   Widget build(BuildContext context) {
@@ -980,6 +984,7 @@ class EstadoVazio extends StatelessWidget {
       explicacao: explicacao,
       acao: acao,
       comCena: comCena,
+      proporcaoDaCena: proporcaoDaCena,
     );
   }
 }

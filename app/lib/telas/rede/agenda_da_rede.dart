@@ -20,6 +20,7 @@ import '../casca_com_abas.dart';
 import 'cartao_do_encontro.dart';
 import 'encontro_da_rede.dart';
 import 'pecas_da_rede.dart';
+import '../../widgets/vazio_com_cena.dart' show proporcaoDaCenaBaixa;
 
 /// `Rede`: a agenda dos encontros (design system 24.14 com 24.15 a 24.17,
 /// textos da UX 28.7.4).
@@ -928,6 +929,7 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
       return EstadoVazio(
         titulo: AgendaDaRede.tituloDoVazioNaCidade(cidade),
         explicacao: AgendaDaRede.explicacaoDoVazioNaCidade,
+        proporcaoDaCena: proporcaoDaCenaBaixa,
         acao: OutlinedButton(
           onPressed: () => _escolherCidade(null),
           style: OutlinedButton.styleFrom(

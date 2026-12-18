@@ -23,6 +23,7 @@ import '../../widgets/moldura.dart';
 import '../../widgets/rodape_da_paginacao.dart';
 import '../casca_com_abas.dart';
 import 'pagina_do_local.dart';
+import '../../widgets/vazio_com_cena.dart' show proporcaoDaCenaBaixa;
 
 /// `Perto` — o diretorio de profissionais e estabelecimentos.
 class ListaDoDiretorio extends StatefulWidget {
@@ -596,6 +597,7 @@ class _ListaDoDiretorioState extends State<ListaDoDiretorio>
           EstadoVazio(
             titulo: ListaDoDiretorio.tituloDoVazioNaCidade(cidade),
             explicacao: ListaDoDiretorio.explicacaoDoVazioNaCidade,
+            proporcaoDaCena: proporcaoDaCenaBaixa,
             acao: OutlinedButton(
               onPressed: () => _escolherCidade(null),
               style: OutlinedButton.styleFrom(

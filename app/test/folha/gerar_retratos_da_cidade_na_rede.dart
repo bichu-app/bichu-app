@@ -57,12 +57,16 @@ Future<http.Response> Function(http.Request) redeComLinsVazia() {
   };
 }
 
-Future<void> _abrirEmLins(WidgetTester tester) async {
+Future<void> _abrirEmLins(
+  WidgetTester tester, {
+  double largura = larguraDoCelular,
+  double altura = alturaDoCelular,
+}) async {
   ligarOTema(tester);
   prepararAJanela(
     tester,
-    largura: larguraDoCelular,
-    altura: alturaDoCelular,
+    largura: largura,
+    altura: altura,
     densidade: densidadeDasTelas,
   );
   await abrirOApp(
@@ -108,6 +112,38 @@ Future<void> _retratar(WidgetTester tester, String nome) async {
   await capturar(tester, subpasta: '.', nome: nome);
 }
 
+/// A folga minima entre o pe do botao `Ver de todas as cidades` e o alto do
+/// botao flutuante, na ABERTURA da tela, sem rolar (cliente, 18/12/2026).
+const double _folgaMinima = 16;
+
+/// Mede, imprime e REPROVA abaixo de [_folgaMinima]. Roda antes de cada
+/// retrato do vazio: a imagem nao sai se o botao estiver coberto.
+Future<void> _conferirAFolga(
+  WidgetTester tester,
+  String onde, {
+  bool exigir = true,
+}) async {
+  await _pulsar(tester);
+  final flutuante = tester.getRect(find.byType(FloatingActionButton));
+  final botao = tester.getRect(
+    find.widgetWithText(OutlinedButton, rotuloDeVerDeTodasAsCidades),
+  );
+  final folga = flutuante.top - botao.bottom;
+  // ignore: avoid_print
+  print(
+    'MEDIDA $onde: botao do vazio ${botao.top.toStringAsFixed(1)} a '
+    '${botao.bottom.toStringAsFixed(1)}, flutuante ${flutuante.top} a '
+    '${flutuante.bottom}, folga ${folga.toStringAsFixed(1)} dp',
+  );
+  if (exigir && folga < _folgaMinima) {
+    throw StateError(
+      'REPROVA: em $onde o botao `Ver de todas as cidades` termina a '
+      '${folga.toStringAsFixed(1)} dp do botao flutuante, abaixo dos '
+      '$_folgaMinima pedidos.',
+    );
+  }
+}
+
 Future<void> _desmontar(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 1));
@@ -122,8 +158,8 @@ void main() {
   testWidgets('eventos', (tester) async {
     await _abrirEmLins(tester);
     await abrirAAba(tester, 'Rede');
+    await _conferirAFolga(tester, 'Eventos, 390 x 844');
     await _retratar(tester, '01-eventos-em-lins');
-
 
     await _tocar(tester, find.text(rotuloDeVerDeTodasAsCidades));
     await tester.dragFrom(const Offset(195, 500), const Offset(0, 800));
@@ -143,12 +179,27 @@ void main() {
     await _abrirEmLins(tester);
     await abrirAAba(tester, 'Rede');
     await _irParaComunidade(tester);
+    await _conferirAFolga(tester, 'Comunidade, 390 x 844');
     await _retratar(tester, '04-comunidade-em-lins');
-
 
     await _tocar(tester, find.text(rotuloDeVerDeTodasAsCidades));
     await tester.dragFrom(const Offset(195, 500), const Offset(0, 800));
     await _retratar(tester, '05-comunidade-todas-as-cidades');
     await _desmontar(tester);
+  });
+
+  // A TELA MENOR, so MEDIDA e impressa, sem reprovar e sem imagem: em 360 x
+  // 780 nenhuma altura de recorte da cena tira o botao de baixo do
+  // flutuante (medido em 18/12/2026; ver o relatorio da frente).
+  testWidgets('folga em 360 x 780', (tester) async {
+    await _abrirEmLins(tester, largura: 360, altura: 780);
+    await abrirAAba(tester, 'Rede');
+    await _conferirAFolga(tester, 'Eventos, 360 x 780', exigir: false);
+    await _irParaComunidade(tester);
+    await _conferirAFolga(tester, 'Comunidade, 360 x 780', exigir: false);
+    await _desmontar(tester);
+    // Sem `capturar`, ninguem devolve a sombra ao lugar, e o `flutter test`
+    // reprova o caso que termina com ela fora (ver `capturar`).
+    debugDisableShadows = true;
   });
 }
