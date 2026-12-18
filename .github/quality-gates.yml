@@ -426,10 +426,31 @@ dispensas:
   # frase em que ele reafirmou a pendencia -- a revisao mensal segue sendo a
   # unica coisa que a data significa. Encurtar isso e decisao de quem
   # coordena, nao minha.
-  - portao: ios
-    motivo: "esta dispensa NAO e sobre loja: ela cobre uma linha so, o apple-app-site-association servido com applinks.details vazio (verificar_borda_local.py:258), que e o deep link do iOS e depende do Team ID. Em 23/09/2026 o cliente decidiu publicar SO Android porque o cadastro de desenvolvedor Apple nao anda (BICHUS-253), entao o Team ID nao tem previsao. CAI QUANDO a conta de desenvolvedor Apple existir e o appID entrar no apple-app-site-association, momento em que o portao fica verde sozinho. O alvo iOS fica dormente e declarado: app/ios tem 54 arquivos e tres testes obrigatorios os leem, entao apagar a arvore deixa a esteira vermelha na hora. REAFIRMADO PELO CLIENTE EM 28/10/2026, verbatim: por enquanto nao consegui criar o id team na ios, vamos deixar isso pendente -- e na mesma data, ao fiar o passkey, apple-app-site-association foi mantido com applinks.details e webcredentials.apps VAZIOS de proposito: servir um Team ID que nao existe deixaria o arquivo com cara de configurado e a falha sem sintoma nenhum, que e o pior dos desfechos descritos acima. REDATADA EM 23/11/2026 PARA 31/12/2026 por decisao do cliente, e a data continua significando so de quanto em quanto tempo alguem reabre a pergunta: sao 38 dias contados de 23/11/2026, e as tres dispensas vivas voltam juntas na virada do ano. A citacao de 30/11 no cabecalho e de 28/10 e ficou VERBATIM"
-    responsavel: cliente
-    vence_em: 2026-12-31
+  # A DISPENSA `ios` SAIU EM 18/12/2026, pelo desfecho que o motivo dela
+  # previa por escrito ("CAI QUANDO a conta de desenvolvedor Apple existir e o
+  # appID entrar no apple-app-site-association"). O comentario acima fica como
+  # estava: ele e a historia dela, e reescrever medicao datada apaga o que foi
+  # medido.
+  #
+  # POR QUE SAIU. O cliente abriu a conta Apple Developer nesta data e
+  # registrou o App ID `app.bichu` sob o Team ID `PMGLXX95PP`. O
+  # `infra/caddy/well-known/apple-app-site-association` passou a servir
+  # `PMGLXX95PP.app.bichu` em `applinks.details` (Universal Links em `/t/`,
+  # `/encontro/` e `/p/`, os mesmos caminhos do Android) e em
+  # `webcredentials.apps` (passkey), e a impressao desse valor foi declarada
+  # para `local`, `hml` e `prod` em
+  # `infra/verificacao/digitais-de-associacao-por-destino.txt`.
+  #
+  # POR QUE APAGAR NAO E A ARMADILHA DE `dispensa_vencida()`. Na mesma
+  # mudanca os dois casos da Apple em `verificar_borda_local.py` (um por
+  # lista) passaram a `portao=None`, como o do `assetlinks.json`: conteudo
+  # errado reprova duro, sem consultar prazo (isca 25 do `--autoteste`). Nada
+  # mais le o nome `ios` como dispensa.
+  #
+  # O QUE MUDA PARA QUEM APONTAR O PORTAO PARA UM AMBIENTE QUE AINDA SERVE O
+  # ARQUIVO ANTIGO (listas vazias): antes era `[aviso]`, agora e reprovacao. A
+  # borda de homologacao e a de producao so passam depois de a borda subir com
+  # o arquivo novo.
 
   # ---------------------------------------------------------------------------
   # DESCRICAO OPCIONAL NA LOJA (16/12/2026), frente/loja-descricao-16-12.
