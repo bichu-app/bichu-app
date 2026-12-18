@@ -633,6 +633,10 @@ DepositoEmMemoria depositoLogado({
   /// contas de homologacao nao tem nome, e o avatar da barra cai no glifo de
   /// pessoa quando ele falta. Quem mede a INICIAL passa um nome.
   String? nome,
+  /// `Me.handle`. **Preenchido por padrao** desde 18/12/2026: o apelido e
+  /// obrigatorio, e a conta sem ele so ve `TelaEscolherApelido`. Quem mede essa
+  /// tela passa `apelido: null`.
+  String? apelido = 'marina-teste',
   /// `Me.photo.url`: a foto que a propria pessoa cadastrou.
   ///
   /// **Nulo e o padrao**, e o avatar da barra cai na inicial (ou no glifo). Ela
@@ -662,6 +666,7 @@ DepositoEmMemoria depositoLogado({
           regiaoDeReferencia: regiaoDeReferencia,
           nome: nome,
           fotoUrl: fotoUrl,
+          apelido: apelido,
         ),
       ),
     );

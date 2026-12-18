@@ -190,6 +190,7 @@ function bancada(cenario: Cenario = {}): Bancada {
       return Promise.resolve();
     },
     abrirPorAviso: () => Promise.reject(new Error('fora desta bancada')),
+    abrirPorConexao: () => Promise.reject(new Error('fora desta bancada')),
     porAviso: () => Promise.reject(new Error('fora desta bancada')),
     listarDoChamador: () => Promise.reject(new Error('fora desta bancada')),
     contarDoChamador: () => Promise.reject(new Error('fora desta bancada')),

@@ -15,6 +15,7 @@ const ABERTA = {
   bloqueadaEm: null,
   casoEncerrado: false,
   participanteDesabilitado: false,
+  conexaoInterrompida: false,
 };
 const UM_INSTANTE = comoData(Date.parse('2026-09-22T12:00:00.000Z') as Instant);
 
@@ -32,6 +33,15 @@ void describe('o estado sai de três sinais, e não de uma coluna `status`', () 
   void it('o bloqueio fecha para escrita, e a conversa continua legível', () => {
     assert.equal(estadoDaConversa({ ...ABERTA, bloqueadaEm: UM_INSTANTE }), 'blocked');
     assert.ok(!aceitaMensagem('blocked'));
+  });
+
+  void it('conversa de conexão interrompida (desfeita ou bloqueio entre os dois) responde `closed`', () => {
+    assert.equal(estadoDaConversa({ ...ABERTA, conexaoInterrompida: true }), 'closed');
+    assert.equal(
+      estadoDaConversa({ ...ABERTA, conexaoInterrompida: true, bloqueadaEm: UM_INSTANTE }),
+      'closed',
+      'o mesmo valor da conta desabilitada, e não `blocked`: nenhum dos dois motivos se anuncia',
+    );
   });
 
   void it('encerrada E bloqueada responde `closed`', () => {
@@ -67,6 +77,7 @@ void describe('o nome de exibição é o primeiro termo, nunca o sobrenome', () 
 });
 
 const SEM_CONEXAO = {
+  origem: 'found_report',
   nomeDoTutor: 'Leandro Panegassi',
   nomeDoAchador: 'Ana Paula Ribeiro',
   tutorDesabilitado: false,

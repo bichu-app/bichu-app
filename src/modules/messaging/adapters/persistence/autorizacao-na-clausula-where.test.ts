@@ -194,12 +194,39 @@ void describe('a correlação entre as tabelas, e não só o predicado', () => {
     );
   });
 
+  /*
+   * `left join` desde 20261218000001: a conversa entre conexões não tem aviso, e a
+   * junção interna a apagaria da lista. O que este caso mede é a CORRELAÇÃO (coluna
+   * contra coluna), e ela continua exigida; a autorização nunca morou nesta junção,
+   * e sim no `WHERE` das duas pontas.
+   */
   void it('o nome do achador vem do aviso DESTA conversa', () => {
     const { sql } = construtorDaBuscaDoChamador(semBanco, CONVERSA, CHAMADOR).compile();
     assert.match(
       sql,
-      /inner join "found_reports" on "found_reports"\."id" = "conversations"\."found_report_id"/,
+      /left join "found_reports" on "found_reports"\."id" = "conversations"\."found_report_id"/,
       `a correlação do aviso sumiu. SQL: ${sql}`,
+    );
+  });
+
+  void it('o pet vem do pet DESTA conversa, e a falta dele não apaga a linha', () => {
+    const { sql } = construtorDaBuscaDoChamador(semBanco, CONVERSA, CHAMADOR).compile();
+    assert.match(
+      sql,
+      /left join "pets" on "pets"\."id" = "conversations"\."pet_id"/,
+      'a junção do pet voltou a ser interna, ou perdeu a correlação: a conversa entre ' +
+        `conexões, que não tem pet, sumiria da lista em silêncio. SQL: ${sql}`,
+    );
+  });
+
+  void it('o "falso achador em série" conta só conversa de ACHADO', () => {
+    const { sql } = construtorDosCasosDistintosDaConta(semBanco, CHAMADOR, DESDE).compile();
+    assert.match(
+      sql,
+      /"conversations"\."origin" = \$\d+/,
+      'a contagem de casos distintos deixou de recortar a origem. Na conversa de conexão ' +
+        '`finder_user_id` é a posição do maior id do par, e quem conversa com três conexões ' +
+        `num dia seria retido como falso achador. SQL: ${sql}`,
     );
   });
 

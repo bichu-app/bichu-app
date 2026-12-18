@@ -58,6 +58,8 @@ void main() {
             'id': '018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f',
             'email': 'marina@exemplo.com.br',
             'email_verified': false,
+            // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+            'handle': 'marina-teste',
           },
         }),
         201,
@@ -106,13 +108,15 @@ void main() {
     // Data fixa e longe do corte de 16 anos, para a suite nao comecar a falhar
     // sozinha com o passar do tempo.
     await tester.enterText(find.byType(TextField).at(2), '12/05/1990');
+    // O apelido, pelo mesmo motivo da data: obrigatorio desde 18/12/2026, e sem
+    // ele a recusa viria do apelido e nao da senha.
+    await tester.enterText(find.byType(TextField).at(1), 'marina-prado');
     await tester.pumpAndSettle();
   }
 
   // A F1.1 GANHOU DOIS CAMPOS EM 18/10/2026, e os indices andaram: a ordem e
   // Nome(0), Apelido(1), Data de nascimento(2), E-mail(3), Senha(4). O apelido
-  // e OPCIONAL e fica vazio em todos os casos daqui -- e isso tambem prova,
-  // de lado, que apelido nulo nao impede o cadastro.
+  // e OBRIGATORIO desde 18/12/2026 e vai preenchido pelo abridor.
   final Finder campoNome = find.byType(TextField).at(0);
   final Finder campoEmail = find.byType(TextField).at(3);
   final Finder campoSenha = find.byType(TextField).at(4);

@@ -9,6 +9,8 @@ import { ConversationService, type Chamador } from './conversation-service.js';
 import type { AuditEvent, AuditLog } from '../../audit/ports/audit-log.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import type {
+  AberturaPorConexao,
+  ConversaDaConexao,
   ConversaDoChamador,
   ConversationRepository,
   MensagemGravada,
@@ -47,11 +49,16 @@ interface Estado {
   readonly naoLidasNoSino?: number | undefined;
   readonly lista?: readonly Partial<ConversaDoChamador>[] | undefined;
   readonly totalDoRecorte?: number | undefined;
+  /** O que `abrirPorConexao` devolve: `undefined` e o recorte que nao deixou passar. */
+  readonly conexao?: ConversaDaConexao | undefined;
+  /** As evidencias de canal de quem chama. Ausente: e-mail confirmado. */
+  readonly emailVerificado?: boolean | undefined;
 }
 
 function conversaAberta(parcial: Partial<ConversaDoChamador> = {}): ConversaDoChamador {
   return {
     id: CONVERSA,
+    origem: 'found_report',
     foundReportId: AVISO,
     achadorTemConta: true,
     caseId: null,
@@ -71,6 +78,7 @@ function conversaAberta(parcial: Partial<ConversaDoChamador> = {}): ConversaDoCh
     ultimaMensagemEm: null,
     apelidoDoOutro: null,
     chaveDaFotoDoOutro: null,
+    conexaoViva: true,
     ...parcial,
   };
 }
@@ -84,6 +92,8 @@ function bancada(estado: Estado = {}) {
   const eventos: AuditEvent[] = [];
   const listasVistas: { chamador: UserId; agora: Instant }[] = [];
   const conversasLidas: { conversa: ConversationId; chamador: UserId; agora: Instant }[] = [];
+  const aberturasPorConexao: AberturaPorConexao[] = [];
+  const evidenciasLidas: UserId[] = [];
 
   const conversa = estado.conversa === undefined ? undefined : conversaAberta(estado.conversa);
   const lista: readonly ConversaDoChamador[] =
@@ -102,6 +112,10 @@ function bancada(estado: Estado = {}) {
       return Promise.resolve();
     },
     porAviso: () => Promise.resolve(estado.conversaDoAviso ?? CONVERSA),
+    abrirPorConexao: (abertura) => {
+      aberturasPorConexao.push(abertura);
+      return Promise.resolve(estado.conexao);
+    },
     contarParaOSino: () => Promise.resolve(estado.naoLidasNoSino ?? 0),
     marcarListaVista: (chamador, agora) => {
       listasVistas.push({ chamador, agora });
@@ -179,7 +193,24 @@ function bancada(estado: Estado = {}) {
   };
 
   return {
-    servico: new ConversationService({ repositorio, fotos, ids, clock, trilha }),
+    servico: new ConversationService({
+      repositorio,
+      evidencias: {
+        evidenciasDaConta: (conta) => {
+          evidenciasLidas.push(conta);
+          return Promise.resolve({
+            emailVerifiedAt: estado.emailVerificado === false ? null : comoData(AGORA),
+            phoneVerifiedAt: null,
+          });
+        },
+      },
+      fotos,
+      ids,
+      clock,
+      trilha,
+    }),
+    aberturasPorConexao,
+    evidenciasLidas,
     gravadas,
     aberturas,
     retencoes,
@@ -999,5 +1030,148 @@ void describe('BICHUS-278 — a espécie do aviso chega ao banco', () => {
       'redaction_warning',
       'o aviso de dado retirado foi marcado como aviso de plaquinha/achado',
     );
+  });
+});
+
+/**
+ * A CONVERSA ENTRE CONEXÕES (cliente, 06/12/2026; `ADR-0035`).
+ *
+ * O recorte de QUEM pode abrir mora na cláusula `WHERE` do repositório, e é medido
+ * em `abertura-por-conexao-na-clausula-where.test.ts` e na integração. Aqui mora o
+ * que o SERVIÇO decide: a exigência de canal, a ordem dela, o 404 do recorte que
+ * não deixou passar, a trilha só na criação, e o estado só leitura.
+ */
+void describe('a conversa entre conexões: abrir, reabrir e o que o serviço decide', () => {
+  const DE_CONEXAO: Partial<ConversaDoChamador> = {
+    origem: 'connection',
+    foundReportId: null,
+    petDisplayName: null,
+    caseId: null,
+    nomeDoTutor: 'Leandro Panegassi',
+    nomeDoAchador: 'Marina Souza',
+  };
+
+  void it('abrir pela primeira vez devolve a conversa, `criada`, e grava a trilha', async () => {
+    const { servico, eventos, aberturasPorConexao, conversasLidas } = bancada({
+      conexao: { id: CONVERSA, criada: true },
+      conversa: DE_CONEXAO,
+    });
+    const r = await servico.abrirPorConexao('marina-souza', chamador(TUTOR), PAGINA);
+    assert.equal(r.criada, true);
+    assert.equal(r.conversa.origem, 'connection');
+    assert.equal(r.conversa.status, 'open');
+    assert.deepEqual(aberturasPorConexao.map((a) => [a.chamador, a.apelido]), [
+      [TUTOR, 'marina-souza'],
+    ]);
+    const abertas = eventos.filter((e) => e.action === 'conversation.opened');
+    assert.equal(abertas.length, 1);
+    assert.deepEqual(abertas[0]?.metadata, { origin: 'connection' });
+    assert.equal(conversasLidas.length, 1, 'abrir é ler: a conversa sai marcada como lida');
+  });
+
+  void it('reabrir devolve a MESMA conversa, sem `criada` e sem trilha nova', async () => {
+    const { servico, eventos } = bancada({
+      conexao: { id: CONVERSA, criada: false },
+      conversa: DE_CONEXAO,
+    });
+    const r = await servico.abrirPorConexao('marina-souza', chamador(TUTOR), PAGINA);
+    assert.equal(r.criada, false);
+    assert.equal(r.conversa.id, CONVERSA);
+    assert.equal(eventos.filter((e) => e.action === 'conversation.opened').length, 0);
+  });
+
+  void it('o recorte que não deixa passar vira 404, e nada é gravado', async () => {
+    const { servico, eventos } = bancada({ conexao: undefined, conversa: DE_CONEXAO });
+    await assert.rejects(
+      () => servico.abrirPorConexao('quem-nao-e-conexao', chamador(TUTOR), PAGINA),
+      (erro: unknown) => {
+        assert.ok(erro instanceof AppError);
+        assert.equal(erro.status, 404);
+        return true;
+      },
+    );
+    assert.equal(eventos.length, 0);
+  });
+
+  void it('sem canal verificado: 409 ANTES do recorte, que nem chega a ser consultado', async () => {
+    const { servico, aberturasPorConexao } = bancada({
+      emailVerificado: false,
+      conexao: { id: CONVERSA, criada: true },
+      conversa: DE_CONEXAO,
+    });
+    await assert.rejects(
+      () => servico.abrirPorConexao('marina-souza', chamador(TUTOR), PAGINA),
+      (erro: unknown) => {
+        assert.ok(erro instanceof AppError);
+        assert.equal(erro.problemType, 'contact-channel-unverified');
+        assert.equal(erro.status, 409);
+        return true;
+      },
+    );
+    assert.equal(
+      aberturasPorConexao.length,
+      0,
+      'o 409 dependeria do apelido se o recorte viesse antes: viraria oráculo de conexão',
+    );
+  });
+
+  void it('enviar na conversa de CONEXÃO sem canal verificado: 409, e nada é gravado', async () => {
+    const { servico, gravadas } = bancada({ emailVerificado: false, conversa: DE_CONEXAO });
+    await assert.rejects(
+      () => servico.enviar(CONVERSA, 'Oi, Marina!', chamador(TUTOR)),
+      (erro: unknown) => {
+        assert.ok(erro instanceof AppError);
+        assert.equal(erro.problemType, 'contact-channel-unverified');
+        return true;
+      },
+    );
+    assert.equal(gravadas.length, 0);
+  });
+
+  void it('a conversa do ACHADO continua livre: sem canal verificado, a mensagem entra', async () => {
+    const { servico, gravadas, evidenciasLidas } = bancada({
+      emailVerificado: false,
+      conversa: { papelDoChamador: 'finder' },
+    });
+    await servico.enviar(CONVERSA, 'Ela está comigo.', chamador(ACHADOR));
+    assert.equal(gravadas.length, 1);
+    assert.equal(evidenciasLidas.length, 0, 'a conversa do achado nem consulta as evidências');
+  });
+
+  void it('conexão desfeita ou bloqueio entre os dois: `closed`, e enviar responde 410', async () => {
+    const { servico, gravadas } = bancada({ conversa: { ...DE_CONEXAO, conexaoViva: false } });
+    const lida = await servico.buscar(CONVERSA, chamador(TUTOR), PAGINA);
+    assert.equal(lida.status, 'closed', 'o mesmo valor para desfeita e bloqueio: sem oráculo');
+    await assert.rejects(
+      () => servico.enviar(CONVERSA, 'Oi?', chamador(TUTOR)),
+      (erro: unknown) => {
+        assert.ok(erro instanceof AppError);
+        assert.equal(erro.status, 410);
+        return true;
+      },
+    );
+    assert.equal(gravadas.length, 0);
+  });
+
+  void it('na conversa do ACHADO, `conexaoViva` falso não fecha nada', async () => {
+    const { servico } = bancada({ conversa: { conexaoViva: false } });
+    const lida = await servico.buscar(CONVERSA, chamador(TUTOR), PAGINA);
+    assert.equal(lida.status, 'open', 'o bloqueio entre pessoas não fecha o canal do pet achado');
+  });
+
+  void it('conta desabilitada do outro lado: `closed`, e o rótulo neutro é o da conexão', async () => {
+    const { servico } = bancada({ conversa: { ...DE_CONEXAO, achadorDesabilitado: true } });
+    const lida = await servico.buscar(CONVERSA, chamador(TUTOR), PAGINA);
+    assert.equal(lida.status, 'closed');
+    const outro = lida.participants.find((p) => p.role === 'finder');
+    assert.equal(outro?.displayName, 'Conexão', 'ninguém achou pet nenhum numa conversa de conexão');
+  });
+
+  void it('a conversa de conexão não promete foto ao outro lado', async () => {
+    const { servico } = bancada({ conversa: DE_CONEXAO });
+    const lida = await servico.buscar(CONVERSA, chamador(TUTOR), PAGINA);
+    assert.equal(lida.fotoAlcancaOutroLado, false);
+    assert.equal(lida.foundReportId, null);
+    assert.equal(lida.petDisplayName, null);
   });
 });

@@ -250,6 +250,17 @@ export const problemas = {
       nextAction: 'verify_email',
     }),
 
+  /**
+   * 409. Conversar com uma conexão exige canal de contato verificado (cliente,
+   * 02/11/2026, `conversa_entre_pessoas`). Só na conversa de CONEXÃO: a do achado é
+   * livre do início ao fim.
+   */
+  canalDeContatoNaoVerificadoParaConversa: (): AppError =>
+    new AppError('contact-channel-unverified', 'Confirme seu e-mail para mandar mensagem', {
+      detail: 'Conversar com suas conexões pede um contato confirmado. Confirme seu e-mail e tente de novo.',
+      nextAction: 'verify_email',
+    }),
+
   /** 409. Nenhum canal de contato verificado, na sugestão de entrada do `Perto`. */
   canalDeContatoNaoVerificadoParaSugestao: (): AppError =>
     new AppError('contact-channel-unverified', 'Confirme seu e-mail para sugerir um lugar', {

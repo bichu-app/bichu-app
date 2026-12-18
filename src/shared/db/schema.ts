@@ -817,12 +817,22 @@ export type MotivoDeEncerramentoDaConversa = 'case_closed' | 'pet_returned' | 'r
 export type MotivoDeRetencao = 'message_volume' | 'serial_finder';
 
 /** BICHUS-43. A conversa mediada, que nasce de um aviso e de nada mais. */
+/** As duas origens de conversa (`conversations_origin_conhecida`). */
+export type OrigemDaConversa = 'found_report' | 'connection';
+
 export interface ConversationsTable {
   /** UUIDv7 gerado pela aplicação. */
   id: string;
-  /** A origem, e a única. `UNIQUE`: um aviso, uma conversa. */
-  found_report_id: string;
-  pet_id: string;
+  /**
+   * De onde a conversa nasceu (`20261218000001`). `found_report` exige aviso e pet;
+   * `connection` não tem nenhum dos dois, e ali `tutor_user_id`/`finder_user_id`
+   * são as POSIÇÕES do par ordenado (menor id, maior id).
+   */
+  origin: Generated<OrigemDaConversa>;
+  /** O aviso da conversa do achado. `UNIQUE`: um aviso, uma conversa. Nulo na de conexão. */
+  found_report_id: string | null;
+  /** Nulo na conversa de conexão, que não é sobre pet. */
+  pet_id: string | null;
   /** Nulo quando a plaquinha foi escaneada sem caso aberto. */
   case_id: string | null;
   /** Desnormalizado de `pets.owner_user_id`: é o predicado do ADR-0021. */

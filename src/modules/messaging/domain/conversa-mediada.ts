@@ -1,6 +1,15 @@
 /** Os dois lados humanos, mais o Bichu falando. */
 export type Papel = 'tutor' | 'finder' | 'system';
 
+/**
+ * De onde a conversa nasceu (`Conversation.origin`, migração `20261218000001`).
+ *
+ * `found_report`: o aviso de quem achou o pet. `connection`: aberta por uma das
+ * duas pessoas de uma conexão aceita (cliente, 06/12/2026). Na de conexão os
+ * papéis `tutor`/`finder` são POSIÇÕES do par ordenado, e não papéis de produto.
+ */
+export type OrigemDaConversa = 'found_report' | 'connection';
+
 /** Os três valores que o contrato declara em `Conversation.status`. */
 export type EstadoDaConversa = 'open' | 'blocked' | 'closed';
 
@@ -13,6 +22,14 @@ export interface SinaisDeEstado {
   readonly casoEncerrado: boolean;
   /** Um dos dois lados desabilitou a conta (17/10). */
   readonly participanteDesabilitado: boolean;
+  /**
+   * **Só na conversa de conexão:** a conexão deixou de estar aceita, ou há bloqueio
+   * entre os dois em qualquer sentido. Sai da consulta (`conexao_viva`), e não de
+   * um `if`. Sempre `false` na conversa do achado, que o bloqueio entre pessoas
+   * NÃO fecha (`20261018000031`: cortar o canal de um caso aberto pode custar o
+   * animal).
+   */
+  readonly conexaoInterrompida: boolean;
 }
 
 /**
@@ -22,6 +39,12 @@ export interface SinaisDeEstado {
  */
 export function estadoDaConversa(sinais: SinaisDeEstado): EstadoDaConversa {
   if (sinais.participanteDesabilitado) return 'closed';
+  /*
+   * `closed`, e não `blocked`, de propósito: desfazer a conexão não avisa ninguém e
+   * bloquear é silencioso. Um valor por motivo contaria ao outro lado o que
+   * aconteceu, então os dois saem com o mesmo valor que a conta desabilitada.
+   */
+  if (sinais.conexaoInterrompida) return 'closed';
   if (sinais.encerradaEm !== null || sinais.casoEncerrado) return 'closed';
   if (sinais.bloqueadaEm !== null) return 'blocked';
   return 'open';
@@ -54,7 +77,19 @@ export interface ParticipanteVisivel {
   readonly photoKey: string | null;
 }
 
+/** Os rótulos neutros de quem não tem nome a mostrar, por origem. */
+const ROTULOS_NEUTROS: Readonly<Record<OrigemDaConversa, { tutor: string; finder: string }>> = {
+  found_report: { tutor: 'Tutor', finder: 'Quem achou' },
+  /*
+   * Na conversa de conexão ninguém achou pet nenhum: `tutor` e `finder` são as
+   * posições do par. O rótulo diz a relação, e não um papel que não existe ali.
+   */
+  connection: { tutor: 'Conexão', finder: 'Conexão' },
+};
+
 export interface NomesDaConversa {
+  /** De onde a conversa nasceu: decide o rótulo neutro. */
+  readonly origem: OrigemDaConversa;
   /** `users.display_name` do tutor, como ele cadastrou. */
   readonly nomeDoTutor: string | null;
   /** `found_reports.finder_display_name`, opcional por desenho do produto. */
@@ -85,15 +120,16 @@ export function participantesVisiveis(nomes: NomesDaConversa): readonly Particip
     papel === nomes.papelDoChamador
       ? { handle: null, photoKey: null }
       : { handle: nomes.apelidoDoOutro, photoKey: nomes.chaveDaFotoDoOutro };
+  const rotulos = ROTULOS_NEUTROS[nomes.origem];
   return [
     {
       role: 'tutor',
-      displayName: primeiroNomeOuApelido(tutor, 'Tutor'),
+      displayName: primeiroNomeOuApelido(tutor, rotulos.tutor),
       ...doOutro('tutor'),
     },
     {
       role: 'finder',
-      displayName: primeiroNomeOuApelido(achador, 'Quem achou'),
+      displayName: primeiroNomeOuApelido(achador, rotulos.finder),
       ...doOutro('finder'),
     },
   ];

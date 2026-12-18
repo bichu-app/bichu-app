@@ -47,6 +47,8 @@ void main() {
           'id': '018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f',
           'email': 'marina@exemplo.com.br',
           'email_verified': true,
+          // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+          'handle': 'marina-teste',
         },
       }),
       status,
@@ -129,6 +131,8 @@ void main() {
       // rodape fica bloqueado sem ele. Sem esta linha o cadastro nao sai e o
       // caso deixa de medir o que ele existe para medir.
       await tester.enterText(find.byType(TextField).at(0), 'Marina Prado');
+      // O apelido, obrigatorio no cadastro desde 18/12/2026.
+      await tester.enterText(find.byType(TextField).at(1), 'marina-prado');
       // A F1.1 GANHOU DOIS CAMPOS EM 18/10/2026, e os indices andaram: a ordem
       // e Nome(0), Apelido(1), Data de nascimento(2), E-mail(3), Senha(4).
       // A data e OBRIGATORIA e bloqueia o botao enquanto estiver incompleta,

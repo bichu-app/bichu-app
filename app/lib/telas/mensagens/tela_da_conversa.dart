@@ -9,6 +9,8 @@ import '../../api/conversas_api.dart';
 import '../../api/envio_de_foto.dart';
 import '../../widgets/recorte_de_imagem.dart';
 import '../../api/modelos_conversa.dart';
+import '../../api/problem.dart';
+import '../../roteamento/saida_da_mensagem.dart';
 import '../../dispositivo/camera_e_galeria.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
@@ -97,6 +99,11 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
   bool _faltaConta = false;
 
   String? _falhaDeEnvio;
+
+  /// A falha de envio foi `409 contact-channel-unverified` (conversa de
+  /// conexao, 18/12/2026): a saida da faixa e confirmar o e-mail, e nao tentar
+  /// de novo, que daria a mesma recusa.
+  MensagemDeErro? _envioPedeEmail;
 
   bool _emLeitura = false;
 
@@ -368,6 +375,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     setState(() {
       _enviando = true;
       _falhaDeEnvio = null;
+      _envioPedeEmail = null;
     });
 
     try {
@@ -424,6 +432,13 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
         if (conversaNaoAceitaMais(falha.problem)) {
           _emLeitura = true;
           _falhaDeEnvio = null;
+        } else if (falha.tipo == ProblemTipo.canalDeContatoNaoVerificado) {
+          final mensagem = MensagensDeErro.de(
+            falha,
+            acaoEmCurso: AcaoEmCurso.mandarMensagem,
+          );
+          _envioPedeEmail = mensagem;
+          _falhaDeEnvio = mensagem.texto;
         } else {
           _falhaDeEnvio = TextosDasMensagens.naoFoiEnviada;
         }
@@ -555,12 +570,28 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
             ),
           ),
         if (falhaDeEnvio != null)
-          FaixaDeAviso(
-            texto: falhaDeEnvio,
-            rotuloDaAcao: MensagensDeErro.tentarDeNovo,
-            aoTocarNaAcao: _enviar,
-          ),
+          _faixaDeFalhaDeEnvio(falhaDeEnvio),
       ],
+    );
+  }
+
+  Widget _faixaDeFalhaDeEnvio(String texto) {
+    final pedeEmail = _envioPedeEmail;
+    if (pedeEmail != null) {
+      // A saida e resolvida NO TOQUE, e nao no desenho: `saidaDaMensagem` le o
+      // `Escopo` para achar o e-mail de quem esta usando o app.
+      return FaixaDeAviso(
+        texto: texto,
+        rotuloDaAcao: pedeEmail.acao,
+        aoTocarNaAcao: pedeEmail.acao == null
+            ? null
+            : () => saidaDaMensagem(context, pedeEmail)?.call(),
+      );
+    }
+    return FaixaDeAviso(
+      texto: texto,
+      rotuloDaAcao: MensagensDeErro.tentarDeNovo,
+      aoTocarNaAcao: _enviar,
     );
   }
 

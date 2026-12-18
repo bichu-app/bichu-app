@@ -11,14 +11,22 @@ import 'package:http/testing.dart';
 
 import 'ajuda_de_tela.dart';
 
-/// F1.1 — o **apelido (`@`)**, que e OPCIONAL no cadastro.
+/// F1.1 — o **apelido (`@`)**, OBRIGATORIO no cadastro desde 18/12/2026.
+///
+/// ## 18/12/2026: OBRIGATORIO NA TELA, AINDA OPCIONAL NO CONTRATO
+///
+/// O cliente escolheu a opcao (a): *"segue com a opcao a"*, apelido obrigatorio
+/// e quem nao tem e convidado a criar um ao abrir o app (ADR-0035, adendo). A
+/// TELA passa a exigir; o contrato mantem `handle` fora de `required` porque o
+/// app 1.0.0 publicado cria conta sem a chave. O historico de 18/10 fica abaixo.
+///
 ///
 /// ## A decisao, nas palavras do cliente (18/10/2026)
 ///
 /// *"o apelido esta livre, vai estar no cadastro do usuario e na pagina de
 /// edicao do perfil"*.
 ///
-/// ## OPCIONAL, E ESSA FOI A DECISAO QUE ESTA TAREFA TOMOU
+/// ## ATE 18/12/2026: OPCIONAL, E ESSA FOI A DECISAO QUE AQUELA TAREFA TOMOU
 ///
 /// Ele disse que o apelido **esta** no cadastro, nao que e exigido. Tres
 /// razoes para nao entrar em `required`, e as tres estao medidas no relatorio:
@@ -33,8 +41,8 @@ import 'ajuda_de_tela.dart';
 ///    so no envio. Exigi-lo transformaria "achar um apelido livre" em
 ///    pre-requisito para ter conta.
 ///
-/// **O caso que guarda essa decisao e o primeiro deste arquivo**: cadastro SEM
-/// apelido cria conta e o corpo nao carrega a chave.
+/// O caso que guardava essa decisao (cadastro SEM apelido cria conta) virou o
+/// contrario em 18/12/2026: cadastro sem apelido nao sai da tela.
 ///
 /// ## O QUE NAO ESTA AQUI, E ONDE ISSO E MEDIDO
 ///
@@ -283,7 +291,7 @@ void main() {
     });
   });
 
-  group('a tela de criar conta: apelido OPCIONAL', () {
+  group('a tela de criar conta: apelido OBRIGATORIO', () {
     const String urlBase = 'http://localhost:3000';
     const String versao = '2026-09-17';
 
@@ -297,6 +305,7 @@ void main() {
             'id': '018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f',
             'email': 'marina@exemplo.com.br',
             'email_verified': false,
+            'handle': 'maria-silva',
           },
         }),
         201,
@@ -305,6 +314,8 @@ void main() {
     }
 
     late List<Map<String, dynamic>> cadastros;
+    bool tomado = false;
+    tearDown(() => tomado = false);
 
     Future<void> abrirCriarConta(WidgetTester tester) async {
       cadastros = <Map<String, dynamic>>[];
@@ -321,6 +332,26 @@ void main() {
           clienteHttp: MockClient((req) async {
             if (req.url.path.endsWith('/auth/register')) {
               cadastros.add(jsonDecode(req.body) as Map<String, dynamic>);
+              if (tomado) {
+                return http.Response(
+                  jsonEncode(<String, dynamic>{
+                    'type': 'https://api.bichu.app/problems/validation-failed',
+                    'title': 'Dados invalidos',
+                    'status': 400,
+                    'errors': <Map<String, dynamic>>[
+                      <String, dynamic>{
+                        'field': 'handle',
+                        'code': 'taken',
+                        'message': 'Esse apelido já está em uso. Escolha outro.',
+                      },
+                    ],
+                  }),
+                  400,
+                  headers: <String, String>{
+                    'content-type': 'application/problem+json; charset=utf-8',
+                  },
+                );
+              }
               return sessaoCriada();
             }
             return http.Response('{}', 404);
@@ -360,12 +391,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// O rotulo diz que o campo e opcional, e isso e verdade. Campo que PARECE
-    /// obrigatorio e nao e foi exatamente o defeito do `Nome` antes de 18/10.
-    testWidgets('o campo existe e o rotulo diz `(opcional)`', (tester) async {
+    /// O rotulo NAO diz `(opcional)`: desde 18/12/2026 o campo e exigido.
+    testWidgets('o campo existe, e o rotulo nao diz mais `(opcional)`', (tester) async {
       await abrirCriarConta(tester);
 
-      expect(find.text('Apelido (opcional)'), findsOneWidget);
+      expect(find.text('Apelido'), findsOneWidget);
+      expect(find.text('Apelido (opcional)'), findsNothing);
       // O exemplo mora DENTRO do campo, e nao numa linha de apoio acima.
       expect(find.text('maria-silva'), findsOneWidget);
       expect(
@@ -375,13 +406,11 @@ void main() {
       );
     });
 
-    /// ISCA QUE GUARDA A DECISAO DE "OPCIONAL": cadastro **sem** apelido cria
-    /// conta, e o corpo **nao carrega a chave**.
+    /// ISCA DO OBRIGATORIO: cadastro **sem** apelido nao sai da tela.
     ///
-    /// Desligada: pondo `handle` em `required` no contrato, ou fazendo a tela
-    /// cobrar o campo, este caso reprova. Ele e o que diz que apelido nulo nao
-    /// quebra o cadastro -- que e o estado das 7 contas de hml.
-    testWidgets('SEM apelido o cadastro sai, e a chave nao vai no corpo',
+    /// Desligada: voltando a guarda de `_criarConta` para "so confere quando
+    /// nao esta vazio", este caso reprova em `cadastros`.
+    testWidgets('SEM apelido o cadastro nao sai, e a tela pede o apelido',
         (tester) async {
       await abrirCriarConta(tester);
       await preencher(tester, '');
@@ -389,20 +418,27 @@ void main() {
       await tester.tap(botaoCriarConta);
       await tester.pumpAndSettle();
 
+      expect(cadastros, isEmpty);
+      expect(find.text('Escolha um apelido.'), findsOneWidget);
+    });
+
+    /// O apelido tomado so e descoberto no envio: a recusa do servidor volta
+    /// NO CAMPO, com as tres sugestoes, e nao numa faixa generica.
+    testWidgets('apelido em uso: a recusa do servidor volta no campo', (tester) async {
+      tomado = true;
+      await abrirCriarConta(tester);
+      await preencher(tester, 'maria-silva');
+
+      await tester.tap(botaoCriarConta);
+      await tester.pumpAndSettle();
+
+      expect(cadastros, hasLength(1));
       expect(
-        cadastros,
-        hasLength(1),
-        reason:
-            'o apelido e OPCIONAL: exigi-lo transformaria "achar um apelido '
-            'livre" em pre-requisito para ter conta, e contradiria o desenho '
-            'fechado, que diz que nenhum fluxo obriga a escolher',
-      );
-      expect(
-        cadastros.single.containsKey('handle'),
-        isFalse,
-        reason:
-            'a chave nao pode ir no corpo quando nao ha apelido: `Handle` nao e '
-            '`nullable` no contrato, e `handle: null` seria recusado pelo schema',
+        find.text(
+          'Esse apelido já está em uso. Escolha outro. '
+          'Tente maria-silva-01, maria-silva-oi, maria-silva-10.',
+        ),
+        findsOneWidget,
       );
     });
 

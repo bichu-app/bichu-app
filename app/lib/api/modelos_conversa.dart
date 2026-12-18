@@ -24,6 +24,31 @@ enum EstadoDaConversa {
   }
 }
 
+/// `#/components/schemas/Conversation/properties/origin` do contrato
+/// (18/12/2026): de onde a conversa nasceu.
+enum OrigemDaConversa {
+  /// Do aviso de quem achou o pet. E a unica origem que existia ate 18/12, e e
+  /// por isso o padrao quando o servidor (antigo) nao manda o campo.
+  achado('found_report'),
+
+  /// Aberta por uma das duas pessoas de uma conexao aceita (decisao do cliente
+  /// de 06/12/2026). Nao tem pet, nem aviso, nem foto na mensagem.
+  conexao('connection');
+
+  const OrigemDaConversa(this.codigo);
+
+  final String codigo;
+
+  /// Valor desconhecido cai em [achado]: e a origem que este build ja sabia
+  /// desenhar inteira, com pet e foto.
+  static OrigemDaConversa porCodigo(Object? codigo) {
+    for (final o in OrigemDaConversa.values) {
+      if (o.codigo == codigo) return o;
+    }
+    return OrigemDaConversa.achado;
+  }
+}
+
 /// `#/components/schemas/Message/properties/sender_role` do contrato.
 enum PapelNaConversa {
   tutor('tutor'),
@@ -184,11 +209,12 @@ class MensagemDaConversa {
 class Conversa {
   const Conversa({
     required this.id,
-    required this.petDisplayName,
     required this.status,
     required this.participants,
     required this.messages,
     required this.unread,
+    this.petDisplayName,
+    this.origem = OrigemDaConversa.achado,
     this.papelDoChamador = PapelNaConversa.tutor,
     this.fotoAlcancaOOutroLado = true,
     this.caseId,
@@ -207,7 +233,14 @@ class Conversa {
   /// `found_report_id`: o aviso de achado de que esta conversa nasceu.
   final String? foundReportId;
 
-  final String petDisplayName;
+  /// `pet_display_name`. **Nulo na conversa de conexao**, que nao e sobre pet.
+  final String? petDisplayName;
+
+  /// `origin` do contrato.
+  final OrigemDaConversa origem;
+
+  /// A conversa e entre duas conexoes, e nao a do achado.
+  bool get ehDeConexao => origem == OrigemDaConversa.conexao;
 
   final EstadoDaConversa status;
 
@@ -235,6 +268,10 @@ class Conversa {
   final bool fotoAlcancaOOutroLado;
 
   /// `viewer_role`: **QUAL DOS DOIS LADOS e quem esta usando o app.**
+  ///
+  /// Na conversa de conexao os valores `tutor` e `finder` sao so POSICOES: a
+  /// tela le este campo para saber qual lado e o seu, e nunca escreve "tutor"
+  /// nem "quem achou" ali.
   final PapelNaConversa papelDoChamador;
 
   /// O outro lado, para o titulo da conversa e para a marca neutra.
@@ -263,7 +300,9 @@ class Conversa {
       id: id,
       caseId: caso is String ? caso : null,
       foundReportId: aviso is String && aviso.isNotEmpty ? aviso : null,
-      petDisplayName: nomeDoPet is String ? nomeDoPet : '',
+      petDisplayName:
+          nomeDoPet is String && nomeDoPet.trim().isNotEmpty ? nomeDoPet : null,
+      origem: OrigemDaConversa.porCodigo(bruto['origin']),
       status: estado,
       nextCursor: cursor is String ? cursor : null,
       unread: bruto['unread'] == true,

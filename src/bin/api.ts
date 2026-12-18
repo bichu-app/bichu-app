@@ -439,6 +439,7 @@ export async function main(): Promise<void> {
 
   const conversas = new ConversationService({
     repositorio: criarConversationRepository(db),
+    evidencias: evidenciasDeCanal,
     fotos: criarFotoDaConversa(db),
     ids,
     clock: systemClock,

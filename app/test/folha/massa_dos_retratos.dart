@@ -16,6 +16,8 @@
 // registrado, encontrei este pet, pet da tag) tambem moram aqui: sao montados
 // pelos MESMOS `doJson` que o app usa ao ler a resposta do servidor.
 
+import 'dart:convert';
+
 import 'package:bichu/api/modelos_achado.dart';
 import 'package:bichu/api/modelos_caso.dart';
 import 'package:bichu/api/modelos_perdido.dart';
@@ -35,6 +37,26 @@ import 'massa_da_casca.dart';
 
 /// O id da conversa aberta no retrato 31, o mesmo da primeira linha da lista.
 const String idDaConversa = 'c-1';
+
+/// O id da CONVERSA ENTRE CONEXOES (18/12/2026), aberta no retrato 39.
+const String idDaConversaDeConexao = 'c-conexao';
+
+/// Os recortes dos retratos da conversa entre conexoes. O gerador os poe de
+/// volta no padrao antes de cada retrato.
+///
+/// [retratoSemConexoes]: `GET /v1/connections` vazio (a escolha sem ninguem).
+/// [retratoListaComConexao]: a lista de conversas com a de conexao no topo.
+bool retratoSemConexoes = false;
+bool retratoListaComConexao = false;
+
+/// Os recortes da escolha do apelido (apelido obrigatorio, 18/12/2026).
+///
+/// [retratoSemApelido]: a conta da massa sem apelido, na sessao E em
+/// `GET /v1/me` (senao a tela le o servidor e libera a pessoa).
+/// [retratoApelidoTomado]: `PATCH /v1/me` recusa o apelido como em uso, com o
+/// mesmo corpo que o servidor monta em `recusaDeApelidoTomado`.
+bool retratoSemApelido = false;
+bool retratoApelidoTomado = false;
 
 /// O e-mail da conta da massa, para a tela de verificacao.
 const String emailDaConta = 'marina@exemplo.com.br';
@@ -458,6 +480,59 @@ Map<String, dynamic> _conexoes() => <String, dynamic>{
   'limit': 20,
 };
 
+Map<String, dynamic> _conversaDeConexao({bool comMensagens = true}) =>
+    <String, dynamic>{
+      'id': idDaConversaDeConexao,
+      'origin': 'connection',
+      'status': 'open',
+      'viewer_role': 'tutor',
+      'photo_reaches_other_side': false,
+      'participants': <Map<String, dynamic>>[
+        _participante('tutor', 'Marina Duarte'),
+        _participante('finder', 'Luana Prado', apelido: 'luana-prado'),
+      ],
+      'messages': comMensagens
+          ? <Map<String, dynamic>>[
+              _mensagem(
+                'mc-1',
+                'finder',
+                'Oi, Marina! Vamos levar os cachorros juntos no parque domingo?',
+                '2026-12-18T09:10:00Z',
+              ),
+              _mensagem(
+                'mc-2',
+                'tutor',
+                'Vamos sim! Às 9h na entrada da Praça Pôr do Sol?',
+                '2026-12-18T09:14:00Z',
+              ),
+              _mensagem(
+                'mc-3',
+                'finder',
+                'Fechado. Levo a guia extra e água para eles.',
+                '2026-12-18T09:15:00Z',
+              ),
+            ]
+          : <Map<String, dynamic>>[],
+      'unread': !comMensagens,
+      'last_message_preview': 'Fechado. Levo a guia extra e água para eles.',
+      'last_message_at': '2026-12-18T09:15:00Z',
+      'next_cursor': null,
+    };
+
+Map<String, dynamic> _listaComConexao() {
+  final lista = conversas();
+  final itens = <Map<String, dynamic>>[
+    _conversaDeConexao(comMensagens: false),
+    ...(lista['items'] as List<dynamic>).cast<Map<String, dynamic>>(),
+  ];
+  return <String, dynamic>{
+    ...lista,
+    'items': itens,
+    'unread_count': (lista['unread_count'] as int) + 1,
+    'total': itens.length,
+  };
+}
+
 Map<String, dynamic> _pedidos(bool recebidos) => <String, dynamic>{
   'items': recebidos
       ? <Map<String, dynamic>>[
@@ -685,10 +760,50 @@ http.Response? _responder(String metodo, String caminho, http.Request req) {
       'qr_png_url': '$urlBaseDeTeste/v1/pets/$idDoPet/tags/tag-1/qr.png',
     }, status: 201);
   }
+  if (retratoSemApelido && caminho == '/v1/me') {
+    if (metodo == 'PATCH' && retratoApelidoTomado) {
+      return http.Response(
+        jsonEncode(<String, dynamic>{
+          'type': 'https://api.bichu.app/problems/validation-failed',
+          'title': 'Dados invalidos',
+          'status': 400,
+          'errors': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'field': 'handle',
+              'code': 'taken',
+              'message': 'Esse apelido já está em uso. Escolha outro.',
+            },
+          ],
+        }),
+        400,
+        headers: const <String, String>{
+          'content-type': 'application/problem+json; charset=utf-8',
+        },
+      );
+    }
+    if (metodo == 'GET') {
+      return json200(<String, dynamic>{...me()}..remove('handle'));
+    }
+  }
   if (metodo != 'GET') return null;
   switch (caminho) {
     case '/v1/connections':
-      return json200(_conexoes());
+      return json200(
+        retratoSemConexoes
+            ? <String, dynamic>{
+                'items': <dynamic>[],
+                'total': 0,
+                'page': 1,
+                'limit': 20,
+              }
+            : _conexoes(),
+      );
+    case '/v1/conversations':
+      // Sem o recorte, a lista e a da rede da casca.
+      if (!retratoListaComConexao) return null;
+      return json200(_listaComConexao());
+    case '/v1/conversations/$idDaConversaDeConexao':
+      return json200(_conversaDeConexao());
     case '/v1/connections/requests':
       final direcao = req.url.queryParameters['direction'];
       return json200(_pedidos(direcao == null || direcao == 'received'));
