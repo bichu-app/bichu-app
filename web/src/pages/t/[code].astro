@@ -7,7 +7,7 @@ import Icone from '../../componentes/Icone.astro';
 import BotaoEnviar from '../../componentes/BotaoEnviar.astro';
 import RegistrarAchado from '../../componentes/RegistrarAchado.astro';
 import ProcurarCodigo from '../../componentes/ProcurarCodigo.astro';
-import Lojas from '../../componentes/Lojas.astro';
+import ConviteApp from '../../componentes/ConviteApp.astro';
 import ScriptDeEnvio from '../../componentes/ScriptDeEnvio.astro';
 import ContatoDoAchador from '../../componentes/ContatoDoAchador.astro';
 import { clienteDaApi, executar } from '../../api/chamar.ts';
@@ -20,7 +20,7 @@ import {
   type ErroDoContato,
 } from '../../dominio/contato-do-achador.ts';
 import { TAG, CONSENTIMENTO_DO_ACHADOR } from '../../conteudo/tag.ts';
-import { AVISO_RECOMPENSA } from '../../conteudo/comum.ts';
+import { AVISO_RECOMPENSA, CONVITE_APP } from '../../conteudo/comum.ts';
 import { COMUM_PUBLICO } from '../../conteudo/conta.ts';
 
 const codigo = Astro.params.code ?? '';
@@ -179,6 +179,13 @@ const correlacao = tela.tela === 'erro' ? tela.correlationId : null;
         </div>
       )}
       <p class="aviso-recompensa">{AVISO_RECOMPENSA}</p>
+      {/*
+        O CONVITE PARA O APP, por ultimo e secundario (18/12/2026): esta pagina
+        e o que abre quando o link da plaquinha chega a quem nao tem o app. O
+        aviso ao tutor vem antes e mora na barra de acao fixa, entao o convite
+        nao empurra o botao para baixo da dobra.
+      */}
+      <ConviteApp titulo={CONVITE_APP.titulo} texto={CONVITE_APP.texto} />
     </>
   )}
 
@@ -195,10 +202,7 @@ const correlacao = tela.tela === 'erro' ? tela.correlationId : null;
         {contatoDivulgado === false && <p class="estado__texto">{TAG.avisadoSemContato}</p>}
       </Estado>
       <p class="aviso-recompensa">{AVISO_RECOMPENSA}</p>
-      <div class="caixa convite-app">
-        <p>{TAG.conviteApp}</p>
-        <Lojas />
-      </div>
+      <ConviteApp texto={TAG.conviteApp} />
     </>
   )}
 

@@ -10,7 +10,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CODIGOS, ENCONTROS, SENHAS, TOKENS } from './mock/cenarios.mjs';
+import { CASOS, CODIGOS, ENCONTROS, SENHAS, TOKENS } from './mock/cenarios.mjs';
 
 const PAGINAS = resolve(dirname(fileURLToPath(import.meta.url)), '../src/pages');
 
@@ -59,6 +59,18 @@ export const ROTAS_POR_PAGINA = {
     `/encontro/${ENCONTROS.foraDoAr}`,
     `/encontro/${ENCONTROS.lento}`,
     `/encontro/${ENCONTROS.tipoInesperado}`,
+  ],
+  // `/p/{shareToken}`: a pagina publica do caso de pet perdido (18/12/2026).
+  // Um estado por tela renderizada; o 400 do token curto desenha a do encerrado.
+  'p/[token].astro': [
+    `/p/${CASOS.aberto}`,
+    `/p/${CASOS.semFoto}`,
+    `/p/${CASOS.reencontrado}`,
+    `/p/${CASOS.encerrado}`,
+    `/p/${CASOS.muitasTentativas}`,
+    `/p/${CASOS.foraDoAr}`,
+    `/p/${CASOS.lento}`,
+    `/p/${CASOS.tipoInesperado}`,
   ],
   'robots.txt.ts': ['/robots.txt'],
   'sitemap.xml.ts': ['/sitemap.xml'],

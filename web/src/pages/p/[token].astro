@@ -1,0 +1,154 @@
+---
+/**
+ * A PAGINA PUBLICA DO CASO DE PET PERDIDO, `/p/{shareToken}` (18/12/2026).
+ *
+ * E o `share_url` que o servidor gera para o caso e o endereco do QR do cartaz
+ * (`LostCasePoster.short_url`). Com o app instalado, o link abre o app (App
+ * Links); sem ele, abre esta pagina, que mostra o caso e o convite para baixar
+ * o app. Le `getPublicLostCase` sem conta: ver `dominio/telas-do-caso.ts`.
+ *
+ * O mesmo padrao da pagina da plaquinha (`/t/[code].astro`): renderizada no
+ * servidor, `no-store` (a resposta da API varia com quem chama e o caso muda),
+ * sempre `noindex` (rota com token, fora do mapa do site), og generica sem o
+ * nome do pet, e a foto so da origem da midia, que e o que a CSP aceita.
+ */
+export const prerender = false;
+
+import Tag from '../../layouts/Tag.astro';
+import Estado from '../../componentes/Estado.astro';
+import Icone from '../../componentes/Icone.astro';
+import ConviteApp from '../../componentes/ConviteApp.astro';
+import { clienteDaApi, executar } from '../../api/chamar.ts';
+import type { Resultado } from '../../dominio/resultado.ts';
+import { telaDoCaso, type CasoPublico, type TelaDoCaso } from '../../dominio/telas-do-caso.ts';
+import { descricaoDoPet, desde, espera, frase } from '../../dominio/texto-do-pet.ts';
+import { origemDaMidia, fotoPermitida } from '../../dominio/midia.ts';
+import { CASO } from '../../conteudo/caso.ts';
+import { AVISO_RECOMPENSA, CONVITE_APP } from '../../conteudo/comum.ts';
+import { COMUM_PUBLICO } from '../../conteudo/conta.ts';
+
+const token = Astro.params.token ?? '';
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+let cliente: string | undefined;
+try {
+  cliente = Astro.clientAddress;
+} catch {
+  cliente = undefined;
+}
+const api = clienteDaApi(Astro.request, cliente);
+
+const resposta = await executar(() =>
+  api.GET('/public/lost-cases/{shareToken}', { params: { path: { shareToken: token } } }),
+);
+const tela: TelaDoCaso = telaDoCaso(resposta satisfies Resultado<CasoPublico>);
+Astro.response.status = tela.http;
+if (tela.http >= 500) Astro.response.headers.set('Retry-After', '10');
+
+const midia = origemDaMidia(process.env.MEDIA_PUBLIC_BASE_URL);
+if (midia) Astro.csp?.insertDirective(`img-src 'self' ${midia}`);
+
+const caso = tela.tela === 'caso' ? tela.caso : null;
+const nome = caso?.pet_display_name ?? '';
+const foto = caso ? fotoPermitida(caso.photo_url, midia) : null;
+if (caso?.photo_url && !foto) {
+  process.stderr.write(`${JSON.stringify({ ts: new Date().toISOString(), aviso: 'foto do pet fora de MEDIA_PUBLIC_BASE_URL; mostrada como sem foto', rota: '/p/' })}\n`);
+}
+const perdidoDesde = caso ? desde(caso.lost_since) : null;
+const relato = frase(caso?.description);
+const cuidados = frase(caso?.care_notes);
+const regiao = caso ? (caso.area_label?.trim() || CASO.semRegiao) : '';
+const correlacao = tela.tela === 'erro' ? tela.correlationId : null;
+---
+<Tag titulo={CASO.tituloDaPagina} descricao={CASO.descricaoDaPagina}>
+  {caso && (
+    <>
+      <div class="faixa-perdido" role="note">
+        <Icone nome="info" />
+        <p class="faixa-perdido__titulo">{CASO.perdidoTitulo}</p>
+        <p class="faixa-perdido__texto">{CASO.perdidoTexto(nome, perdidoDesde)}</p>
+      </div>
+      <section class="pet" aria-labelledby="pet-nome">
+        {foto && <img class="pet__foto" src={foto} alt={CASO.altFoto(nome)} width="256" height="282" fetchpriority="high" />}
+        <h1 class="pet__nome" id="pet-nome">{nome}</h1>
+        <p class="pet__sinais">{descricaoDoPet(caso)}</p>
+        {!foto && <p class="pet__sinais">{CASO.semFoto}</p>}
+        <p class="pet__regiao">
+          <Icone nome="location_on" />
+          <span><span class="sr-only">{CASO.regiaoRotulo}: </span>{regiao}</span>
+        </p>
+      </section>
+      {/*
+        O convite logo depois do pet, na ordem do app (o botao "Encontrei este
+        animal" vem depois do nome): aqui ele E a acao, porque avisar que viu
+        exige conta, e a conta e do app.
+      */}
+      <ConviteApp titulo={CASO.conviteTitulo(nome)} texto={CASO.conviteTexto} />
+      {relato && (
+        <div class="caixa">
+          <h2 class="caixa__titulo">{CASO.descricaoTitulo}</h2>
+          <p class="pet__cuidados-texto">{relato}</p>
+        </div>
+      )}
+      {cuidados && (
+        <div class="caixa pet__cuidados">
+          <h2 class="caixa__titulo">{CASO.cuidadosTitulo(nome)}</h2>
+          <p class="caixa__rotulo">{CASO.cuidadosAtribuicao(nome)}</p>
+          <p class="pet__cuidados-texto">{cuidados}</p>
+        </div>
+      )}
+      <p class="aviso-recompensa">{AVISO_RECOMPENSA}</p>
+    </>
+  )}
+
+  {tela.tela === 'reencontrado' && (
+    <>
+      <Estado icone="check_circle" tom="sucesso" titulo={CASO.reencontradoTitulo}>
+        <p class="estado__texto">{CASO.reencontradoTexto}</p>
+      </Estado>
+      <ConviteApp titulo={CONVITE_APP.titulo} texto={CONVITE_APP.texto} />
+    </>
+  )}
+
+  {tela.tela === 'encerrado' && (
+    <>
+      <Estado icone="link_off" titulo={CASO.encerradoTitulo} />
+      <ConviteApp texto={CASO.encerradoConvite} />
+    </>
+  )}
+
+  {tela.tela === 'espere' && (
+    <Estado icone="hourglass" titulo={COMUM_PUBLICO.espereTitulo}>
+      <p class="estado__texto">{COMUM_PUBLICO.espereTexto(espera(tela.esperaSegundos))}</p>
+    </Estado>
+  )}
+
+  {tela.tela === 'nao-abriu' && (
+    <Estado icone="wifi_off" titulo={CASO.naoAbriuTitulo}>
+      <p class="estado__texto">{CASO.naoAbriuTexto}</p>
+    </Estado>
+  )}
+
+  {tela.tela === 'fora-do-ar' && (
+    <Estado icone="schedule" titulo={COMUM_PUBLICO.foraDoArTitulo}>
+      <p class="estado__texto">{COMUM_PUBLICO.foraDoArTexto}</p>
+    </Estado>
+  )}
+
+  {tela.tela === 'erro' && (
+    <Estado icone="error" titulo={COMUM_PUBLICO.erroTitulo}>
+      <p class="estado__texto">{correlacao ? COMUM_PUBLICO.erroTexto : CASO.naoAbriuTexto}</p>
+      {correlacao && <p class="estado__codigo"><code>{correlacao}</code></p>}
+    </Estado>
+  )}
+
+  <Fragment slot="acao">
+    {(tela.tela === 'nao-abriu' || tela.tela === 'fora-do-ar' || tela.tela === 'erro') && (
+      <div class="acao">
+        <a class="botao botao--primario botao--largo" href={Astro.url.pathname}>{CASO.tentarDeNovo}</a>
+      </div>
+    )}
+  </Fragment>
+</Tag>

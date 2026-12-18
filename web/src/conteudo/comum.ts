@@ -30,14 +30,32 @@ export const CONTATO = {
 //
 // `alt` é a frase que o próprio selo traz escrita, em português.
 //
-// Sem link, o selo e FIGURA e nao acao: Lojas.astro nao usa <a> nem <button>.
-export const LOJAS = {
+// 18/12/2026: O APP ANDROID ESTA PUBLICADO (a página da loja responde 200), e o
+// selo do Google Play passa a levar a ela. Este é o ÚNICO lugar do endereço:
+// `Lojas.astro` e `site/SelosLojas.astro` leem daqui. Host e pacote separados
+// pela mesma regra do Instagram acima (portão de portabilidade).
+//
+// A App Store continua FIGURA, sem link: não há conta Apple nem app publicado
+// lá, e um selo não pode levar a lugar que não existe. Fica como o cliente
+// decidiu em 02/11 (os dois ícones à vista), e não some por decisão nossa.
+// Selo com `url: null` sai em `<img>` solto, sem `<a>` nem `<button>`, para
+// não virar clique morto. Quando o app sair na App Store, basta o endereço.
+const PLAY_HOST = 'play.google.com';
+const PLAY_PACOTE = 'app.bichu';
+
+export type SeloDeLoja = {
+  readonly chave: 'app-store' | 'google-play';
+  readonly alt: string;
+  readonly url: string | null;
+};
+
+export const LOJAS: { readonly rotuloDoGrupo: string; readonly itens: readonly SeloDeLoja[] } = {
   rotuloDoGrupo: 'Lojas de aplicativos',
   itens: [
-    { chave: 'app-store', alt: 'Baixar na App Store' },
-    { chave: 'google-play', alt: 'Disponível no Google Play' },
+    { chave: 'app-store', alt: 'Baixar na App Store', url: null },
+    { chave: 'google-play', alt: 'Disponível no Google Play', url: `https://${PLAY_HOST}/store/apps/details?id=${PLAY_PACOTE}` },
   ],
-} as const;
+};
 
 export const NAVEGACAO = {
   rotulo: 'Principal',
@@ -111,6 +129,15 @@ export const PLAQUINHA = {
   verso: 'Verso da plaquinha do Bichu: a mesma medalha amarela, com um QR no centro.',
   virar: 'Virar a plaquinha para ver o outro lado',
   dica: 'Toque na plaquinha para ver o verso, onde fica o QR.',
+};
+
+// O CONVITE PARA O APP nas paginas que um link do app tambem abre (`/t/` e
+// `/p/`, 18/12/2026): quem chega sem o app instalado ve a pagina e, por baixo
+// do que ela tem de principal, o caminho para baixar. Secundario de proposito:
+// na plaquinha o aviso ao tutor vem antes e fica na barra de acao.
+export const CONVITE_APP = {
+  titulo: 'O Bichu também tem app',
+  texto: 'Cadastre o seu pet e receba os alertas de pets perdidos perto de você.',
 };
 
 export const BAIXE_APP = {
