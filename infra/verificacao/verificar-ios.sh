@@ -176,8 +176,9 @@ fi
 #
 # O QUE ESTE PORTAO NAO FAZ: a conferencia de REGRESSAO (o numero novo tem de
 # passar do ultimo ENTREGUE) mora em `verificar-apk.sh`, porque e o APK que o
-# cliente instala por cima hoje -- o iOS esta dormente por decisao de 23/09
-# (a conta Apple nao anda), e nao ha ultimo entregue de iOS para comparar.
+# cliente instala por cima hoje -- o iOS ficou dormente de 23/09 a 18/12/2026
+# (a conta Apple so existiu nesta data), e nao ha ultimo entregue de iOS para
+# comparar.
 # Quando houver, a linha de base e o registro, e o lugar e aqui.
 # ---------------------------------------------------------------------------
 BUILD_NUMBER_ESPERADO="${BUILD_NUMBER_ESPERADO:-$(sed -n 's/^version:[[:space:]]*[^+[:space:]]\{1,\}+\([0-9]\{1,\}\)[[:space:]]*$/\1/p' "$PUBSPEC" | head -1)}"

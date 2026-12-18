@@ -199,16 +199,34 @@ QUE IMPEDE" acima: ela e da maquina de quem compila. Ela continua no JSON
 servido, como o LEIA-ME manda, e o portao aprova porque QUALQUER digital
 servida casa com QUALQUER uma declarada.
 
-`appid-da-apple` continua `AINDA-NAO-EXISTE`: o Team ID da conta Apple segue
-sem existir.
+`appid-da-apple` continuou `AINDA-NAO-EXISTE` neste paragrafo de 18/12 sobre
+o Play: o Team ID ainda nao existia. Ver o paragrafo do App ID logo abaixo da
+tabela.
 
 #       destino exigencia       impressao                                   de-onde-sai
 DIGITAL local   digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
-DIGITAL local   appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
+DIGITAL local   appid-da-apple  d0eacdf36dad                                team-id-informado-pelo-cliente-em-18-12-2026
 DIGITAL hml     digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
-DIGITAL hml     appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
+DIGITAL hml     appid-da-apple  d0eacdf36dad                                team-id-informado-pelo-cliente-em-18-12-2026
 DIGITAL prod    digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
-DIGITAL prod    appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
+DIGITAL prod    appid-da-apple  d0eacdf36dad                                team-id-informado-pelo-cliente-em-18-12-2026
+
+O APP ID DA APPLE ENTROU EM 18/12/2026. O cliente abriu a conta Apple
+Developer nesta data e registrou no portal o App ID `app.bichu` sob o Team ID
+`PMGLXX95PP`. A impressao acima e a de `PMGLXX95PP.app.bichu`, calculada por
+DOIS caminhos que concordaram: a receita `printf | shasum -a 256 | cut -c1-12`
+deste arquivo e a funcao `impressao(normalizar_appid(...))` do portao. Os tres
+destinos declaram o mesmo valor pelo motivo de sempre: o arquivo servido e um
+so (ADR-0028 item 6), e o App ID e o mesmo em homologacao e producao.
+
+O PORTAO COBRA O APP ID NAS DUAS LISTAS DO ARQUIVO DA APPLE desde esta data:
+`applinks.details[].appIDs` (Universal Links) e `webcredentials.apps`
+(passkey no iOS). O paragrafo "O QUE ESTE ARQUIVO DELIBERADAMENTE NAO AFIRMA",
+no fim, dizia que `webcredentials.apps` nao era lido por ser decisao de
+produto; a decisao veio junto com a conta, no mesmo pedido que mandou
+preencher as duas listas, e ele fica como registro daquele dia. A dispensa
+`ios` saiu de `.github/quality-gates.yml` na mesma mudanca: os dois casos da
+Apple passaram a reprovar duro, como o do `assetlinks.json`.
 
 `AINDA-NAO-EXISTE` E UMA DECLARACAO, E A MAIS ESTRITA QUE CABE. Ela nao e
 espera nem dispensa: ela diz "nenhuma digital e aceitavel aqui ainda", e o

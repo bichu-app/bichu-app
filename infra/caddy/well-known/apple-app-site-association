@@ -1,9 +1,17 @@
 {
   "applinks": {
-    "apps": [],
-    "details": []
+    "details": [
+      {
+        "appIDs": ["PMGLXX95PP.app.bichu"],
+        "components": [
+          { "/": "/t/?*", "comment": "a plaquinha: /t/<codigo>, nunca /t/ sozinho" },
+          { "/": "/encontro/?*", "comment": "o encontro da Rede: /encontro/<slug>" },
+          { "/": "/p/?*", "comment": "o cartaz do pet perdido: /p/<token>" }
+        ]
+      }
+    ]
   },
   "webcredentials": {
-    "apps": []
+    "apps": ["PMGLXX95PP.app.bichu"]
   }
 }

@@ -410,9 +410,11 @@ mensagem, em vez de usar um exemplo que alguém confunda com o real.
 
 | O que falta | Onde entra |
 |---|---|
-| Team ID da conta Apple | `apple-app-site-association` |
 | Impressão digital SHA-256 da chave de assinatura do APK | `assetlinks.json` |
 | Chaves do Google Maps | configuração do app |
+
+O Team ID da conta Apple saiu desta tabela em 18/12/2026: é `PMGLXX95PP`, e
+`PMGLXX95PP.app.bichu` está no `apple-app-site-association`.
 
 O nome do pacote saiu desta tabela em 19/09 porque ele foi decidido:
 `app.bichu` nas duas plataformas, e é esse valor que o `assetlinks.json` servido
