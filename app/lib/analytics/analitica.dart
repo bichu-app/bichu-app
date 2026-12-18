@@ -194,6 +194,10 @@ final List<(RegExp, String)> _mapaDeTelas = <(RegExp, String)>[
   (RegExp(r'^/mural$'), 'mural'),
   (RegExp(r'^/rede/encontros/novo$'), 'comunidade/encontros/novo'),
   (RegExp(r'^/rede/encontros/[^/]+$'), 'comunidade/encontros/detalhe'),
+  // O endereco do SITE do encontro, que chega pelo App Link antes de o
+  // `redirect` o traduzir (lib/roteamento/links_do_site.dart). Sem esta linha
+  // o slug viraria nome de tela pelo fallback.
+  (RegExp(r'^/encontro/[^/]+$'), 'comunidade/encontros/detalhe'),
   (RegExp(r'^/rede/indicacoes/nova$'), 'comunidade/indicacoes/nova'),
   (RegExp(r'^/rede/indicacoes$'), 'comunidade/indicacoes'),
   (RegExp(r'^/rede/locais/[^/]+$'), 'comunidade/locais/detalhe'),

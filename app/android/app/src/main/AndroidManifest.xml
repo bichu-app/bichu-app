@@ -174,6 +174,54 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- APP LINKS VERIFICADOS (decisao do cliente, 18/12/2026).
+
+                 O mesmo endereco https do site abre a tela equivalente no app
+                 quando ele esta instalado; sem o app, o navegador abre a
+                 pagina. Sem esquema proprio (bichu://), sem AAR na plaquinha e
+                 sem mandar ninguem para a loja: quem encosta o celular na
+                 plaquinha achou um pet e precisa ver a pagina na hora.
+
+                 `autoVerify` faz o sistema buscar
+                 /.well-known/assetlinks.json em CADA hospedeiro abaixo e so
+                 abrir o app direto se a digital do APK instalado estiver la
+                 (infra/caddy/well-known/LEIA-ME.md). Sem a digital, o link
+                 continua abrindo no navegador, que e o comportamento de hoje.
+
+                 SO ENTRA CAMINHO COM TELA EQUIVALENTE NO APP. A tabela e
+                 `prefixosPorHospedeiro`, em lib/roteamento/links_do_site.dart,
+                 e o teste test/roteamento/links_do_site_test.dart cobra que
+                 este arquivo e ela digam o mesmo. `.*` depois de um caractere
+                 qualquer exige valor: /t/ sozinho e a pagina de procurar
+                 codigo do site, que o app nao tem.
+
+                 DOIS FILTROS e nao um porque o Android cruza todos os
+                 hospedeiros com todos os caminhos do MESMO filtro: num filtro
+                 so, tag.bichu.app/encontro/x tambem abriria o app, e a borda
+                 so serve /t/ nesse hospedeiro.
+
+                 www.bichu.app FICA DE FORA: ele responde 308 inclusive no
+                 assetlinks.json, o Android recusa associacao redirecionada, e
+                 no Android 11 e anteriores a verificacao e tudo ou nada entre
+                 os hospedeiros. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="tag.bichu.app"/>
+                <data android:pathPattern="/t/..*"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="bichu.app"/>
+                <data android:pathPattern="/t/..*"/>
+                <data android:pathPattern="/encontro/..*"/>
+                <data android:pathPattern="/p/..*"/>
+            </intent-filter>
         </activity>
         <!-- ICONE DE NOTIFICACAO DO ANDROID: AUSENTE DE PROPOSITO.
 
