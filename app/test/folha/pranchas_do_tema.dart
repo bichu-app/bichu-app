@@ -6,17 +6,15 @@
 // As amostras de cor e de tipo sao as unicas pecas que a bancada compoe: nao
 // existe no produto um widget "amostra de cor". Elas leem os tokens gerados
 // (`bichu_tokens.g.dart`), nao uma copia dos valores, e por isso acompanham
-// qualquer direcao que troque o token.
+// qualquer tema que troque o token.
 
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/theme/bichu_colors.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
-import 'package:bichu/theme/direcao_de_previa.dart';
 import 'package:bichu/theme/bichu_typography.dart';
 import 'package:flutter/material.dart';
 
 import 'bancada.dart';
-import 'direcao.dart';
 
 void _nada() {}
 
@@ -687,7 +685,6 @@ Prancha pranchaDeControlesDoTema() => Prancha(
 Widget _barraDeBaixo(
   int selecionado, {
   bool comDistintivos = false,
-  bool daMarca = false,
 }) {
   final visiveis = CascaComAbas.visiveisEm(CascaComAbas.configuracao);
   int? naoLidas(DestinoDeNavegacao d) {
@@ -712,34 +709,17 @@ Widget _barraDeBaixo(
       for (final destino in visiveis)
         NavigationDestination(
           icon: DistintivoDaAba(
-            glifo: daMarca
-                ? _arteDaMarca(destino, selecionado: false)
-                : Icon(destino.icone),
+            glifo: Icon(destino.icone),
             naoLidas: naoLidas(destino),
           ),
           selectedIcon: DistintivoDaAba(
-            glifo: daMarca
-                ? _arteDaMarca(destino, selecionado: true)
-                : Icon(destino.iconeSelecionado),
+            glifo: Icon(destino.iconeSelecionado),
             naoLidas: naoLidas(destino),
           ),
           label: destino.rotulo,
         ),
     ],
   );
-}
-
-/// A arte da marca de um slot, pela MESMA funcao que a `BarraDeBaixo` usa
-/// quando a bancada liga `iconesDaMarcaNaBarra`. A chave fica ligada so
-/// enquanto esta funcao roda.
-Widget _arteDaMarca(DestinoDeNavegacao destino, {required bool selecionado}) {
-  final antes = BancadaDePrevia.iconesDaMarcaNaBarra;
-  BancadaDePrevia.iconesDaMarcaNaBarra = true;
-  try {
-    return BarraDeBaixo.arteDaAba(destino, selecionado: selecionado);
-  } finally {
-    BancadaDePrevia.iconesDaMarcaNaBarra = antes;
-  }
 }
 
 List<Peca> pecasDasBarrasDoTema() {
@@ -796,26 +776,5 @@ List<Peca> pecasDasBarrasDoTema() {
       sangra: true,
       filho: (_) => _barraDeBaixo(2, comDistintivos: true),
     ),
-    // SO NA DIRECAO NOVA: a mesma barra com os cinco icones da marca, para o
-    // cliente comparar com a de glifos. O retrato `hoje` nao ganha peca.
-    if (direcaoPedida != 'hoje') ...<Peca>[
-      for (var i = 0; i < visiveis.length; i++)
-        Peca(
-          nome: 'NavigationBar, ícones da marca',
-          estado: '${visiveis[i].rotulo} selecionada',
-          nota: i == 0
-              ? 'COMPARAÇÃO: a mesma barra com IconeDaBarra no lugar do glifo '
-                    'do Material. Não é a barra das telas.'
-              : null,
-          sangra: true,
-          filho: (_) => _barraDeBaixo(i, daMarca: true),
-        ),
-      Peca(
-        nome: 'NavigationBar, ícones da marca',
-        estado: 'com DistintivoDaAba (2 e 9+)',
-        sangra: true,
-        filho: (_) => _barraDeBaixo(2, comDistintivos: true, daMarca: true),
-      ),
-    ],
   ];
 }

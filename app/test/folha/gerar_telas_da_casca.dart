@@ -1,32 +1,31 @@
-// GERADOR DAS TELAS DA CASCA COMO ESTAO HOJE (17/12/2026).
+// GERADOR DAS TELAS DA CASCA (visual de 17/12/2026).
 //
 // NAO e um arquivo de teste: o nome nao termina em `_test.dart`, `flutter test`
 // nao o descobre e a suite nao muda de contagem. Roda so quando chamado pelo
 // nome, de dentro de `app/`:
 //
 //   BICHU_PREVIAS_DIR=/caminho/absoluto/app-redesign-17-12 \
-//   BICHU_DIRECAO=hoje \
+//   BICHU_TEMA=claro \
 //     flutter test test/folha/gerar_telas_da_casca.dart
 //
-// Escreve em `$BICHU_PREVIAS_DIR/<direcao>/telas/`, 390 x 844 dp a 3x.
+// Escreve em `$BICHU_PREVIAS_DIR/<tema>/telas/`, 390 x 844 dp a 3x.
 //
 // O QUE ELE PINTA: o `BichuApp` INTEIRO (roteador, casca, tema, portoes), com
 // uma rede falsa (`massa_da_casca.dart`). Nenhuma tela e montada solta: a
 // barra de baixo, a barra de topo e o corpo sao os que o aparelho pinta.
 //
-// A direcao visual e uma chave so, em `direcao.dart`. Ver a prosa de la.
+// O tema (claro ou escuro) e uma chave so, em `tema_do_retrato.dart`.
 
 import 'package:bichu/config/app_config.dart';
 import 'package:bichu/dispositivo/localizacao.dart';
 import 'package:bichu/roteamento/rotas.dart';
-import 'package:bichu/theme/direcao_de_previa.dart';
 import 'package:bichu/widgets/barra_de_listagem.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../telas/ajuda_de_tela.dart';
 import 'apoio_de_previa.dart';
-import 'direcao.dart';
+import 'tema_do_retrato.dart';
 import 'massa_da_casca.dart';
 
 /// Abre o app na janela do celular.
@@ -35,7 +34,7 @@ Future<void> _abrir(
   Cenario cenario = const Cenario(),
   bool logado = true,
 }) async {
-  ligarADirecao(direcaoPedida);
+  ligarOTema(tester);
   prepararAJanela(
     tester,
     largura: larguraDoCelular,
@@ -89,19 +88,6 @@ void main() {
     await _capturar(tester, '01-aba-pets');
   });
 
-  // SO NA DIRECAO NOVA: a mesma tela com os cinco icones da marca na barra de
-  // baixo, para o cliente comparar com a de glifos. O retrato `hoje` nao
-  // ganha tela.
-  if (direcaoPedida != 'hoje') {
-    testWidgets('01 aba Pets, icones da marca', (tester) async {
-      BancadaDePrevia.iconesDaMarcaNaBarra = true;
-      addTearDown(() => BancadaDePrevia.iconesDaMarcaNaBarra = false);
-      await _abrir(tester);
-      await abrirAAba(tester, 'Pets');
-      await _capturar(tester, '01-aba-pets-icones-da-marca');
-    });
-  }
-
   testWidgets('02 aba Rede', (tester) async {
     await _abrir(tester);
     await abrirAAba(tester, 'Rede');
@@ -150,7 +136,7 @@ void main() {
         'folha de filtros sairia igual a da listagem.',
       );
     }
-    religarASombraDaDirecao();
+    religarASombra();
     await tester.tap(gatilho.first);
     await tester.pumpAndSettle();
     await _capturar(tester, '09-listagem-folha-de-filtros');

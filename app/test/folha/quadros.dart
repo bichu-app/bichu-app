@@ -30,7 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'apoio_de_previa.dart';
 import 'bancada.dart';
-import 'direcao.dart';
+import 'tema_do_retrato.dart';
 import 'pranchas_dos_widgets.dart';
 
 void _nada() {}
@@ -148,7 +148,7 @@ Future<void> pintarOQuadro(WidgetTester tester, Quadro quadro) async {
                     ],
                     const SizedBox(height: 10),
                     Text(
-                      'direcao: $direcaoPedida\njanela de 390 x 844 dp',
+                      'tema: $temaPedido\njanela de 390 x 844 dp',
                       style: da(10.5, FontWeight.w400, const Color(0xFF67655D)),
                     ),
                   ],

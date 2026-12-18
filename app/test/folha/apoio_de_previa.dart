@@ -31,7 +31,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'direcao.dart';
+import 'tema_do_retrato.dart';
 
 /// A janela do celular, em dp. 390x844 e um iPhone 14 / Pixel 7.
 const double larguraDoCelular = 390;
@@ -48,8 +48,8 @@ const double densidadeDasPranchas = 2;
 // ONDE AS IMAGENS SAO ESCRITAS
 // ===========================================================================
 
-/// A pasta da direcao em uso: `$BICHU_PREVIAS_DIR/<direcao>`.
-String get pastaDaDirecao {
+/// A pasta do tema em uso: `$BICHU_PREVIAS_DIR/<tema>`.
+String get pastaDoTema {
   final destino = Platform.environment['BICHU_PREVIAS_DIR'];
   if (destino == null || destino.isEmpty) {
     throw StateError(
@@ -65,7 +65,7 @@ String get pastaDaDirecao {
       '("$destino"), que a maquina apaga sem aviso. Use um caminho duravel.',
     );
   }
-  return '$destino/$direcaoPedida';
+  return '$destino/$temaPedido';
 }
 
 // ===========================================================================
@@ -373,7 +373,7 @@ Future<void> deixarAsImagensChegarem(
   }
 }
 
-/// Captura a janela inteira e escreve `<pastaDaDirecao>/<subpasta>/<nome>.png`.
+/// Captura a janela inteira e escreve `<pastaDoTema>/<subpasta>/<nome>.png`.
 ///
 /// [minimoDeBytes] e o guarda contra escrever tela em branco: um PNG pequeno
 /// demais para a area e arvore que nao pintou.
@@ -407,8 +407,8 @@ Future<String> capturar(
     png = dados!.buffer.asUint8List();
   });
 
-  // A captura e o ULTIMO passo de cada caso. A direcao nova liga a sombra de
-  // verdade (`direcao.dart`), e o `flutter test` reprova o caso que termina
+  // A captura e o ULTIMO passo de cada caso. O gerador liga a sombra de
+  // verdade (`tema_do_retrato.dart`), e o `flutter test` reprova o caso que termina
   // com uma variavel de depuracao de pintura fora do lugar: a conferencia roda
   // ANTES dos `addTearDown`. A imagem ja esta composta; devolve aqui. No
   // retrato `hoje` a variavel nunca saiu do lugar, e esta linha nao muda nada.
@@ -422,7 +422,7 @@ Future<String> capturar(
     );
   }
 
-  final pasta = '$pastaDaDirecao/$subpasta';
+  final pasta = '$pastaDoTema/$subpasta';
   Directory(pasta).createSync(recursive: true);
   final destino = '$pasta/$nome.png';
   File(destino).writeAsBytesSync(bytes);

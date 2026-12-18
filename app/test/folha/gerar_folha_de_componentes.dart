@@ -5,23 +5,23 @@
 // nome, de dentro de `app/`:
 //
 //   BICHU_PREVIAS_DIR=/caminho/absoluto/app-redesign-17-12 \
-//   BICHU_DIRECAO=hoje \
+//   BICHU_TEMA=claro \
 //     flutter test test/folha/gerar_folha_de_componentes.dart
 //
-// Escreve em `$BICHU_PREVIAS_DIR/<direcao>/componentes/`.
+// Escreve em `$BICHU_PREVIAS_DIR/<tema>/componentes/`.
 //
 // O QUE ELE PINTA: os componentes REAIS de `app/lib` (o tema e os widgets de
 // `lib/widgets/`), cada um nos seus estados, com o nome e o estado escritos ao
 // lado. Nada aqui e redesenhado: a prancha e o retrato do que o app pinta.
 //
-// A direcao visual e uma chave so, em `direcao.dart`. Ver a prosa de la.
+// O tema (claro ou escuro) e uma chave so, em `tema_do_retrato.dart`.
 
 import 'package:bichu/config/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'apoio_de_previa.dart';
 import 'bancada.dart';
-import 'direcao.dart';
+import 'tema_do_retrato.dart';
 import 'pranchas.dart';
 import 'pranchas_dos_widgets.dart';
 import 'quadros.dart';
@@ -44,7 +44,7 @@ void main() {
 
   for (final prancha in pranchas) {
     testWidgets('prancha ${prancha.arquivo}', (tester) async {
-      ligarADirecao(direcaoPedida);
+      ligarOTema(tester);
       await pintarAPrancha(tester, prancha);
     });
   }
@@ -53,7 +53,7 @@ void main() {
 
   for (final quadro in quadros) {
     testWidgets('quadro ${quadro.arquivo}', (tester) async {
-      ligarADirecao(direcaoPedida);
+      ligarOTema(tester);
       await pintarOQuadro(tester, quadro);
     });
   }

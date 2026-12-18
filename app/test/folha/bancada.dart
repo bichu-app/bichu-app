@@ -17,7 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'apoio_de_previa.dart';
-import 'direcao.dart';
+import 'tema_do_retrato.dart';
 
 /// A largura da calha de rotulos, a esquerda do palco.
 const double larguraDaCalha = 230;
@@ -30,7 +30,7 @@ const double larguraDaPrancha = larguraDaCalha + larguraDoCelular;
 const double tetoDeAlturaDaPrancha = 6000;
 
 /// As cores da BANCADA (rotulo, calha, fio). Nao sao tokens do produto, e de
-/// proposito: a calha tem de se distinguir do palco em qualquer direcao.
+/// proposito: a calha tem de se distinguir do palco em qualquer tema.
 const Color _tintaDoRotulo = Color(0xFF1C1B19);
 const Color _tintaDoEstado = Color(0xFF4B4944);
 const Color _tintaDaNota = Color(0xFF67655D);
@@ -245,7 +245,7 @@ class _CorpoDaPrancha extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'direcao: $direcaoPedida   |   palco de 390 dp, tema claro'
+                'tema: $temaPedido   |   palco de 390 dp'
                 '${subtitulo == null ? '' : '   |   $subtitulo'}',
                 style: _daBancada(11, FontWeight.w500, const Color(0xFFD8D6CF)),
               ),
