@@ -17,6 +17,7 @@ class PortaoDeVersao extends StatefulWidget {
     required this.child,
     super.key,
     this.sonda,
+    this.aoDecidir,
   });
 
   final VersaoApi versaoApi;
@@ -28,6 +29,11 @@ class PortaoDeVersao extends StatefulWidget {
   final String? versaoDoApp;
 
   final Widget child;
+
+  /// Chamado com o veredito assim que ele existe, inclusive o LIBERADO de
+  /// quando nao ha o que perguntar. E por aqui que a atualizacao flexivel so
+  /// comeca depois de o servidor ter dito que nao e caso de bloqueio.
+  final ValueChanged<VereditoDeVersao>? aoDecidir;
 
   /// O nome da plataforma como o contrato o enumera, ou nulo.
   @visibleForTesting
@@ -60,6 +66,7 @@ class _PortaoDeVersaoState extends State<PortaoDeVersao> {
     final versao = widget.versaoDoApp;
     final plataforma = PortaoDeVersao.plataformaDo(defaultTargetPlatform);
     if (versao == null || versao.isEmpty || plataforma == null) {
+      widget.aoDecidir?.call(VereditoDeVersao.liberado);
       await _sondar();
       return;
     }
@@ -72,6 +79,7 @@ class _PortaoDeVersaoState extends State<PortaoDeVersao> {
       _resposta = resposta;
       _semConexao = !resposta.servidorRespondeu;
     });
+    widget.aoDecidir?.call(resposta.veredito);
   }
 
   Future<void> _sondar() async {

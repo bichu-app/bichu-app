@@ -2,6 +2,7 @@ package app.bichu
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
 import android.provider.CalendarContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -14,6 +15,11 @@ import io.flutter.plugin.common.MethodChannel
  * `Intent.ACTION_INSERT` nao le nem grava o calendario, entao o app nao pede
  * `READ_CALENDAR` nem `WRITE_CALENDAR`: quem salva e a pessoa, no app dela.
  * Sem app de calendario, devolve `false` e a tela diz que nao conseguiu.
+ *
+ * O canal `app.bichu/origem`: devolve o pacote que INSTALOU o app
+ * (`com.android.vending` quando foi a Play), ou nulo. A atualizacao pela loja
+ * (`lib/dispositivo/atualizacao_pela_loja.dart`) so fala com a Play quando foi
+ * ela que instalou: APK de homologacao e build de debug ficam de fora.
  */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -42,5 +48,24 @@ class MainActivity : FlutterActivity() {
                     resposta.success(false)
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.bichu/origem")
+            .setMethodCallHandler { chamada, resposta ->
+                if (chamada.method != "instalador") {
+                    resposta.notImplemented()
+                    return@setMethodCallHandler
+                }
+                resposta.success(instalador())
+            }
+    }
+
+    private fun instalador(): String? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            packageManager.getInstallSourceInfo(packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getInstallerPackageName(packageName)
+        }
+    } catch (e: Exception) {
+        null
     }
 }

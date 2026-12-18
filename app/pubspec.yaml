@@ -370,6 +370,13 @@ dependencies:
   # console do projeto `bichu-app-508914` para os eventos virarem relatorio.
   firebase_analytics: ^12.6.1
 
+  # Google Play In-App Updates (18/12/2026): o download FLEXIVEL em segundo
+  # plano e a atualizacao IMEDIATA da tela de bloqueio por versao. A 5.x e a
+  # primeira que usa o Kotlin embutido do Flutter (exige Flutter 3.44+), que e
+  # o que o AGP 9 deste projeto pede. So `lib/dispositivo/atualizacao_pela_loja.dart`
+  # importa este pacote: tela nenhuma (portao em `porta_nao_contornada_test.dart`).
+  in_app_update: ^5.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
