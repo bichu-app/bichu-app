@@ -47,6 +47,8 @@ class _Tela {
     this.extra,
     this.aba,
     this.abaInterna,
+    this.preparar,
+    this.depois,
   });
 
   /// O nome do arquivo, sem extensao.
@@ -64,6 +66,21 @@ class _Tela {
   /// O rotulo de uma aba DENTRO da secao (`Usuários` da Rede), tocada
   /// depois de [aba].
   final String? abaInterna;
+
+  /// Liga um recorte da massa antes de abrir o app.
+  final void Function()? preparar;
+
+  /// Um gesto depois que a tela entra (digitar na busca, por exemplo).
+  final Future<void> Function(WidgetTester tester)? depois;
+}
+
+void _semConexoes() => retratoSemConexoes = true;
+
+void _listaComConexao() => retratoListaComConexao = true;
+
+Future<void> _buscarSemResultado(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'zeca');
+  await tester.testTextInput.receiveAction(TextInputAction.search);
 }
 
 final List<_Tela> _telas = <_Tela>[
@@ -91,6 +108,27 @@ final List<_Tela> _telas = <_Tela>[
   const _Tela('33-pedidos-de-conexao', Rotas.pedidosDeConexao),
   const _Tela('34-minhas-conexoes', Rotas.minhasConexoes),
   _Tela('35-perfil-de-pessoa', Rotas.perfilDe('rafa-antunes')),
+  // A conversa entre conexoes (18/12/2026).
+  const _Tela(
+    '30b-area-com-conversa-de-conexao',
+    RotasDeMensagens.area,
+    preparar: _listaComConexao,
+  ),
+  const _Tela('36-nova-mensagem', RotasDeMensagens.novaMensagem),
+  const _Tela(
+    '37-nova-mensagem-busca-sem-resultado',
+    RotasDeMensagens.novaMensagem,
+    depois: _buscarSemResultado,
+  ),
+  const _Tela(
+    '38-nova-mensagem-sem-conexoes',
+    RotasDeMensagens.novaMensagem,
+    preparar: _semConexoes,
+  ),
+  _Tela(
+    '39-conversa-de-conexao',
+    RotasDeMensagens.conversaDe(idDaConversaDeConexao),
+  ),
   // Perfil.
   const _Tela('40-minhas-fotos', Rotas.minhaVitrine),
   const _Tela('41-dados-pessoais', Rotas.dadosPessoais),
@@ -220,6 +258,9 @@ void main() {
 
   for (final tela in _telas) {
     testWidgets(tela.nome, (tester) async {
+      retratoSemConexoes = false;
+      retratoListaComConexao = false;
+      tela.preparar?.call();
       await _abrir(tester, logado: tela.logado);
       final aba = tela.aba;
       final rota = tela.rota;
@@ -237,6 +278,11 @@ void main() {
         GoRouter.of(contexto).push(rota, extra: tela.extra);
       }
       await _pulsar(tester);
+      final depois = tela.depois;
+      if (depois != null) {
+        await depois(tester);
+        await _pulsar(tester);
+      }
       await deixarAsImagensChegarem(tester, assentar: false);
       await capturar(tester, subpasta: '.', nome: tela.nome);
       // Desmonta a arvore antes do fim do caso: timers de tela que nunca

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../api/conversas_api.dart';
 import '../api/mural_api.dart';
 import '../api/modelos_perdido.dart';
 import '../api/modelos_pet.dart';
@@ -40,6 +41,7 @@ import '../telas/perfil/tela_endereco_de_entrega.dart';
 import '../telas/perfil/vitrine_de_fotos.dart';
 import '../telas/mensagens/area_de_mensagens.dart';
 import '../telas/mensagens/tela_da_conversa.dart';
+import '../telas/mensagens/tela_de_nova_mensagem.dart';
 import '../api/modelos_notificacao.dart';
 import '../telas/notificacoes/caixa_de_notificacoes.dart';
 import '../telas/notificacoes/comunicado.dart';
@@ -658,6 +660,18 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
           conversaId:
               estado.pathParameters[RotasDeMensagens.parametroDaConversa]!,
         ),
+      ),
+      // A ESCOLHA DE CONEXAO do `+` da area de mensagens (18/12/2026). Fora de
+      // `/mensagens/`, para nao ser lida como uma conversa de id qualquer.
+      GoRoute(
+        path: RotasDeMensagens.novaMensagem,
+        builder: (context, estado) {
+          final escopo = Escopo.of(context);
+          return TelaDeNovaMensagem(
+            conexoes: escopo.conexoes,
+            conversas: ConversasApi(escopo.api),
+          );
+        },
       ),
       _comBarraFixa(
         path: RotasDaCaixa.caixa,

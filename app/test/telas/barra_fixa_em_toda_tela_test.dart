@@ -202,6 +202,14 @@ const List<TelaEmpilhada> telasInternas = <TelaEmpilhada>[
     motivo: 'exemplo literal dele: *"ao clicar na mensagem tira a barra"*. '
         'Aberta por uma LINHA da lista de mensagens, que e conteudo.',
   ),
+  (
+    nome: 'a escolha de conexao para mandar mensagem',
+    endereco: '/nova-mensagem',
+    padrao: '/nova-mensagem',
+    motivo: 'pedido do cliente de 18/12/2026. Aberta pelo `+` da lista de '
+        'mensagens, e e um PASSO de fluxo: o toque numa conexao troca esta '
+        'tela pela conversa, que tambem nao tem barra.',
+  ),
   // -- As NOVE AMBIGUAS: listas, abertas pelo CORPO do Perfil ------------
   (
     nome: 'meus dados',
