@@ -315,13 +315,24 @@ void describe('ISCA (d): par bloqueado responde 404', () => {
     );
   });
 
-  void it('CONTRATO COM A FATIA E: desfaz a conexão aceita, e é idempotente', async () => {
+  void it('CONTRATO COM A FATIA E: NÃO desfaz a conexão aceita (18/12/2026)', async () => {
     const { servico, bancada } = montar({ convitePara: ANA });
     const pedido = await servico.pedir(contexto(BIA), 'convite');
     await servico.aceitar(contexto(ANA), pedido.ref);
 
+    assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 0);
+    assert.equal(
+      await bancada.repositorio.estaConectado(ANA, BIA),
+      true,
+      'o bloqueio não muda a conexão aceita: a aresta fica, e quem a lê filtra por bloqueio_entre',
+    );
+  });
+
+  void it('CONTRATO COM A FATIA E: é idempotente sobre o pendente', async () => {
+    const { servico, bancada } = montar({ convitePara: ANA });
+    await servico.pedir(contexto(BIA), 'convite');
+
     assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 1);
-    assert.equal(await bancada.repositorio.estaConectado(ANA, BIA), false);
     assert.equal(
       await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA),
       0,

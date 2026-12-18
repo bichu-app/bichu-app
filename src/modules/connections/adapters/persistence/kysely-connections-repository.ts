@@ -2,6 +2,7 @@ import { sql, type CompiledQuery, type Kysely, type RawBuilder } from 'kysely';
 
 import type { Database } from '../../../../shared/db/schema.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
+import { construtorDoPendenteEncerradoPeloBloqueio } from '../../../../shared/db/pedido-pendente-encerrado-pelo-bloqueio.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type { Instant, UserId } from '../../../../shared/types/brands.js';
 import type { ArestaGuardada, EstadoGuardado } from '../../domain/conexao.js';
@@ -295,7 +296,12 @@ export function construtorDoPedido(
   `.compile(db);
 }
 
-/** **O `UPDATE` do aceite.** Três predicados e um teto, todos no `WHERE`: */
+/**
+ * **O `UPDATE` do aceite.** Três predicados e um teto, todos no `WHERE`.
+ *
+ * Desde 18/12/2026 também `NOT bloqueio_entre` das duas pontas: o pedido que a
+ * caixa esconde por bloqueio não se aceita pelo `ref`.
+ */
 export function construtorDoAceite(
   db: Kysely<Database>,
   ref: string,
@@ -313,6 +319,7 @@ export function construtorDoAceite(
         AND c.expires_at > ${instante}::timestamptz
         AND conta_habilitada(c.requester_user_id)
         AND conta_habilitada(c.addressee_user_id)
+        AND NOT bloqueio_entre(c.requester_user_id, c.addressee_user_id)
         AND (SELECT count(*) FROM user_connections o
               WHERE o.state = 'accepted'
                 AND (o.requester_user_id = c.addressee_user_id OR o.addressee_user_id = c.addressee_user_id)
@@ -408,23 +415,25 @@ export function construtorDoParConectado(
 }
 
 /**
- * **O contrato com a fatia E.** Apaga o pendente das duas direções e desfaz a
- * conexão do par, **em silêncio**.
+ * **O contrato com a fatia E.** Apaga o PENDENTE do par, nas duas direções, e
+ * dispensa o aviso dele, **em silêncio**. A conexão aceita fica (18/12/2026).
+ *
+ * É o MESMO construtor que o bloqueio executa dentro da própria transação
+ * (`kysely-safety-repository.ts`); a regra e o porquê estão em
+ * `shared/db/pedido-pendente-encerrado-pelo-bloqueio.ts`.
  */
-export function construtorDoDesfazerPorBloqueio(
-  db: Kysely<Database>,
-  um: UserId,
-  outro: UserId,
-): CompiledQuery<{ readonly ref: string }> {
-  return sql<{ readonly ref: string }>`
-    DELETE FROM user_connections c
-    WHERE c.pair_low = least(${um}::uuid, ${outro}::uuid)
-      AND c.pair_high = greatest(${um}::uuid, ${outro}::uuid)
-    RETURNING c.ref
-  `.compile(db);
-}
+export const construtorDoDesfazerPorBloqueio = construtorDoPendenteEncerradoPeloBloqueio;
 
-/** **Uma das duas caixas de pedidos — nunca a lista de conexões.** */
+/**
+ * **Uma das duas caixas de pedidos — nunca a lista de conexões.**
+ *
+ * **Pedido entre contas com bloqueio, em qualquer sentido, NÃO está na caixa**
+ * (cliente, 18/12/2026). Bloquear já apaga o pendente do par
+ * (`shared/db/pedido-pendente-encerrado-pelo-bloqueio.ts`); o `NOT bloqueio_entre`
+ * daqui cobre os pendentes que nasceram antes disso e a recusa, que o bloqueio não
+ * apaga. O `total` da página sai desta consulta, e é ele o número do badge
+ * "Pendentes" (`requests_received_count`).
+ */
 export function construtorDosPedidos(
   db: Kysely<Database>,
   quemChama: UserId,
@@ -442,6 +451,7 @@ export function construtorDosPedidos(
     ${juncaoDaAresta(quemChama)}
       AND ${lado}
       AND c.expires_at > ${instante}::timestamptz
+      AND NOT bloqueio_entre(outro.id, quem.id)
     ORDER BY c.requested_at DESC, c.ref
     LIMIT ${recorte.limite} OFFSET ${deslocamento}
   `.compile(db);
@@ -662,8 +672,8 @@ export function criarConnectionsRepository(db: Kysely<Database>): ConnectionsRep
       return rows[0]?.conectados === true;
     },
 
-    async desfazerPorBloqueio(um: UserId, outro: UserId): Promise<number> {
-      const { rows } = await db.executeQuery(construtorDoDesfazerPorBloqueio(db, um, outro));
+    async desfazerPorBloqueio(um: UserId, outro: UserId, agora: Instant): Promise<number> {
+      const { rows } = await db.executeQuery(construtorDoDesfazerPorBloqueio(db, um, outro, agora));
       return rows.length;
     },
   };

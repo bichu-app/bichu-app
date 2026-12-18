@@ -34,7 +34,12 @@ export interface SafetyRepository {
     pagina: { readonly page: number; readonly limit: number },
   ): Promise<PaginaDeBloqueios>;
 
-  /** Bloqueia, **idempotente**: bloquear de novo não cria linha e não é erro. */
+  /**
+   * Bloqueia, **idempotente**: bloquear de novo não cria linha e não é erro.
+   *
+   * Na mesma transação, apaga o pedido de conexão PENDENTE do par, nos dois
+   * sentidos, e dispensa o aviso dele (cliente, 18/12/2026). A conexão aceita fica.
+   */
   bloquear(chamador: UserId, alvo: RefPublicoDaPessoa, agora: Instant): Promise<DesfechoDaEscrita>;
 
   /** Desbloqueia, **idempotente**. */

@@ -64,7 +64,7 @@ const TODAS = {
   aceite: () => construtorDoAceite(semBanco, REF, CHAMADOR, AGORA),
   encerramento: () => construtorDoEncerramento(semBanco, REF, CHAMADOR, AGORA),
   parConectado: () => construtorDoParConectado(semBanco, CHAMADOR, OUTRO),
-  desfazerPorBloqueio: () => construtorDoDesfazerPorBloqueio(semBanco, CHAMADOR, OUTRO),
+  desfazerPorBloqueio: () => construtorDoDesfazerPorBloqueio(semBanco, CHAMADOR, OUTRO, AGORA),
   pedidosRecebidos: () =>
     construtorDosPedidos(semBanco, CHAMADOR, {
       direcao: 'received',
@@ -423,10 +423,49 @@ void describe('o predicado de par é simétrico, e exige o aceite', () => {
     );
   });
 
-  void it('`desfazerPorBloqueio` é simétrico e não olha o estado', () => {
+  void it('`desfazerPorBloqueio` é simétrico e só alcança o PENDENTE (18/12/2026)', () => {
     const { sql } = TODAS.desfazerPorBloqueio();
     assert.match(sql, /c\.pair_low = least\(/i);
-    assert.doesNotMatch(sql, /\bstate\b/i, 'o bloqueio alcança pendente, aceita e recusada por igual');
+    assert.match(sql, /c\.pair_high = greatest\(/i);
+    assert.match(
+      sql,
+      /delete from user_connections c[\s\S]*c\.state = 'pending'/i,
+      'o bloqueio apaga o pedido pendente do par e nada mais',
+    );
+    assert.doesNotMatch(
+      sql,
+      /'accepted'|'declined'/i,
+      'a conexão aceita e a recusa não mudam com o bloqueio: a aceita segue a regra de ' +
+        'antes e a recusa guarda o descanso de 90 dias',
+    );
+  });
+
+  void it('`desfazerPorBloqueio` dispensa o aviso do pedido que apagou, sem apagar o aviso', () => {
+    const { sql } = TODAS.desfazerPorBloqueio();
+    assert.match(sql, /update notification_items i\s+set dismissed_at = coalesce\(i\.dismissed_at,/i);
+    assert.match(sql, /i\.item_kind = 'connection_requested'/i);
+    assert.match(sql, /i\.source_id = e\.id/i, 'só o aviso da linha apagada, pela chave da fonte');
+    assert.doesNotMatch(sql, /delete from notification_items/i);
+    assert.doesNotMatch(sql, /insert into notification_items/i, 'ninguém recebe aviso pelo bloqueio');
+  });
+});
+
+void describe('bloqueio na caixa de pedidos e no aceite (18/12/2026)', () => {
+  for (const nome of ['pedidosRecebidos', 'pedidosEnviados'] as const) {
+    void it(`\`${nome}\` não traz pedido entre contas com bloqueio, em qualquer sentido`, () => {
+      const { sql } = TODAS[nome]();
+      assert.match(
+        sql,
+        /AND NOT bloqueio_entre\(outro\.id, quem\.id\)/i,
+        'o pendente antigo entre contas bloqueadas sai da caixa na leitura, e o total ' +
+          '(o badge "Pendentes") cai junto',
+      );
+    });
+  }
+
+  void it('o aceite não alcança o pedido que a caixa esconde por bloqueio', () => {
+    const { sql } = TODAS.aceite();
+    assert.match(sql, /AND NOT bloqueio_entre\(c\.requester_user_id, c\.addressee_user_id\)/i);
   });
 });
 
