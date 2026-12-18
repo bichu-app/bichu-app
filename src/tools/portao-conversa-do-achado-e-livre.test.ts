@@ -12,8 +12,8 @@ import { EXIGENCIA_DE_CANAL } from '../shared/autorizacao/matriz-de-capacidades.
  * pode entrar em um pet perdido, e clicar em enviar mensagem ao tutor"* -- e que
  * a conversa GERAL entre pessoas exige verificacao.
  *
- * **Medindo para ligar a segunda, descobriu-se que a primeira e a unica que
- * existe:** `conversations.found_report_id` e `NOT NULL UNIQUE` e
+ * **Em 02/11/2026, medindo para ligar a segunda, descobriu-se que a primeira era a
+ * unica que existia:** `conversations.found_report_id` e `NOT NULL UNIQUE` e
  * `abrirPorAviso` e o unico caminho de criacao, entao TODA conversa deste produto
  * e conversa de achado. A trava chegou a ser ligada e reprovou 7 casos de
  * integracao com `409 !== 200`, travando o tutor e o achador com conta na
@@ -21,8 +21,9 @@ import { EXIGENCIA_DE_CANAL } from '../shared/autorizacao/matriz-de-capacidades.
  * ligada -- ver `conversa_entre_pessoas` na matriz.
  *
  * **Este portao e o que impede a trava de voltar por engano.** Ele mede, em
- * codigo e nao em prosa, que nenhuma das duas superficies de conversa consulta a
- * matriz enquanto a conversa entre pessoas nao existir.
+ * codigo e nao em prosa, que a superficie do achador nao consulta a matriz, e que
+ * a superficie geral so a consulta pela porta da conversa de CONEXAO, que existe
+ * desde 18/12/2026 (`origin = connection`) e e a unica que a trava alcanca.
  *
  * Mora em `src/tools/` porque le arquivo, e `application/` nao conhece
  * `node:fs` -- a regra de camada do ESLint reprova, e reprovou a primeira versao
@@ -30,6 +31,13 @@ import { EXIGENCIA_DE_CANAL } from '../shared/autorizacao/matriz-de-capacidades.
  */
 const SERVICO_GERAL = join('src', 'modules', 'messaging', 'application', 'conversation-service.ts');
 const SERVICO_DO_ACHADOR = join('src', 'modules', 'messaging', 'application', 'conversa-do-achador.ts');
+const EXIGENCIA_DA_CONEXAO = join(
+  'src',
+  'modules',
+  'messaging',
+  'application',
+  'exigencia-da-conversa-de-conexao.ts',
+);
 const ROTAS_DO_ACHADOR = join(
   'src',
   'modules',
@@ -88,30 +96,52 @@ void describe('a conversa do achado e livre, e nenhuma das duas superficies e ga
   });
 
   /**
-   * **O caso que impede a trava de voltar antes de haver o que travar.**
+   * **A TRAVA FOI LIGADA EM 18/12/2026, E SO PARA A CONVERSA DE CONEXAO.**
    *
-   * `conversa_entre_pessoas` esta declarada na matriz e **nao ligada**, porque
-   * nao existe conversa entre pessoas: toda conversa deste produto vem de um
-   * aviso de achado. Ligar a trava aqui hoje reprova 7 casos de integracao e
-   * trava o tutor na conversa do proprio pet.
+   * Ate ali `conversa_entre_pessoas` estava declarada e nao ligada, porque nao
+   * existia conversa entre pessoas: toda conversa vinha de um aviso de achado, e
+   * ligar a trava reprovou 7 casos de integracao travando o tutor na conversa do
+   * proprio pet. A migracao `20261218000001` criou `origin = connection`, e com ela
+   * a conversa que a trava deveria cobrir.
+   *
+   * **O que este caso mede agora:** o servico geral NAO importa a matriz. Ele chega
+   * nela por UMA porta, `exigencia-da-conversa-de-conexao.ts`, e o caso seguinte
+   * mede que essa porta devolve `null` para a origem do achado ANTES de consultar a
+   * matriz, e que ela so fala de `conversa_entre_pessoas`.
    */
-  void it('o servico GERAL tambem nao consulta a matriz -- a mesma conversa, vista por quem tem conta', () => {
+  void it('o servico GERAL nao importa a matriz: chega nela so pela porta da conexao', () => {
     const codigo = apenasCodigo(SERVICO_GERAL);
     for (const nome of NOMES_DA_MATRIZ) {
       assert.ok(
         !codigo.includes(nome),
-        `\`conversation-service.ts\` passou a consultar a matriz (\`${nome}\`).\n` +
-          'MEDIDO em 02/11/2026: `conversations.found_report_id` e NOT NULL UNIQUE e ' +
-          '`abrirPorAviso` e o unico caminho de criacao, entao TODA conversa deste produto e ' +
-          'conversa de achado -- a superficie "geral" e a MESMA conversa vista por quem tem ' +
-          'conta (o tutor, e o achador que tenha conta).\n' +
-          'Ligar a trava aqui nao trava amizade nenhuma: trava o tutor e o achador com conta ' +
-          'lendo e respondendo a conversa do pet achado. Foi medido ligando -- 7 casos de ' +
-          '`foto-na-conversa-entre-conexoes.test.ts` reprovaram com `409 !== 200`.\n' +
-          'Leia `conversa_entre_pessoas` na matriz antes de religar: falta a conversa que a ' +
-          'trava deveria cobrir, e o banco ainda nao sabe representar a outra.',
+        `\`conversation-service.ts\` passou a consultar a matriz direto (\`${nome}\`).\n` +
+          'A conversa do ACHADO e livre do inicio ao fim (cliente, 02/11/2026), e a trava de ' +
+          '`conversa_entre_pessoas` so vale para a conversa de CONEXAO. A unica porta e ' +
+          '`exigencia-da-conversa-de-conexao.ts`, que recorta a origem antes de perguntar a ' +
+          'matriz: uma chamada direta aqui pode esquecer o recorte e travar o pet achado.',
       );
     }
+    assert.ok(
+      codigo.includes('recusaDaConversaDeConexao'),
+      'o servico deixou de passar pela porta da conexao: a trava de 02/11/2026 voltou a ' +
+        'estar desligada para a conversa entre conexoes, que agora existe',
+    );
+  });
+
+  void it('a porta da conexao recorta a origem ANTES de perguntar a matriz', () => {
+    const codigo = apenasCodigo(EXIGENCIA_DA_CONEXAO);
+    const recorte = codigo.indexOf("if (origem !== 'connection') return null;");
+    const pergunta = codigo.indexOf('recusaDaCapacidade(');
+    assert.ok(recorte >= 0, 'a porta perdeu o recorte por origem: a conversa do achado seria travada');
+    assert.ok(
+      pergunta > recorte,
+      'a matriz e consultada antes do recorte por origem: a conversa do achado passaria por ela',
+    );
+    assert.ok(codigo.includes("'conversa_entre_pessoas'"));
+    assert.ok(
+      !codigo.includes("'conversa_do_achado'"),
+      'a porta da CONEXAO passou a falar da capacidade do ACHADO',
+    );
   });
 
   void it('as quatro operacoes do achador seguem de pe, e o teto delas e por token', () => {

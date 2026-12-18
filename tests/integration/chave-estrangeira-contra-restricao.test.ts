@@ -1668,6 +1668,26 @@ const PARES_DE_NULO_CONTRA_RESTRICAO: Readonly<Record<string, ParDeclarado>> = {
   // forma: o nulo CABIA no CHECK (`sender_role <> 'system' OR sender_user_id
   // IS NULL`), e mesmo assim a exclusão falhava — por um motivo que nenhum
   // CHECK desta tabela poderia explicar.
+  // A conversa entre conexoes (`20261218000001`, ADR-0035). `conversations_uma_origem`
+  // nomeia `finder_user_id` e `case_id`, e as duas chaves poem nulo. Nenhum ramo
+  // exige as duas preenchidas: o do achado nao fala delas, e o de conexao exige
+  // `case_id IS NULL` e aceita `finder_user_id IS NULL` de proposito.
+  'public.conversations.conversations_finder_user_id_fkey + conversations_uma_origem': {
+    coluna: 'finder_user_id',
+    veredito: 'compativel',
+    medicao:
+      'medido em 18/12/2026 num Postgres 16 migrado do zero, em BEGIN/ROLLBACK: conversa de ' +
+      "conexao entre duas contas, DELETE FROM users da conta na posicao `finder` conclui, e a " +
+      "linha fica origin = 'connection' com finder_user_id = NULL. Na do achado o CHECK nao " +
+      'menciona a coluna em ramo nenhum.',
+  },
+  'public.conversations.conversations_case_id_fkey + conversations_uma_origem': {
+    coluna: 'case_id',
+    veredito: 'compativel',
+    medicao:
+      'o ramo do achado nao menciona `case_id`, e o de conexao EXIGE `case_id IS NULL`: o nulo ' +
+      'que a chave poe satisfaz os dois, e a conversa de conexao nunca tem caso para perder.',
+  },
   'public.conversations.conversations_finder_user_id_fkey + conversations_dois_lados_distintos': {
     coluna: 'finder_user_id',
     veredito: 'compativel',

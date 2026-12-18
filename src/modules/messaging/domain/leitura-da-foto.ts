@@ -15,6 +15,15 @@ export function podeSairParaQuemNaoTemConta(chave: string): boolean {
 }
 
 /** UMA FOTO QUE ESTE CHAMADOR ENVIAR CHEGA A SER LIDA PELO OUTRO LADO? */
-export function fotoAlcancaOutroLado(conversa: { readonly achadorTemConta: boolean }): boolean {
+export function fotoAlcancaOutroLado(conversa: {
+  readonly achadorTemConta: boolean;
+  readonly origem: 'found_report' | 'connection';
+}): boolean {
+  /*
+   * A conversa de conexão não tem foto na mensagem: a intenção de envio é
+   * endereçada pelo AVISO (`found_report_id`), que ela não tem. `false` é o alcance
+   * honesto de uma foto que não tem por onde ser enviada.
+   */
+  if (conversa.origem === 'connection') return false;
   return conversa.achadorTemConta;
 }

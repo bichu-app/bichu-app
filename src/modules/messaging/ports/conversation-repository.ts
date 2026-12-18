@@ -1,6 +1,6 @@
 import type { TrechoRedigido } from '../../../shared/redaction/redigir.js';
 import type { CasoDaConversa } from '../domain/acesso-do-achador.js';
-import type { Papel } from '../domain/conversa-mediada.js';
+import type { OrigemDaConversa, Papel } from '../domain/conversa-mediada.js';
 import type { MotivoDeRetencao } from '../domain/retencao-para-revisao.js';
 import type {
   ConsentimentoGravado,
@@ -28,13 +28,33 @@ export interface AberturaPorAviso {
   readonly achadorComConta: UserId | null;
 }
 
+/** A abertura da conversa entre conexões (`openConnectionConversation`). */
+export interface AberturaPorConexao {
+  /** UUIDv7 da conversa, usado só se ela nascer agora. */
+  readonly id: ConversationId;
+  /** Quem chama: uma das duas pontas. */
+  readonly chamador: UserId;
+  /** O apelido da outra ponta, como o corpo da requisição o trouxe. */
+  readonly apelido: string;
+}
+
+/** O que a abertura por conexão devolve quando o recorte deixa passar. */
+export interface ConversaDaConexao {
+  readonly id: ConversationId;
+  /** `true` quando a linha nasceu nesta chamada (`201`); `false` quando já existia. */
+  readonly criada: boolean;
+}
+
 /** A conversa como as duas rotas autenticadas a leem. */
 export interface ConversaDoChamador {
   readonly id: ConversationId;
-  /** O AVISO que abriu esta conversa. */
-  readonly foundReportId: FoundReportId;
+  /** De onde ela nasceu (`20261218000001`). */
+  readonly origem: OrigemDaConversa;
+  /** O AVISO que abriu esta conversa. Nulo na conversa de conexão. */
+  readonly foundReportId: FoundReportId | null;
   readonly caseId: CaseId | null;
-  readonly petDisplayName: string;
+  /** O nome do pet do achado. Nulo na conversa de conexão, que não é sobre pet. */
+  readonly petDisplayName: string | null;
   /** Quando ela nasceu. */
   readonly abertaEm: Date;
   /** De que lado está quem chamou. */
@@ -66,6 +86,12 @@ export interface ConversaDoChamador {
    * regra e no mesmo `WHERE` de [apelidoDoOutro].
    */
   readonly chaveDaFotoDoOutro: string | null;
+  /**
+   * **Só na conversa de conexão:** a conexão continua aceita, sem bloqueio entre os
+   * dois e com as duas contas habilitadas. O mesmo predicado de [apelidoDoOutro],
+   * projetado pela consulta. Sempre `true` na conversa do achado.
+   */
+  readonly conexaoViva: boolean;
 }
 
 export interface MensagemGravada {
@@ -167,6 +193,16 @@ export interface PaginaDaLista extends Pagina {
 export interface ConversationRepository {
   /** Abre a conversa do aviso, uma vez. */
   abrirPorAviso(abertura: AberturaPorAviso): Promise<void>;
+
+  /**
+   * **Abre, ou encontra, a conversa entre duas conexões aceitas.**
+   *
+   * O recorte inteiro mora na cláusula `WHERE` (ADR-0021): o apelido resolve para
+   * uma conta habilitada que não é quem chama, a conexão entre os dois está aceita,
+   * não há bloqueio em sentido nenhum e quem chama não denunciou aquele perfil.
+   * `undefined` para qualquer um que falhe, e todos viram o mesmo 404.
+   */
+  abrirPorConexao(abertura: AberturaPorConexao): Promise<ConversaDaConexao | undefined>;
 
   /** A conversa daquele aviso, para anexar o segundo escaneamento do mesmo achador. */
   porAviso(foundReportId: FoundReportId): Promise<ConversationId | undefined>;

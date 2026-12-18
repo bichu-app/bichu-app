@@ -2946,7 +2946,50 @@ export interface paths {
          */
         get: operations["listConversations"];
         put?: never;
-        post?: never;
+        /**
+         * Abre, ou reabre, a conversa com uma conexao aceita
+         * @description **Decisao do cliente de 06/12/2026**: pessoas CONECTADAS conversam pela
+         *     plataforma, alem da conversa de quem acha o pet e aciona o tutor. Ate
+         *     aqui toda conversa nascia de um aviso de achado
+         *     (`conversations.found_report_id NOT NULL UNIQUE`) e este contrato nao
+         *     tinha operacao que criasse conversa. Esta e a primeira, e ela so cria
+         *     a conversa de CONEXAO; a do achado continua nascendo do aviso.
+         *
+         *     **Uma conversa por par de pessoas.** Chamar de novo devolve a MESMA
+         *     conversa (`200`), e nunca uma segunda. `201` so quando ela nasceu
+         *     nesta chamada. A conversa e a mesma vista pelos dois lados: quem
+         *     chama primeiro abre, e o outro a encontra na propria lista.
+         *
+         *     **A outra pessoa e enderecada pelo apelido**, que e o endereco que o
+         *     app ja tem nas duas portas desta operacao -- a linha da lista de
+         *     conexoes (`ConnectedPerson.handle`) e o perfil
+         *     (`PersonProfile.handle`). Conexao sem apelido nao tem como ser
+         *     enderecada aqui, como ja nao tem pagina de perfil.
+         *
+         *     **So com conexao ACEITA**, e o recorte e a clausula `WHERE` do
+         *     `INSERT` (ADR-0021): apelido inexistente, pessoa que nao e conexao
+         *     aceita, pedido pendente ou recusado, conta desabilitada de qualquer
+         *     lado, bloqueio entre os dois em qualquer sentido, perfil que quem chama
+         *     denunciou e o proprio apelido de quem chama respondem o **mesmo 404**,
+         *     nunca 403. Um 404 diferente seria oraculo de existencia de apelido e
+         *     de bloqueio.
+         *
+         *     **Conversa que ja existe e cuja conexao foi desfeita, ou cujo par se
+         *     bloqueou, nao reabre por aqui**: a operacao responde 404, e a conversa
+         *     continua na lista dos dois em modo leitura (`status: closed`). Quando
+         *     a conexao volta a ser aceita, esta operacao devolve a MESMA conversa,
+         *     aberta de novo, com o historico.
+         *
+         *     **Exige canal de contato verificado** (`409
+         *     contact-channel-unverified`), pela decisao do cliente de 02/11/2026:
+         *     *"enviar mensagens a usuarios, se o perfil nao estiver verificado, ele
+         *     nao pode"* (`conversa_entre_pessoas` na matriz de capacidades). A
+         *     conversa do ACHADO continua livre do inicio ao fim.
+         *
+         *     Devolve a conversa com a primeira pagina de mensagens, como
+         *     `getConversation`, e marca a conversa como lida por quem chamou.
+         */
+        post: operations["openConnectionConversation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11158,14 +11201,52 @@ export interface components {
          *     (SEC-001). A omissao e por schema, nao por comportamento em tempo de
          *     execucao: campo que so some quando o codigo lembra de tira-lo volta na
          *     primeira refatoracao.
+         *
+         *     **Desde 18/12/2026 ha DUAS origens** (`origin`): a conversa do ACHADO,
+         *     que nasce do aviso, e a conversa entre CONEXOES, que nasce de
+         *     `openConnectionConversation`. As duas tem a mesma forma, as mesmas
+         *     regras de leitura, bloqueio, denuncia e conta desabilitada, e moram na
+         *     mesma lista. Na de conexao nao ha pet nem aviso: `found_report_id`,
+         *     `case_id` e `pet_display_name` nao saem.
          */
         Conversation: {
             /** Format: uuid */
             id?: string;
             /**
+             * @description De onde a conversa nasceu. `found_report`: do aviso de quem achou o
+             *     pet (plaquinha lida ou achado confirmado). `connection`: aberta por
+             *     uma das duas pessoas de uma conexao aceita
+             *     (`openConnectionConversation`, decisao do cliente de 06/12/2026).
+             *
+             *     **Na conversa de conexao, `viewer_role` e `participants[].role` sao
+             *     POSICOES, e nao papeis de produto.** Os dois lados guardam os
+             *     valores `tutor` e `finder` porque a conversa tem dois lados e o
+             *     banco os nomeia assim (leitura, bloqueio e denuncia sao por lado),
+             *     mas ali ninguem achou pet nenhum: a tela le `viewer_role` so para
+             *     saber qual lado e o seu, e nunca escreve "tutor" ou "quem achou"
+             *     numa conversa de conexao.
+             *
+             *     **A conversa de conexao fica so leitura (`status: closed`) quando a
+             *     conexao deixa de estar aceita ou quando ha bloqueio entre os dois,
+             *     em qualquer sentido**, alem dos motivos que ja valem para as duas
+             *     origens (conta desabilitada, bloqueio da conversa). Conexao
+             *     desfeita e bloqueio entre pessoas saem com o MESMO valor, e nao
+             *     `blocked`: desfazer nao avisa ninguem e bloquear e silencioso, e um
+             *     valor por motivo contaria ao outro lado o que aconteceu. A conversa
+             *     nao some da lista: o historico continua legivel pelos dois, e
+             *     `reportConversation` continua aceitando a denuncia.
+             *
+             *     **Foto na mensagem nao existe na conversa de conexao**: a intencao
+             *     de envio de foto e enderecada pelo aviso (`found_report_id`), que
+             *     esta conversa nao tem. `photo_reaches_other_side` sai `false`.
+             * @enum {string}
+             */
+            origin: "found_report" | "connection";
+            /**
              * Format: uuid
              * @description O AVISO que abriu esta conversa (`conversations.found_report_id`,
-             *     `NOT NULL UNIQUE` -- um aviso, uma conversa).
+             *     `UNIQUE` -- um aviso, uma conversa). **Ausente na conversa de
+             *     conexao** (`origin: connection`), que nao nasce de aviso.
              *
              *     **Existe para que o TUTOR consiga anexar foto.** O corpo de
              *     `createFoundReportPhotoUploadIntent` EXIGE `found_report_id`, e o
@@ -11216,6 +11297,7 @@ export interface components {
             photo_reaches_other_side: boolean;
             /** Format: uuid */
             case_id?: string | null;
+            /** @description O nome do pet do achado. **Ausente na conversa de conexao**, que nao e sobre pet. */
             pet_display_name?: string;
             /** @enum {string} */
             status: "open" | "blocked" | "closed";
@@ -22638,6 +22720,63 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    openConnectionConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description O apelido da conexao aceita, o mesmo de
+                     *     `ConnectedPerson.handle` e de `PersonProfile.handle`.
+                     */
+                    handle: string;
+                };
+            };
+        };
+        responses: {
+            /** @description A conversa que ja existia entre os dois. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            /** @description A conversa nasceu nesta chamada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description Sem canal de contato verificado (`contact-channel-unverified`): so
+             *     conta VALIDADA conversa com conexoes. O tipo e o mesmo de
+             *     `suggestDirectoryEntry`, porque a pergunta e a mesma; o texto
+             *     muda. A trava e do SERVIDOR.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     markMyConversationsSeen: {
         parameters: {
             query?: never;
@@ -22752,6 +22891,12 @@ export interface operations {
              *     `photo-rejected` (os bytes nao servem, escolha outra) ou
              *     `upload-not-received` (os bytes nunca chegaram). A mensagem
              *     **nao foi gravada** em nenhum dos tres.
+             *
+             *     Na conversa entre conexoes (`origin: connection`) ha um quarto:
+             *     `contact-channel-unverified`, quando a conta nao tem e-mail nem
+             *     telefone confirmado (decisao do cliente de 02/11/2026: sem canal
+             *     confirmado nao se manda mensagem a outro usuario). A conversa do
+             *     achado nunca responde este. A mensagem tambem nao foi gravada.
              */
             409: {
                 headers: {

@@ -14,9 +14,11 @@ const ABERTA: SinaisDeEstado = {
   bloqueadaEm: null,
   casoEncerrado: false,
   participanteDesabilitado: false,
+  conexaoInterrompida: false,
 };
 
 const NOMES: NomesDaConversa = {
+  origem: 'found_report',
   nomeDoTutor: 'Leandro Panegassi',
   nomeDoAchador: 'Ana Paula Ribeiro',
   tutorDesabilitado: false,
@@ -94,6 +96,7 @@ void describe('o participante desabilitado perde o nome, e fica o rótulo neutro
 
   void it('o rótulo neutro é o que o produto JÁ usava para "sem nome", e não um novo', () => {
     const semNome = participantesVisiveis({
+      origem: 'found_report',
       nomeDoTutor: null,
       nomeDoAchador: null,
       tutorDesabilitado: false,

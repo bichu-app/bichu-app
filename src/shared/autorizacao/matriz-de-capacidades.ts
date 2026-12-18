@@ -201,7 +201,22 @@ export const EXIGENCIA_DE_CANAL: Readonly<Record<Capacidade, ExigenciaDeVerifica
   /**
    * *"nao para ficar conversando entre amigos"*: a conversa GERAL entre pessoas.
    *
-   * ## ELA ESTA DECLARADA E **NAO ESTA LIGADA**, E O MOTIVO E MEDIDO
+   * ## LIGADA EM 18/12/2026, E SO PARA A CONVERSA DE CONEXAO
+   *
+   * A conversa entre conexoes passou a existir (`conversations.origin =
+   * 'connection'`, migracao `20261218000001`, decisao do cliente de 06/12/2026), e
+   * com ela a conversa que esta trava deveria cobrir. Ela e aplicada em
+   * `messaging/application/exigencia-da-conversa-de-conexao.ts`, que recorta a
+   * origem ANTES de consultar a matriz, em DOIS pontos: abrir a conversa
+   * (`openConnectionConversation`) e enviar mensagem nela. Ler, listar, bloquear e
+   * denunciar continuam livres: a decisao fala de ENVIAR (*"enviar mensagens a
+   * usuarios"*), e defender-se e `bloquear_ou_denunciar_conversa`. A conversa do
+   * ACHADO nao passa por ela, e `portao-conversa-do-achado-e-livre` mede isso.
+   *
+   * O historico abaixo e de 02/11/2026 e continua verdadeiro para a conversa do
+   * achado.
+   *
+   * ## ATE 18/12/2026 ELA ESTAVA DECLARADA E **NAO LIGADA**, E O MOTIVO ERA MEDIDO
    *
    * **Nao existe conversa entre pessoas neste produto.** Nao e opiniao:
    *
