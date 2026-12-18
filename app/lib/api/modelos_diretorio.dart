@@ -436,7 +436,13 @@ class RecorteDoDiretorio {
   final int limite;
 
   /// Quantos recortes de conteudo estao ativos.
+  ///
+  /// **A cidade conta** (defeito de 18/12/2026): sem ela, a lista recortada por
+  /// uma cidade sem profissional desenhava o vazio de quem nao filtrou nada,
+  /// `Ainda não há profissionais por aqui`, sem dizer que havia um recorte
+  /// nem oferecer tira-lo.
   int get quantidadeDeFiltros =>
+      (cidadeQueVai == null ? 0 : 1) +
       (atividade == null ? 0 : 1) +
       (nivelMinimo == null || nivelMinimo == NivelDeVerificacao.nenhum
           ? 0
