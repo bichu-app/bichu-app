@@ -70,6 +70,8 @@ Map<String, dynamic> _corpoDoMe({required bool emailVerificado}) {
     'id': _idDaConta,
     'email': _emailDaConta,
     'email_verified': emailVerificado,
+    // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+    'handle': 'marina-teste',
     'contact_channel_verified': emailVerificado,
     'email_deliverable': true,
     'pending_profile_fields': <String>[],
@@ -361,6 +363,7 @@ Usuario _usuario({required bool emailVerificado}) {
     email: _emailDaConta,
     emailVerificado: emailVerificado,
     canalConfirmado: emailVerificado,
+    apelido: 'marina-teste',
     pendencias: const <PendenciaDeCadastro>[],
     podeAbrirCaso: true,
   );

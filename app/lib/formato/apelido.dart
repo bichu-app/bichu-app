@@ -61,6 +61,11 @@ class IdentificadorDoApelido {
   static const String foraDaFaixa =
       'De $minimoDoApelido a $maximoDoApelido caracteres: letras minúsculas, números e hífen.';
 
+  /// A cobranca do campo vazio. **Desde 18/12/2026 o apelido e obrigatorio**
+  /// (cliente: "segue com a opcao a"): no cadastro e na tela que o pede a quem
+  /// ja tem conta sem apelido (`TelaEscolherApelido`).
+  static const String obrigatorio = 'Escolha um apelido.';
+
   /// A cobranca do apelido curto.
   static const String curtoDemais = 'Use no mínimo $minimoDoApelido caracteres.';
 
@@ -153,6 +158,16 @@ class IdentificadorDoApelido {
   /// `true` quando ha apelido suficiente para o campo nao estar pendente.
   static bool completo(String? bruto) => apelidoParaOContrato(bruto ?? '') != null;
 
-  /// `true` quando o campo esta vazio -- um estado **valido** no cadastro.
+  /// A recusa seguida das tres [sugestoes] derivadas do que foi digitado, que
+  /// e como o produto sugere apelido desde 18/10/2026. **Nunca a partir do
+  /// nome**: o apelido "nao tem relacao com informacoes pessoais" (cliente).
+  static String comSugestoes(String recusa, String digitado) {
+    final saidas = sugestoes(digitado);
+    if (saidas.isEmpty) return recusa;
+    return '$recusa Tente ${saidas.join(', ')}.';
+  }
+
+  /// `true` quando o campo esta vazio. Ate 18/12/2026 era um estado valido no
+  /// cadastro; desde entao o cadastro o recusa com [obrigatorio].
   static bool vazio(String? bruto) => normalizarApelido(bruto ?? '').isEmpty;
 }

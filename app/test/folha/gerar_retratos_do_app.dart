@@ -78,6 +78,23 @@ void _semConexoes() => retratoSemConexoes = true;
 
 void _listaComConexao() => retratoListaComConexao = true;
 
+void _semApelido() => retratoSemApelido = true;
+
+void _semApelidoETomado() {
+  retratoSemApelido = true;
+  retratoApelidoTomado = true;
+}
+
+Future<void> _digitarOApelido(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'marina');
+}
+
+Future<void> _digitarETentar(WidgetTester tester) async {
+  await _digitarOApelido(tester);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tap(find.text('Continuar'));
+}
+
 Future<void> _buscarSemResultado(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).first, 'zeca');
   await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -198,6 +215,21 @@ final List<_Tela> _telas = <_Tela>[
     extra: tagDaMassa(),
   ),
   const _Tela('70-escanear', Rotas.escanear),
+  // A escolha do apelido (apelido obrigatorio, 18/12/2026): a conta sem
+  // apelido abre direto nela, sem rota empilhada.
+  const _Tela('85-escolher-apelido-vazia', null, preparar: _semApelido),
+  const _Tela(
+    '86-escolher-apelido-em-uso',
+    null,
+    preparar: _semApelidoETomado,
+    depois: _digitarETentar,
+  ),
+  const _Tela(
+    '87-escolher-apelido-pronta',
+    null,
+    preparar: _semApelido,
+    depois: _digitarOApelido,
+  ),
   // Conta, sem sessao.
   const _Tela('80-entrar', Rotas.entrar, logado: false),
   const _Tela('81-criar-conta', Rotas.criarConta, logado: false),
@@ -222,7 +254,11 @@ Future<void> _abrir(WidgetTester tester, {required bool logado}) async {
     tester,
     rede: redeDosRetratos(),
     deposito: logado
-        ? depositoLogado(nome: 'Marina Duarte', fotoUrl: foto('avatar-1.webp'))
+        ? depositoLogado(
+            nome: 'Marina Duarte',
+            fotoUrl: foto('avatar-1.webp'),
+            apelido: retratoSemApelido ? null : 'marina-duarte',
+          )
         : null,
     localizacao: LocalizacaoDeTeste(PermissaoDeLocalizacao.negada),
   );
@@ -260,6 +296,8 @@ void main() {
     testWidgets(tela.nome, (tester) async {
       retratoSemConexoes = false;
       retratoListaComConexao = false;
+      retratoSemApelido = false;
+      retratoApelidoTomado = false;
       tela.preparar?.call();
       await _abrir(tester, logado: tela.logado);
       final aba = tela.aba;

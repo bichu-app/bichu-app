@@ -73,6 +73,8 @@ Map<String, dynamic> _me({
     'id': 'u-1',
     'email': 'marina@exemplo.com.br',
     'email_verified': true,
+    // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+    'handle': 'marina-teste',
     'display_name': nome,
     'phone_e164': ?telefone,
     'phone_verified': false,

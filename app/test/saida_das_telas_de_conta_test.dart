@@ -76,6 +76,7 @@ void main() {
           email: 'marina@exemplo.com.br',
           emailVerificado: false,
           canalConfirmado: false,
+          apelido: 'marina-teste',
           pendencias: <PendenciaDeCadastro>[
             PendenciaDeCadastro.verificacaoDeEmail,
           ],

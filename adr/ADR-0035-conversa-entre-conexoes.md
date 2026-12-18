@@ -98,3 +98,29 @@ a deixou desligada, porque não havia conversa entre pessoas para travar.
   (sub-decisão 7 de 28/11/2026, pendente). O `CHECK` não exige `finder_user_id`
   preenchido na conversa de conexão, para que um `DELETE FROM users` não seja
   recusado por causa dela.
+
+## Adendo de 18/12/2026: apelido obrigatório
+
+O cliente aprovou as telas, manteve a exigência de canal confirmado e escolheu a
+opção (a) para a conexão sem apelido: *"segue com a opção a"*. O apelido passa
+a ser obrigatório, e quem não tem é convidado a criar um ao abrir o app.
+
+- **O app exige, o contrato não muda.** O cadastro recusa o apelido vazio. A
+  conta sem apelido, depois de entrar ou ao abrir o app já logada, só anda pela
+  tela "Escolha seu apelido", que grava por `updateMe` (a mesma rota de "Dados
+  pessoais", com a mesma faixa, o mesmo filtro e as mesmas três sugestões
+  derivadas do que foi digitado). Quem põe a tela na frente é o `redirect` do
+  roteador, e não um `if` em cada tela.
+- **Bloqueia, não se adia.** Saem dela só duas coisas: sair da conta, e o
+  socorro ao pet achado (plaquinha, leitor, caso público, aviso de achado), que
+  funciona até sem conta e não pode esperar um apelido.
+- **`registerUser` continua com `handle` opcional.** O app 1.0.0 publicado cria
+  conta sem a chave, e torná-la obrigatória seria quebra de contrato para quem
+  ainda não atualizou. Essas contas caem na tela de escolha quando a pessoa
+  atualizar. Quando o 1.0.0 sair de circulação, o caminho é o nomeado: `required`
+  com dispensa datada.
+- **Sem sugestão a partir do nome.** O produto sugere apelido a partir do que
+  foi digitado, nunca do nome: o apelido *"não tem relação com informações
+  pessoais"* (cliente, 18/10/2026).
+- Na "Nova mensagem", a conexão sem apelido continua sem toque, com a linha
+  "Ainda sem apelido". O estado é de passagem.

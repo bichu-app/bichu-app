@@ -16,6 +16,8 @@
 // registrado, encontrei este pet, pet da tag) tambem moram aqui: sao montados
 // pelos MESMOS `doJson` que o app usa ao ler a resposta do servidor.
 
+import 'dart:convert';
+
 import 'package:bichu/api/modelos_achado.dart';
 import 'package:bichu/api/modelos_caso.dart';
 import 'package:bichu/api/modelos_perdido.dart';
@@ -46,6 +48,15 @@ const String idDaConversaDeConexao = 'c-conexao';
 /// [retratoListaComConexao]: a lista de conversas com a de conexao no topo.
 bool retratoSemConexoes = false;
 bool retratoListaComConexao = false;
+
+/// Os recortes da escolha do apelido (apelido obrigatorio, 18/12/2026).
+///
+/// [retratoSemApelido]: a conta da massa sem apelido, na sessao E em
+/// `GET /v1/me` (senao a tela le o servidor e libera a pessoa).
+/// [retratoApelidoTomado]: `PATCH /v1/me` recusa o apelido como em uso, com o
+/// mesmo corpo que o servidor monta em `recusaDeApelidoTomado`.
+bool retratoSemApelido = false;
+bool retratoApelidoTomado = false;
 
 /// O e-mail da conta da massa, para a tela de verificacao.
 const String emailDaConta = 'marina@exemplo.com.br';
@@ -744,6 +755,31 @@ http.Response? _responder(String metodo, String caminho, http.Request req) {
       'code_suffix': 'A7K2',
       'qr_png_url': '$urlBaseDeTeste/v1/pets/$idDoPet/tags/tag-1/qr.png',
     }, status: 201);
+  }
+  if (retratoSemApelido && caminho == '/v1/me') {
+    if (metodo == 'PATCH' && retratoApelidoTomado) {
+      return http.Response(
+        jsonEncode(<String, dynamic>{
+          'type': 'https://api.bichu.app/problems/validation-failed',
+          'title': 'Dados invalidos',
+          'status': 400,
+          'errors': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'field': 'handle',
+              'code': 'taken',
+              'message': 'Esse apelido já está em uso. Escolha outro.',
+            },
+          ],
+        }),
+        400,
+        headers: const <String, String>{
+          'content-type': 'application/problem+json; charset=utf-8',
+        },
+      );
+    }
+    if (metodo == 'GET') {
+      return json200(<String, dynamic>{...me()}..remove('handle'));
+    }
   }
   if (metodo != 'GET') return null;
   switch (caminho) {

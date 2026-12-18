@@ -48,6 +48,12 @@ abstract final class TextosDaNovaMensagem {
   static const String naoConseguimosCarregar =
       'Não conseguimos carregar as suas conexões agora.';
 
+  /// A linha curta de quem ainda nao escolheu apelido: a pessoa aparece, mas
+  /// sem toque, porque a conversa e enderecada pelo apelido. Desde 18/12/2026 o
+  /// apelido e obrigatorio e o app pede um ao abrir, entao este estado e de
+  /// passagem: some quando a outra pessoa atualizar o app.
+  static const String aindaSemApelido = 'Ainda sem apelido';
+
   /// O nome acessivel da linha que abre a conversa.
   static String rotuloDaLinha(String quem) => 'Mandar mensagem para $quem';
 }
@@ -356,12 +362,17 @@ class _EstadoDaNovaMensagem extends State<TelaDeNovaMensagem> {
               comSelo: false,
               lado: TelaDeNovaMensagem.ladoDoCirculo,
               estiloDoNome: textos.titleSmall?.copyWith(color: cores.textPrimary),
-              abaixoDoNome: temPorta && (pessoa.displayName?.trim().isNotEmpty ?? false)
+              abaixoDoNome: apelido == null
                   ? Text(
-                      '@$apelido',
+                      TextosDaNovaMensagem.aindaSemApelido,
                       style: textos.bodySmall?.copyWith(color: cores.textSecondary),
                     )
-                  : null,
+                  : temPorta && (pessoa.displayName?.trim().isNotEmpty ?? false)
+                      ? Text(
+                          '@$apelido',
+                          style: textos.bodySmall?.copyWith(color: cores.textSecondary),
+                        )
+                      : null,
             ),
           ),
           if (abrindoEsta)

@@ -16860,6 +16860,19 @@ components:
         # O custo, dito em voz alta: quem nao preencher fica sem identificador
         # ate editar o perfil, e a tela cai para o nome de exibicao -- que e o
         # que ela ja faz hoje.
+        #
+        # **18/12/2026: O APELIDO PASSOU A SER OBRIGATORIO, E CONTINUA FORA DE
+        # `required` AQUI, de proposito.** Decisao do cliente ("segue com a
+        # opcao a"): apelido obrigatorio, e quem nao tem e convidado a criar um
+        # ao abrir o app (ADR-0035, adendo). Quem exige e o APP: o cadastro
+        # recusa o campo vazio, e a conta sem apelido so anda pela tela de
+        # escolha, gravada por `updateMe`. O contrato nao muda porque o app
+        # 1.0.0 publicado cria conta sem a chave, e `required` seria quebra
+        # (`request-property-became-required`) para quem ainda nao atualizou;
+        # a conta que nascer por ele e pega pela tela de escolha quando a
+        # pessoa atualizar. Quando o 1.0.0 sair de circulacao, exigir aqui e o
+        # caminho nomeado de sempre: `required` com dispensa datada em
+        # `.github/quality-gates.yml`.
         handle:
           $ref: '#/components/schemas/Handle'
         accepted_terms_version: { type: string, maxLength: 20 }
