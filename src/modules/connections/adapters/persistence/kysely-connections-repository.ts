@@ -2,7 +2,10 @@ import { sql, type CompiledQuery, type Kysely, type RawBuilder } from 'kysely';
 
 import type { Database } from '../../../../shared/db/schema.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
-import { construtorDoPendenteEncerradoPeloBloqueio } from '../../../../shared/db/pedido-pendente-encerrado-pelo-bloqueio.js';
+import {
+  conexaoAceitaSemBloqueio,
+  construtorDoParDesfeitoPeloBloqueio,
+} from '../../../../shared/db/par-desfeito-pelo-bloqueio.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type { Instant, UserId } from '../../../../shared/types/brands.js';
 import type { ArestaGuardada, EstadoGuardado } from '../../domain/conexao.js';
@@ -131,7 +134,7 @@ export function construtorDasContagens(
   return sql<ContagemCrua>`
     SELECT
       count(*) FILTER (
-        WHERE c.state = 'accepted'
+        WHERE ${conexaoAceitaSemBloqueio('c')}
           AND (c.requester_user_id = ${pessoa}::uuid OR c.addressee_user_id = ${pessoa}::uuid)
           AND conta_habilitada(c.requester_user_id)
           AND conta_habilitada(c.addressee_user_id)
@@ -170,7 +173,7 @@ export function construtorDaContagemDeConvidados(
   return sql<{ readonly convidados: string | number }>`
     SELECT count(*) AS convidados
     FROM user_connections c
-    WHERE c.state = 'accepted'
+    WHERE ${conexaoAceitaSemBloqueio('c')}
       AND c.addressee_user_id = ${pessoa}::uuid
       AND c.origin = 'invite_link'
       AND conta_habilitada(c.requester_user_id)
@@ -194,7 +197,7 @@ export function construtorDaContagemDeConexoes(
   return sql<{ readonly conexoes: string | number }>`
     SELECT count(*) AS conexoes
     FROM user_connections c
-    WHERE c.state = 'accepted'
+    WHERE ${conexaoAceitaSemBloqueio('c')}
       AND (c.requester_user_id = ${pessoa}::uuid OR c.addressee_user_id = ${pessoa}::uuid)
       AND conta_habilitada(c.requester_user_id)
       AND conta_habilitada(c.addressee_user_id)
@@ -248,11 +251,11 @@ export function construtorDoPedido(
         AND conta_habilitada(${quemPede}::uuid)
         AND conta_habilitada(${alvo}::uuid)
         AND (SELECT count(*) FROM user_connections c
-              WHERE c.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('c')}
                 AND (c.requester_user_id = ${quemPede}::uuid OR c.addressee_user_id = ${quemPede}::uuid)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections c
-              WHERE c.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('c')}
                 AND (c.requester_user_id = ${alvo}::uuid OR c.addressee_user_id = ${alvo}::uuid)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections c
@@ -321,11 +324,11 @@ export function construtorDoAceite(
         AND conta_habilitada(c.addressee_user_id)
         AND NOT bloqueio_entre(c.requester_user_id, c.addressee_user_id)
         AND (SELECT count(*) FROM user_connections o
-              WHERE o.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('o')}
                 AND (o.requester_user_id = c.addressee_user_id OR o.addressee_user_id = c.addressee_user_id)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections o
-              WHERE o.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('o')}
                 AND (o.requester_user_id = c.requester_user_id OR o.addressee_user_id = c.requester_user_id)
             ) < ${TETO_DE_CONEXOES}
       RETURNING ref, state, requested_at, expires_at, rest_until, requester_user_id
@@ -407,7 +410,7 @@ export function construtorDoParConectado(
       SELECT 1 FROM user_connections c
       WHERE c.pair_low = least(${um}::uuid, ${outro}::uuid)
         AND c.pair_high = greatest(${um}::uuid, ${outro}::uuid)
-        AND c.state = 'accepted'
+        AND ${conexaoAceitaSemBloqueio('c')}
         AND conta_habilitada(c.requester_user_id)
         AND conta_habilitada(c.addressee_user_id)
     ) AS conectados
@@ -415,21 +418,22 @@ export function construtorDoParConectado(
 }
 
 /**
- * **O contrato com a fatia E.** Apaga o PENDENTE do par, nas duas direções, e
- * dispensa o aviso dele, **em silêncio**. A conexão aceita fica (18/12/2026).
+ * **O contrato com a fatia E.** Desfaz o par, nas duas direções e **em
+ * silêncio**: apaga o pendente (e dispensa o aviso dele) e a conexão aceita, pelo
+ * mesmo `DELETE` do "desfazer conexão" (cliente, 18/12/2026). A recusa fica.
  *
  * É o MESMO construtor que o bloqueio executa dentro da própria transação
  * (`kysely-safety-repository.ts`); a regra e o porquê estão em
- * `shared/db/pedido-pendente-encerrado-pelo-bloqueio.ts`.
+ * `shared/db/par-desfeito-pelo-bloqueio.ts`.
  */
-export const construtorDoDesfazerPorBloqueio = construtorDoPendenteEncerradoPeloBloqueio;
+export const construtorDoDesfazerPorBloqueio = construtorDoParDesfeitoPeloBloqueio;
 
 /**
  * **Uma das duas caixas de pedidos — nunca a lista de conexões.**
  *
  * **Pedido entre contas com bloqueio, em qualquer sentido, NÃO está na caixa**
  * (cliente, 18/12/2026). Bloquear já apaga o pendente do par
- * (`shared/db/pedido-pendente-encerrado-pelo-bloqueio.ts`); o `NOT bloqueio_entre`
+ * (`shared/db/par-desfeito-pelo-bloqueio.ts`); o `NOT bloqueio_entre`
  * daqui cobre os pendentes que nasceram antes disso e a recusa, que o bloqueio não
  * apaga. O `total` da página sai desta consulta, e é ele o número do badge
  * "Pendentes" (`requests_received_count`).
@@ -526,7 +530,7 @@ export function construtorDasConexoes(
          WHERE p.owner_user_id = outro.id AND p.deleted_at IS NULL)
                                             AS pets_count,
       (SELECT count(*) FROM user_connections uc
-         WHERE uc.state = 'accepted'
+         WHERE ${conexaoAceitaSemBloqueio('uc')}
            AND (uc.requester_user_id = outro.id OR uc.addressee_user_id = outro.id)
            AND conta_habilitada(uc.requester_user_id)
            AND conta_habilitada(uc.addressee_user_id))
@@ -534,7 +538,7 @@ export function construtorDasConexoes(
       ${FOTO_PRONTA_DO_OUTRO}               AS photo_key,
       count(*) OVER ()                      AS total
     ${juncaoDaAresta(quemChama)}
-      AND c.state = 'accepted'
+      AND ${conexaoAceitaSemBloqueio('c')}
     ORDER BY outro.display_name ASC NULLS LAST,
              (to_jsonb(outro) ->> 'handle') ASC NULLS LAST,
              outro.public_ref ASC

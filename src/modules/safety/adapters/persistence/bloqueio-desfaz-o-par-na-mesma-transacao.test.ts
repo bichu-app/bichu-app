@@ -17,8 +17,9 @@ import type { RefPublicoDaPessoa } from '../../ports/safety-repository.js';
 import { criarSafetyRepository } from './kysely-safety-repository.js';
 
 /**
- * **BLOQUEAR ENCERRA O PEDIDO PENDENTE DO PAR, NA MESMA TRANSAÇÃO** (cliente,
- * 18/12/2026: *"pode corrigir o pedido ao bloquear também"*).
+ * **BLOQUEAR DESFAZ O PAR, NA MESMA TRANSAÇÃO**: o pedido pendente e a conexão
+ * aceita (cliente, 18/12/2026: *"pode corrigir o pedido ao bloquear também"* e
+ * *"sim, bloquear também desfaz a conexão"*).
  *
  * O banco aqui é de mentira e registra, na ordem, cada instrução e cada marca de
  * transação. O que se mede é a FORMA da escrita: o `INSERT` em `user_blocks` e o
@@ -94,7 +95,7 @@ function marcas(registro: readonly string[]): string[] {
   return registro.map((linha) => {
     if (linha === 'BEGIN' || linha === 'COMMIT' || linha === 'ROLLBACK') return linha;
     if (/insert into user_blocks/i.test(linha)) return 'INSERT user_blocks';
-    if (/delete from user_connections/i.test(linha)) return 'ENCERRA pendente';
+    if (/delete from user_connections/i.test(linha)) return 'DESFAZ par';
     if (/from "users"/i.test(linha)) return 'LÊ alvo';
     return 'OUTRA';
   });
@@ -110,12 +111,12 @@ void describe('bloquear: o pedido pendente do par sai na mesma transação do bl
       'LÊ alvo',
       'BEGIN',
       'INSERT user_blocks',
-      'ENCERRA pendente',
+      'DESFAZ par',
       'COMMIT',
     ]);
   });
 
-  void it('o encerramento alcança o par nos dois sentidos e só o pendente', async () => {
+  void it('o encerramento alcança o par nos dois sentidos: pendente e aceita', async () => {
     const { registro, db } = bancada();
     await criarSafetyRepository(db, ids).bloquear(CHAMADOR, REF_DO_ALVO, AGORA);
 
@@ -123,8 +124,12 @@ void describe('bloquear: o pedido pendente do par sai na mesma transação do bl
     assert.ok(encerramento !== undefined);
     assert.match(encerramento, /c\.pair_low = least\(/i);
     assert.match(encerramento, /c\.pair_high = greatest\(/i);
-    assert.match(encerramento, /c\.state = 'pending'/i);
-    assert.doesNotMatch(encerramento, /'accepted'/i, 'a conexão aceita não muda com o bloqueio');
+    assert.match(
+      encerramento,
+      /c\.state IN \('pending', 'accepted'\)/i,
+      'o pedido pendente e a conexão aceita saem juntos (cliente, 18/12/2026)',
+    );
+    assert.doesNotMatch(encerramento, /'declined'/i, 'a recusa guarda o descanso de 90 dias');
     assert.match(encerramento, /update notification_items/i, 'o aviso do pedido sai do sino');
   });
 
@@ -138,7 +143,7 @@ void describe('bloquear: o pedido pendente do par sai na mesma transação do bl
       'LÊ alvo',
       'BEGIN',
       'INSERT user_blocks',
-      'ENCERRA pendente',
+      'DESFAZ par',
       'ROLLBACK',
     ]);
   });

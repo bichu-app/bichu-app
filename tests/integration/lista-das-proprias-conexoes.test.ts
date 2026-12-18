@@ -1355,14 +1355,15 @@ void describe('`GET /v1/connections/requests` contra Postgres: a foto de quem pe
 });
 
 /**
- * **BLOQUEAR ENCERRA O PEDIDO PENDENTE, CONTRA POSTGRES** (cliente, 18/12/2026:
- * *"pode corrigir o pedido ao bloquear também"*).
+ * **BLOQUEAR DESFAZ O PAR, CONTRA POSTGRES** (cliente, 18/12/2026: *"pode
+ * corrigir o pedido ao bloquear também"* e *"sim, bloquear também desfaz a
+ * conexão"*).
  *
  * O bloqueio aqui passa pelo repositório de segurança DE VERDADE
  * (`criarSafetyRepository`), e não pelo `INSERT` cru do ajudante `bloquear`: é
- * nele que mora a transação que apaga o pendente e dispensa o aviso. O ajudante
- * cru continua servindo para semear o pendente ANTIGO, o que nasceu antes da
- * regra e que a caixa tem de esconder na leitura.
+ * nele que mora a transação que desfaz o par e dispensa o aviso. O ajudante cru
+ * continua servindo para semear o par ANTIGO, o que nasceu antes da regra e que
+ * a leitura tem de esconder.
  */
 const idsDaSeguranca = {
   uuidv7: () => randomUUID(),
@@ -1426,13 +1427,19 @@ async function sino(conta: UserId): Promise<number> {
   return r.rows[0]!.total;
 }
 
+async function conectadosNoResumo(conta: UserId): Promise<unknown> {
+  const r = await pedir(conta, '/v1/connections/summary');
+  assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  return r.corpo['connected_count'];
+}
+
 async function recebidosNoResumo(conta: UserId): Promise<unknown> {
   const r = await pedir(conta, '/v1/connections/summary');
   assert.equal(r.status, 200, JSON.stringify(r.corpo));
   return r.corpo['requests_received_count'];
 }
 
-void describe('bloquear contra Postgres: o pedido pendente deixa de existir', () => {
+void describe('bloquear contra Postgres: o pedido pendente e a conexão aceita deixam de existir', () => {
   void it('quem RECEBEU bloqueia: o pedido some da caixa, do badge e do sino', () => {
     return (async () => {
       const ana = await criarConta('Ana Recebeu Bloqueia');
@@ -1486,17 +1493,98 @@ void describe('bloquear contra Postgres: o pedido pendente deixa de existir', ()
     })();
   });
 
-  void it('a conexão ACEITA segue a regra de antes: o bloqueio não a desfaz', () => {
+  for (const quemBloqueia of ['quem PEDIU', 'quem ACEITOU'] as const) {
+    void it(`a conexão ACEITA é desfeita quando ${quemBloqueia} bloqueia, e os contadores caem`, () => {
+      return (async () => {
+        const ana = await criarConta('Ana Pediu Conexao');
+        const bia = await criarConta('Bia Aceitou Conexao');
+        const lado = quemBloqueia === 'quem PEDIU' ? 'p' : 'a';
+        const apelidoDaAna = await darApelido(ana, `ana-con-bloq${lado}`);
+        const apelidoDaBia = await darApelido(bia, `bia-con-bloq${lado}`);
+        await ligar(ana, bia, 'accepted');
+
+        assert.ok(
+          apelidos((await listar(ana)).corpo).includes(apelidoDaBia),
+          'CONTROLE POSITIVO: a conexão semeada tem de estar na lista antes do bloqueio',
+        );
+        assert.equal(await conectadosNoResumo(ana), 1);
+        assert.equal(await conectadosNoResumo(bia), 1);
+
+        if (quemBloqueia === 'quem PEDIU') await bloquearPeloProduto(ana, bia);
+        else await bloquearPeloProduto(bia, ana);
+
+        assert.equal(
+          await estadoDoPar(ana, bia),
+          undefined,
+          'o mesmo dado do "desfazer conexão": a linha do par não existe mais',
+        );
+        assert.ok(!apelidos((await listar(ana)).corpo).includes(apelidoDaBia));
+        assert.ok(!apelidos((await listar(bia)).corpo).includes(apelidoDaAna));
+        assert.equal(await conectadosNoResumo(ana), 0);
+        assert.equal(await conectadosNoResumo(bia), 0);
+        assert.equal(await sino(ana), 0, 'ninguém é avisado de conexão desfeita');
+        assert.equal(await sino(bia), 0, 'ninguém é avisado de conexão desfeita');
+      })();
+    });
+  }
+
+  void it('desbloquear NÃO refaz a conexão', () => {
     return (async () => {
-      const ana = await criarConta('Ana Conectada Bloqueia');
-      const bia = await criarConta('Bia Conectada');
-      await darApelido(ana, 'ana-con-bloq');
-      await darApelido(bia, 'bia-con-bloq');
+      const ana = await criarConta('Ana Desbloqueia Con');
+      const bia = await criarConta('Bia Era Conexao');
+      await darApelido(ana, 'ana-desbl-con');
+      const apelidoDaBia = await darApelido(bia, 'bia-desbl-con');
       await ligar(ana, bia, 'accepted');
 
       await bloquearPeloProduto(ana, bia);
+      await desbloquearPeloProduto(ana, bia);
 
-      assert.equal(await estadoDoPar(ana, bia), 'accepted');
+      assert.equal(await estadoDoPar(ana, bia), undefined);
+      assert.ok(!apelidos((await listar(ana)).corpo).includes(apelidoDaBia));
+      assert.equal(await conectadosNoResumo(ana), 0);
+      assert.equal(await conectadosNoResumo(bia), 0);
+    })();
+  });
+
+  void it('a conexão aceita ANTIGA entre contas já bloqueadas some da lista e das contagens, na leitura', () => {
+    return (async () => {
+      const ana = await criarConta('Ana Aceita Antiga');
+      const bia = await criarConta('Bia Aceita Antiga');
+      const carla = await criarConta('Carla Aceita Antiga');
+      const apelidoDaAna = await darApelido(ana, 'ana-acant');
+      const apelidoDaBia = await darApelido(bia, 'bia-acant');
+      const apelidoDaCarla = await darApelido(carla, 'carla-acant');
+      await ligar(ana, bia, 'accepted');
+      await ligar(carla, ana, 'accepted');
+      // O `INSERT` cru, sem desfazer: é o estado de quem bloqueou antes da regra.
+      await bloquear(bia, ana);
+
+      const daAna = await listar(ana);
+      assert.equal(daAna.status, 200, JSON.stringify(daAna.corpo));
+      assert.deepEqual(
+        apelidos(daAna.corpo),
+        [apelidoDaCarla],
+        'CONTROLE POSITIVO e negativo na MESMA leitura: Carla fica, Bia sai',
+      );
+      assert.equal(daAna.corpo['total'], 1);
+      assert.ok(!apelidos(daAna.corpo).includes(apelidoDaBia));
+      assert.equal(await conectadosNoResumo(ana), 1);
+      assert.equal(await conectadosNoResumo(bia), 0);
+
+      const daCarla = await listar(carla);
+      const anaNaListaDaCarla = pessoas(daCarla.corpo).find((p) => p.handle === apelidoDaAna);
+      assert.ok(anaNaListaDaCarla !== undefined);
+      assert.equal(
+        anaNaListaDaCarla.connections_count,
+        1,
+        'o connections_count da Ana, visto por outra pessoa, também não conta a conexão escondida',
+      );
+      assert.ok(!apelidos((await listar(bia)).corpo).includes(apelidoDaAna));
+      assert.equal(
+        await estadoDoPar(ana, bia),
+        'accepted',
+        'a leitura esconde e não escreve: nada muda no banco',
+      );
     })();
   });
 

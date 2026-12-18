@@ -315,17 +315,26 @@ void describe('ISCA (d): par bloqueado responde 404', () => {
     );
   });
 
-  void it('CONTRATO COM A FATIA E: NÃO desfaz a conexão aceita (18/12/2026)', async () => {
+  void it('CONTRATO COM A FATIA E: desfaz a conexão aceita, e é idempotente (18/12/2026)', async () => {
     const { servico, bancada } = montar({ convitePara: ANA });
     const pedido = await servico.pedir(contexto(BIA), 'convite');
     await servico.aceitar(contexto(ANA), pedido.ref);
 
-    assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 0);
+    assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 1);
+    assert.equal(await bancada.repositorio.estaConectado(ANA, BIA), false);
     assert.equal(
-      await bancada.repositorio.estaConectado(ANA, BIA),
-      true,
-      'o bloqueio não muda a conexão aceita: a aresta fica, e quem a lê filtra por bloqueio_entre',
+      await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA),
+      0,
+      'chamar de novo sobre um par já limpo devolve 0 e não falha',
     );
+  });
+
+  void it('CONTRATO COM A FATIA E: a recusa fica, com o descanso dela', async () => {
+    const { bancada } = montar({ convitePara: ANA });
+    bancada.semear({ pedinte: ANA, destinatario: CLE, estado: 'declined' });
+
+    assert.equal(await bancada.repositorio.desfazerPorBloqueio(ANA, CLE, AGORA), 0);
+    assert.notEqual(await bancada.repositorio.arestaDoPar(ANA, CLE, AGORA), undefined);
   });
 
   void it('CONTRATO COM A FATIA E: é idempotente sobre o pendente', async () => {

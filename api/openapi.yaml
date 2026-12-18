@@ -13760,6 +13760,16 @@ paths:
         contaria a quem chama um estado que ele ja escolheu, e obrigaria a tela
         a ter um segundo caminho para nada.
 
+        **O bloqueio DESFAZ O PAR, na mesma escrita** (cliente, 18/12/2026:
+        *"pode corrigir o pedido ao bloquear tambem"* e *"sim, bloquear tambem
+        desfaz a conexao"*). O pedido de conexao PENDENTE entre as duas contas
+        deixa de existir, nos dois sentidos, e o aviso dele sai da caixa; a
+        conexao ACEITA e desfeita pelo mesmo caminho de dados de "desfazer
+        conexao" (`endConnection`). Ninguem e avisado. A recusa fica, com o
+        descanso dela. Pedido e conexao anteriores a esta regra, entre contas
+        ja bloqueadas, somem na leitura: caixa de pedidos, lista de conexoes e
+        todas as contagens.
+
         ## O QUE ESTE BLOQUEIO NAO FECHA, e e a decisao mais consequente da fatia
 
         **Ele NAO fecha a conversa mediada de um caso de pet ABERTO.**

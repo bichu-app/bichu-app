@@ -376,3 +376,14 @@ void describe('o que a listagem NÃO faz', () => {
     );
   });
 });
+
+void describe('connections_count não conta conexão aceita entre contas bloqueadas (18/12/2026)', () => {
+  void it('a contagem usa a aceita SEM bloqueio entre as duas pontas', () => {
+    assert.match(
+      sqlDaLista(),
+      /\(uc\.state = 'accepted'\s+AND NOT bloqueio_entre\(uc\.requester_user_id, uc\.addressee_user_id\)\)/,
+      'bloquear desfaz a conexão (cliente, 18/12/2026); a aceita antiga entre contas ' +
+        'bloqueadas some na leitura, e o número da pessoa na lista tem de cair junto',
+    );
+  });
+});

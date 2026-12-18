@@ -299,8 +299,8 @@ export function conexoesEmMemoria(
       const antes = linhas.length;
       for (let i = linhas.length - 1; i >= 0; i -= 1) {
         const l = linhas[i] as LinhaEmMemoria;
-        // Só o PENDENTE, como o SQL (18/12/2026): aceita e recusa ficam.
-        if (par(l.pedinte, l.destinatario) === par(um, outro) && l.estado === 'pending') {
+        // Pendente e aceita, como o SQL (18/12/2026): a recusa fica.
+        if (par(l.pedinte, l.destinatario) === par(um, outro) && l.estado !== 'declined') {
           linhas.splice(i, 1);
         }
       }

@@ -37,8 +37,9 @@ export interface SafetyRepository {
   /**
    * Bloqueia, **idempotente**: bloquear de novo não cria linha e não é erro.
    *
-   * Na mesma transação, apaga o pedido de conexão PENDENTE do par, nos dois
-   * sentidos, e dispensa o aviso dele (cliente, 18/12/2026). A conexão aceita fica.
+   * Na mesma transação, desfaz o par nos dois sentidos (cliente, 18/12/2026): o
+   * pedido PENDENTE sai e o aviso dele é dispensado, e a conexão ACEITA sai pelo
+   * mesmo `DELETE` do "desfazer conexão". Ninguém é avisado.
    */
   bloquear(chamador: UserId, alvo: RefPublicoDaPessoa, agora: Instant): Promise<DesfechoDaEscrita>;
 

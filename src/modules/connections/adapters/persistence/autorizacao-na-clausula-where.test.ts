@@ -423,20 +423,34 @@ void describe('o predicado de par é simétrico, e exige o aceite', () => {
     );
   });
 
-  void it('`desfazerPorBloqueio` é simétrico e só alcança o PENDENTE (18/12/2026)', () => {
+  void it('`desfazerPorBloqueio` é simétrico e desfaz pendente e aceita, nunca a recusa (18/12/2026)', () => {
     const { sql } = TODAS.desfazerPorBloqueio();
     assert.match(sql, /c\.pair_low = least\(/i);
     assert.match(sql, /c\.pair_high = greatest\(/i);
     assert.match(
       sql,
-      /delete from user_connections c[\s\S]*c\.state = 'pending'/i,
-      'o bloqueio apaga o pedido pendente do par e nada mais',
+      /delete from user_connections c[\s\S]*c\.state in \('pending', 'accepted'\)/i,
+      'o bloqueio apaga o pedido pendente e a conexão aceita do par',
     );
     assert.doesNotMatch(
       sql,
-      /'accepted'|'declined'/i,
-      'a conexão aceita e a recusa não mudam com o bloqueio: a aceita segue a regra de ' +
-        'antes e a recusa guarda o descanso de 90 dias',
+      /'declined'/i,
+      'a recusa guarda o descanso de 90 dias: apagá-la liberaria pedido novo no desbloqueio',
+    );
+  });
+
+  void it('`desfazerPorBloqueio` desfaz a aceita pelo MESMO dado do "desfazer conexão": DELETE da linha', () => {
+    const desfazer = TODAS.encerramento().sql;
+    assert.match(
+      desfazer,
+      /delete from user_connections c[\s\S]*'cancelled', 'undone'/i,
+      'ISCA: o "desfazer conexão" é DELETE da linha; se isto mudar, este caso tem de mudar junto',
+    );
+    assert.match(TODAS.desfazerPorBloqueio().sql, /delete from user_connections c/i);
+    assert.doesNotMatch(
+      TODAS.desfazerPorBloqueio().sql,
+      /update user_connections/i,
+      'nenhum estado novo: quem pergunta "estão conectados?" lê a ausência da linha nos dois caminhos',
     );
   });
 
@@ -445,9 +459,38 @@ void describe('o predicado de par é simétrico, e exige o aceite', () => {
     assert.match(sql, /update notification_items i\s+set dismissed_at = coalesce\(i\.dismissed_at,/i);
     assert.match(sql, /i\.item_kind = 'connection_requested'/i);
     assert.match(sql, /i\.source_id = e\.id/i, 'só o aviso da linha apagada, pela chave da fonte');
+    assert.match(sql, /e\.state = 'pending'/i, 'o aviso da conexão aceita não muda, como no desfazer');
     assert.doesNotMatch(sql, /delete from notification_items/i);
     assert.doesNotMatch(sql, /insert into notification_items/i, 'ninguém recebe aviso pelo bloqueio');
   });
+});
+
+void describe('a conexão aceita entre contas com bloqueio não aparece nem conta (18/12/2026)', () => {
+  const AceitaSemBloqueio = (apelido: string) =>
+    new RegExp(
+      `\\(${apelido}\\.state = 'accepted'\\s+AND NOT bloqueio_entre\\(${apelido}\\.requester_user_id, ${apelido}\\.addressee_user_id\\)\\)`,
+      'g',
+    );
+  const CASOS: readonly { nome: keyof typeof TODAS; apelido: string; vezes: number; porque: string }[] = [
+    { nome: 'listaDasProprias', apelido: 'c', vezes: 1, porque: 'a lista de conexões' },
+    { nome: 'listaDasProprias', apelido: 'uc', vezes: 1, porque: 'o connections_count de cada pessoa da lista' },
+    { nome: 'contagens', apelido: 'c', vezes: 1, porque: 'o connected_count do resumo' },
+    { nome: 'contagemDeConexoes', apelido: 'c', vezes: 1, porque: 'o número de conexões do perfil' },
+    { nome: 'contagemDeConvidados', apelido: 'c', vezes: 1, porque: 'invited_joined_count' },
+    { nome: 'parConectado', apelido: 'c', vezes: 1, porque: 'o predicado de par das outras fatias' },
+    { nome: 'pedido', apelido: 'c', vezes: 2, porque: 'os dois tetos de 150 do pedido' },
+    { nome: 'aceite', apelido: 'o', vezes: 2, porque: 'os dois tetos de 150 do aceite' },
+  ];
+  for (const caso of CASOS) {
+    void it(`\`${caso.nome}\` (${caso.porque}) lê a aceita sem bloqueio`, () => {
+      const { sql } = TODAS[caso.nome]();
+      assert.equal(
+        (sql.match(AceitaSemBloqueio(caso.apelido)) ?? []).length,
+        caso.vezes,
+        `a aceita antiga entre contas bloqueadas tem de sumir na leitura: ${caso.porque}\n${sql}`,
+      );
+    });
+  }
 });
 
 void describe('bloqueio na caixa de pedidos e no aceite (18/12/2026)', () => {
