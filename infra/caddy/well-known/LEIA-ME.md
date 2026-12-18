@@ -302,7 +302,10 @@ elas, e nao deveria: o aparelho nunca a ve.
 As impressoes das tres foram declaradas em
 `infra/verificacao/digitais-de-associacao-por-destino.txt` para `local`, `hml`
 e `prod`, e o portao `verificar_borda_local.py` passa a aprovar o caso
-`assetlinks.json` em vez de emitir o aviso da dispensa `apk-assinado`.
+`assetlinks.json`. A dispensa `apk-assinado` SAIU de `.github/quality-gates.yml`
+no mesmo dia (o registro do porque esta la, onde ela vivia), e o caso deixou de
+ter dispensa: servir de novo uma lista sem as digitais do Play reprova duro, e
+nao vira aviso. O caso da Apple continua com a dispensa `ios`.
 
 No mesmo dia o app passou a declarar o filtro de App Links com
 `android:autoVerify="true"` para `bichu.app` e `tag.bichu.app` (ver o

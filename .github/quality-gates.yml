@@ -334,10 +334,37 @@ dispensas:
   #    e a de debug tem de SAIR no dia em que o APK deixar de ser compilado
   #    aqui -- quem a deixar ficar depois disso esta estendendo essa permissao
   #    de proposito, e e melhor que esteja escrito.
-  - portao: apk-assinado
-    motivo: "DECIDIDO PELO CLIENTE EM 28/10/2026: Play App Signing, e nao keystore proprio (BICHUS-106) -- a pergunta que esta dispensa carregou pendente desde 28/09 esta respondida, e a dispensa CONTINUA porque o insumo nao e a decisao, e a chave. MEDIDO em 28/10, nao deduzido: build.gradle.kts:45 ainda usa signingConfigs.getByName(debug) com o TODO do template do Flutter, entao nao existe assinatura de release de nenhum tipo -- e Play App Signing NAO dispensa keystore, ele troca qual chave e a nossa (segue faltando o keystore de UPLOAD). E a digital SHA-256 que entra em assetlinks.json passa a ser a da chave de assinatura do app que o Google guarda, lida no Play Console em Configuracao > Integridade do app, que nao existe antes de o app existir no console e um bundle subir. MUDOU EM 28/10: sha256_cert_fingerprints de infra/caddy/well-known/assetlinks.json NAO esta mais vazio -- entrou a digital de DEBUG desta maquina (5D:7A:C5:50...) para o passkey ligar no APK de homologacao, o que vale so para APK compilado aqui e e o estado que o cabecalho desta entrada manda evitar; fica declarado em vez de silencioso. CAI QUANDO a digital da chave do Play substituir a de debug em assetlinks.json E o release for assinado pelo keystore de upload, momento em que verificar_borda_local.py fica verde sozinho e esta entrada sai por redundancia. A data e escolha declarada, nao medicao: ver o cabecalho. REDATADA EM 23/11/2026 PARA 31/12/2026 por decisao do cliente, para as tres dispensas vivas voltarem juntas na virada do ano -- sao 38 dias contados de 23/11/2026. As citacoes de 30/11/2026 no cabecalho sao de 28/10 e ficaram VERBATIM: reescrever medicao datada apaga o que foi medido"
-    responsavel: cliente
-    vence_em: 2026-12-31
+  # A DISPENSA `apk-assinado` SAIU EM 18/12/2026, e o comentario acima fica
+  # como estava: ele e a historia dela, e reescrever medicao datada apaga o que
+  # foi medido.
+  #
+  # POR QUE SAIU. O insumo que ela esperava chegou. O cliente colou nesta data o
+  # JSON de `assetlinks.json` que o Play Console gerou para `app.bichu`, e
+  # `infra/caddy/well-known/assetlinks.json` passou a servir a lista inteira:
+  # a digital de debug desta maquina primeiro (ela NAO saiu, pela regra do
+  # LEIA-ME daquela pasta, que manda acrescentar e nao trocar) e tres digitais
+  # da Google depois. As impressoes das tres foram declaradas para `local`,
+  # `hml` e `prod` em `infra/verificacao/digitais-de-associacao-por-destino.txt`.
+  # A outra metade do "CAI QUANDO" do motivo tambem se cumpriu:
+  # `build.gradle.kts` assina o release com o keystore de upload quando
+  # `key.properties` existe, e os bundles 2008 e 2009 sairam assinados por ele
+  # (lido pelo coordenador com `keytool -printcert -jarfile` em 18/12/2026). O
+  # "substituir a de debug" do motivo nao se cumpriu, e de proposito: a de debug
+  # fica enquanto houver APK compilado aqui instalado em campo.
+  #
+  # POR QUE APAGAR NAO E A ARMADILHA DESCRITA ACIMA. `dispensa_vencida()` reprova
+  # quando nao acha a entrada, e era chamada para o caso `assetlinks.json` toda
+  # vez que o conteudo servido nao casava com a declaracao. Na mesma mudanca o
+  # caso passou a ter `portao=None` em `verificar_borda_local.py`: conteudo
+  # errado ali reprova duro, sem consultar prazo nenhum (iscas 23 a 25 do
+  # `--autoteste`). Nada mais le este nome; o caso da Apple continua governado
+  # pela dispensa `ios`, que fica, porque o Team ID segue sem existir.
+  #
+  # O QUE MUDA PARA QUEM APONTAR O PORTAO PARA UM AMBIENTE QUE AINDA SERVE O
+  # ARQUIVO ANTIGO (so a digital de debug): antes era `[aviso]`, agora e
+  # reprovacao, com a mensagem dizendo que o arquivo servido nao e o do
+  # repositorio. E o correto: o insumo existe, e servir o arquivo velho e
+  # defeito nosso, nao do cliente.
 
   # REESCRITA EM 23/09/2026. O texto anterior descrevia um mundo que deixou de
   # existir: ele dizia "o app nao vai para loja por ora" e punha como condicao
