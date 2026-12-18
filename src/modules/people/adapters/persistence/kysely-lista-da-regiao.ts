@@ -9,6 +9,7 @@ import type {
   PaginaDaListaDaRegiao,
   PessoaDaRegiao,
 } from '../../ports/lista-da-regiao-repository.js';
+import { conexaoAceitaSemBloqueio } from '../../../../shared/db/par-desfeito-pelo-bloqueio.js';
 
 interface LinhaDaRegiao {
   readonly handle: string;
@@ -59,7 +60,7 @@ export function construtorDaListaDaRegiao(
       )
       .select(
         sql<number>`(SELECT count(*) FROM user_connections uc
-         WHERE uc.state = 'accepted'
+         WHERE ${conexaoAceitaSemBloqueio('uc')}
            AND (uc.requester_user_id = u.id OR uc.addressee_user_id = u.id)
            AND conta_habilitada(uc.requester_user_id)
            AND conta_habilitada(uc.addressee_user_id))`.as('connections_count'),

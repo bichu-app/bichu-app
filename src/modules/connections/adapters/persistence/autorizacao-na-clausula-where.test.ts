@@ -64,7 +64,7 @@ const TODAS = {
   aceite: () => construtorDoAceite(semBanco, REF, CHAMADOR, AGORA),
   encerramento: () => construtorDoEncerramento(semBanco, REF, CHAMADOR, AGORA),
   parConectado: () => construtorDoParConectado(semBanco, CHAMADOR, OUTRO),
-  desfazerPorBloqueio: () => construtorDoDesfazerPorBloqueio(semBanco, CHAMADOR, OUTRO),
+  desfazerPorBloqueio: () => construtorDoDesfazerPorBloqueio(semBanco, CHAMADOR, OUTRO, AGORA),
   pedidosRecebidos: () =>
     construtorDosPedidos(semBanco, CHAMADOR, {
       direcao: 'received',
@@ -423,10 +423,92 @@ void describe('o predicado de par é simétrico, e exige o aceite', () => {
     );
   });
 
-  void it('`desfazerPorBloqueio` é simétrico e não olha o estado', () => {
+  void it('`desfazerPorBloqueio` é simétrico e desfaz pendente e aceita, nunca a recusa (18/12/2026)', () => {
     const { sql } = TODAS.desfazerPorBloqueio();
     assert.match(sql, /c\.pair_low = least\(/i);
-    assert.doesNotMatch(sql, /\bstate\b/i, 'o bloqueio alcança pendente, aceita e recusada por igual');
+    assert.match(sql, /c\.pair_high = greatest\(/i);
+    assert.match(
+      sql,
+      /delete from user_connections c[\s\S]*c\.state in \('pending', 'accepted'\)/i,
+      'o bloqueio apaga o pedido pendente e a conexão aceita do par',
+    );
+    assert.doesNotMatch(
+      sql,
+      /'declined'/i,
+      'a recusa guarda o descanso de 90 dias: apagá-la liberaria pedido novo no desbloqueio',
+    );
+  });
+
+  void it('`desfazerPorBloqueio` desfaz a aceita pelo MESMO dado do "desfazer conexão": DELETE da linha', () => {
+    const desfazer = TODAS.encerramento().sql;
+    assert.match(
+      desfazer,
+      /delete from user_connections c[\s\S]*'cancelled', 'undone'/i,
+      'ISCA: o "desfazer conexão" é DELETE da linha; se isto mudar, este caso tem de mudar junto',
+    );
+    assert.match(TODAS.desfazerPorBloqueio().sql, /delete from user_connections c/i);
+    assert.doesNotMatch(
+      TODAS.desfazerPorBloqueio().sql,
+      /update user_connections/i,
+      'nenhum estado novo: quem pergunta "estão conectados?" lê a ausência da linha nos dois caminhos',
+    );
+  });
+
+  void it('`desfazerPorBloqueio` dispensa o aviso do pedido que apagou, sem apagar o aviso', () => {
+    const { sql } = TODAS.desfazerPorBloqueio();
+    assert.match(sql, /update notification_items i\s+set dismissed_at = coalesce\(i\.dismissed_at,/i);
+    assert.match(sql, /i\.item_kind = 'connection_requested'/i);
+    assert.match(sql, /i\.source_id = e\.id/i, 'só o aviso da linha apagada, pela chave da fonte');
+    assert.match(sql, /e\.state = 'pending'/i, 'o aviso da conexão aceita não muda, como no desfazer');
+    assert.doesNotMatch(sql, /delete from notification_items/i);
+    assert.doesNotMatch(sql, /insert into notification_items/i, 'ninguém recebe aviso pelo bloqueio');
+  });
+});
+
+void describe('a conexão aceita entre contas com bloqueio não aparece nem conta (18/12/2026)', () => {
+  const AceitaSemBloqueio = (apelido: string) =>
+    new RegExp(
+      `\\(${apelido}\\.state = 'accepted'\\s+AND NOT bloqueio_entre\\(${apelido}\\.requester_user_id, ${apelido}\\.addressee_user_id\\)\\)`,
+      'g',
+    );
+  const CASOS: readonly { nome: keyof typeof TODAS; apelido: string; vezes: number; porque: string }[] = [
+    { nome: 'listaDasProprias', apelido: 'c', vezes: 1, porque: 'a lista de conexões' },
+    { nome: 'listaDasProprias', apelido: 'uc', vezes: 1, porque: 'o connections_count de cada pessoa da lista' },
+    { nome: 'contagens', apelido: 'c', vezes: 1, porque: 'o connected_count do resumo' },
+    { nome: 'contagemDeConexoes', apelido: 'c', vezes: 1, porque: 'o número de conexões do perfil' },
+    { nome: 'contagemDeConvidados', apelido: 'c', vezes: 1, porque: 'invited_joined_count' },
+    { nome: 'parConectado', apelido: 'c', vezes: 1, porque: 'o predicado de par das outras fatias' },
+    { nome: 'pedido', apelido: 'c', vezes: 2, porque: 'os dois tetos de 150 do pedido' },
+    { nome: 'aceite', apelido: 'o', vezes: 2, porque: 'os dois tetos de 150 do aceite' },
+  ];
+  for (const caso of CASOS) {
+    void it(`\`${caso.nome}\` (${caso.porque}) lê a aceita sem bloqueio`, () => {
+      const { sql } = TODAS[caso.nome]();
+      assert.equal(
+        (sql.match(AceitaSemBloqueio(caso.apelido)) ?? []).length,
+        caso.vezes,
+        `a aceita antiga entre contas bloqueadas tem de sumir na leitura: ${caso.porque}\n${sql}`,
+      );
+    });
+  }
+});
+
+void describe('bloqueio na caixa de pedidos e no aceite (18/12/2026)', () => {
+  for (const nome of ['pedidosRecebidos', 'pedidosEnviados'] as const) {
+    void it(`\`${nome}\` não traz pedido entre contas com bloqueio, em qualquer sentido`, () => {
+      const { sql } = TODAS[nome]();
+      assert.match(
+        sql,
+        /AND NOT bloqueio_entre\(outro\.id, quem\.id\)/i,
+        'o pendente antigo entre contas bloqueadas sai da caixa na leitura, e o total ' +
+          '(o badge "Pendentes") cai junto',
+      );
+    });
+  }
+
+  void it('o aceite não alcança o pedido que a caixa esconde por bloqueio', () => {
+    const { sql } = TODAS.aceite();
+    assert.match(sql, /AND NOT bloqueio_entre\(c\.requester_user_id, c\.addressee_user_id\)/i);
   });
 });
 
@@ -508,5 +590,50 @@ void describe('ISCA: o contador de convidados tem os DOIS sinais no WHERE', () =
   void it('conta_habilitada nos dois lados, como nas outras contagens', () => {
     assert.match(sql, /conta_habilitada\(c\.requester_user_id\)/);
     assert.match(sql, /conta_habilitada\(c\.addressee_user_id\)/);
+  });
+});
+
+void describe('a foto da outra ponta na aresta (cliente, 18/12/2026)', () => {
+  const DA_ARESTA = [
+    'arestaPorRef',
+    'arestaDoPar',
+    'pedido',
+    'aceite',
+    'pedidosRecebidos',
+    'pedidosEnviados',
+  ] as const;
+
+  for (const nome of DA_ARESTA) {
+    void it(`\`${nome}\` projeta a foto com o predicado da busca, e nula com bloqueio`, () => {
+      const { sql } = TODAS[nome]();
+      assert.match(sql, /as photo_key/i, `\`${nome}\` não projeta \`photo_key\``);
+      assert.match(sql, /foto\.id = outro\.photo_image_id/);
+      assert.match(sql, /foto\.purpose = 'user_photo'/);
+      assert.match(sql, /foto\.status = 'ready'/);
+      assert.match(sql, /foto\.thumb_key is not null/i);
+      assert.match(
+        sql,
+        /case when bloqueio_entre\(outro\.id, [^)]+\) then null/i,
+        `\`${nome}\` mostra a foto mesmo com bloqueio entre as duas contas. A busca de ` +
+          'pessoas, que é o limite desta foto, não mostra quem está bloqueado.',
+      );
+    });
+  }
+
+  void it('o bloqueio é perguntado contra QUEM CHAMA, e não contra uma constante', () => {
+    assert.match(TODAS.pedidosRecebidos().sql, /bloqueio_entre\(outro\.id, quem\.id\)/);
+    const pedido = TODAS.pedido();
+    assert.match(pedido.sql, /bloqueio_entre\(outro\.id, \$\d+::uuid\)/);
+    assert.ok(pedido.parameters.includes(CHAMADOR));
+    const aceite = TODAS.aceite();
+    assert.match(aceite.sql, /bloqueio_entre\(outro\.id, \$\d+::uuid\)/);
+    assert.ok(aceite.parameters.includes(CHAMADOR));
+  });
+
+  void it('a lista das próprias conexões continua com o MESMO predicado de foto pronta', () => {
+    const { sql } = TODAS.listaDasProprias();
+    assert.match(sql, /foto\.status = 'ready'/);
+    assert.match(sql, /foto\.thumb_key is not null/i);
+    assert.match(sql, /as photo_key/i);
   });
 });

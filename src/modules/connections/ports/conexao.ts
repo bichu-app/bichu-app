@@ -50,6 +50,10 @@ export interface ArestaVivaDoPar {
  * desta, e esta é a única escrita que o produz.
  */
 export interface ConexaoSobBloqueio {
-  /** Apaga o pendente nas duas direções e desfaz a conexão do par. */
+  /**
+   * Desfaz o par nas duas direções: apaga o pendente (e dispensa o aviso dele) e
+   * a conexão aceita, pelo mesmo `DELETE` do "desfazer conexão". A recusa fica
+   * (18/12/2026). O bloqueio executa o mesmo SQL dentro da própria transação.
+   */
   desfazerPorBloqueio(um: UserId, outro: UserId, agora: Instant): Promise<number>;
 }

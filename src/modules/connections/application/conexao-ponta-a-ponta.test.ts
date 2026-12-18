@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { AppError } from '../../../shared/http/errors.js';
 import type { Clock } from '../../../shared/ports/index.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
-import type { Instant, UserId } from '../../../shared/types/brands.js';
+import type { AbsoluteUrl, Instant, UserId } from '../../../shared/types/brands.js';
 import type { AuditEvent, AuditLog } from '../../audit/ports/audit-log.js';
 import {
   conexoesEmMemoria,
@@ -121,6 +121,7 @@ function montar(opcoes: {
       trilha: log,
       ids,
       clock,
+      baseDeMidia: 'https://midia.exemplo.test' as AbsoluteUrl,
     }),
     bancada,
     trilha,
@@ -314,13 +315,33 @@ void describe('ISCA (d): par bloqueado responde 404', () => {
     );
   });
 
-  void it('CONTRATO COM A FATIA E: desfaz a conexão aceita, e é idempotente', async () => {
+  void it('CONTRATO COM A FATIA E: desfaz a conexão aceita, e é idempotente (18/12/2026)', async () => {
     const { servico, bancada } = montar({ convitePara: ANA });
     const pedido = await servico.pedir(contexto(BIA), 'convite');
     await servico.aceitar(contexto(ANA), pedido.ref);
 
     assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 1);
     assert.equal(await bancada.repositorio.estaConectado(ANA, BIA), false);
+    assert.equal(
+      await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA),
+      0,
+      'chamar de novo sobre um par já limpo devolve 0 e não falha',
+    );
+  });
+
+  void it('CONTRATO COM A FATIA E: a recusa fica, com o descanso dela', async () => {
+    const { bancada } = montar({ convitePara: ANA });
+    bancada.semear({ pedinte: ANA, destinatario: CLE, estado: 'declined' });
+
+    assert.equal(await bancada.repositorio.desfazerPorBloqueio(ANA, CLE, AGORA), 0);
+    assert.notEqual(await bancada.repositorio.arestaDoPar(ANA, CLE, AGORA), undefined);
+  });
+
+  void it('CONTRATO COM A FATIA E: é idempotente sobre o pendente', async () => {
+    const { servico, bancada } = montar({ convitePara: ANA });
+    await servico.pedir(contexto(BIA), 'convite');
+
+    assert.equal(await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA), 1);
     assert.equal(
       await bancada.repositorio.desfazerPorBloqueio(BIA, ANA, AGORA),
       0,

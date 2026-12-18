@@ -25,6 +25,7 @@ class PessoaDaConexao {
     required this.handle,
     required this.displayName,
     required this.canalConfirmado,
+    required this.photoIconUrl,
   });
 
   factory PessoaDaConexao.doJson(Map<String, dynamic> json) {
@@ -32,6 +33,7 @@ class PessoaDaConexao {
       handle: json['handle'] as String?,
       displayName: json['display_name'] as String?,
       canalConfirmado: json['contact_channel_verified'] as bool? ?? false,
+      photoIconUrl: json['photo_icon_url'] as String?,
     );
   }
 
@@ -41,6 +43,14 @@ class PessoaDaConexao {
   /// **O SELO DE VALIDADO** — `contact_channel_verified`, emenda do ADR-0010 de
   /// 21/10/2026, decisão do cliente.
   final bool canalConfirmado;
+
+  /// **A FOTO**, a derivada `thumb`, ou nulo quando não há foto pronta (ou
+  /// quando há bloqueio entre as duas contas). Entrou em 18/12/2026, pedido do
+  /// cliente: *"na tela de conexões pendentes, quando um usuário adicionar o
+  /// outro, a foto do usuário tem que aparecer, além do nome"*. O campo é
+  /// opcional no contrato, então ausência e nulo são lidos do mesmo jeito: a
+  /// tela cai na inicial.
+  final String? photoIconUrl;
 
   /// Como a pessoa é escrita na tela.
   String? get nomeParaLer {

@@ -469,6 +469,9 @@ Map<String, dynamic> _pedidos(bool recebidos) => <String, dynamic>{
               'handle': 'ana-do-bairro',
               'display_name': 'Ana do Bairro',
               'contact_channel_verified': true,
+              // A foto ao lado do nome (cliente, 18/12/2026): um pedido COM
+              // foto e o de baixo SEM, para o retrato mostrar os dois estados.
+              'photo_icon_url': foto('avatar-2.webp'),
             },
           },
           <String, dynamic>{
@@ -479,6 +482,7 @@ Map<String, dynamic> _pedidos(bool recebidos) => <String, dynamic>{
               'handle': 'diego-alves',
               'display_name': 'Diego Alves',
               'contact_channel_verified': false,
+              'photo_icon_url': null,
             },
           },
         ]

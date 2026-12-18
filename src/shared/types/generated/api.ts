@@ -8068,6 +8068,16 @@ export interface paths {
          *     contaria a quem chama um estado que ele ja escolheu, e obrigaria a tela
          *     a ter um segundo caminho para nada.
          *
+         *     **O bloqueio DESFAZ O PAR, na mesma escrita** (cliente, 18/12/2026:
+         *     *"pode corrigir o pedido ao bloquear tambem"* e *"sim, bloquear tambem
+         *     desfaz a conexao"*). O pedido de conexao PENDENTE entre as duas contas
+         *     deixa de existir, nos dois sentidos, e o aviso dele sai da caixa; a
+         *     conexao ACEITA e desfeita pelo mesmo caminho de dados de "desfazer
+         *     conexao" (`endConnection`). Ninguem e avisado. A recusa fica, com o
+         *     descanso dela. Pedido e conexao anteriores a esta regra, entre contas
+         *     ja bloqueadas, somem na leitura: caixa de pedidos, lista de conexoes e
+         *     todas as contagens.
+         *
          *     ## O QUE ESTE BLOQUEIO NAO FECHA, e e a decisao mais consequente da fatia
          *
          *     **Ele NAO fecha a conversa mediada de um caso de pet ABERTO.**
@@ -9130,9 +9140,21 @@ export interface components {
          *     `display_name`, e com os dois nulos quem desenha decide o texto.
          *
          *     **Nada de conectado entra aqui**: sem bairro, sem cidade, sem pets, sem
-         *     contagens, sem foto, sem publicacoes. Esta forma e a mesma no pedido
+         *     contagens, sem publicacoes. Esta forma e a mesma no pedido
          *     recebido e na conexao aceita, de proposito: o que muda com o aceite e o
          *     que as OUTRAS superficies passam a mostrar, nao esta.
+         *
+         *     **A FOTO ENTROU EM 18/12/2026** em `photo_icon_url`, por pedido do
+         *     cliente, literal: *"na tela de conexoes pendentes, quando um usuario
+         *     adicionar o outro, a foto do usuario tem que aparecer, alem do nome"*.
+         *     Este paragrafo dizia "sem foto" ate essa data. A foto nao contraria o
+         *     paragrafo acima pela mesma razao do selo: ela **nao e dado de
+         *     conectado**. A busca de pessoas (`PersonSearchResult.photo_icon_url`)
+         *     ja a mostra a qualquer conta habilitada que nao esteja bloqueada, sem
+         *     aresta nenhuma, e aqui o recorte e o mesmo: a aresta so existe entre
+         *     contas habilitadas, e com bloqueio entre as duas, em qualquer sentido,
+         *     a foto sai nula. Mostrar aqui o que a busca ja mostra nao abre nada
+         *     novo.
          *
          *     **O SELO DE VALIDADO ENTROU EM 21/10/2026** em
          *     `contact_channel_verified`, e a emenda do ADR-0010 que o autoriza nomeia
@@ -9157,6 +9179,23 @@ export interface components {
              *     repetem aqui para que exista UM lugar onde elas mudam.
              */
             contact_channel_verified: boolean;
+            /**
+             * Format: uri
+             * @description A foto da pessoa, derivada **`thumb`** -- a MESMA escolha e o MESMO
+             *     nome de `ConnectedPerson.photo_icon_url` e de
+             *     `PersonSearchResult.photo_icon_url` (cliente, 18/12/2026).
+             *
+             *     **Nulo quando nao ha foto pronta, ou quando ha bloqueio entre as
+             *     duas contas em qualquer sentido**: o predicado e
+             *     `purpose = 'user_photo'`, `status = 'ready'`,
+             *     `thumb_key IS NOT NULL` e `NOT bloqueio_entre`, na consulta. A tela
+             *     cai para a inicial no circulo, sem dizer por que.
+             *
+             *     **Opcional, por compatibilidade**: entrou depois do schema, e um
+             *     leitor que nao o conhece continua valido. O servidor o envia sempre,
+             *     com nulo quando nao ha foto, e quem le trata ausencia como nulo.
+             */
+            photo_icon_url?: string | null;
         };
         /**
          * @description Uma aresta do grafo de conexao, **simetrica**, na perspectiva de quem
