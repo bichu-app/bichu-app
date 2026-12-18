@@ -84,17 +84,27 @@ import 'ajuda_de_tela.dart';
 // `IlustracoesDosFormularios`.
 
 /// As TRES telas do cadastro de pet dividem esta.
-const String _doCadastroDePet = 'assets/ilustracoes/abraco-do-tutor.webp';
+///
+/// VISUAL DE 17/12/2026: era `abraco-do-tutor.webp`, a peca recortada. O
+/// visual aprovado pelo cliente naquele dia poe nas telas do cadastro de pet a
+/// CENA de borda a borda da casa (copia sem reencodar de
+/// `web/src/assets/prontas/ilustracao-casa-1200.webp`), e a tela pinta ela no
+/// lugar da peca. O caso continua cobrando o desenho CERTO, so que o certo
+/// mudou.
+const String _doCadastroDePet = 'assets/ilustracoes/cena-da-casa.webp';
 
 /// `Solicitar plaquinha`. JA ESTAVA EMBARCADA antes desta frente.
 const String _daPlaquinha = 'assets/ilustracoes/plaquinha-da-coleira.webp';
 
 const String _doEnderecoDeEntrega = 'assets/ilustracoes/caixa-da-entrega.webp';
 
-/// `Criar conta`. JA ESTAVA EMBARCADA antes desta frente: e a mesma peca da
-/// tela de entrar, e `ilustracao_na_tela_de_entrar_test.dart` continua
-/// guardando o uso dela LA.
-const String _deCriarConta = 'assets/ilustracoes/tres-pessoas-no-parque.webp';
+/// `Criar conta`. VISUAL DE 17/12/2026: era `tres-pessoas-no-parque.webp`, e
+/// o visual aprovado pelo cliente naquele dia poe aqui a CENA de borda a
+/// borda do piquenique (copia sem reencodar de
+/// `web/src/assets/prontas/ilustracao-piquenique-1200.webp`). A tela de
+/// entrar pinta a mesma, e `ilustracao_na_tela_de_entrar_test.dart` guarda o
+/// uso dela LA.
+const String _deCriarConta = 'assets/ilustracoes/cena-do-piquenique.webp';
 
 const String _deDadosPessoais = 'assets/ilustracoes/tutora-no-sofa.webp';
 const String _deMural = 'assets/ilustracoes/amigas-no-banco.webp';

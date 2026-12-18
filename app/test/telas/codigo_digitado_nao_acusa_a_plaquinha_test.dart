@@ -74,6 +74,20 @@ const String _codigoDigitado = 'BCH7K2M91QDX4N2Z';
 /// a contagem de chamadas na mensagem, em vez de passar sem ter medido.
 const int _esperaEntreTentativas = 6;
 
+/// Traz o texto de erro para DENTRO da janela, se ele foi construido.
+///
+/// O visual de 17/12/2026 deixou o formulario do leitor mais alto, e na janela
+/// de 800 x 600 o erro de duas linhas abaixo do campo nasce sob a dobra: ele
+/// existe na arvore e o `find` padrao nao o ve. Rolar e o que a pessoa faz.
+/// Quando o texto NAO foi construido, nao faz nada, e o `expect` seguinte
+/// reprova com a razao dele.
+Future<void> _rolarAteOTexto(WidgetTester tester, String texto) async {
+  final alvo = find.text(texto, skipOffstage: false);
+  if (alvo.evaluate().length != 1) return;
+  await tester.ensureVisible(alvo);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   Future<http.Response> semServidor(http.Request _) async =>
       http.Response('', 404);
@@ -121,6 +135,10 @@ void main() {
       );
       await enviarOCodigo(tester);
 
+      await _rolarAteOTexto(
+        tester,
+        MensagensDeErro.codigoNaoEncontradoDigitado,
+      );
       expect(
         find.text(MensagensDeErro.codigoNaoEncontradoDigitado),
         findsOne,
@@ -437,6 +455,10 @@ void main() {
             'entao o texto abaixo nao passou pelo caminho que este caso '
             'existe para medir. Mediu ${chamadas.length} chamada(s) a tag.',
       );
+      await _rolarAteOTexto(
+        tester,
+        MensagensDeErro.codigoNaoEncontradoDigitado,
+      );
       expect(
         find.text(MensagensDeErro.codigoNaoEncontradoDigitado),
         findsOne,
@@ -480,6 +502,10 @@ void main() {
       await tester.tap(manual);
       await tester.pumpAndSettle();
 
+      await _rolarAteOTexto(
+        tester,
+        MensagensDeErro.codigoNaoEncontradoDigitado,
+      );
       expect(
         find.text(MensagensDeErro.codigoNaoEncontradoDigitado),
         findsOne,

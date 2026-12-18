@@ -51,8 +51,15 @@ Future<http.Response> _semServidor(http.Request _) async =>
 /// O caminho exato do asset. Esta string e o contrato entre
 /// `app/pubspec.yaml`, `telas/conta/tela_entrar.dart` e estes casos: renomear
 /// o arquivo sem passar pelos tres reprova aqui, e nao no aparelho.
+///
+/// VISUAL DE 17/12/2026: era `tres-pessoas-no-parque.webp`, a peca recortada.
+/// O visual aprovado pelo cliente naquele dia poe na tela de entrar a CENA de
+/// borda a borda do piquenique, a mesma de `Criar conta` (copia sem reencodar
+/// de `web/src/assets/prontas/ilustracao-piquenique-1200.webp`). Continua
+/// sendo a ilustracao das pessoas com o pet no parque, e continua nao sendo o
+/// logotipo.
 const String _caminhoDaIlustracao =
-    'assets/ilustracoes/tres-pessoas-no-parque.webp';
+    'assets/ilustracoes/cena-do-piquenique.webp';
 
 /// A ilustracao, achada pelo que ela E e nao por onde ela esta.
 Finder get _aIlustracao => find.byWidgetPredicate(
@@ -132,7 +139,7 @@ void main() {
             'rolagem medida em 23/09/2026 (no comentario do '
             '`bottomNavigationBar` de `tela_entrar.dart`) ja era apertada SEM '
             'imagem nenhuma: em 320x568 faltavam 100 dp de rolagem para o '
-            'botao, e 360 dp depois do 401. Somar 128 a 192 dp de decoracao a '
+            'botao, e 360 dp depois do 401. Somar a cena de borda a borda a '
             'isso e trocar "mais bonita" por "inutilizavel". A imagem existe '
             'para quando se CHEGA na tela, nao para quando se digita nela. '
             'Cuidado com o lugar de onde o teclado e lido: dentro do '
@@ -148,19 +155,25 @@ void main() {
       );
     });
 
-    testWidgets('a altura respeita o piso e o teto, do menor ao maior aparelho',
+    testWidgets('a altura e 3:2 da largura, com teto de 31% da altura',
         (tester) async {
-      // Os dois extremos dos gabaritos do design system (secao 13). As duas
-      // medidas saem do passo de espaco do tema (`BichuEspaco.e16` = 64), e
-      // nao de numero inventado: piso 128 dp, teto 192 dp.
+      // Os dois extremos dos gabaritos do design system (secao 13).
+      //
+      // VISUAL DE 17/12/2026: era 20% da altura presa entre 128 e 192 dp,
+      // para a peca recortada. A cena de borda a borda aprovada naquele dia
+      // tem 3:2 da LARGURA (390 dp de largura dao 260 de altura, o quadro
+      // aprovado), com teto de 31% da altura para a tela baixa nao perder o
+      // formulario para baixo da dobra. No menor gabarito o teto morde (213
+      // pela largura, 176 pelo teto); no maior, nao (275 pela largura, 284
+      // pelo teto).
       for (final (nome, largura, altura, esperado) in <(
         String,
         double,
         double,
         double
       )>[
-        ('o menor gabarito, 320x568', 320, 568, 128),
-        ('o maior gabarito, 412x915', 412, 915, 183),
+        ('o menor gabarito, 320x568', 320, 568, 176),
+        ('o maior gabarito, 412x915', 412, 915, 275),
       ]) {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(largura, altura);
@@ -173,11 +186,10 @@ void main() {
           tester.getSize(_aIlustracao).height,
           moreOrLessEquals(esperado, epsilon: 1),
           reason:
-              'REPROVA em $nome: a ilustracao esta com altura fora da faixa. '
-              'Ela e 20% da altura da tela presa entre 128 e 192 dp. Abaixo do '
-              'piso ela vira enfeite ilegivel; acima do teto ela come a tela '
-              'de quem tem aparelho pequeno, que e justamente quem tem menos '
-              'espaco para perder.',
+              'REPROVA em $nome: a cena esta com altura fora da regra. Ela e '
+              '3:2 da largura da tela, com teto de 31% da altura. Acima do '
+              'teto ela come a tela de quem tem aparelho pequeno, que e '
+              'justamente quem tem menos espaco para perder.',
         );
         expect(
           tester.getSize(_aIlustracao).width,
@@ -185,7 +197,7 @@ void main() {
           reason:
               'REPROVA em $nome: a ilustracao ficou mais larga que a tela. '
               'O `BoxFit.contain` existe para isso: em tela larga sobra '
-              'transparente dos lados, e nunca se corta pessoa nem pet.',
+              'fundo marfim dos lados, e nunca se corta pessoa nem pet.',
         );
       }
     });

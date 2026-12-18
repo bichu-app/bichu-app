@@ -404,6 +404,9 @@ void main() {
       final handle = tester.ensureSemantics();
       await abrirOApp(tester, rede: _rede, deposito: depositoLogado());
       await irParaAConta(tester);
+      // O visual de 17/12/2026 deixou a tela da conta mais alta, e a porta do
+      // leitor nasce abaixo da dobra na janela de 800 x 600: rola ate ela.
+      await rolarAtePortaDeEscanear(tester);
       _exigirRotuloEAcao(
         tester,
         rotulo: 'Escanear uma tag',

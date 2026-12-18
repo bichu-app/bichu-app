@@ -66,12 +66,20 @@ double _deslocamento(WidgetTester tester, Finder cartao) {
 }
 
 /// Um cartao que JA esta na dobra -- ver o engano 1 no cabecalho.
-Finder _cartaoNaDobra(Finder cartoes) {
+///
+/// VISUAL DE 17/12/2026: a faixa "topo entre 100 e 500" deixou de servir. O
+/// topo fixo da secao cresceu (barra de 64 dp com a bainha em onda, gatilho de
+/// 56), e o cartao escolhido tinha o centro em y = 224, DEBAIXO do cabecalho
+/// fixo: o toque caia no cabecalho e a ficha nunca abria. Agora a escolha
+/// exige o que o toque precisa, medido no proprio motor de toque: o centro do
+/// cartao acerta o cartao, e nao algo por cima dele.
+Finder _cartaoNaDobra(WidgetTester tester, Finder cartoes) {
   final visiveis = cartoes.evaluate().where((e) {
     final caixa = e.renderObject as RenderBox?;
-    if (caixa == null || !caixa.hasSize) return false;
-    final y = caixa.localToGlobal(Offset.zero).dy;
-    return y > 100 && y < 500;
+    if (caixa == null || !caixa.hasSize || !caixa.attached) return false;
+    final centro = caixa.localToGlobal(caixa.size.center(Offset.zero));
+    final acerto = tester.hitTestOnBinding(centro);
+    return acerto.path.any((entrada) => entrada.target == caixa);
   }).toList();
   expect(
     visiveis,
@@ -120,7 +128,7 @@ void main() {
       expect(perto.nomesNaTela(tester), hasLength(25));
 
       final antesDeEntrar = urls.length;
-      await tester.tap(_cartaoNaDobra(cartoesDaComunidade));
+      await tester.tap(_cartaoNaDobra(tester, cartoesDaComunidade));
       await tester.pumpAndSettle();
       expect(
         cartoesDaComunidade,
@@ -193,7 +201,7 @@ void main() {
       final antes = await _rolarAteODois(tester, cartoes);
       final antesDeEntrar = urls.length;
 
-      await tester.tap(_cartaoNaDobra(cartoes));
+      await tester.tap(_cartaoNaDobra(tester, cartoes));
       await tester.pumpAndSettle();
       tester.state<NavigatorState>(find.byType(Navigator).last).pop();
       await tester.pumpAndSettle();

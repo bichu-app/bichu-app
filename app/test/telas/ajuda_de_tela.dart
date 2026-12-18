@@ -54,6 +54,7 @@ import 'package:bichu/sessao/deposito_de_sessao.dart';
 import 'package:bichu/sessao/registro_do_aviso_de_cadastro.dart';
 import 'package:bichu/telas/perfil/meus_pets.dart';
 import 'package:bichu/telas/pet/rascunho_de_pet.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1056,6 +1057,23 @@ Future<void> desencostarDaBarraDeTopo(WidgetTester tester, Finder alvo) async {
   // sentido que tira o alvo de sob a barra. A folga de `e2` evita parar
   // exatamente na borda da barra.
   final falta = BichuAlvoDeToque.critico - topo + BichuEspaco.e2;
+  // **Arrasto menor que `kTouchSlop` e um TOQUE, e nao uma rolagem.** Medido
+  // em 17/12/2026: numa tela de `AppBar` o `ensureVisible` deixa o alvo em
+  // `dy = 63,99`, a `falta` sai em ~8 dp, e o "arrasto" vira um toque no
+  // CENTRO da lista. Com o visual de 17/12/2026 o formulario ficou mais alto e
+  // o centro de F3.5 caiu no seletor `Cor`, que abriu a folha e cobriu o resto
+  // do caso. Abaixo do limiar a lista anda pela posicao, sem dedo nenhum.
+  if (falta < kTouchSlop) {
+    final posicao = tester.state<ScrollableState>(rolagem.first).position;
+    posicao.jumpTo(
+      (posicao.pixels - falta).clamp(
+        posicao.minScrollExtent,
+        posicao.maxScrollExtent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return;
+  }
   await tester.drag(rolagem.first, Offset(0, falta));
   await tester.pumpAndSettle();
 }

@@ -143,13 +143,18 @@ void main() {
       // VEJA o que esta gastando, em vez de descobrir no aparelho. A
       // tolerancia e de 1 dp: a medida vem da `Inter` real e de arredondamento
       // de pintura.
+      //
+      // VISUAL DE 17/12/2026: 458,00 -> 426,72 dp. O glifo e o vao nao
+      // mudaram; o rotulo da aba passou para o `labelLarge` do tema novo, e
+      // `Eventos` e `Comunidade` ficaram mais estreitos (ver o caso da
+      // `TabBar` rolavel em `gaveta_oculta_e_barra_nova_test.dart`).
       expect(
         comecaEm,
-        closeTo(458.0, 1.0),
+        closeTo(426.72, 1.0),
         reason:
             'REPROVA: a aba `Usuários` comeca a '
             '${comecaEm.toStringAsFixed(2)} dp do inicio da `TabBar`, e o '
-            'numero travado e 458,00 (sem glifo eram 386,00). Se ele '
+            'numero travado e 426,72 (sem glifo eram 386,00 no tema antigo). Se ele '
             'CRESCEU, o glifo ou o vao cresceu e a terceira aba foi mais para '
             'fora de uma tela de 320 dp. Se ele DIMINUIU e isso foi de '
             'proposito, troque o numero nesta linha e diga por que.',

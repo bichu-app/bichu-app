@@ -76,11 +76,18 @@ void main() {
         // deles: o cabecalho do corpo nascia ABAIXO da dobra e nao era
         // construido. Entao, antes desta mudanca, a UNICA ocorrencia do nome na
         // arvore era a do titulo -- medido, nao suposto.
+        //
+        // VISUAL DE 17/12/2026: com capa, a barra da casca existe desde o
+        // repouso (64 dp) e a capa comeca abaixo dela. O cabecalho do corpo
+        // voltou a nascer abaixo da dobra: ele e CONSTRUIDO (faixa de cache),
+        // mas nao esta a vista. A ancora passou a procurar na arvore inteira
+        // (`skipOffstage: false`); o que ela prova continua o mesmo, que a
+        // pagina desenhou o nome em algum lugar.
         expect(
-          find.text('Clínica Santa Bárbara'),
+          find.text('Clínica Santa Bárbara', skipOffstage: false),
           findsWidgets,
-          reason: 'REPROVA: o nome do local nao esta na tela de forma nenhuma. '
-              'O `findsNothing` abaixo ficaria verde sem medir nada.',
+          reason: 'REPROVA: o nome do local nao esta na arvore de forma '
+              'nenhuma. O `findsNothing` abaixo ficaria verde sem medir nada.',
         );
 
         expect(
@@ -99,8 +106,14 @@ void main() {
   });
 
   group('(2) o `Voltar` e o mesmo padrao da ficha do evento', () {
+    // VISUAL DE 17/12/2026: este caso cobrava o `Voltar` SOBRE MIDIA na
+    // pagina com capa. No visual aprovado a pagina com capa nasce com a barra
+    // carmim da casca, so com o `Voltar`, e a capa comeca abaixo dela: nao ha
+    // mais botao flutuando sobre a foto. O padrao continua UM SO para as duas
+    // fichas (a casca e a mesma, caso abaixo); o que mudou e qual botao ele
+    // desenha.
     testWidgets(
-      'ISCA: com capa, o `Voltar` e o botao SOBRE MIDIA',
+      'ISCA: com capa, o `Voltar` e o da BARRA, desde o repouso',
       (tester) async {
         await abrirOLocal(
           tester,
@@ -108,11 +121,17 @@ void main() {
         );
 
         expect(
-          find.byType(BotaoVoltarSobreMidia),
+          find.byType(BotaoVoltarNaBarra),
           findsOneWidget,
-          reason: 'REPROVA: a pagina do local nao desenha o `Voltar` sobre a '
-              'capa. E o padrao da ficha do evento: 48 dp, fundo `surface` e '
-              'sombra propria, para o contraste nao depender da foto.',
+          reason: 'REPROVA: a pagina do local com capa nao desenha o `Voltar` '
+              'na barra da casca. No visual de 17/12 a barra existe desde o '
+              'repouso, e a capa comeca abaixo dela.',
+        );
+        expect(
+          find.byType(BotaoVoltarSobreMidia),
+          findsNothing,
+          reason: 'REPROVA: a pagina com capa desenhou o `Voltar` SOBRE a foto '
+              'E a barra. Sao dois botoes de voltar na mesma tela.',
         );
         // E ele e ANUNCIAVEL: `IconButton` sem `tooltip` e anunciado como
         // "botao" e nada mais (WCAG 2.1 SC 4.1.2), e o portao de saida de

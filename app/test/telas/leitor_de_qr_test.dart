@@ -628,6 +628,16 @@ void main() {
         rede: (_) async => problema('tag-code-not-found', 404),
       );
       await digitarEEnviar(tester, bemFormado);
+      // O visual de 17/12/2026 deixou o formulario mais alto, e o erro de duas
+      // linhas nasce abaixo da dobra na janela de 800 x 600: rola ate ele.
+      final naoEDeNenhuma = find.textContaining(
+        'não é de nenhuma tag do Bichu',
+        skipOffstage: false,
+      );
+      if (naoEDeNenhuma.evaluate().length == 1) {
+        await tester.ensureVisible(naoEDeNenhuma);
+        await tester.pumpAndSettle();
+      }
 
       expect(
         find.textContaining('não é de nenhuma tag do Bichu'),

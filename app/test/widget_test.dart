@@ -190,8 +190,9 @@ void main() {
     await irParaAConta(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Esqueci minha senha'));
-    await tester.pumpAndSettle();
+    // O visual de 17/12/2026 deixou o formulario de Entrar mais alto, e o link
+    // ficou atras da barra de acao fixa na janela de 800 x 600: `tocar` rola.
+    await tocar(tester, find.text('Esqueci minha senha'));
 
     expect(
       find.textContaining('Digite o e-mail da sua conta'),

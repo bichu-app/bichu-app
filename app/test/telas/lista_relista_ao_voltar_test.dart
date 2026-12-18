@@ -22,6 +22,7 @@
 
 import 'package:bichu/api/modelos_pet.dart';
 import 'package:bichu/roteamento/rotas.dart';
+import 'package:bichu/telas/abas.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/telas/perfil/meus_pets.dart';
 import 'package:bichu/telas/pet/rascunho_de_pet.dart';
@@ -147,6 +148,20 @@ void main() {
         tester,
         porta: find.widgetWithText(BotaoPrimario, 'Cadastrar meu pet'),
       );
+      // De volta ao TOPO da tela da conta antes de ler. O visual de 17/12/2026
+      // deixou o estado vazio mais alto (ganhou cena): o `tocar` da porta
+      // rolou a lista para alcanca-la, o vazio alto virou um cartao baixo, e a
+      // lista voltou parada la embaixo, com `Meus pets` fora da arvore.
+      tester
+          .state<ScrollableState>(
+            find.descendant(
+              of: find.byType(AbaPerfil),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
 
       expect(servidor.pets, hasLength(1));
       expect(

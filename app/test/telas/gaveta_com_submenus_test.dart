@@ -882,13 +882,30 @@ void main() {
 
           // E A MEDIDA DE CADA RotuLO, travada em numero: rotulo que cresce
           // muda a conta, e o caso diz em quanto.
+          //
+          // VISUAL DE 17/12/2026: o titulo da barra passou para `titleMedium`
+          // (18/24). Antes os quatro rotulos de quatro letras pediam 138,32 e
+          // `Mural` 172,90; agora cada um pede a propria largura, medida aqui
+          // em 320 dp a 200%.
+          const medidas = <String, double>{
+            'Pets': 51.21,
+            'Rede': 59.00,
+            'Mural': 66.53,
+            'Loja': 48.49,
+          };
+          final medida = medidas[destino.rotulo];
+          expect(
+            medida,
+            isNotNull,
+            reason: 'REPROVA: "${destino.rotulo}" nao tem largura medida '
+                'nesta tabela. Rotulo novo precisa de numero travado.',
+          );
           expect(
             pedida,
-            closeTo(destino.rotulo.length == 5 ? 172.90 : 138.32, 0.5),
+            closeTo(medida!, 0.5),
             reason: 'REPROVA: "${destino.rotulo}" pede '
                 '${pedida.toStringAsFixed(2)} dp a 200% de escala, e a '
-                'bancada mediu '
-                '${destino.rotulo.length == 5 ? "172,90" : "138,32"} dp. Ou o '
+                'bancada mediu ${medida.toStringAsFixed(2)} dp. Ou o '
                 'tema mudou de tipografia, ou o rotulo mudou de palavra.',
           );
 

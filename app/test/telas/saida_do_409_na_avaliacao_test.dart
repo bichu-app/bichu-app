@@ -104,7 +104,11 @@ void main() {
             'mediria a ausência de uma faixa que nem apareceu.',
       );
 
-      final saida = find.widgetWithText(TextButton, 'Confirmar meu e-mail');
+      // `OutlinedButton`, e nao mais `TextButton`: no visual de 17/12/2026 a
+      // acao da `FaixaDeAviso` de ERRO virou o botao secundario do sistema, na
+      // largura da faixa. O que se cobra e o mesmo: a faixa tem um botao.
+      final saida =
+          find.widgetWithText(OutlinedButton, 'Confirmar meu e-mail');
       expect(
         saida,
         findsOneWidget,
