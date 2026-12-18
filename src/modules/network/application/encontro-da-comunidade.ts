@@ -1,6 +1,7 @@
 import { AppError, problemas } from '../../../shared/http/errors.js';
 import type { ProblemFieldError } from '../../../shared/http/problem.js';
 import { lerIfMatch } from '../../../shared/http/if-match.js';
+import { textoDeLugar } from '../../../shared/lugar/texto-de-lugar.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import { comoData } from '../../../shared/time/clock.js';
 import type { Instant, UserId } from '../../../shared/types/brands.js';
@@ -120,9 +121,9 @@ function errosDaCapaComAsImagens(corpo: CorpoDoEncontroDaComunidade): ProblemFie
 function lugarGravado(lugar: LugarDaComunidade) {
   return {
     placeName: lugar.place_name.trim(),
-    neighborhood: lugar.neighborhood.trim(),
-    city: lugar.city.trim(),
-    state: lugar.state,
+    neighborhood: textoDeLugar(lugar.neighborhood),
+    city: textoDeLugar(lugar.city),
+    state: textoDeLugar(lugar.state),
     ponto: null,
   };
 }
@@ -187,8 +188,8 @@ export class EncontroDaComunidade {
     await this.registrar(autor, 'network_event.submitted', id, {
       slug,
       title: corpo.title.trim(),
-      city: corpo.place.city.trim(),
-      neighborhood: corpo.place.neighborhood.trim(),
+      city: textoDeLugar(corpo.place.city),
+      neighborhood: textoDeLugar(corpo.place.neighborhood),
       starts_at: startsAt.toISOString(),
       time_zone: timeZone,
       publication_status: 'published',
