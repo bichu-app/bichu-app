@@ -30,7 +30,10 @@ import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/conexoes/tela_pedidos_de_conexao.dart';
 import 'package:bichu/theme/bichu_theme.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
+import 'package:bichu/widgets/ficha_da_pessoa.dart';
 import 'package:bichu/widgets/grupo_segmentado.dart';
+import 'package:bichu/widgets/imagem_da_rede.dart';
+import 'package:bichu/widgets/marca_da_pessoa.dart';
 import 'package:bichu/widgets/selo_de_validado.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -59,6 +62,10 @@ Map<String, dynamic> _pedido({
   // **Padrao `false`**: pessoa que o caso nao mencionou nao e pessoa validada, e
   // um padrao `true` faria a isca do selo ausente ficar verde sem medir nada.
   bool validado = false,
+  // A foto (18/12/2026). Sem `foto` e sem `comChaveDaFoto`, a chave NAO vai no
+  // corpo, que e o servidor de antes da foto: o campo e opcional no contrato.
+  String? foto,
+  bool comChaveDaFoto = false,
 }) {
   return <String, dynamic>{
     'ref': ref,
@@ -68,6 +75,7 @@ Map<String, dynamic> _pedido({
       'handle': apelido,
       'display_name': nome,
       'contact_channel_verified': validado,
+      if (foto != null || comChaveDaFoto) 'photo_icon_url': foto,
     },
   };
 }
@@ -146,6 +154,98 @@ Future<void> _montar(
 }
 
 void main() {
+  // **A FOTO AO LADO DO NOME** (cliente, 18/12/2026): *"na tela de conexões
+  // pendentes, quando um usuário adicionar o outro, a foto do usuário tem que
+  // aparecer, além do nome"*. A url sai do símbolo (`MarcaDaPessoa.urlDoIcone` e
+  // `ImagemDaRede.url`), e nunca de texto na tela.
+  group('A FOTO DE QUEM PEDIU', () {
+    const String urlDaCarla = 'https://midia.exemplo.test/u/ca/rla/thumb.jpg';
+
+    Finder marcaDoCartaoDe(String nome) => find.descendant(
+          of: find.ancestor(of: find.text(nome), matching: find.byType(FichaDaPessoa)),
+          matching: find.byType(MarcaDaPessoa),
+        );
+
+    testWidgets('com foto, a tela pinta a foto ao lado do nome', (tester) async {
+      await _montar(tester, recebidos: <Map<String, dynamic>>[
+        _pedido(
+          ref: 'r1',
+          estado: 'pending_received',
+          apelido: 'carla-ong',
+          nome: 'Carla',
+          foto: urlDaCarla,
+        ),
+      ]);
+
+      expect(find.text('@carla-ong'), findsOneWidget);
+      final marca = marcaDoCartaoDe('@carla-ong');
+      expect(marca, findsOneWidget, reason: 'o nome tem de vir com o círculo ao lado');
+      expect(tester.widget<MarcaDaPessoa>(marca).urlDoIcone, urlDaCarla);
+      final imagem = find.descendant(of: marca, matching: find.byType(ImagemDaRede));
+      expect(imagem, findsOneWidget, reason: 'com url, o círculo é a FOTO, e não a inicial');
+      expect(tester.widget<ImagemDaRede>(imagem).url, urlDaCarla);
+      // E os botões continuam os mesmos.
+      expect(find.text('Aceitar'), findsOneWidget);
+      expect(find.text('Recusar'), findsOneWidget);
+    });
+
+    testWidgets('sem foto (nulo explícito), cai na inicial do apelido, e não na arroba',
+        (tester) async {
+      await _montar(tester, recebidos: <Map<String, dynamic>>[
+        _pedido(
+          ref: 'r1',
+          estado: 'pending_received',
+          apelido: 'dora-passeio',
+          nome: 'Dora',
+          comChaveDaFoto: true,
+        ),
+      ]);
+
+      final marca = marcaDoCartaoDe('@dora-passeio');
+      expect(marca, findsOneWidget);
+      expect(tester.widget<MarcaDaPessoa>(marca).urlDoIcone, isNull);
+      expect(find.descendant(of: marca, matching: find.byType(ImagemDaRede)), findsNothing);
+      expect(find.descendant(of: marca, matching: find.text('D')), findsOneWidget);
+      expect(find.descendant(of: marca, matching: find.text('@')), findsNothing);
+    });
+
+    testWidgets('servidor de antes da foto (chave ausente) também cai na inicial',
+        (tester) async {
+      await _montar(tester, recebidos: <Map<String, dynamic>>[
+        _pedido(ref: 'r1', estado: 'pending_received', nome: 'Bia'),
+      ]);
+
+      final marca = marcaDoCartaoDe('Bia');
+      expect(marca, findsOneWidget);
+      expect(tester.widget<MarcaDaPessoa>(marca).urlDoIcone, isNull);
+      expect(find.descendant(of: marca, matching: find.text('B')), findsOneWidget);
+    });
+
+    testWidgets('na caixa de enviados, a foto de quem recebeu sai do mesmo jeito',
+        (tester) async {
+      await _montar(
+        tester,
+        recebidos: const <Map<String, dynamic>>[],
+        enviados: <Map<String, dynamic>>[
+          _pedido(
+            ref: 'r9',
+            estado: 'pending_sent',
+            apelido: 'carla-ong',
+            nome: 'Carla',
+            foto: urlDaCarla,
+          ),
+        ],
+      );
+      await tester.tap(find.text('Enviados'));
+      await tester.pumpAndSettle();
+
+      final marca = marcaDoCartaoDe('@carla-ong');
+      expect(marca, findsOneWidget);
+      expect(tester.widget<MarcaDaPessoa>(marca).urlDoIcone, urlDaCarla);
+      expect(find.text('Cancelar'), findsOneWidget);
+    });
+  });
+
   testWidgets('a caixa de recebidos nomeia quem pediu, pelo apelido', (tester) async {
     await _montar(tester, recebidos: <Map<String, dynamic>>[
       _pedido(ref: 'r1', estado: 'pending_received', apelido: 'ana-do-bairro', nome: 'Ana'),

@@ -13,6 +13,7 @@ import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/convite_para_entrar.dart';
 import '../../widgets/faixa_de_aviso.dart';
+import '../../widgets/ficha_da_pessoa.dart';
 import '../../widgets/selo_de_validado.dart';
 
 /// **Os pedidos de conexão.** A única tela desta fatia, e a lista que ela
@@ -48,6 +49,11 @@ class TelaDePedidosDeConexao extends StatefulWidget {
 
   /// O rótulo acessível da PORTA DO PERFIL, no nome de quem pediu.
   static String rotuloDoPerfilDe(String quem) => 'Abrir o perfil de $quem';
+
+  /// O lado do círculo da foto, em dp: o MESMO da lista de conexões ao lado
+  /// (`TelaDeMinhasConexoes.ladoDoCirculo`), para que a mesma pessoa tenha o
+  /// mesmo tamanho nas duas abas.
+  static const double ladoDoCirculo = 56;
 
   @override
   State<TelaDePedidosDeConexao> createState() => _EstadoDosPedidos();
@@ -231,9 +237,18 @@ class _EstadoDosPedidos extends State<TelaDePedidosDeConexao> {
     final estilo = textos.titleMedium?.copyWith(color: cores.textPrimary);
     final comSelo = pedido.person.canalConfirmado;
     final apelido = pedido.person.handle;
-    if (apelido == null || apelido.isEmpty) {
-      return NomeComSelo(nome: nome, comSelo: comSelo, estilo: estilo);
-    }
+    // A FOTO AO LADO DO NOME (cliente, 18/12/2026): *"na tela de conexoes
+    // pendentes, quando um usuario adicionar o outro, a foto do usuario tem que
+    // aparecer, alem do nome"*. O padrao de identificacao e o das outras listas
+    // de pessoas: circulo, nome e selo juntos, com a inicial quando nao ha foto.
+    final ficha = FichaDaPessoa(
+      nome: nome,
+      urlDaFoto: pedido.person.photoIconUrl,
+      comSelo: comSelo,
+      lado: TelaDePedidosDeConexao.ladoDoCirculo,
+      estiloDoNome: estilo,
+    );
+    if (apelido == null || apelido.isEmpty) return ficha;
 
     return Semantics(
       button: true,
@@ -247,7 +262,7 @@ class _EstadoDosPedidos extends State<TelaDePedidosDeConexao> {
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.centerLeft,
-          child: NomeComSelo(nome: nome, comSelo: comSelo, estilo: estilo),
+          child: ficha,
         ),
       ),
     );
