@@ -1,7 +1,7 @@
 // OS LINKS DO SITE QUE O APP ABRE (App Links, decisao do cliente de
 // 18/12/2026): o mapeamento endereco para rota e o manifesto que o declara.
 //
-// Dois grupos, e o segundo e o que impede o primeiro de mentir:
+// Tres grupos de tabela, e os dois ultimos impedem o primeiro de mentir:
 //
 //  1. `rotaDoLinkDoSite`: cada prefixo de cada hospedeiro leva a rota certa;
 //     caminho desconhecido, hospedeiro desconhecido e segmento a mais caem na
@@ -11,10 +11,15 @@
 //     tabela `prefixosPorHospedeiro`, com `autoVerify`, so `https` e sem
 //     esquema proprio. Sem este grupo a tabela poderia dizer uma coisa e o
 //     sistema operacional entregar outra.
+//  3. O mesmo do lado do iOS (18/12/2026, Team ID PMGLXX95PP): o
+//     `Runner.entitlements` declara os mesmos hospedeiros em `applinks:`, o
+//     `apple-app-site-association` da borda declara os mesmos caminhos, e o
+//     `appID` dele e o Team ID mais o bundle do `project.pbxproj`.
 //
 // Os enderecos esperados estao escritos por extenso, e nao montados com as
 // funcoes de `Rotas`: montados por elas, o caso ficaria verde com a rota
 // errada.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bichu/roteamento/links_do_site.dart';
@@ -211,6 +216,108 @@ void main() {
           expect(destino, isNot('/'), reason: 'https://$host${prefixo}x1');
         }
       }
+    });
+  });
+
+  group('o iOS declara a mesma tabela (Universal Links)', () {
+    final raiz = _raizDoRepositorio().path;
+    String ler(String relativo) => File('$raiz/$relativo').readAsStringSync();
+
+    // O plist e lido sem os comentarios, pela mesma razao do manifesto: a
+    // prosa EXPLICA por que `hml` e `www` nao estao la.
+    final entitlements = ler('app/ios/Runner/Runner.entitlements')
+        .replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
+    final dominios = RegExp(r'<string>([a-z]+):([^<]+)</string>')
+        .allMatches(entitlements)
+        .map((m) => (servico: m.group(1)!, host: m.group(2)!))
+        .toList(growable: false);
+
+    final aasa = jsonDecode(
+      ler('infra/caddy/well-known/apple-app-site-association'),
+    ) as Map<String, dynamic>;
+    final detalhes =
+        (aasa['applinks'] as Map<String, dynamic>)['details'] as List<dynamic>;
+
+    // O `appID` esperado sai do PROJETO, e nao de um literal neste teste:
+    // Team ID e bundle sao os que o Xcode assina.
+    final pbxproj = ler('app/ios/Runner.xcodeproj/project.pbxproj');
+    final times = RegExp(r'DEVELOPMENT_TEAM = ([A-Z0-9]+);')
+        .allMatches(pbxproj)
+        .map((m) => m.group(1)!)
+        .toList(growable: false);
+    final bundles = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([a-z.]+);')
+        .allMatches(pbxproj)
+        .map((m) => m.group(1)!)
+        .where((b) => !b.endsWith('.RunnerTests'))
+        .toSet();
+
+    test('o Runner tem o mesmo Team ID nas tres configuracoes', () {
+      // Debug, Release e Profile: tres blocos, um valor so.
+      expect(times, hasLength(3));
+      expect(times.toSet(), hasLength(1));
+      expect(bundles, <String>{'app.bichu'});
+    });
+
+    test('applinks: sao os hospedeiros de prefixosPorHospedeiro', () {
+      final hosts = dominios
+          .where((d) => d.servico == 'applinks')
+          .map((d) => d.host)
+          .toSet();
+      expect(hosts, prefixosPorHospedeiro.keys.toSet());
+    });
+
+    test('o passkey segue nos dois hospedeiros do RP ID', () {
+      // Controle positivo da leitura do plist: as duas linhas de
+      // `webcredentials` existem desde 28/10. Zero aqui seria "o leitor nao
+      // enxerga", e nao "nao ha dominio".
+      expect(
+        dominios.where((d) => d.servico == 'webcredentials').map((d) => d.host),
+        unorderedEquals(<String>['hml.bichu.app', 'bichu.app']),
+      );
+    });
+
+    test('push declarado como development no arquivo versionado', () {
+      expect(
+        RegExp(r'<key>aps-environment</key>\s*<string>development</string>')
+            .hasMatch(entitlements),
+        isTrue,
+      );
+    });
+
+    test('o appID da borda e Team ID mais bundle, nas duas listas', () {
+      final esperado = '${times.first}.${bundles.single}';
+      expect(detalhes, hasLength(1));
+      final detalhe = detalhes.single as Map<String, dynamic>;
+      expect(detalhe['appIDs'], <String>[esperado]);
+      expect(
+        (aasa['webcredentials'] as Map<String, dynamic>)['apps'],
+        <String>[esperado],
+      );
+    });
+
+    test('os caminhos sao a uniao dos prefixos, cada um exigindo valor', () {
+      final detalhe = detalhes.single as Map<String, dynamic>;
+      final componentes = (detalhe['components'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      // So padrao de caminho: `exclude`, `?` (consulta) ou `#` mudariam o
+      // significado sem o Android acompanhar.
+      for (final componente in componentes) {
+        expect(
+          componente.keys.toSet().difference(<String>{'/', 'comment'}),
+          isEmpty,
+          reason: '$componente',
+        );
+      }
+      final caminhos = componentes.map((c) => c['/'] as String).toList();
+      for (final caminho in caminhos) {
+        // `?*` e "um caractere ou mais", o `..*` do Android: `/t/` sozinho
+        // (a pagina de procurar codigo do site) fica no navegador.
+        expect(caminho, endsWith('/?*'), reason: caminho);
+      }
+      final prefixos = caminhos
+          .map((c) => c.substring(0, c.length - '?*'.length))
+          .toSet();
+      expect(prefixos, prefixosPorHospedeiro.values.expand((p) => p).toSet());
     });
   });
 }

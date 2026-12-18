@@ -3,30 +3,50 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  Associated Domains, e SO `webcredentials` (BICHUS-301).
+	  Associated Domains: `webcredentials` (passkey, BICHUS-301) e, desde
+	  18/12/2026, `applinks` (Universal Links).
 
 	  `webcredentials:<host>` e o que autoriza o iOS a entregar passkey deste
 	  `RP ID` a este app. Sem esta entrada o
 	  `ASAuthorizationPlatformPublicKeyCredentialProvider` nao abre folha
-	  nenhuma -- e NAO da erro: a folha simplesmente nao aparece, que e
+	  nenhuma, e NAO da erro: a folha simplesmente nao aparece, que e
 	  indistinguivel de "esta pessoa nao tem passkey".
 
-	  OS DOIS HOSTS, num binario so. O `RP ID` e o hostname de `WEB_BASE_URL`,
-	  entao ele MUDA por ambiente: `hml.bichu.app` em homologacao e `bichu.app`
-	  em producao. Um `webcredentials` por ambiente exigiria dois entitlements
-	  e dois alvos; listar os dois no mesmo binario e o que faz o mesmo APK/IPA
-	  servir os dois, do mesmo jeito que o Android ja faz.
+	  OS DOIS HOSTS DO PASSKEY, num binario so. O `RP ID` e o hostname de
+	  `WEB_BASE_URL`, entao ele MUDA por ambiente: `hml.bichu.app` em
+	  homologacao e `bichu.app` em producao. Listar os dois no mesmo binario e
+	  o que faz o mesmo IPA servir os dois, do mesmo jeito que o Android faz.
 
-	  NAO HA `applinks` AQUI, de proposito. Deep link no iOS e outra frente e
-	  esta dormente por decisao do cliente; `applinks.details` continua vazio
-	  no `apple-app-site-association`, e declarar `applinks:` aqui pediria uma
-	  associacao que o arquivo do servidor nao concede -- o iOS cacheia
-	  associacao quebrada, e um `applinks` que nao resolve e pior que nenhum.
+	  `applinks` ENTROU EM 18/12/2026, com o Team ID PMGLXX95PP da conta Apple
+	  do cliente. Os hosts sao EXATAMENTE os do filtro de App Links do Android
+	  (`AndroidManifest.xml`) e da tabela `prefixosPorHospedeiro` de
+	  `lib/roteamento/links_do_site.dart`: `bichu.app` e `tag.bichu.app`.
+	  `hml.bichu.app` NAO entra, porque o Android tambem nao abre o app por
+	  link de homologacao e a tabela do app manda esse host para a abertura.
+	  `www.bichu.app` NAO entra porque responde 308, e associacao servida por
+	  redirecionamento nao vale. Os caminhos ficam no
+	  `apple-app-site-association` servido pela borda
+	  (`infra/caddy/well-known/`), e `test/roteamento/links_do_site_test.dart`
+	  cobra que este arquivo, aquele e a tabela digam a mesma coisa.
 	-->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:hml.bichu.app</string>
 		<string>webcredentials:bichu.app</string>
+		<string>applinks:bichu.app</string>
+		<string>applinks:tag.bichu.app</string>
 	</array>
+	<!--
+	  Push (APNs), para o `firebase_messaging`.
+
+	  `development` E O VALOR CERTO NO ARQUIVO VERSIONADO, e e o que o proprio
+	  Xcode escreve ao ligar a capability. O build de Debug assinado pelo Xcode
+	  usa o perfil de desenvolvimento, que so aceita `development`. No archive
+	  enviado ao App Store Connect, o Xcode reassina com o perfil de
+	  distribuicao e troca o valor para `production` sozinho; escrever `production`
+	  aqui faria o build de desenvolvimento falhar na assinatura.
+	-->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>
