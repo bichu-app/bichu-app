@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -63,6 +64,7 @@ import 'telas/perfil/meus_pets.dart';
 import 'telas/atualizacao/portao_de_versao.dart';
 import 'telas/conta/portao_de_aceite_dos_termos.dart';
 import 'theme/bichu_theme.dart';
+import 'theme/sistema_visual.dart';
 import 'widgets/imagem_em_cache.dart';
 
 /// A raiz do app.
@@ -463,9 +465,11 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
         MaterialApp.router(
         title: 'Bichu',
         debugShowCheckedModeBanner: false,
+        // SO O CLARO, qualquer que seja o modo do celular. Decisao do cliente
+        // de 18/12/2026: "nao vamos ter a versao escura, force para ser
+        // sempre a versao clara". Sem `darkTheme`.
         theme: BichuTheme.claro,
-        darkTheme: BichuTheme.escuro,
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.light,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const <Locale>[Locale('pt', 'BR')],
         routerConfig: _roteador,
@@ -474,23 +478,27 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
             minScaleFactor: 1,
             maxScaleFactor: 2,
           );
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: escala),
-            child: PortaoDeVersao(
-              versaoApi: _versao,
-              versaoDoApp: widget.config.versaoDoApp,
-              sonda: SondaDeConexao(_api),
-              // O PORTAO DO ACEITE POR DENTRO DO DE VERSAO, e a ordem e
-              // deliberada: APK bloqueado por versao minima nao pede aceite,
-              // porque a pessoa nao tem como usar o aplicativo nem aceitando --
-              // e dois recados em cima do outro nao dao saida para nenhum.
-              child: PortaoDeAceiteDosTermos(
-                termosApi: _termos,
-                tokenValido: _sessao.tokenValido,
-                versaoExigida: widget.config.versaoDosTermos,
-                urlDosTermos: widget.config.urlDosTermos,
-                urlDaPrivacidade: widget.config.urlDaPrivacidade,
-                child: filho ?? const SizedBox.shrink(),
+          final barras = SistemaVisual.de(context).barraDeNavegacaoDoSistema;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: barras,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: escala),
+              child: PortaoDeVersao(
+                versaoApi: _versao,
+                versaoDoApp: widget.config.versaoDoApp,
+                sonda: SondaDeConexao(_api),
+                // O PORTAO DO ACEITE POR DENTRO DO DE VERSAO, e a ordem e
+                // deliberada: APK bloqueado por versao minima nao pede aceite,
+                // porque a pessoa nao tem como usar o aplicativo nem aceitando --
+                // e dois recados em cima do outro nao dao saida para nenhum.
+                child: PortaoDeAceiteDosTermos(
+                  termosApi: _termos,
+                  tokenValido: _sessao.tokenValido,
+                  versaoExigida: widget.config.versaoDosTermos,
+                  urlDosTermos: widget.config.urlDosTermos,
+                  urlDaPrivacidade: widget.config.urlDaPrivacidade,
+                  child: filho ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );

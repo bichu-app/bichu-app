@@ -7,6 +7,7 @@ import 'package:bichu/telas/rede/agenda_da_rede.dart';
 import 'package:bichu/telas/rede/cartao_do_encontro.dart';
 import 'package:bichu/telas/rede/pecas_da_rede.dart';
 import 'package:bichu/widgets/barra_de_listagem.dart';
+import 'package:bichu/widgets/vazio_com_cena.dart' show cenaDoParque;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
@@ -348,9 +349,17 @@ void main() {
       expect(find.text('Passeio matinal na Benedito Calixto'), findsOneWidget);
 
       // (3) A FOTO ESTA DESENHADA, com a derivada do cartao.
+      //
+      // VISUAL DE 17/12/2026: o banner da marca deixou de ser pintado e virou
+      // a cena do parque, uma `Image` de asset. Na bancada a capa nao baixa
+      // (nao ha rede), o `errorBuilder` desenha o banner, e o cartao tem DUAS
+      // `Image`: a da capa e a da cena. O caso procura a da CAPA, a que vem
+      // da rede, e exige que ela seja uma so.
       final imagens = find.descendant(
         of: find.byType(CartaoDoEncontro),
-        matching: find.byType(Image),
+        matching: find.byWidgetPredicate(
+          (w) => w is Image && w.image is! AssetImage,
+        ),
       );
       expect(imagens, findsOneWidget);
       // `ResizeImage`, e nao `NetworkImage` solto: e `cacheWidth` que o
@@ -372,12 +381,7 @@ void main() {
       );
       // A largura pedida ao decodificador e a PINTADA, em pixeis do aparelho:
       // nunca a do arquivo.
-      final larguraPintada = tester
-          .getRect(find.descendant(
-            of: find.byType(CartaoDoEncontro),
-            matching: find.byType(Image),
-          ))
-          .width;
+      final larguraPintada = tester.getRect(imagens).width;
       final fator = tester.view.devicePixelRatio;
       expect(redimensionada.width, (larguraPintada * fator).round());
 
@@ -417,8 +421,18 @@ void main() {
 
       expect(find.byType(CartaoDoEncontro), findsOneWidget);
       expect(find.text('Clube dos border collies'), findsOneWidget);
-      // Sem capa: o banner da marca e PINTADO, e nao baixado.
-      expect(find.byType(Image), findsNothing);
+      // Sem capa: o banner da marca vem do PACOTE do app, e nao baixado.
+      //
+      // VISUAL DE 17/12/2026: o banner era um `CustomPaint` e virou a cena do
+      // parque, uma `Image` de asset. Antes o caso exigia nenhuma `Image`;
+      // agora exige que a UNICA seja a cena, e nenhuma venha da rede.
+      final imagens = tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(
+        imagens.map((i) => i.image),
+        <ImageProvider>[const AssetImage(cenaDoParque)],
+        reason: 'REPROVA: o cartao sem capa desenhou outra imagem que nao a '
+            'cena do parque do pacote. Sem capa nao ha o que baixar.',
+      );
       expect(
         find.descendant(
           of: find.byType(CartaoDoEncontro),
@@ -1029,6 +1043,12 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('0 eventos · Data mais próxima'), findsOneWidget);
+      // VISUAL DE 17/12/2026: o vazio ganhou a cena do parque no alto do
+      // cartao, e `Limpar busca` desceu para y = 736 numa janela de 600. O
+      // toque errava o botao em silencio. A pessoa rola ate ele; o caso
+      // tambem.
+      await tester.ensureVisible(find.text('Limpar busca'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Limpar busca'));
       await tester.pumpAndSettle();
       expect(find.text('Passeio matinal na Benedito Calixto'), findsOneWidget);

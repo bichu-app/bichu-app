@@ -514,6 +514,79 @@ flutter:
     # de peso e nao piso: nao ha motivo para gastar mais bytes do que a arte
     # precisa.
     - assets/ilustracoes/plaquinha-da-coleira.webp
+    # -----------------------------------------------------------------------
+    # OS SEIS CABECALHOS ILUSTRADOS DOS FORMULARIOS (16/12/2026)
+    # -----------------------------------------------------------------------
+    #
+    # O PEDIDO E DO CLIENTE E E ANTIGO, nao uma ideia desta rodada. Em
+    # 23/09/2026: *"Nao esqueca de adicionar imagens, banners, deixar a pagina
+    # do evento bonita com conteudo, localizacao, etc"*. Em 17/10/2026: *"Na
+    # pagina de digitar o codigo do pet, coloque uma imagem para deixar a
+    # pagina mais bonita e se conectar mais com o usuario."* Quem pinta e
+    # `lib/widgets/cabecalho_ilustrado.dart`.
+    #
+    # NENHUMA ARTE NOVA FOI ENCOMENDADA, e a regra que proibe esta escrita em
+    # `test/telas/marca_nas_duas_telas_test.dart`: *"arte nova neste projeto
+    # passa por desenho antes do codigo"*. As seis pecas sao RECORTES das
+    # ilustracoes que o SITE ja publica, do handoff do cliente de 05/12/2026,
+    # e as fontes moram em `web/src/assets/ilustracoes/bichu-*.png` -- a mesma
+    # familia de traco das duas ilustracoes acima.
+    #
+    # A RECEITA E A DA PRIMEIRA ILUSTRACAO, e nao uma nova. Para cada peca:
+    #
+    #   node -e "require('sharp')('web/src/assets/ilustracoes/<fonte>.png')\
+    #     .trim({threshold:1}).resize({height:576})\
+    #     .webp({quality:90,alphaQuality:100,effort:6})\
+    #     .toFile('app/assets/ilustracoes/<alvo>.webp')"
+    #
+    # POR QUE 576 px DE ALTURA, E POR QUE **UM** ARQUIVO E NAO TRES. O teto de
+    # `CabecalhoIlustrado.alturaPara` e 192 dp, e 576 = 192 x 3: a densidade do
+    # aparelho mais denso que o produto mira. Declarar as variantes `2.0x` e
+    # `3.0x` do Flutter foi MEDIDO e RECUSADO, porque o Flutter embarca TODAS
+    # as variantes no pacote e escolhe UMA em tempo de execucao -- os outros
+    # dois arquivos viajariam em todo aparelho sem nunca serem pintados:
+    #
+    #   so 576 px (3x), o que esta aqui      642.930 B
+    #   192 + 384 + 576 px (1x, 2x, 3x)    1.102.368 B   (+459.438 B, +71%)
+    #
+    # Os 459 KB a mais nao compram pixel nenhum: num aparelho 1x o arquivo de
+    # 576 px e reduzido para a mesma caixa de 192 dp que o de 192 px pintaria.
+    # E o mesmo criterio que dimensionou as duas ilustracoes acima, e o cliente
+    # ja cobrou tamanho de APK antes.
+    #
+    # PESO DE CADA UMA, medido e nao estimado:
+    #
+    #   abraco-do-tutor.webp      576x576    88.030 B
+    #   amigas-no-banco.webp      864x576    92.026 B
+    #   tutora-no-sofa.webp       864x576   104.862 B
+    #   festa-no-bairro.webp      864x576   115.504 B
+    #   caixa-da-entrega.webp     864x576   119.996 B
+    #   balcao-do-petshop.webp    864x576   122.512 B
+    #                                       -----------
+    #                                       642.930 B
+    #
+    # DUAS DAS DEZ TELAS NAO ESTAO NESTA LISTA, e isso e de proposito: a de
+    # criar conta reusa `tres-pessoas-no-parque.webp` e a de solicitar a
+    # plaquinha reusa `plaquinha-da-coleira.webp`, as duas ja embarcadas acima.
+    # As TRES telas do cadastro de pet dividem `abraco-do-tutor.webp`: um
+    # assistente de tres passos e um fluxo so, e tres desenhos diferentes
+    # custariam 3 x o peso para dizer a mesma coisa.
+    - assets/ilustracoes/abraco-do-tutor.webp
+    - assets/ilustracoes/amigas-no-banco.webp
+    - assets/ilustracoes/balcao-do-petshop.webp
+    - assets/ilustracoes/caixa-da-entrega.webp
+    - assets/ilustracoes/festa-no-bairro.webp
+    - assets/ilustracoes/tutora-no-sofa.webp
+    # As duas cenas de borda a borda do visual de 17/12/2026: copias SEM
+    # REENCODAR de `web/src/assets/prontas/ilustracao-casa-1200.webp` e
+    # `ilustracao-piquenique-1200.webp` (1200 por 800, com canal alfa). 1200 px
+    # cobrem os 1170 de uma tela de 390 dp a 3x.
+    - assets/ilustracoes/cena-da-casa.webp
+    - assets/ilustracoes/cena-do-piquenique.webp
+    # A cena do estado vazio (visual de 17/12/2026): copia SEM REENCODAR de
+    # `web/src/assets/prontas/ilustracao-parque-rodape-1200.webp` (1200 por
+    # 438, com canal alfa).
+    - assets/ilustracoes/cena-do-parque.webp
 
 # ---------------------------------------------------------------------------
 # Icone do app (flutter_launcher_icons)

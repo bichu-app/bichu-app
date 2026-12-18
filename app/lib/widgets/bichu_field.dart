@@ -127,15 +127,21 @@ class _BichuFieldState extends State<BichuField> {
     final textos = Theme.of(context).textTheme;
     final temErro = widget.erro != null && widget.erro!.isNotEmpty;
 
+    // O rotulo fica ACIMA e sempre visivel, em carmim, e o contador embaixo
+    // a direita, como o paragrafo 11.2 do guia manda. Com erro o rotulo vai
+    // para a cor de erro: o paragrafo 6.4.1 (item 3) nao deixa `primary`
+    // dentro do componente em erro.
+    final corDoRotulo = temErro ? cores.error : cores.primary;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (widget.rotuloVisivel) ...<Widget>[
           Text(
             widget.opcional ? '${widget.rotulo} (opcional)' : widget.rotulo,
-            style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+            style: textos.labelLarge?.copyWith(color: corDoRotulo),
           ),
-          const SizedBox(height: BichuEspaco.e1),
+          const SizedBox(height: BichuEspaco.e2),
         ],
         if (widget.ajuda != null) ...<Widget>[
           Text(
@@ -258,7 +264,9 @@ class BotaoRevelarSenha extends StatelessWidget {
         anunciar(context, visivel ? 'senha oculta' : 'senha visível');
       },
       tooltip: visivel ? 'Ocultar a senha' : 'Mostrar a senha',
-      icon: Icon(visivel ? Icons.visibility_off : Icons.visibility),
+      icon: Icon(
+        visivel ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+      ),
       iconSize: 24,
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.min,

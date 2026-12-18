@@ -22,6 +22,7 @@ import 'package:bichu/app.dart';
 import 'package:bichu/config/app_config.dart';
 import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/sessao/deposito_de_sessao.dart';
+import 'package:bichu/telas/abas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -140,6 +141,16 @@ void main() {
 
     testWidgets('logado', (tester) async {
       await abrirOPerfilCom(tester, deposito: depositoLogado());
+      // O visual de 17/12/2026 deixou a tela da conta mais alta, e `Meus dados`
+      // nasce abaixo da dobra na janela de 800 x 600: rola ate ele.
+      await rolarAte(
+        tester,
+        find.text('Meus dados'),
+        scrollable: find.descendant(
+          of: find.byType(AbaPerfil),
+          matching: find.byType(Scrollable),
+        ),
+      );
 
       // A ANCORA DE SANIDADE: prova que a aba `Perfil` logada abriu, antes da
       // varredura abaixo afirmar qualquer coisa sobre o que NAO esta nela.
@@ -156,6 +167,18 @@ void main() {
         reason: 'A aba Perfil logada nao abriu; a varredura abaixo estaria '
             'olhando outra tela e passaria sem ter conferido nada.',
       );
+      // De volta ao TOPO antes da varredura: ela rola so para baixo, e o que
+      // ficou acima da ancora sairia dela sem ser conferido.
+      tester
+          .state<ScrollableState>(
+            find.descendant(
+              of: find.byType(AbaPerfil),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
 
       expect(
         await _mencoesRolando(tester),

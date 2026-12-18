@@ -16,6 +16,7 @@ import '../../roteamento/rotas.dart';
 import '../../sessao/localizacao_da_sessao.dart';
 import '../../sessao/cidade_escolhida.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_listagem.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -23,6 +24,7 @@ import '../../widgets/moldura.dart';
 import '../../widgets/listagem_preservada.dart';
 import '../../widgets/rodape_da_paginacao.dart';
 import 'cartao_do_perdido.dart';
+import '../../widgets/vazio_com_cena.dart';
 
 /// O corpo da seção `Pets`: **a listagem pública dos pets perdidos da região.**
 class ListaDePerdidos extends StatefulWidget {
@@ -844,15 +846,19 @@ class _LinhaDoRecorte extends StatelessWidget {
     final textos = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: BichuEspaco.e4,
-        vertical: BichuEspaco.e3,
-      ),
-      decoration: BoxDecoration(
+      // Cartao compacto, igual ao
+      // `CidadePorLocalizacao`.
+      padding: const EdgeInsets.fromLTRB(
+              BichuEspaco.e4,
+              BichuEspaco.e3,
+              BichuEspaco.e4,
+              0,
+            ),
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.md),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -861,20 +867,19 @@ class _LinhaDoRecorte extends StatelessWidget {
             child: Text(_texto, style: textos.bodyMedium),
           ),
           if (cidade != null || podeOferecerLocalizacao) ...<Widget>[
-            const SizedBox(height: BichuEspaco.e2),
             Wrap(
               spacing: BichuEspaco.e4,
               children: <Widget>[
                 if (cidade != null)
-                  TextButton(
-                    onPressed: aoVerTodas,
-                    child: const Text(ListaDePerdidos.rotuloDeVerTodas),
+                  SistemaVisual.acaoCompacta(
+                    rotulo: ListaDePerdidos.rotuloDeVerTodas,
+                    aoTocar: aoVerTodas,
                   ),
                 if (podeOferecerLocalizacao)
-                  TextButton(
-                    onPressed: aoUsarLocalizacao,
-                    child:
-                        const Text(ListaDePerdidos.rotuloDeUsarLocalizacao),
+                  SistemaVisual.acaoCompacta(
+                    rotulo: ListaDePerdidos.rotuloDeUsarLocalizacao,
+                    icone: Icons.my_location_rounded,
+                    aoTocar: aoUsarLocalizacao,
                   ),
               ],
             ),
@@ -893,17 +898,8 @@ class _UmaLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BichuEspaco.e6),
-      decoration: BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
-      child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-    );
+    // O vazio de uma linha ganha a cena do parque.
+    return VazioComCena(titulo: texto);
   }
 }
 
@@ -917,11 +913,11 @@ class _EsqueletoDePerdido extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

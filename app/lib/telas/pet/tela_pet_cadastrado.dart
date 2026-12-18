@@ -12,6 +12,7 @@ import '../../dispositivo/oportunidades_de_aviso.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
@@ -303,10 +304,14 @@ class _BlocoDoCodigo extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+      // O cartao e o papel do tema, e o texto dele segue o tema. O branco
+      // fixo era do QR, que saiu em 16/12/2026; no escuro, o cartao inteiro
+      // branco deixava o rosa e o cinza claros do tema sobre o branco.
+      decoration: SistemaVisual.de(context).cartaoDe(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(BichuRaio.lg),
+          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,8 +325,10 @@ class _BlocoDoCodigo extends StatelessWidget {
               Expanded(
                 child: SelectableText(
                   tag.codigo,
+                  // O codigo segue a tinta do tema: o cartao deixou de ser
+                  // branco nos dois temas.
                   style: textos.titleLarge?.copyWith(
-                    color: const Color(0xFF000000),
+                    color: cores.textPrimary,
                     fontFeatures: const <FontFeature>[
                       FontFeature.slashedZero(),
                       FontFeature.tabularFigures(),

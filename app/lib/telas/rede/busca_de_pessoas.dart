@@ -357,6 +357,8 @@ class _EstadoDaBuscaDePessoas extends State<BuscaDePessoas>
             titulo: BuscaDePessoas.tituloAntesDeBuscar,
             explicacao:
                 _explicacaoDoVazio() ?? BuscaDePessoas.explicacaoAntesDeBuscar,
+            // A listagem da regiao, logo abaixo, ja traz a cena.
+            comCena: widget.listaDaRegiao == null,
           ),
           // A LISTAGEM DA REGIAO vive aqui e so aqui: este era o vazio da aba.
           ?widget.listaDaRegiao,

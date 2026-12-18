@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'bichu_field.dart';
 import 'botao_primario.dart';
@@ -609,10 +610,18 @@ class GatilhoDeRecorteNoCorpo extends StatelessWidget {
       message: acao.rotulo,
       child: OutlinedButton(
         onPressed: acao.aoTocar,
+        // O gatilho mora ao lado do campo de busca e faz par com ele: mesma
+        // altura (56), papel, borda carmim de 1 dp. O alvo de toque cresce de
+        // 48 para 56, nunca diminui.
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.square(BichuAlvoDeToque.min),
-          fixedSize: const Size.square(BichuAlvoDeToque.min),
+          minimumSize: const Size.square(BichuEspaco.e12 + BichuEspaco.e2),
+          fixedSize: const Size.square(BichuEspaco.e12 + BichuEspaco.e2),
           padding: EdgeInsets.zero,
+          backgroundColor: cores.surface,
+          side: BorderSide(
+            color: cores.outlineControl,
+            width: BichuBorda.hairline,
+          ),
         ),
         child: Stack(
           clipBehavior: Clip.none,
@@ -939,11 +948,11 @@ class _FaixaDaOrdem extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(BichuEspaco.e4),
-        decoration: BoxDecoration(
+        decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
           color: cores.surfaceSunken,
           borderRadius: BorderRadius.circular(BichuRaio.md),
           border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-        ),
+        )),
         child: Text(
           ordenacao.porQueNaoEAPedida!,
           style: textos.bodyMedium?.copyWith(color: cores.textPrimary),
@@ -1223,9 +1232,16 @@ class _Pastilha extends StatelessWidget {
       label: rotulo,
       onTap: aoTocar,
       excludeSemantics: true,
+      // A pastilha NAO marcada e papel com borda carmim; a marcada e
+      // preenchida em carmim (`primary`), com tinta clara e o conferido na
+      // frente do rotulo.
       child: Material(
-        color: marcada ? cores.primary : cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.full),
+        color: marcada
+            ? cores.primary
+            : cores.surface,
+        shape: StadiumBorder(
+          side: BorderSide(color: cores.primary, width: BichuBorda.hairline),
+        ),
         child: InkWell(
           onTap: aoTocar,
           borderRadius: BorderRadius.circular(BichuRaio.full),
@@ -1236,7 +1252,10 @@ class _Pastilha extends StatelessWidget {
                 horizontal: BichuEspaco.e4,
                 vertical: BichuEspaco.e3,
               ),
-              child: Text(
+              child: _ComConferido(
+                marcada: marcada,
+                tinta: cores.onPrimary,
+                filho: Text(
                 rotulo,
                 style: textos.labelLarge?.copyWith(
                   // **O PAR CERTO E `primary`/`on-primary`.** Era
@@ -1254,13 +1273,43 @@ class _Pastilha extends StatelessWidget {
                   // marcado e ESTADO e nao acao, e a manteiga e a cor da acao
                   // primaria -- a pastilha passaria a competir com o botao de
                   // `Aplicar` desta mesma folha.
-                  color: marcada ? cores.onPrimary : cores.textPrimary,
+                  color: marcada
+                      ? cores.onPrimary
+                      : cores.primary,
+                ),
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// O conferido que acompanha a pastilha marcada. Sem marca, devolve o
+/// [filho].
+class _ComConferido extends StatelessWidget {
+  const _ComConferido({
+    required this.marcada,
+    required this.tinta,
+    required this.filho,
+  });
+
+  final bool marcada;
+  final Color tinta;
+  final Widget filho;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!marcada) return filho;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(Icons.check_rounded, size: BichuEspaco.e5, color: tinta),
+        const SizedBox(width: BichuEspaco.e2),
+        Flexible(child: filho),
+      ],
     );
   }
 }

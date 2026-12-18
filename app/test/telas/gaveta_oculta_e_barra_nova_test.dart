@@ -139,7 +139,10 @@ Future<http.Response> redeDasCincoListagens(http.Request req) async {
 /// **confirmou o número na casa dos centésimos** -- o que vale dito porque é a
 /// medição do protótipo que sustenta a conta dos 353,74 dp somados e dos 40%
 /// de rótulo visível em 320 dp.
-const double abaUsuariosA200 = 154.62;
+///
+/// VISUAL DE 17/12/2026: 154,62 -> 138,72 dp. O rótulo da aba passou para o
+/// `labelLarge` do tema novo, o mesmo motivo de `Eventos` e `Comunidade`.
+const double abaUsuariosA200 = 138.72;
 
 /// Os rótulos das abas que a tela da frente pinta, na ordem desenhada.
 ///
@@ -526,35 +529,35 @@ void main() {
             'NÃO CABE no espaço que o layout lhe deu:\n'
             '${transbordos.join('\n')}\n'
             'Com `isScrollable: false` as duas dividem a tela em dois slots '
-            'de 144,00 dp e `Comunidade` corta por 77,24 dp. A `TabBar` '
+            'de 144,00 dp e `Comunidade` corta por 54,26 dp. A `TabBar` '
             'rolável dá a cada aba a largura do próprio texto.',
       );
 
-      // **OS DOIS NÚMEROS, TRAVADOS, e eles batem com a bancada do
-      // protótipo casa por casa.** Medidos aqui, em 320 dp a 200%, com a
-      // `Inter` real:
+      // **OS DOIS NÚMEROS, TRAVADOS.** Medidos aqui, em 320 dp a 200%, com a
+      // `Inter` real. VISUAL DE 17/12/2026: o rótulo da aba passou para
+      // `labelLarge` do tema novo, e os números mudaram:
       //
-      //   `Eventos`    139,62 dp   (69,81 a 100%)
-      //   `Comunidade` 221,24 dp  (110,62 a 100%)
+      //   `Eventos`    139,62 -> 125,23 dp
+      //   `Comunidade` 221,24 -> 198,26 dp
       //
       // Numa `TabBar` NÃO rolável de dois itens o slot é 144,00 dp (o corpo de
-      // 288 dividido por dois), e `Comunidade` cortaria por **77,24 dp**. É
+      // 288 dividido por dois), e `Comunidade` cortaria por **54,26 dp**. É
       // esse número que `isScrollable: true` resolve.
       //
       // Rótulo que cresce muda a conta, e o caso diz em quanto.
       expect(
         larguras['Eventos'],
-        closeTo(139.62, 0.5),
+        closeTo(125.23, 0.5),
         reason: 'REPROVA: `Eventos` pede ${larguras["Eventos"]} dp a 200% e a '
-            'bancada mediu 139,62. Ou o tema mudou de tipografia, ou o rótulo '
+            'bancada mediu 125,23. Ou o tema mudou de tipografia, ou o rótulo '
             'mudou de palavra.',
       );
       expect(
         larguras['Comunidade'],
-        closeTo(221.24, 0.5),
+        closeTo(198.26, 0.5),
         reason: 'REPROVA: `Comunidade` pede ${larguras["Comunidade"]} dp a '
-            '200% e a bancada mediu 221,24. Num slot não rolável de 144,00 ela '
-            'cortaria por 77,24 dp, e é esse corte que a `TabBar` rolável '
+            '200% e a bancada mediu 198,26. Num slot não rolável de 144,00 ela '
+            'cortaria por 54,26 dp, e é esse corte que a `TabBar` rolável '
             'evita sem abreviar o nome que o cliente escolheu.',
       );
       // `Usuários` entrou em 21/10/2026. Ele é o SEGUNDO MENOR dos três
@@ -845,12 +848,16 @@ void main() {
     // APARELHO, a segunda a que a busca tem de receber -- o corpo e a largura
     // menos 32 dp de margem, e a busca e o corpo menos 48 do gatilho e 8 de
     // respiro.
+    //
+    // VISUAL DE 17/12/2026: o gatilho passou de 48 para 56 dp, a altura do
+    // campo de busca com que faz par. A busca perdeu 8 dp em cada largura
+    // (232 virou 224 em 320 dp).
     const larguraDaBusca = <(double, double)>[
-      (320, 232), // corpo 288
-      (360, 272), // corpo 328
-      (375, 287), // corpo 343
-      (390, 302), // corpo 358
-      (412, 324), // corpo 380
+      (320, 224), // corpo 288
+      (360, 264), // corpo 328
+      (375, 279), // corpo 343
+      (390, 294), // corpo 358
+      (412, 316), // corpo 380
     ];
 
     /// As cinco telas, e como chegar a cada uma.
@@ -1016,10 +1023,12 @@ void main() {
                 ' dp e o esperado é ${esperada.toStringAsFixed(2)}',
               );
             }
-            if ((r2.width - BichuAlvoDeToque.min).abs() > 0.5) {
+            // 56 dp, o par do campo (visual de 17/12/2026); acima dos 48 do
+            // SC 2.5.8.
+            if ((r2.width - (BichuEspaco.e12 + BichuEspaco.e2)).abs() > 0.5) {
               medidas.add(
-                '  $aparelho dp: o gatilho tem ${r2.width} dp e não os 48 do '
-                'SC 2.5.8',
+                '  $aparelho dp: o gatilho tem ${r2.width} dp e não os 56 do '
+                'par com a busca',
               );
             }
           }

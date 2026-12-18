@@ -195,7 +195,16 @@ void main() {
         rede: _redeMuda,
       );
       await irPara(tester, Rotas.pets);
-      await tocar(tester, find.text('Agora não'));
+      // Toque SEM rolar, porque o botao ja esta na janela. O visual de
+      // 17/12/2026 deixou o topo da aba mais alto, e o `ensureVisible` de
+      // `tocar` alinhava `Agora não` no topo da lista: a faixa cheia encolhia
+      // para a linha, e a linha ficava ACIMA da dobra, fora do `find`.
+      expect(
+        tester.getRect(find.text('Agora não')).bottom,
+        lessThan(tester.view.physicalSize.height / tester.view.devicePixelRatio),
+      );
+      await tester.tap(find.text('Agora não'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Confirme seu e-mail'), findsNothing);
       expect(find.text('E-mail não confirmado'), findsOneWidget);
