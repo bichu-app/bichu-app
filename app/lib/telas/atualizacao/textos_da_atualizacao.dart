@@ -33,4 +33,10 @@ abstract final class TextosDaAtualizacao {
   /// O que o leitor de tela anuncia ao abrir o bloqueio.
   static const String semanticaDoBloqueio =
       'Atualizacao necessaria. Esta tela nao pode ser fechada.';
+
+  /// A snackbar de quando a Play terminou de baixar a versao nova (Android).
+  static const String versaoNovaBaixada = 'A versão nova do Bichu está pronta.';
+
+  /// A acao dessa snackbar: instala o que foi baixado e reabre o app.
+  static const String reiniciar = 'Reiniciar';
 }

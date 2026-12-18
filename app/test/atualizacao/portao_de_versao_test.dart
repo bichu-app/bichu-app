@@ -70,6 +70,7 @@ import 'dart:io';
 import 'package:bichu/api/api_client.dart';
 import 'package:bichu/api/versao_api.dart';
 import 'package:bichu/config/app_config.dart';
+import 'package:bichu/dispositivo/atualizacao_pela_loja.dart';
 import 'package:bichu/dispositivo/saida_do_app.dart';
 import 'package:bichu/telas/atualizacao/aviso_de_versao_nova.dart';
 import 'package:bichu/telas/atualizacao/portao_de_versao.dart';
@@ -172,6 +173,23 @@ class _RespondeQuandoMandarem extends http.BaseClient {
   void responder() => _liberado.complete();
 }
 
+/// A porta da Play de quem nao tem Play: nada a consultar, nada abre.
+class _SemPlay extends AtualizacaoPelaLoja {
+  const _SemPlay();
+
+  @override
+  Future<SituacaoNaLoja> consultar() async => const SituacaoNaLoja.nada();
+
+  @override
+  Future<bool> baixarEmSegundoPlano() async => false;
+
+  @override
+  Future<void> instalarOBaixado() async {}
+
+  @override
+  Future<bool> atualizarAgora() async => false;
+}
+
 VersaoApi _apiCom(http.BaseClient cliente, {Duration? prazo}) {
   return VersaoApi(
     ApiClient(
@@ -189,6 +207,7 @@ const String _loja = 'https://play.google.com/store/apps/details?id=app.bichu';
 void main() {
   setUp(AppConfig.limparParaTeste);
   tearDown(SaidaDoApp.restaurar);
+  tearDown(AtualizacaoPelaLoja.restaurar);
 
   // ========================================================================
   // (c) AS CINCO FORMAS DE FALHA LIBERAM — UMA POR UMA
@@ -532,6 +551,9 @@ void main() {
     testWidgets('COM LOJA: o botao aparece e abre o link pela porta', (tester) async {
       final saida = _SaidaEspia();
       SaidaDoApp.atual = saida;
+      // Sem Play (o caso de iOS e de fora da Play): o botao cai no link. A
+      // imediata da Play tem caso proprio em `atualizacao_pela_loja_test.dart`.
+      AtualizacaoPelaLoja.atual = const _SemPlay();
       await tester.pumpWidget(
         sob(_Responde('{"verdict":"update_required","store_url":"$_loja"}')),
       );

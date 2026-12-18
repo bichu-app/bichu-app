@@ -546,6 +546,67 @@ conferir_chave_de_upload() {
 }
 
 # ---------------------------------------------------------------------------
+# O NOME DA VERSAO DO BUNDLE TEM DE SUBIR (18/12/2026, pedido do cliente).
+#
+# A politica de versao do servidor (`app_version_policy`) compara SO o
+# `X.Y.Z`. Os bundles 2009 e 2010 sairam os dois `1.0.0`, e com isso nao havia
+# como exigir o 2010 sem exigir junto o 2009. A regra: cada envio a Play sobe o
+# `versionName`, e nao so o `versionCode`.
+#
+# O ULTIMO PAR ENVIADO mora num arquivo VERSIONADO,
+# `infra/verificacao/versao-enviada-a-loja.json`, e nao na pasta de bundles da
+# maquina de quem publica: aquela pasta nao existe na esteira nem num worktree.
+# Quem envia um bundle atualiza o arquivo no mesmo dia. Esquecer de atualizar
+# deixa o portao frouxo (compara com um nome velho), nunca bloqueia a esteira:
+# ele so roda no `--aab`, e o autoteste confere que o arquivo se le, nao que o
+# `pubspec` esteja acima dele.
+#
+#   [registro-da-loja-ausente]   o arquivo nao existe              -> REPROVA
+#   [registro-da-loja-ilegivel]  nao da um `versionName` X.Y.Z     -> REPROVA
+#   [nome-invalido]              o nome do build nao e X.Y.Z       -> REPROVA
+#   [nome-nao-subiu]             o nome do build nao passa o ultimo -> REPROVA
+# ---------------------------------------------------------------------------
+VERSAO_ENVIADA_A_LOJA="${VERSAO_ENVIADA_A_LOJA:-infra/verificacao/versao-enviada-a-loja.json}"
+
+conferir_nome_contra_a_loja() {
+  if [ ! -f "$VERSAO_ENVIADA_A_LOJA" ]; then
+    echo "REPROVA [registro-da-loja-ausente]: nao existe $VERSAO_ENVIADA_A_LOJA, o registro do ultimo bundle enviado a Play. Sem ele nao ha como saber se o nome subiu" >&2
+    return 1
+  fi
+  python3 - "$VERSAO_ENVIADA_A_LOJA" "$BUILD_NAME" <<'PYNOME'
+import json
+import re
+import sys
+
+caminho, novo = sys.argv[1], sys.argv[2]
+forma = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')
+try:
+    dados = json.load(open(caminho, encoding='utf-8'))
+    ultimo = dados.get('versionName') if isinstance(dados, dict) else None
+except Exception as erro:
+    ultimo = None
+if not isinstance(ultimo, str) or not forma.match(ultimo):
+    print("REPROVA [registro-da-loja-ilegivel]: %s nao tem `versionName` no formato X.Y.Z" % caminho,
+          file=sys.stderr)
+    sys.exit(1)
+if not forma.match(novo):
+    print("REPROVA [nome-invalido]: o nome do build e %r, e a politica de versao do servidor so compara X.Y.Z" % novo,
+          file=sys.stderr)
+    sys.exit(1)
+numeros = lambda texto: tuple(int(parte) for parte in forma.match(texto).groups())
+if numeros(novo) <= numeros(ultimo):
+    print("REPROVA [nome-nao-subiu]: o bundle sairia %s, e o ultimo enviado a Play foi %s (%s)." % (novo, ultimo, caminho),
+          file=sys.stderr)
+    print("  O servidor compara so X.Y.Z: com o mesmo nome, nao ha como exigir este bundle sem exigir o anterior junto.",
+          file=sys.stderr)
+    print("  Suba o nome em `version:` de app/pubspec.yaml (por exemplo %d.%d.%d) junto com o +N." % (numeros(ultimo)[0], numeros(ultimo)[1], numeros(ultimo)[2] + 1),
+          file=sys.stderr)
+    sys.exit(1)
+print("APROVA: o nome do bundle (%s) passa o ultimo enviado a Play (%s)" % (novo, ultimo))
+PYNOME
+}
+
+# ---------------------------------------------------------------------------
 # O QUE E "O ULTIMO APK ENTREGUE", E POR QUE ELE MORA NUM REGISTRO VERSIONADO.
 #
 # A regra nova e: o `versionCode` do artefato novo tem de ser MAIOR que o do
@@ -911,7 +972,7 @@ conferir_numero_pedido_contra_a_base() {
   echo "REPROVA [regressao-pedida]: o build ia pedir versionCode=$BUILD_NUMBER_ESPERADO, e o ultimo APK entregue tem $BASE_VERSIONCODE ($BASE_DE)." >&2
   echo "  O Android recusa instalar por cima com \`INSTALL_FAILED_VERSION_DOWNGRADE\`, e a unica saida do cliente passaria a ser DESINSTALAR o aplicativo -- perdendo a sessao e os dados locais dele. Numero IGUAL tambem reprova aqui: dois artefatos diferentes com o mesmo numero nao se distinguem no aparelho." >&2
   echo "  Peca um numero maior: \`make $ARTEFATO API_BASE_URL=<destino> BUILD_NUMBER=$((BASE_VERSIONCODE + 1))\`" >&2
-  echo "  Se o numero padrao vem do \`pubspec\` e ele ficou para tras, suba o \`+N\` de $PUBSPEC -- o \`1.0.0\` do produto NAO muda nisso, quem muda e o numero depois do \`+\`." >&2
+  echo "  Se o numero padrao vem do \`pubspec\` e ele ficou para tras, suba o \`+N\` de $PUBSPEC. Se o destino e a Play, suba tambem o nome (\`X.Y.Z\`): desde 18/12/2026 todo envio a loja sobe os dois." >&2
   return 1
 }
 
@@ -1662,8 +1723,66 @@ autoteste() {
   fi
   ENTREGUES_EM="$entregues_salvo"
 
+  # --- o nome da versao contra o ultimo bundle enviado a Play -------------
+  nome_salvo="$BUILD_NAME"
+  loja_salva="$VERSAO_ENVIADA_A_LOJA"
+  esperar_nome() {
+    motivo="$1"
+    esperado="$2"
+    etiqueta="$3"
+    if conferir_nome_contra_a_loja > "$tmp/saida-do-nome.txt" 2>&1; then
+      obtido="aprova"
+    else
+      obtido="reprova"
+    fi
+    if [ "$obtido" != "$esperado" ]; then
+      echo "REPROVA: a isca de nome '$motivo' deu $obtido, e devia dar $esperado. O que saiu:" >&2
+      sed 's/^/    /' "$tmp/saida-do-nome.txt" >&2
+      falhou=1
+      return
+    fi
+    if [ -n "$etiqueta" ] && ! grep -qF -- "$etiqueta" "$tmp/saida-do-nome.txt"; then
+      echo "REPROVA: a isca de nome '$motivo' deu $obtido sem dizer $etiqueta" >&2
+      falhou=1
+      return
+    fi
+    echo "isca de nome deu $obtido como deveria: $motivo"
+  }
+
+  VERSAO_ENVIADA_A_LOJA="$tmp/loja-que-nao-existe.json"
+  BUILD_NAME="1.0.1"
+  esperar_nome "registro da loja AUSENTE" reprova "[registro-da-loja-ausente]"
+
+  printf '{"versionCode": 2010}\n' > "$tmp/loja-sem-nome.json"
+  VERSAO_ENVIADA_A_LOJA="$tmp/loja-sem-nome.json"
+  esperar_nome "registro da loja SEM versionName" reprova "[registro-da-loja-ilegivel]"
+
+  printf '{"versionName": "1.0.0", "versionCode": 2010}\n' > "$tmp/loja-1.0.0.json"
+  VERSAO_ENVIADA_A_LOJA="$tmp/loja-1.0.0.json"
+  BUILD_NAME="1.0.0"
+  esperar_nome "nome IGUAL ao ultimo enviado (o 2009 e o 2010)" reprova "[nome-nao-subiu]"
+  BUILD_NAME="0.9.9"
+  esperar_nome "nome ABAIXO do ultimo enviado" reprova "[nome-nao-subiu]"
+  BUILD_NAME="1.0"
+  esperar_nome "nome fora de X.Y.Z" reprova "[nome-invalido]"
+  printf '{"versionName": "1.0.9"}\n' > "$tmp/loja-1.0.9.json"
+  VERSAO_ENVIADA_A_LOJA="$tmp/loja-1.0.9.json"
+  BUILD_NAME="1.0.10"
+  esperar_nome "1.0.10 passa 1.0.9 (numero, e nao texto)" aprova "APROVA"
+  VERSAO_ENVIADA_A_LOJA="$tmp/loja-1.0.0.json"
+  BUILD_NAME="1.0.1"
+  esperar_nome "nome ACIMA do ultimo enviado" aprova "APROVA"
+
+  # O CONTROLE DO ARQUIVO DE VERDADE: o registro do repositorio tem de se ler.
+  # So isso: o `pubspec` fica IGUAL a ele entre o envio e a proxima subida, e
+  # cobrar a comparacao aqui reprovaria a esteira nesse intervalo.
+  VERSAO_ENVIADA_A_LOJA="$loja_salva"
+  BUILD_NAME="999.0.0"
+  esperar_nome "o registro versionado do repositorio ($loja_salva) se le" aprova "APROVA"
+  BUILD_NAME="$nome_salvo"
+
   [ "$falhou" -eq 0 ] || exit 1
-  echo "autoteste: a conferencia do APK, a do valor da versao, a de literalidade, a do versionCode e a da linha de base enxergam nos dois sentidos"
+  echo "autoteste: a conferencia do APK, a do valor da versao, a de literalidade, a do versionCode, a da linha de base e a do nome contra a loja enxergam nos dois sentidos"
 }
 
 # ---------------------------------------------------------------------------
@@ -1815,6 +1934,7 @@ conferir_destino_do_build
 if [ "$ARTEFATO" = "aab" ]; then
   conferir_ambiente_do_bundle
   conferir_chave_de_upload
+  conferir_nome_contra_a_loja
 fi
 
 # O NUMERO DO BUILD ANTES DO BUILD, e pela mesma razao do destino: descobrir

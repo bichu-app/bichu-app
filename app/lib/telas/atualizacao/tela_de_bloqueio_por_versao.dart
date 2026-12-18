@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../dispositivo/atualizacao_pela_loja.dart';
 import '../../dispositivo/saida_do_app.dart';
 import '../abertura/recado_na_abertura.dart';
 import 'textos_da_atualizacao.dart';
@@ -26,7 +29,15 @@ class TelaDeBloqueioPorVersao extends StatelessWidget {
       rotuloDaAcao: destino == null ? null : TextosDaAtualizacao.irParaALoja,
       aoTocarNaAcao: destino == null
           ? null
-          : () => SaidaDoApp.atual.abrirLink(destino),
+          : () => unawaited(atualizar(destino)),
     );
+  }
+
+  /// No Android instalado pela Play, a atualizacao IMEDIATA da propria Play;
+  /// quando ela nao abre (iOS, fora da Play, falha), o link da loja.
+  @visibleForTesting
+  static Future<void> atualizar(Uri destino) async {
+    if (await AtualizacaoPelaLoja.atual.atualizarAgora()) return;
+    await SaidaDoApp.atual.abrirLink(destino);
   }
 }
