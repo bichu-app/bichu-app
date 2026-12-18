@@ -684,6 +684,13 @@ verificar-apk-autoteste: ## as iscas das tres conferencias do APK (pacote, valor
 # `BUILD_NUMBER=` e opcional como no `apk`, e na pratica obrigatorio: a loja
 # recusa `versionCode` repetido, e o padrao e o `+N` do `pubspec`.
 #
+# REGRA DESDE 18/12/2026: TODO ENVIO A PLAY SOBE O NOME (`X.Y.Z` do `version:`
+# de `app/pubspec.yaml`) junto com o numero. A politica de versao do servidor
+# compara so o nome, e dois bundles `1.0.0` (o 2009 e o 2010) nao deixavam
+# exigir o mais novo. O alvo reprova (`[nome-nao-subiu]`) bundle cujo nome nao
+# passe o de `infra/verificacao/versao-enviada-a-loja.json`, o ultimo par
+# enviado; quem envia atualiza aquele arquivo no mesmo dia.
+#
 # O QUE ELE EXIGE NO DISCO: `app/android/key.properties`, que fica FORA do git e
 # aponta para o keystore de upload. Sem ele o Gradle assina com a chave de
 # debug e so avisa; o alvo reprova antes de compilar. Ele nao abre o arquivo.
