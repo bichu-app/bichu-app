@@ -3,14 +3,13 @@
 // NAO e um arquivo de teste: o nome nao termina em `_test.dart`.
 //
 // Os geradores (`gerar_folha_de_componentes.dart`, `gerar_telas_da_casca.dart`
-// e `gerar_retratos_do_app.dart`) leem `BICHU_TEMA` do ambiente (`claro` ou
-// `escuro`), chamam [ligarOTema] antes de montar qualquer widget e gravam em
-// `$BICHU_PREVIAS_DIR/<tema>/`. Os dois temas saem do MESMO gerador, com a
-// MESMA massa de dados, ou a comparacao mede o gerador e nao a tela.
+// e `gerar_retratos_do_app.dart`) leem `BICHU_TEMA` do ambiente, chamam
+// [ligarOTema] antes de montar qualquer widget e gravam em
+// `$BICHU_PREVIAS_DIR/<tema>/`.
 //
-// O app nao tem chave de visual: o tema e o que o `BichuApp` instala, e o
-// escuro e o que o aparelho pede (`ThemeMode.system`). Por isso o escuro aqui
-// e o brilho da plataforma, e nao um tema montado a mao.
+// SO O CLARO. Em 18/12/2026 o cliente decidiu que o app nao tem versao escura
+// (`ThemeMode.light` em `app.dart`). `BICHU_TEMA=escuro` REPROVA: pintar o
+// claro numa pasta chamada `escuro` entregaria um retrato que nao existe.
 
 import 'dart:io';
 
@@ -19,7 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Os temas que os geradores sabem pintar.
-const List<String> temasConhecidos = <String>['claro', 'escuro'];
+const List<String> temasConhecidos = <String>['claro'];
 
 /// O tema pedido por `BICHU_TEMA`. Ausente, `claro`.
 String get temaPedido {
@@ -28,13 +27,9 @@ String get temaPedido {
   return pedido;
 }
 
-/// `true` quando o retrato e do tema escuro.
-bool get retratoEscuro => temaPedido == 'escuro';
-
 /// Liga o tema pedido antes de qualquer widget ser montado.
 ///
-/// REPROVA com nome desconhecido: pintar o claro numa pasta chamada `escuro`
-/// entregaria duas imagens iguais com nomes diferentes.
+/// REPROVA com nome desconhecido.
 ///
 /// SOMBRA. O `flutter test` liga `debugDisableShadows`, e com ele toda
 /// `BoxShadow` sai como um bloco chapado, sem desfoque: bom para golden, ruim
@@ -47,8 +42,7 @@ void ligarOTema(WidgetTester tester) {
       'pintar ${temasConhecidos.join(', ')}.',
     );
   }
-  tester.platformDispatcher.platformBrightnessTestValue =
-      retratoEscuro ? Brightness.dark : Brightness.light;
+  tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
   addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
@@ -63,5 +57,5 @@ void religarASombra() {
   debugDisableShadows = false;
 }
 
-/// O tema da bancada de componentes: o que o app instala no tema pedido.
-ThemeData temaDaFolha() => retratoEscuro ? BichuTheme.escuro : BichuTheme.claro;
+/// O tema da bancada de componentes: o que o app instala.
+ThemeData temaDaFolha() => BichuTheme.claro;

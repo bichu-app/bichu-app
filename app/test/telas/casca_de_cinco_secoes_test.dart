@@ -38,12 +38,12 @@ import 'package:bichu/telas/rede/secao_da_rede.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/theme/icones_da_barra.g.dart';
 import 'package:bichu/telas/gaveta_de_secoes.dart';
-import 'package:bichu/theme/bichu_colors.dart';
 import 'package:bichu/widgets/item_de_menu.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/meus_pets.dart';
 import 'package:bichu/theme/bichu_theme.dart';
+import 'package:bichu/theme/sistema_visual.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -889,12 +889,11 @@ void main() {
       );
     });
 
-    // VISUAL DE 17/12/2026: a separacao da barra inferior mudou de meio no
-    // claro. Antes era o filete de 1px em `outline` nos dois temas; agora o
-    // claro separa por SOMBRA para cima (`BichuSombra.md` invertida) e o
-    // escuro, que nao tem sombra (paragrafo 9.3 do guia), pelo filete. Os
-    // dois casos abaixo cobram cada tema, e cada um cobra tambem a AUSENCIA
-    // do meio do outro: separacao em dobro tambem e desvio do desenho.
+    // VISUAL DE 17/12/2026: a separacao da barra inferior mudou de meio.
+    // Antes era o filete de 1px em `outline`; agora e a SOMBRA para cima
+    // (`BichuSombra.md` invertida), sem o filete: separacao em dobro tambem e
+    // desvio do desenho. O app e so claro desde 18/12/2026, e o segundo caso
+    // cobra que o modo escuro do celular nao muda a barra.
     List<BoxDecoration> molduraDaBarra(WidgetTester tester) => tester
         .widgetList<DecoratedBox>(find.ancestor(
           of: find.byType(NavigationBar),
@@ -952,12 +951,11 @@ void main() {
       );
     });
 
-    testWidgets('a barra inferior tem 72 dp e, no ESCURO, o filete em `outline`',
+    testWidgets(
+        'com o celular em modo ESCURO a barra inferior continua a do claro',
         (tester) async {
-      // O filete e **obrigatorio, nao decorativo** no escuro: la nao ha
-      // sombra, e sem ele a barra nao existe visualmente. No Figma ele
-      // aparece como o `y = 0.5` dos cinco destinos dentro do simbolo
-      // `185:59`.
+      // O app e so claro desde 18/12/2026 (decisao do cliente). O modo do
+      // celular nao chega a barra: a mesma sombra para cima, sem filete.
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await abrirOApp(tester, rede: _semServidor);
@@ -965,30 +963,25 @@ void main() {
       expect(
         tester.getSize(find.byType(NavigationBar)).height,
         closeTo(72, 0.01),
-        reason: 'REPROVA: a barra inferior saiu de 72 dp no escuro.',
+        reason: 'REPROVA: a barra inferior saiu de 72 dp no modo escuro.',
       );
 
       final moldura = molduraDaBarra(tester);
-      final comFilete = moldura
-          .where((d) => d.border?.top.width == BichuBorda.hairline)
+      final comSombra = moldura
+          .where((d) => d.boxShadow != null && d.boxShadow!.isNotEmpty)
           .toList();
       expect(
-        comFilete,
+        comSombra,
         isNotEmpty,
-        reason: 'REPROVA: no escuro a barra inferior perdeu o filete de 1px '
-            'no topo. Sem sombra no escuro, ele e a unica separacao.',
+        reason: 'REPROVA: com o celular em modo escuro a barra inferior '
+            'perdeu a sombra do claro. O app nao tem versao escura.',
       );
+      expect(comSombra.first.color, SistemaVisual.claro.papel);
       expect(
-        comFilete.first.border!.top.color,
-        BichuColors.temaEscuro.cores.outline,
-        reason: 'REPROVA: o filete nao e `cor/outline` do escuro. Ele sai de '
-            'token, nunca de hex literal.',
-      );
-      expect(
-        moldura.where((d) => d.boxShadow != null && d.boxShadow!.isNotEmpty),
+        moldura.where((d) => d.border?.top.width == BichuBorda.hairline),
         isEmpty,
-        reason: 'REPROVA: no escuro a barra inferior desenha sombra. O guia '
-            '(paragrafo 9.3) tira a sombra do escuro.',
+        reason: 'REPROVA: com o celular em modo escuro a barra inferior '
+            'desenha o filete. O app nao tem versao escura.',
       );
     });
   });

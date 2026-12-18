@@ -14,7 +14,8 @@
 // uma rede falsa (`massa_da_casca.dart`). Nenhuma tela e montada solta: a
 // barra de baixo, a barra de topo e o corpo sao os que o aparelho pinta.
 //
-// O tema (claro ou escuro) e uma chave so, em `tema_do_retrato.dart`.
+// O tema e uma chave so, em `tema_do_retrato.dart`: so o claro desde
+// 18/12/2026.
 
 import 'package:bichu/config/app_config.dart';
 import 'package:bichu/dispositivo/localizacao.dart';

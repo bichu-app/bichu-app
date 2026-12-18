@@ -111,5 +111,8 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!-- O app e so claro: decisao do cliente de 18/12/2026. -->
+		<key>UIUserInterfaceStyle</key>
+		<string>Light</string>
 	</dict>
 </plist>

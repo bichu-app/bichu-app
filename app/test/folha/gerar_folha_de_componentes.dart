@@ -14,7 +14,8 @@
 // `lib/widgets/`), cada um nos seus estados, com o nome e o estado escritos ao
 // lado. Nada aqui e redesenhado: a prancha e o retrato do que o app pinta.
 //
-// O tema (claro ou escuro) e uma chave so, em `tema_do_retrato.dart`.
+// O tema e uma chave so, em `tema_do_retrato.dart`: so o claro desde
+// 18/12/2026.
 
 import 'package:bichu/config/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';

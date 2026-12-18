@@ -183,7 +183,7 @@ class BichuCores {
 /// As 9 cores que so o app consome, nos dois temas.
 ///
 /// Fonte: design/tokens.json, grupo `app.cor`. O visual do app
-/// aprovado em 17/12/2026; o escuro ainda espera o cliente. Os
+/// aprovado em 17/12/2026; o escuro fica desligado (18/12/2026). Os
 /// pares estao em design/contrast-pairs.json, prefixo `app-`.
 class BichuCoresDoApp {
   const BichuCoresDoApp({

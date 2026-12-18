@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'bichu_colors.dart';
 import 'bichu_tokens.g.dart';
@@ -26,10 +27,17 @@ import 'bichu_tokens.g.dart';
 /// sao lidos tambem pelo site e pelo painel e NAO mudam. O que so o app usa
 /// mora no grupo `app.cor` ([BichuCoresDoApp]). Nenhum valor solto aqui.
 ///
-/// O TEMA ESCURO. O app segue o tema do sistema (`ThemeMode.system`), entao o
-/// escuro tambem esta em producao. A contraparte escura foi desenhada em
-/// 17/12/2026 pelas regras do guia (paragrafos 6.3, 6.6 e 9.3) e AINDA NAO FOI
-/// APROVADA pelo cliente. O que muda nela, e por que:
+/// O APP E SO CLARO. Decisao do cliente de 18/12/2026: *"nao vamos ter a
+/// versao escura, force para ser sempre a versao clara"*. `app.dart` fixa
+/// `ThemeMode.light` e nao passa `darkTheme`: o modo escuro do celular nao
+/// chega a tela.
+///
+/// O TEMA ESCURO CONTINUA NO CODIGO, DESLIGADO. O portao de acessibilidade
+/// (`test/a11y`, vindo da development) mede os widgets reais tambem sob
+/// `BichuTheme.escuro`, e as iscas dele provam defeitos que so existem no
+/// escuro. Tirar o tema seria tirar metade daquele portao. A contraparte
+/// escura foi desenhada em 17/12/2026 pelas regras do guia (paragrafos 6.3,
+/// 6.6 e 9.3) e nunca foi aprovada. O que muda nela, e por que:
 ///
 /// 1. Sem sombra (paragrafo 9.3). O cartao se separa da pagina por uma borda
 ///    de 1 dp na linha (`outline`), como o cartao de hoje no escuro.
@@ -244,6 +252,19 @@ class SistemaVisual {
   /// 1 dp no escuro.
   BoxBorder? get bordaDeCartao =>
       escuro ? Border.all(color: linha, width: BichuBorda.hairline) : null;
+
+  /// A BARRA DE NAVEGACAO DO SISTEMA (Android), embaixo da tela: no papel da
+  /// barra de baixo, com os icones escuros. Fixa, e nao lida do modo do
+  /// celular: o app e so claro (decisao de 18/12/2026).
+  ///
+  /// So os campos da barra de NAVEGACAO: os da barra de STATUS ficam nulos,
+  /// porque quem os decide e a barra de topo de cada tela (o `AppBar` carmim
+  /// pede icone claro), e um valor aqui valeria tambem para a tela sem barra
+  /// de topo, como o leitor de QR.
+  SystemUiOverlayStyle get barraDeNavegacaoDoSistema => SystemUiOverlayStyle(
+    systemNavigationBarColor: papel,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
 
   /// A sombra `md` do token virada PARA CIMA: a da barra de baixo. Nula no
   /// escuro, onde a barra leva uma linha em cima.

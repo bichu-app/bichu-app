@@ -5,9 +5,9 @@
 // digitado: a cor vem de `bichu_tokens.g.dart`, que sai de design/tokens.json.
 // Mudar a cor e mudar o token; mudar o desenho e mudar este arquivo.
 //
-// O claro e o aprovado. O escuro e a contraparte desenhada pelo guia e ainda
-// NAO foi aprovado; os casos dele cobram o que esta no codigo, para que uma
-// troca nao passe calada.
+// O app e SO CLARO: em 18/12/2026 o cliente decidiu "nao vamos ter a versao
+// escura, force para ser sempre a versao clara". O grupo `so o claro` cobra
+// que o modo escuro do celular nao chega a tela.
 
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/theme/bichu_colors.dart';
@@ -19,6 +19,7 @@ import 'package:bichu/widgets/bichu_field.dart';
 import 'package:bichu/widgets/faixa_de_aviso.dart';
 import 'package:bichu/widgets/vazio_com_cena.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../folha/massa_da_casca.dart';
@@ -38,9 +39,7 @@ Color _corDoTexto(WidgetTester tester, String texto) {
 
 void main() {
   const appClaro = BichuCoresDoApp.claro;
-  const appEscuro = BichuCoresDoApp.escuro;
   const claro = BichuCores.claro;
-  const escuro = BichuCores.escuro;
 
   group('barra de topo', () {
     test('carmim com tinta marfim no claro', () {
@@ -51,33 +50,18 @@ void main() {
       // A barra e o carmim de estrutura, o mesmo `primary` do tema.
       expect(appClaro.barra, claro.primary);
     });
-
-    test('carmim pressionado com tinta marfim no escuro', () {
-      final barra = BichuTheme.escuro.appBarTheme;
-      expect(barra.backgroundColor, appEscuro.barra);
-      expect(barra.foregroundColor, appEscuro.sobreBarra);
-    });
   });
 
   group('pagina e cartao', () {
-    test('o Scaffold pinta a pagina do app nos dois temas', () {
+    test('o Scaffold pinta a pagina do app', () {
       expect(BichuTheme.claro.scaffoldBackgroundColor, appClaro.pagina);
-      expect(BichuTheme.escuro.scaffoldBackgroundColor, appEscuro.pagina);
     });
 
-    test('o cartao e papel com sombra no claro e linha no escuro', () {
-      final noClaro = SistemaVisual.claro.cartaoDe(const BoxDecoration());
-      expect(noClaro.color, appClaro.papel);
-      expect(noClaro.boxShadow, BichuSombra.sm);
-      expect(noClaro.border, isNull);
-
-      final noEscuro = SistemaVisual.temaEscuro.cartaoDe(const BoxDecoration());
-      expect(noEscuro.color, appEscuro.papel);
-      expect(noEscuro.boxShadow, isNull, reason: 'paragrafo 9.3 do guia');
-      expect(
-        noEscuro.border,
-        Border.all(color: appEscuro.linha, width: BichuBorda.hairline),
-      );
+    test('o cartao e papel com sombra, sem contorno', () {
+      final cartao = SistemaVisual.claro.cartaoDe(const BoxDecoration());
+      expect(cartao.color, appClaro.papel);
+      expect(cartao.boxShadow, BichuSombra.sm);
+      expect(cartao.border, isNull);
     });
   });
 
@@ -139,19 +123,18 @@ void main() {
   });
 
   group('acao', () {
-    test('a acao principal e manteiga com tinta escura, nos dois temas', () {
-      for (final tema in <ThemeData>[BichuTheme.claro, BichuTheme.escuro]) {
-        final estilo = tema.filledButtonTheme.style!;
-        final cores = tema.extension<BichuColors>()!.cores;
-        expect(
-          estilo.backgroundColor!.resolve(<WidgetState>{}),
-          cores.actionFillRawDoNotUseAsText,
-        );
-        expect(
-          estilo.foregroundColor!.resolve(<WidgetState>{}),
-          cores.onActionFill,
-        );
-      }
+    test('a acao principal e manteiga com tinta escura', () {
+      final tema = BichuTheme.claro;
+      final estilo = tema.filledButtonTheme.style!;
+      final cores = tema.extension<BichuColors>()!.cores;
+      expect(
+        estilo.backgroundColor!.resolve(<WidgetState>{}),
+        cores.actionFillRawDoNotUseAsText,
+      );
+      expect(
+        estilo.foregroundColor!.resolve(<WidgetState>{}),
+        cores.onActionFill,
+      );
     });
 
     test('o secundario e contornado em carmim', () {
@@ -178,10 +161,7 @@ void main() {
       expect(barra.indicatorColor, claro.actionFillRawDoNotUseAsText);
     });
 
-    test('no escuro o icone escolhido vai para a tinta da manteiga', () {
-      // O carmim claro do escuro sobre a manteiga mede 1,15:1; a tinta
-      // escura da manteiga mede o mesmo par do botao principal.
-      expect(SistemaVisual.temaEscuro.iconeDaAbaEscolhida, escuro.onActionFill);
+    test('o icone escolhido e carmim dentro da pilula manteiga', () {
       expect(SistemaVisual.claro.iconeDaAbaEscolhida, claro.primary);
     });
 
@@ -273,6 +253,69 @@ void main() {
       expect(imagemEm('Com cena'), findsOneWidget);
       expect(imagemEm('Sem cena'), findsNothing);
       expect(_corDoTexto(tester, 'Sem cena'), SistemaVisual.claro.estrutura);
+    });
+  });
+
+  group('so o claro', () {
+    // Decisao do cliente de 18/12/2026: o app ignora o modo escuro do
+    // celular. O caso liga o modo escuro no aparelho de teste e abre o app
+    // inteiro: a barra continua carmim e a pagina continua clara.
+    testWidgets('com o celular em modo escuro a barra e carmim e a pagina e '
+        'clara', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await abrirOApp(tester, rede: redeDaCasca(), deposito: depositoLogado());
+      await abrirAAba(tester, 'Pets');
+
+      // CONTRAPESO: o aparelho de teste esta MESMO em modo escuro. Sem isto
+      // o caso passaria sem ter ligado o escuro.
+      expect(
+        MediaQuery.platformBrightnessOf(
+          tester.element(find.byType(AppBar).first),
+        ),
+        Brightness.dark,
+      );
+
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.themeMode, ThemeMode.light);
+      expect(app.darkTheme, isNull);
+
+      final contexto = tester.element(find.byType(AppBar).first);
+      expect(Theme.of(contexto).brightness, Brightness.light);
+
+      final barra = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(barra.color, appClaro.barra);
+
+      final pagina = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(Scaffold).first,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(pagina.color, appClaro.pagina);
+    });
+
+    testWidgets('a barra de navegacao do sistema e a do claro', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await abrirOApp(tester, rede: redeDaCasca(), deposito: depositoLogado());
+
+      final regiao = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+      );
+      expect(regiao.value.systemNavigationBarColor, appClaro.papel);
+      expect(regiao.value.systemNavigationBarIconBrightness, Brightness.dark);
+      // A barra de STATUS fica com a barra de topo de cada tela.
+      expect(regiao.value.statusBarIconBrightness, isNull);
     });
   });
 }

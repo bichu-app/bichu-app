@@ -271,7 +271,7 @@ void _escreveCoresDoApp(StringBuffer out) {
     ..writeln('/// As ${claro.length} cores que so o app consome, nos dois temas.')
     ..writeln('///')
     ..writeln('/// Fonte: design/tokens.json, grupo `app.cor`. O visual do app')
-    ..writeln('/// aprovado em 17/12/2026; o escuro ainda espera o cliente. Os')
+    ..writeln('/// aprovado em 17/12/2026; o escuro fica desligado (18/12/2026). Os')
     ..writeln('/// pares estao em design/contrast-pairs.json, prefixo `app-`.')
     ..writeln('class BichuCoresDoApp {')
     ..writeln('  const BichuCoresDoApp({');

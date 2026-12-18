@@ -9,8 +9,9 @@ import 'sistema_visual.dart';
 /// O tema do Bichu sobre o Material 3.
 abstract final class BichuTheme {
   // O visual aprovado em 17/12/2026 (`sistema_visual.dart`): outra tabela de
-  // papeis mais os temas de componente que papel nenhum alcanca. O escuro e
-  // a contraparte desenhada pelo guia, ainda sem aprovacao do cliente.
+  // papeis mais os temas de componente que papel nenhum alcanca. O app so
+  // instala o claro (decisao de 18/12/2026, ver `app.dart`). O escuro fica
+  // DESLIGADO: so o portao de acessibilidade (`test/a11y`) o monta.
   static ThemeData get claro => SistemaVisual.claro.tema(
         _tema(SistemaVisual.bichuClaro, Brightness.light, SistemaVisual.claro),
       );
