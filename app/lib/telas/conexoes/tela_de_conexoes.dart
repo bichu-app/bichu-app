@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import '../../api/conexoes_api.dart';
 import '../../api/falhas.dart';
 import '../../api/seguranca_api.dart';
-import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../seguranca/tela_de_bloqueados.dart';
 import 'tela_minhas_conexoes.dart';
@@ -84,13 +84,22 @@ class _EstadoDeConexoes extends State<TelaDeConexoes>
 
   @override
   Widget build(BuildContext context) {
+    final visual = SistemaVisual.de(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text(TelaDeMinhasConexoes.titulo),
+        // As abas moram DENTRO da barra carmim. A cor padrao do M3 e o
+        // `primary`, o mesmo carmim da barra: rotulo invisivel. Aqui o rotulo
+        // e o marfim da barra (7,70:1 no claro, 9,30:1 no escuro) e a aba
+        // escolhida e marcada pelo traco manteiga, que nunca e texto.
         bottom: TabBar(
           controller: _abas,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
+          labelColor: visual.sobreBarra,
+          unselectedLabelColor: visual.sobreBarra,
+          indicatorColor: visual.manteiga,
+          dividerHeight: 0,
           tabs: <Widget>[
             for (final aba in AbaDeConexoes.values)
               Tab(
@@ -135,7 +144,6 @@ class _RotuloComContador extends StatelessWidget {
     final quantos = contador;
     if (quantos == null || quantos <= 0) return Text(rotulo);
 
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
     return Row(
@@ -152,12 +160,16 @@ class _RotuloComContador extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: BichuEspaco.e1),
             decoration: BoxDecoration(
-              color: cores.primary,
+              // O contador mora na barra carmim: e o do sino, manteiga com a
+              // tinta escura. Carmim sobre carmim nao se veria.
+              color: SistemaVisual.de(context).manteiga,
               borderRadius: BorderRadius.circular(BichuRaio.full),
             ),
             child: Text(
               '$quantos',
-              style: textos.labelSmall?.copyWith(color: cores.onPrimary),
+              style: textos.labelSmall?.copyWith(
+                color: SistemaVisual.de(context).sobreManteiga,
+              ),
             ),
           ),
         ),

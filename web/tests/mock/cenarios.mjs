@@ -48,6 +48,24 @@ export const ENCONTROS = {
   tipoInesperado: 'encontro-tipo-inesperado',
 };
 
+/**
+ * Os `shareToken` de caso de pet perdido que o mock conhece (`ShareToken`: 20 a
+ * 128 no contrato), um por estado de `/p/{shareToken}`. `curto` fica FORA da
+ * faixa de proposito: e o 400 `validation-failed` que a API responde antes do
+ * manipulador, e a pagina o trata como o encerrado.
+ */
+export const CASOS = {
+  aberto: 'caso-aberto-do-thor-00000000',
+  semFoto: 'caso-sem-foto-nem-regiao-0000',
+  reencontrado: 'caso-reencontrado-0000000000',
+  encerrado: 'caso-encerrado-000000000000',
+  curto: 'curto',
+  muitasTentativas: 'caso-no-limite-0000000000000',
+  foraDoAr: 'caso-fora-do-ar-000000000000',
+  lento: 'caso-lento-00000000000000000',
+  tipoInesperado: 'caso-tipo-inesperado-0000000',
+};
+
 export const SENHAS = {
   vazada: 'senha-que-vazou-1234',
   parecida: 'nome-do-tutor-12345',
@@ -59,6 +77,21 @@ export const SENHAS = {
 const perdido = { status: 200, exemplo: 'perdido', sobrescrever: { pet: { care_notes: 'É medroso, não corra atrás.' } } };
 const avisado = { status: 201, sobrescrever: { pet_display_name: 'Thor', owner_notified: true } };
 const LENTO = 3000; // acima dos 2 s de tempo limite do site (ADR-0028, item 3)
+const casoAberto = {
+  share_token: CASOS.aberto,
+  pet_display_name: 'Thor',
+  species: 'dog',
+  breed_label: 'SRD',
+  size: 'M',
+  primary_color: 'caramelo',
+  lost_since: '2026-12-16T18:00:00Z',
+  area_label: 'Pinheiros, São Paulo',
+  photo_url: 'https://img.dominio-a-definir.com.br/p/thor/card.webp',
+  description: 'Saiu pelo portão aberto perto da praça. Usa coleira vermelha.',
+  care_notes: 'É medroso, não corra atrás.',
+  found_by_community: false,
+  can_report_sighting: true,
+};
 
 export const CENARIOS = {
   resolveTagCode: {
@@ -133,6 +166,24 @@ export const CENARIOS = {
     [ENCONTROS.foraDoAr]: { slug: 'internal' },
     [ENCONTROS.lento]: { status: 200, atrasoMs: LENTO },
     [ENCONTROS.tipoInesperado]: { slug: 'forbidden', foraDaOperacao: true },
+  },
+  // A PAGINA PUBLICA DO CASO, `/p/{shareToken}` (18/12/2026). O corpo do
+  // aberto e sintetizado do schema `PublicLostCase` e sobrescrito so com campo
+  // que ele declara; o reencontrado e o encerrado sao os dois `example` do 410
+  // (`LostCaseClosedOrReunited`).
+  getPublicLostCase: {
+    [CASOS.aberto]: { status: 200, sobrescrever: casoAberto },
+    [CASOS.semFoto]: {
+      status: 200,
+      sobrescrever: { ...casoAberto, photo_url: null, area_label: null, description: null, care_notes: null },
+    },
+    [CASOS.reencontrado]: { slug: 'lost-case-reunited', exemplo: 'reencontrado' },
+    [CASOS.encerrado]: { slug: 'lost-case-closed', exemplo: 'encerrado' },
+    [CASOS.curto]: { slug: 'validation-failed' },
+    [CASOS.muitasTentativas]: { slug: 'rate-limited', cabecalhos: { 'Retry-After': '600' } },
+    [CASOS.foraDoAr]: { slug: 'internal' },
+    [CASOS.lento]: { status: 200, sobrescrever: casoAberto, atrasoMs: LENTO },
+    [CASOS.tipoInesperado]: { slug: 'forbidden', foraDaOperacao: true },
   },
   // A AGENDA DA PAGINA DE COMUNIDADE (`/comunidade`, 28/11/2026).
   //

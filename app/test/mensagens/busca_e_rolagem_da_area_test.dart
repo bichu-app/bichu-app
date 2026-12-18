@@ -83,14 +83,17 @@ GoRoute rotaDoPerfilDeTeste_() => GoRoute(
 
 /// A posicao de rolagem DA LISTA, para medir onde ela veio parar.
 ///
-/// `matchRoot` porque o `Scrollable` do `ListView` e ele mesmo na raiz da
-/// subarvore; e descendente do `ListView` e nunca `Scrollable.first` pela
+/// `matchRoot` porque o `Scrollable` da lista e ele mesmo na raiz da
+/// subarvore; e descendente da lista e nunca `Scrollable.first` pela
 /// mesma razao de [rolarAteOFim] -- o campo de busca tem um `Scrollable`
 /// proprio, e ele vem antes na arvore.
+///
+/// VISUAL DE 17/12/2026: a lista virou `CustomScrollView` (cartao em
+/// `DecoratedSliver`), e e nele que a posicao e lida.
 ScrollPosition posicaoDaLista(WidgetTester tester) => tester
     .state<ScrollableState>(
       find.descendant(
-        of: find.byType(ListView),
+        of: find.byType(CustomScrollView),
         matching: find.byType(Scrollable),
         matchRoot: true,
       ),

@@ -30,7 +30,7 @@ function montar(caminho: string, rotas: Record<string, Rota | Resposta> = {}) {
 
 async function preencherObrigatorios() {
   fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Ração seca para cães adultos 15 kg' } });
-  fireEvent.change(screen.getByLabelText('Descrição *'), { target: { value: 'Para cães adultos.' } });
+  fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Para cães adultos.' } });
   fireEvent.change(screen.getByLabelText('Categoria *'), { target: { value: 'food' } });
   fireEvent.click(screen.getByLabelText('Cão'));
   fireEvent.change(screen.getByLabelText('Parceiro *'), { target: { value: 'pet-center-aurora' } });

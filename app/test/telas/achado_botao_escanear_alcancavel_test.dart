@@ -1,5 +1,21 @@
-// ISCA — O BOTAO `Escanear a plaquinha` E ALCANCAVEL, com a barra do sistema
+// ISCA — O ULTIMO ALVO DA TELA E ALCANCAVEL, com a barra do sistema
 // descontada. E os textos que o cliente mandou enxugar sairam.
+//
+// ===========================================================================
+// 0. O QUE MUDOU EM 16/12/2026, E POR QUE A ISCA CONTINUA
+// ===========================================================================
+//
+// Ate esta data o alvo medido era o botao `Escanear a plaquinha`, o ultimo
+// filho do `ListView` das duas telas. Ele SAIU: a plaquinha virou NFC, encostar
+// o celular nela abre a pagina do pet no navegador, e nao ha tela nossa nesse
+// caminho para um botao levar.
+//
+// **O DEFEITO DE GEOMETRIA NAO SAIU COM ELE.** Ele e da TELA e nao do botao:
+// `tela_do_achado.dart` nao tem `bottomNavigationBar`, e o `bottom: false`
+// copiado das telas que tem barra jogava fora o unico recuo que havia. Qualquer
+// coisa no fim daquela lista cai na faixa da barra de navegacao do sistema. A
+// isca passou a medir o novo ULTIMO conteudo da lista, o passo 3 de "O que
+// fazer agora" (`passoDeCuidar`), e mede exatamente o mesmo retangulo.
 //
 // ===========================================================================
 // 1. A QUEIXA DO BOTAO, palavra por palavra (cliente, 22/10/2026)
@@ -271,32 +287,34 @@ void main() {
     }
 
     void exigirBotaoDentroDaAreaVisivel(WidgetTester tester, String tela) {
-      final botao = find.text(TextosDoAchado.escanearAPlaquinha);
+      // O ULTIMO CONTEUDO DA LISTA desde 16/12/2026: o passo 3 de "O que fazer
+      // agora". Ate la era o botao `Escanear a plaquinha`, que saiu com o
+      // leitor de plaquinha; o retangulo medido e o mesmo lugar da tela.
+      final alvo = find.text(TextosDoAchado.passoDeCuidar);
 
       // A ANCORA, antes da geometria: "fora da tela" e "nao existe" sao
       // defeitos diferentes, e um `getRect` sobre nada estoura com uma
       // mensagem que nao diz qual dos dois aconteceu.
       expect(
-        botao,
+        alvo,
         findsOneWidget,
         reason:
-            'REPROVA (ancora, $tela): o botao '
-            '"${TextosDoAchado.escanearAPlaquinha}" nao esta na arvore depois '
-            'de rolar ate o fim. Isto nao e o defeito desta isca -- e a acao '
-            'simplesmente desaparecida, que e pior.',
+            'REPROVA (ancora, $tela): o ultimo conteudo da lista nao esta na '
+            'arvore depois de rolar ate o fim. Isto nao e o defeito desta '
+            'isca -- e o bloco "O que fazer agora" desaparecido, que e pior.',
       );
 
-      final r = tester.getRect(botao);
+      final r = tester.getRect(alvo);
       expect(
         r.bottom <= _chaoVisivel,
         isTrue,
         reason:
-            'REPROVA ($tela): o botao esta em $r e o chao que a pessoa '
-            'consegue tocar e $_chaoVisivel dp -- a faixa '
+            'REPROVA ($tela): o ultimo conteudo esta em $r e o chao que a '
+            'pessoa consegue ver e $_chaoVisivel dp -- a faixa '
             '$_chaoVisivel..$_altura pertence a barra de navegacao do '
             'sistema. Passa do chao em '
             '${(r.bottom - _chaoVisivel).toStringAsFixed(1)} dp, de '
-            '${r.height.toStringAsFixed(1)} dp de altura do botao. E a '
+            '${r.height.toStringAsFixed(1)} dp de altura. E a '
             'queixa do cliente, palavra por palavra: "fica quebrado atras do '
             'menu nativo do celular e nao da para clicar". '
             'ATENCAO A QUEM VIER CONSERTAR: um caso de TOQUE nao enxerga '
@@ -308,8 +326,8 @@ void main() {
         r.top >= 0,
         isTrue,
         reason:
-            'REPROVA ($tela): o botao esta em $r, acima do topo da janela. '
-            'A lista rolou demais e a medicao nao vale.',
+            'REPROVA ($tela): o ultimo conteudo esta em $r, acima do topo da '
+            'janela. A lista rolou demais e a medicao nao vale.',
       );
     }
 

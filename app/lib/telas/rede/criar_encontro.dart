@@ -18,6 +18,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/faixa_de_imagens.dart';
 import '../../widgets/recorte_de_imagem.dart';
@@ -560,6 +561,12 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
+    // Lidas AQUI, acima do `AnimatedBuilder` e do `Scaffold` que ele monta:
+    // dentro do `body` o recuo do teclado ja foi consumido e
+    // `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return AnimatedBuilder(
       animation: escopo.sessao,
       builder: (context, _) {
@@ -608,6 +615,21 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                       Rotas.verifiqueSeuEmail,
                       extra: escopo.sessao.usuario?.email ?? '',
                     ),
+                  ),
+                ],
+                // DEPOIS DAS FAIXAS, E NAO ANTES. O aviso de que o encontro
+                // vai ser publico e os impedimentos (sem conta, e-mail nao
+                // confirmado) sao o que decide se vale a pena preencher o
+                // formulario: decoracao nao os empurra para baixo.
+                //
+                // ELE NAO E A CAPA DO ENCONTRO (regra 5.4): a capa e a
+                // `FaixaDeImagens` logo abaixo, que tem titulo, ajuda e os
+                // proprios botoes, e continua vazia quando nao ha foto.
+                if (!tecladoAberto) ...<Widget>[
+                  const SizedBox(height: BichuEspaco.e6),
+                  CabecalhoIlustrado(
+                    caminho: IlustracoesDosFormularios.criarEncontro,
+                    alturaDaTela: alturaDaTela,
                   ),
                 ],
                 const SizedBox(height: BichuEspaco.e6),

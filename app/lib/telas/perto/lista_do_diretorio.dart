@@ -10,6 +10,7 @@ import '../../api/modelos_diretorio.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/barra_de_listagem.dart';
@@ -595,6 +596,50 @@ class CartaoDoDiretorio extends StatelessWidget {
   /// O nome **ACESSIVEL**: `Ligar para a Clinica Santa Barbara`.
   static String ligarPara(String nome) => '$rotuloDeLigar para $nome';
 
+  /// Quantas atividades o segmento do cartao ESCREVE antes de resumir o resto.
+  ///
+  /// **Tres, e o numero tem causa.** O teto do contrato e 10
+  /// (`ProfessionalKinds`, 29/10/2026), e o segmento mora numa linha unica ao
+  /// lado da logo, com cerca de 300 dp uteis num aparelho de 390 dp. Tres
+  /// rotulos longos (`Veterinário · Banho e tosa · Dog Walker`) ja usam essa
+  /// linha inteira; os dez juntos passam de 100 caracteres e empurrariam o
+  /// bairro, a nota e o `Ligar` tela abaixo, com um cartao por entrada numa
+  /// pagina de ate 20.
+  ///
+  /// **A pagina do local continua mostrando TODAS**, em etiquetas que quebram
+  /// em varias linhas (`_Atividades` de `pagina_do_local.dart`): la ha uma
+  /// secao inteira para elas, e o cartao e a isca que leva ate la.
+  static const int atividadesEscritasNoCartao = 3;
+
+  /// O SEGMENTO, como o cartao o escreve: as atividades em uma linha, com
+  /// `+N` quando sobra.
+  ///
+  /// Nulo quando nao ha atividade nenhuma, e nulo e o que faz o cartao nao
+  /// desenhar a linha (era o comportamento com `kind` ausente, e continua).
+  ///
+  /// Uma atividade so devolve o rotulo PELADO (`Clínica`), sem separador orfao
+  /// e sem `+0`, que e o estado da esmagadora maioria das entradas.
+  static String? textoDasAtividades(List<AtividadeDoDiretorio> atividades) {
+    if (atividades.isEmpty) return null;
+    final escritas = atividades
+        .take(atividadesEscritasNoCartao)
+        .map((a) => a.rotulo)
+        .join(' · ');
+    final restantes = atividades.length - atividadesEscritasNoCartao;
+    return restantes > 0 ? '$escritas +$restantes' : escritas;
+  }
+
+  /// O que o LEITOR DE TELA ouve no segmento: **todas** as atividades por
+  /// extenso.
+  ///
+  /// `+2` lido em voz alta nao diz nada a ninguem, e o nome de uma atividade
+  /// e justamente o que faz a pessoa decidir se o local serve. Quando nada foi
+  /// resumido este rotulo e identico ao texto visivel, e o cartao nao embrulha
+  /// nada: a arvore de semantica de uma entrada de atividade unica, que e a
+  /// maioria, fica exatamente como estava.
+  static String rotuloDasAtividades(List<AtividadeDoDiretorio> atividades) =>
+      atividades.map((a) => a.rotulo).join(', ');
+
   /// A LINHA DA NOTA, como o cartao a escreve (BICHUS-313, 28/10/2026).
   static String textoDaAvaliacao(PontuacaoDoLocal pontuacao) {
     final media = pontuacao.mediaEmTexto;
@@ -627,7 +672,10 @@ class CartaoDoDiretorio extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
-    final atividade = entrada.atividade?.rotulo;
+    final atividades = entrada.atividades;
+    final atividade = CartaoDoDiretorio.textoDasAtividades(atividades);
+    final resumiu = atividades.length >
+        CartaoDoDiretorio.atividadesEscritasNoCartao;
     final bairro = linhaDeLugarDe(bairro: entrada.bairro);
     final telefone = entrada.telefoneE164;
     final logo = entrada.logoUrl;
@@ -636,11 +684,11 @@ class CartaoDoDiretorio extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surface,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -677,11 +725,30 @@ class CartaoDoDiretorio extends StatelessWidget {
                             Text(entrada.nome, style: textos.titleMedium),
                             if (atividade != null) ...<Widget>[
                               const SizedBox(height: BichuEspaco.e1),
-                              Text(
-                                atividade,
-                                style: textos.bodyMedium
-                                    ?.copyWith(color: cores.textSecondary),
-                              ),
+                              // O embrulho de semantica so existe quando o
+                              // `+N` existe: sem resumo, o texto visivel JA e
+                              // a lista inteira, e embrulhar trocaria a arvore
+                              // de semantica de toda entrada de atividade
+                              // unica sem mudar uma palavra do que se ouve.
+                              if (resumiu)
+                                Semantics(
+                                  label: CartaoDoDiretorio
+                                      .rotuloDasAtividades(atividades),
+                                  child: ExcludeSemantics(
+                                    child: Text(
+                                      atividade,
+                                      style: textos.bodyMedium?.copyWith(
+                                        color: cores.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  atividade,
+                                  style: textos.bodyMedium
+                                      ?.copyWith(color: cores.textSecondary),
+                                ),
                             ],
                             if (bairro != null) ...<Widget>[
                               const SizedBox(height: BichuEspaco.e1),
@@ -788,11 +855,11 @@ class _EsqueletoDeEntrada extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(BichuEspaco.e4),
-        decoration: BoxDecoration(
+        decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
           color: cores.surface,
           borderRadius: BorderRadius.circular(BichuRaio.lg),
           border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-        ),
+        )),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

@@ -446,7 +446,7 @@ void main() {
     // nunca montou esta tela. O comentario descrevia um portao que nao
     // existia.
     //
-    // Ela entra por DOIS estados porque os controles sao outros em cada um, e
+    // Ela entra por TRES estados porque os controles sao outros em cada um, e
     // porque o defeito desta classe mora justamente no controle embrulhado:
     //
     //  - `semLeitor` e o estado que o teste de widget alcanca sozinho
@@ -454,20 +454,28 @@ void main() {
     //    estado do macOS e da web;
     //  - `procurando` e o estado com camera, e e o unico em que a
     //    [SaidaDaTela] sobreposta esta na arvore. Sem camera nao ha visor, e
-    //    sem visor a saida nao e a mesma.
+    //    sem visor a saida nao e a mesma;
+    //  - `permissaoNegada` ENTROU EM 16/12/2026, e entrou para repor
+    //    cobertura. Os dois primeiros tinham DOIS botoes cada ate aquela data:
+    //    a saida mais `Digitar o código`. O campo de codigo saiu com o leitor
+    //    de plaquinha, e com ele o segundo botao dos dois estados. O unico
+    //    botao que esta tela ainda desenha alem da saida e `Ligar a câmera`, e
+    //    ele so existe aqui -- sem este caso, a varredura passaria a olhar so
+    //    para saidas.
 
     testWidgets('F2.1 leitor de QR, sem leitor embarcado', (tester) async {
       final handle = tester.ensureSemantics();
       await abrirOApp(tester, rede: _rede, deposito: depositoLogado());
       await irPara(tester, Rotas.escanear);
 
-      // A saida sobreposta + `Digitar o codigo`. Sao dois, e dois e o piso: a
-      // tela nao tem barra de topo nem barra de abas (design system 11.11), e
-      // os outros controles desta tela (`Digitar de novo`, `Registrar achado`)
-      // so existem depois de um codigo recusado. O piso reprova o dia em que a
-      // arvore de semantica nao subir, que e como esta varredura ficaria verde
-      // por nao estar olhando para nada.
-      exigirTodoBotaoComAcao(tester, tela: 'f2.1-sem-leitor', botoesEsperados: 2);
+      // **ERAM DOIS ATE 16/12/2026**: a saida sobreposta mais `Digitar o
+      // código`. O campo de 16 simbolos saiu com o leitor de plaquinha, e
+      // sobrou a saida -- a tela nao tem barra de topo nem barra de abas
+      // (design system 11.11), e este estado e so texto. UM continua sendo
+      // piso de verdade: o dia em que a arvore de semantica nao subir, o
+      // portao acha ZERO e reprova, que e o unico jeito de esta varredura nao
+      // ficar verde por nao estar olhando para nada.
+      exigirTodoBotaoComAcao(tester, tela: 'f2.1-sem-leitor', botoesEsperados: 1);
       handle.dispose();
     });
 
@@ -482,10 +490,30 @@ void main() {
       );
       await irPara(tester, Rotas.escanear);
 
-      // Os mesmos dois, e aqui a saida sobreposta e o unico jeito de sair: sem
+      // O mesmo um, e aqui a saida sobreposta e o unico jeito de sair: sem
       // barra e sem abas, um `btn=true tap=false` nela deixaria quem usa leitor
-      // de tela preso na camera.
-      exigirTodoBotaoComAcao(tester, tela: 'f2.1-procurando', botoesEsperados: 2);
+      // de tela preso na camera. **E aqui ela e o unico controle da tela**, o
+      // que torna este o estado em que o defeito desta classe seria pior.
+      exigirTodoBotaoComAcao(tester, tela: 'f2.1-procurando', botoesEsperados: 1);
+      handle.dispose();
+    });
+
+    testWidgets('F2.1 leitor de QR, com a permissao negada', (tester) async {
+      final handle = tester.ensureSemantics();
+      await abrirOApp(
+        tester,
+        rede: _rede,
+        deposito: depositoLogado(),
+        camera: CameraDeTeste(EstadoDaPermissao.negada),
+        leitorDeQr: LeitorDeQrDeTeste(),
+      );
+      await irPara(tester, Rotas.escanear);
+
+      // A saida sobreposta + `Ligar a câmera`, a unica acao de verdade que
+      // sobrou nesta tela depois de 16/12/2026. Ela mora numa `BarraDeAcaoFixa`
+      // e e critica: um `btn=true tap=false` nela deixaria quem usa leitor de
+      // tela sem o unico controle que reabre a camera.
+      exigirTodoBotaoComAcao(tester, tela: 'f2.1-negada', botoesEsperados: 2);
       handle.dispose();
     });
   });

@@ -13,6 +13,7 @@ import '../../formato/quando.dart';
 import '../../perdido/rascunho_do_caso.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../api/envio_de_foto.dart';
 import '../../api/pets_api.dart';
@@ -25,7 +26,6 @@ import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/folha_destrutiva.dart';
 import '../../widgets/grupo_segmentado.dart';
 import '../../widgets/moldura.dart';
-import '../../widgets/qr_da_plaquinha.dart';
 import '../../widgets/recorte_de_imagem.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../rede/pecas_da_rede.dart';
@@ -49,12 +49,9 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
   Pet? _pet;
   String? _textoDaFalha;
 
-  EstadoDoQrDaPlaquinha _estadoDoQr = EstadoDoQrDaPlaquinha.carregando;
-
-  ImageProvider? _qr;
-
-  String _sufixoDaTag = '';
-
+  // O ESTADO DA IMAGEM DO QR SAIU EM 16/12/2026 (`_estadoDoQr`, `_qr` e
+  // `_sufixoDaTag`), com o bloco que a desenhava. A plaquinha virou NFC e a
+  // ficha do pet nao mostra mais quadrado nenhum ao dono.
   bool _temPedidoDePlaquinha = false;
 
   bool _encerrandoOCaso = false;
@@ -101,26 +98,25 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
         _pet = pet;
         _fase = _Fase.carregado;
       });
-      // AS TRES LEITURAS SECUNDARIAS SAEM JUNTAS (12/12/2026). Elas rodavam em
+      // AS LEITURAS SECUNDARIAS SAEM JUNTAS (12/12/2026). Elas rodavam em
       // fila, e o cartao do caso aberto -- o do pet perdido, com a acao de
-      // compartilhar -- so aparecia depois do QR e do pedido da plaquinha.
+      // compartilhar -- so aparecia depois das outras.
       //
-      // Conferido antes de paralelizar: cada uma trata o proprio erro (as tres
-      // tem `on Object`), nenhuma le estado que outra escreve (QR: `_qr`,
-      // `_sufixoDaTag`, `_estadoDoQr`; pedido: `_temPedidoDePlaquinha`; caso:
-      // `_casoAberto`) e as tres so dependem de `pet`, que e argumento.
+      // **ERAM TRES ATE 16/12/2026**: a da imagem do QR saiu com o bloco que a
+      // desenhava. As duas que ficaram seguem a mesma conferencia de antes de
+      // paralelizar: cada uma trata o proprio erro (as duas tem `on Object`),
+      // nenhuma le estado que a outra escreve (`_temPedidoDePlaquinha` e
+      // `_casoAberto`) e as duas so dependem de `pet`, que e argumento.
       //
-      // **As tres sao CHAMADAS aqui, na mesma linha de tempo do `mounted` de
+      // **As duas sao CHAMADAS aqui, na mesma linha de tempo do `mounted` de
       // cima**, e isso importa: o trecho sincrono de cada uma le o `Escopo`
-      // pelo `context`, e o do QR faz um `setState` antes do primeiro `await`.
-      // Quem trocar a lista por chamadas depois de um `await` reabre a leitura
-      // de `context` desmontado.
+      // pelo `context`. Quem trocar a lista por chamadas depois de um `await`
+      // reabre a leitura de `context` desmontado.
       //
-      // `Future.wait` espera as tres mesmo que uma lance (`eagerError` fica
+      // `Future.wait` espera as duas mesmo que uma lance (`eagerError` fica
       // desligado), e o `try` em volta continua recebendo o que escapar, como
       // recebia na fila.
       await Future.wait(<Future<void>>[
-        _carregarOQr(pet),
         _carregarOPedidoDaPlaquinha(pet),
         _carregarOCasoAberto(pet),
       ]);
@@ -193,72 +189,6 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
     );
     if (!mounted || abriu) return;
     setState(() => _erroAoCompartilhar = TextosDoDetalhe.folhaNaoAbriu);
-  }
-
-  Future<void> _carregarOQr(Pet pet) async {
-    final escopo = Escopo.of(context);
-    final api = escopo.api;
-    final pets = escopo.pets;
-    final cofre = escopo.cofreDoQr;
-
-    if (pet.semTag) {
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _sufixoDaTag = '';
-        _estadoDoQr = EstadoDoQrDaPlaquinha.semTag;
-      });
-      return;
-    }
-
-    setState(() {
-      _qr = null;
-      _estadoDoQr = EstadoDoQrDaPlaquinha.carregando;
-    });
-
-    try {
-      final tags = await pets.listarTags(pet.id);
-      TagDoPet? ativa;
-      for (final tag in tags) {
-        if (tag.ativa && tag.id.isNotEmpty) {
-          ativa = tag;
-          break;
-        }
-      }
-      if (ativa == null) {
-        if (!mounted) return;
-        setState(() {
-          _sufixoDaTag = '';
-          _estadoDoQr = EstadoDoQrDaPlaquinha.semTag;
-        });
-        return;
-      }
-
-      final TagDoPet tagAtiva = ativa;
-      final bytes = await api.baixarImagem(
-        pets.enderecoDaImagemDoQr(petId: pet.id, tagId: tagAtiva.id),
-      );
-      final provedor = await cofre.guardar(bytes);
-      if (!mounted) return;
-      setState(() {
-        _qr = provedor;
-        _sufixoDaTag = tagAtiva.sufixo;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.pronto;
-      });
-    } on FalhaDeChamada {
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.falhou;
-      });
-    } on Object catch (erro, pilha) {
-      registrarFalhaInesperada(erro, pilha, onde: 'ao carregar o QR do pet');
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _estadoDoQr = EstadoDoQrDaPlaquinha.falhou;
-      });
-    }
   }
 
   void _marcarComoPerdido(Pet pet) {
@@ -530,10 +460,6 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
           aoTrocarACapa: () => _trocarACapa(pet),
           aoEditar: _editar,
           aoExcluir: _excluir,
-          estadoDoQr: _estadoDoQr,
-          qr: _qr,
-          sufixoDaTag: _sufixoDaTag,
-          aoTentarOQr: () => _carregarOQr(pet),
           aoMarcarPerdido: () => _marcarComoPerdido(pet),
           aoEncontrarOPet: () => _encontreiMeuPet(pet),
           encerrandoOCaso: _encerrandoOCaso,
@@ -702,10 +628,6 @@ class _Conteudo extends StatelessWidget {
     required this.aoTrocarACapa,
     required this.aoEditar,
     required this.aoExcluir,
-    required this.estadoDoQr,
-    required this.qr,
-    required this.sufixoDaTag,
-    required this.aoTentarOQr,
     required this.aoMarcarPerdido,
     required this.aoEncontrarOPet,
     required this.encerrandoOCaso,
@@ -732,10 +654,6 @@ class _Conteudo extends StatelessWidget {
 
   final VoidCallback aoEditar;
   final VoidCallback aoExcluir;
-  final EstadoDoQrDaPlaquinha estadoDoQr;
-  final ImageProvider? qr;
-  final String sufixoDaTag;
-  final VoidCallback aoTentarOQr;
   final VoidCallback aoMarcarPerdido;
 
   /// `Encontrei meu pet`: a acao inversa (cliente, 18/10/2026).
@@ -928,21 +846,13 @@ class _Conteudo extends StatelessWidget {
 
         ..._acaoDeEstadoDoPet(context),
 
-        const SizedBox(height: BichuEspaco.e6),
-        Semantics(
-          header: true,
-          child: Text(QrDaPlaquinha.titulo, style: textos.titleMedium),
-        ),
-        const SizedBox(height: BichuEspaco.e3),
-        QrDaPlaquinha(
-          estado: estadoDoQr,
-          provedor: qr,
-          sufixo: sufixoDaTag,
-          nomeDoPet: pet.nome,
-          aoTentarDeNovo: aoTentarOQr,
-        ),
-
+        // O BLOCO `QR da plaquinha` SAIU EM 16/12/2026, por decisao do
+        // cliente: *"nao tem mais qrcode (...), o que tem e NFC para o usuario
+        // aproximar o celular da tag"*. O dono nao precisa mais ver um
+        // quadrado; a plaquinha na coleira e que carrega o endereco. O
+        // acompanhamento do PEDIDO da plaquinha ficou onde estava, logo abaixo.
         if (temPedidoDePlaquinha) ...<Widget>[
+          const SizedBox(height: BichuEspaco.e6),
           const SizedBox(height: BichuEspaco.e4),
           _AcaoEmTexto(
             rotulo: TextosDoDetalhe.acompanharPlaquinha,
@@ -1037,23 +947,58 @@ class _Conteudo extends StatelessWidget {
         // particulares, Cuidados abaixo de Sinais, Editar e Excluir por ultimo.
         // E decisao do cliente de 22/10/2026 e tem caso de teste que mede a
         // coordenada vertical (`ordem_do_detalhe_do_pet_test.dart`).
-        _AcaoEmTexto(
-          rotulo: pet.urlDaCapa == null
-              ? TextosDoDetalhe.adicionarACapa
-              : TextosDoDetalhe.trocarACapa,
-          aoTocar: aoTrocarACapa,
-        ),
-        const SizedBox(height: BichuEspaco.e4),
-        _AcaoEmTexto(rotulo: TextosDoDetalhe.editar, aoTocar: aoEditar),
-        const SizedBox(height: BichuEspaco.e4),
-        _AcaoEmTexto(
-          rotulo: TextosDoDetalhe.excluir,
-          aoTocar: aoExcluir,
-          destrutiva: true,
+        // As tres acoes em texto viram UM cartao branco, com divisoria
+        // quente entre elas no lugar do respiro.
+        ..._emCartao(
+          context,
+          <Widget>[
+            _AcaoEmTexto(
+              rotulo: pet.urlDaCapa == null
+                  ? TextosDoDetalhe.adicionarACapa
+                  : TextosDoDetalhe.trocarACapa,
+              aoTocar: aoTrocarACapa,
+            ),
+            _linha(cores),
+            _AcaoEmTexto(rotulo: TextosDoDetalhe.editar, aoTocar: aoEditar),
+            _linha(cores),
+            _AcaoEmTexto(
+              rotulo: TextosDoDetalhe.excluir,
+              aoTocar: aoExcluir,
+              destrutiva: true,
+            ),
+          ],
+          recuoVertical: BichuEspaco.e1,
         ),
       ],
     );
   }
+
+  /// Um grupo de filhos do corpo dentro de um cartao branco do sistema.
+  static List<Widget> _emCartao(
+    BuildContext context,
+    List<Widget> filhos, {
+    double recuoVertical = BichuEspaco.e4,
+  }) {
+    return <Widget>[
+      Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: BichuEspaco.e4,
+          vertical: recuoVertical,
+        ),
+        decoration: SistemaVisual.de(context).cartaoDe(
+          BoxDecoration(borderRadius: BorderRadius.circular(BichuRaio.lg)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: filhos,
+        ),
+      ),
+    ];
+  }
+
+  /// Entre duas acoes em texto: a divisoria do cartao.
+  static Widget _linha(BichuCores cores) =>
+      Divider(height: BichuBorda.hairline, color: cores.outline);
 }
 
 /// A margem horizontal de 16 dp que saiu do `padding` da lista.
@@ -1141,9 +1086,13 @@ class _FaixaDaCapa extends StatelessWidget {
             ),
           )
         else if (!temCapa)
+          // No canto de BAIXO o
+          // retrato, que sobe 56 dp sobre a capa, cortava a pastilha. Ela vai
+          // para o canto de cima, na altura do `Voltar`, inteira.
           Positioned(
             right: BichuEspaco.e3,
-            bottom: BichuEspaco.e3,
+            top: BichuEspaco.e3,
+            bottom: null,
             child: _PastilhaDeAdicionarCapa(aoTocar: aoTocar),
           ),
       ],
@@ -1183,9 +1132,12 @@ class _PastilhaDeAdicionarCapa extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: cores.surface,
-        shape: StadiumBorder(
-          side: BorderSide(color: cores.outline, width: BichuBorda.hairline),
-        ),
+        // A pastilha e uma peca branca do sistema, que se solta da capa pela
+        // sombra e nao pela linha.
+        elevation: 2,
+        shadowColor: cores.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        shape: const StadiumBorder(),
         child: InkWell(
           onTap: aoTocar,
           customBorder: const StadiumBorder(),
@@ -1339,11 +1291,11 @@ class _CartaoDeTexto extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
+      decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

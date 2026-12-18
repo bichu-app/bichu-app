@@ -27,6 +27,46 @@ export type TipoDeProfissional =
 /** A lista fechada de `professionals.entity_kind`: o QUE a entrada e. */
 export type TipoDeEntidade = 'professional' | 'organization';
 
+/**
+ * A ESPECIE ATENDIDA (cliente, 16/12/2026), com os valores de `ref_species` -- os
+ * MESMOS do cadastro de pet e da `Loja`, e nao um vocabulario paralelo. Declarada
+ * aqui como `EspecieDoItem` e declarada na `Loja`: cada modulo nomeia o recorte
+ * que usa, e o banco e a fonte unica.
+ */
+export type EspecieAtendida = 'dog' | 'cat' | 'other';
+
+/** A ordem em que as etiquetas saem, escrita por EXTENSO. */
+export const ORDEM_DAS_ESPECIES: readonly EspecieAtendida[] = ['dog', 'cat', 'other'];
+
+export function ehEspecieAtendida(valor: string): valor is EspecieAtendida {
+  return (ORDEM_DAS_ESPECIES as readonly string[]).includes(valor);
+}
+
+/**
+ * UM SERVICO do vocabulario `ref_directory_services`, como o repositorio o
+ * entrega: o codigo e o ROTULO.
+ *
+ * **O rotulo viaja junto de proposito.** E ele que faz servico novo aparecer no
+ * aplicativo e no painel sem release de cliente nenhum, e e por isso que o eixo
+ * de servicos nao e enum em lugar nenhum.
+ */
+export interface ServicoDaEntrada {
+  readonly codigo: string;
+  readonly rotulo: string;
+}
+
+/** `DirectoryService` do contrato. */
+export interface ServicoPublico {
+  readonly code: string;
+  readonly label: string;
+}
+
+export function projetarServicos(
+  servicos: readonly ServicoDaEntrada[],
+): readonly ServicoPublico[] {
+  return servicos.map((s) => ({ code: s.codigo, label: s.rotulo }));
+}
+
 /** A grade em que o produto quantiza a localizacao do usuario (ADR-0006). */
 export const GRADE_EM_METROS = 100;
 
@@ -120,6 +160,49 @@ export interface EnderecoComercialPublico {
   readonly street: string | null;
   readonly street_number: string | null;
   readonly complement: string | null;
+}
+
+/**
+ * OS CANAIS E AS ETIQUETAS DE 16/12/2026, como o repositorio os entrega.
+ *
+ * **Eles ficam fora de [EntradaDoDiretorio] de proposito**, e nao por
+ * esquecimento: `EntradaDoDiretorio` e o que alimenta o CARTAO da listagem
+ * (`projetarEntrada`), e nenhum destes sai no cartao. Mora aqui ao lado de
+ * [EnderecoComercial], que resolveu o mesmo problema em 21/10/2026 -- campo que e
+ * so da PAGINA do local.
+ */
+export interface CanaisEEtiquetasDoLocal {
+  /** O telefone comercial TAMBEM recebe mensagem. Nunca `true` sem telefone. */
+  readonly telefoneEhWhatsapp: boolean;
+  /** Uma linha de texto livre, ou nulo. */
+  readonly horario: string | null;
+  /** A URL inteira do perfil, ou nulo. */
+  readonly instagramUrl: string | null;
+  /** As especies atendidas, em [ORDEM_DAS_ESPECIES]. Vazia e estado normal. */
+  readonly especies: readonly EspecieAtendida[];
+  /** Os servicos que a entrada tambem oferece. Vazia e estado normal. */
+  readonly servicos: readonly ServicoDaEntrada[];
+}
+
+/** Os cinco campos de `DirectoryEntryDetail` que vieram em 16/12/2026. */
+export interface CanaisEEtiquetasPublicos {
+  readonly phone_is_whatsapp: boolean;
+  readonly opening_hours: string | null;
+  readonly instagram_url: string | null;
+  readonly species: readonly EspecieAtendida[];
+  readonly services: readonly ServicoPublico[];
+}
+
+export function projetarCanaisEEtiquetas(
+  canais: CanaisEEtiquetasDoLocal,
+): CanaisEEtiquetasPublicos {
+  return {
+    phone_is_whatsapp: canais.telefoneEhWhatsapp,
+    opening_hours: canais.horario,
+    instagram_url: canais.instagramUrl,
+    species: [...canais.especies],
+    services: projetarServicos(canais.servicos),
+  };
 }
 
 /**

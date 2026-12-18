@@ -45,6 +45,10 @@ test('sem JS: confirmar o e-mail e criar a senha nova', async ({ page }) => {
   await page.goto(`/verificar-email?token=${TOKENS.emailValido}`);
   await page.getByRole('button', { name: 'Confirmar meu e-mail' }).click();
   await expect(page.locator('h1')).toHaveText('E-mail confirmado.');
+  // Sem JS a confirmacao tambem termina num GET, sem o token no endereco.
+  expect(new URL(page.url()).search).toBe('?feito=1');
+  expect((await page.reload())?.request().method()).toBe('GET');
+  await expect(page.locator('h1')).toHaveText('E-mail confirmado.');
   await page.goto(`/redefinir-senha?token=${TOKENS.senhaValido}`);
   await page.getByLabel('Senha', { exact: true }).fill(SENHAS.boa);
   await page.getByRole('button', { name: 'Salvar a senha nova' }).click();

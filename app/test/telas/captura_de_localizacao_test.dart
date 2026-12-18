@@ -65,7 +65,6 @@ import 'package:bichu/sessao/fiacao_do_passkey.dart';
 import 'package:bichu/api/diretorio_api.dart';
 import 'package:bichu/api/loja_api.dart';
 import 'package:bichu/api/fila_offline.dart';
-import 'package:bichu/api/imagem_do_qr.dart';
 import 'package:bichu/api/estados_brasileiros.dart';
 import 'package:bichu/api/modelos_localizacao.dart';
 import 'package:bichu/api/pets_api.dart';
@@ -234,7 +233,6 @@ Future<_Caixa> _montar(
       // `getApplicationDocumentsDirectory()` -- canal de plataforma que trava o
       // `pumpAndSettle` para sempre, sem mensagem.
       cidadeEscolhida: CidadeEscolhida(deposito: DepositoDaCidadeEmMemoria()),
-      cofreDoQr: CofreDaImagemDoQr(),
       avisoDeCadastro:
           AvisoDeCadastro(deposito: DepositoDoAvisoEmMemoria()),
       // O contador do sino entra porque o `Escopo` o exige, e nao porque este

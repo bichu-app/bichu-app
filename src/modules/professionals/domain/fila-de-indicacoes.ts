@@ -144,3 +144,25 @@ export function telefoneDaIndicacao(i: IndicacaoNaFila): string | null {
 export function siteDaIndicacao(i: IndicacaoNaFila): string | null {
   return i.contatoKind === 'website' ? i.contatoValue : null;
 }
+
+/**
+ * O PERFIL DO INSTAGRAM que a entrada recebe da indicacao -- **o mesmo conserto,
+ * com o terceiro valor do mesmo enum** (cliente, 16/12/2026).
+ *
+ * `directory_suggestions.contact_kind` aceita `instagram` desde 17/10/2026, o
+ * servidor valida o `@perfil`, e ate 16/12 a aprovacao **jogava o valor fora**
+ * porque nao havia coluna de destino. A coluna existe
+ * (`professionals.instagram_url`, `20261216000001`).
+ *
+ * **A FILA GUARDA `@handle` E A ENTRADA GUARDA A URL**, e esta funcao e a unica
+ * travessia entre os dois idiomas. `base` e `INSTAGRAM_PROFILE_BASE_URL`: sem ela
+ * configurada nao ha como montar endereco completo, e a funcao devolve `null` em
+ * vez de inventar host -- a entrada nasce sem o perfil, que e o comportamento de
+ * antes, e nao uma URL quebrada gravada para sempre.
+ */
+export function instagramDaIndicacao(i: IndicacaoNaFila, base: string | null): string | null {
+  if (i.contatoKind !== 'instagram' || base === null) return null;
+  const perfil = i.contatoValue.trim().replace(/^@/, '');
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(perfil)) return null;
+  return `${base.replace(/\/+$/, '')}/${perfil.toLowerCase()}/`;
+}

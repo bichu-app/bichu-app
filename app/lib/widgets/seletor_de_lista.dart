@@ -73,14 +73,33 @@ class SeletorDeLista extends StatelessWidget {
     final temErro = erro != null && erro!.isNotEmpty;
     final escolhido = _escolhido;
 
+    // O seletor veste a caixa do campo de texto: papel, borda carmim de
+    // 1 dp, raio `md`. O desabilitado segue o paragrafo 11.2 do guia:
+    // `disabled-surface` no fundo, `on-disabled` na borda, no texto e no
+    // icone.
+    final decoracao = BoxDecoration(
+      color: habilitado ? cores.surface : cores.disabledSurface,
+      borderRadius: BorderRadius.circular(BichuRaio.md),
+      border: Border.all(
+        color: temErro
+            ? cores.error
+            : (habilitado ? cores.outlineControl : cores.onDisabled),
+        width: temErro ? BichuBorda.medium : BichuBorda.hairline,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
           rotulo,
-          style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+          // O rotulo e carmim, como o do campo; com erro vai para a cor de
+          // erro (paragrafo 6.4.1, item 3 do guia).
+          style: textos.labelLarge?.copyWith(
+            color: temErro ? cores.error : cores.primary,
+          ),
         ),
-        const SizedBox(height: BichuEspaco.e1),
+        const SizedBox(height: BichuEspaco.e2),
         if (ajuda != null) ...<Widget>[
           Text(
             ajuda!,
@@ -104,31 +123,28 @@ class SeletorDeLista extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(
                 horizontal: BichuEspaco.e4,
-                vertical: BichuEspaco.e3,
+                vertical: BichuEspaco.e4,
               ),
-              decoration: BoxDecoration(
-                color: habilitado ? cores.surface : cores.disabledSurface,
-                borderRadius: BorderRadius.circular(BichuRaio.md),
-                border: Border.all(
-                  color: temErro ? cores.error : cores.outlineControl,
-                  width: temErro ? BichuBorda.medium : BichuBorda.hairline,
-                ),
-              ),
+              decoration: decoracao,
               child: Row(
                 children: <Widget>[
                   Expanded(
                     child: Text(
                       escolhido?.rotulo ?? estadoInicial,
                       style: textos.bodyLarge?.copyWith(
-                        color: escolhido == null
-                            ? cores.textMuted
-                            : cores.textPrimary,
+                        color: !habilitado
+                            ? cores.onDisabled
+                            : escolhido == null
+                                ? cores.textMuted
+                                : cores.textPrimary,
                       ),
                     ),
                   ),
                   Icon(
-                    Icons.expand_more,
-                    color: cores.textSecondary,
+                    Icons.expand_more_rounded,
+                    color: !habilitado
+                        ? cores.onDisabled
+                        : cores.textSecondary,
                     semanticLabel: '',
                   ),
                 ],

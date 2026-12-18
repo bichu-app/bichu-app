@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 
 class ItemDeMenu extends StatelessWidget {
@@ -89,7 +90,12 @@ class ItemDeMenu extends StatelessWidget {
                     Text(
                       rotulo,
                       style: textos.titleMedium?.copyWith(
-                        color: critico ? cores.primary : cores.textPrimary,
+                        // `primary` e carmim, a cor de
+                        // link. A linha critica (excluir a conta) pede a cor
+                        // de ERRO, a mesma do botao de texto destrutivo.
+                        color: critico
+                            ? cores.error
+                            : cores.textPrimary,
                       ),
                     ),
                     if (apoio != null && apoio!.isNotEmpty) ...<Widget>[
@@ -115,14 +121,16 @@ class ItemDeMenu extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: BichuEspaco.e2,
                   ),
+                  // Contador de pendencia e carmim, como o
+                  // do sino.
                   decoration: BoxDecoration(
-                    color: cores.primary,
+                    color: SistemaVisual.de(context).carmim,
                     borderRadius: BorderRadius.circular(BichuRaio.full),
                   ),
                   child: Text(
                     '$contador',
                     style: textos.labelMedium?.copyWith(
-                      color: cores.onPrimary,
+                      color: SistemaVisual.de(context).sobreCarmim,
                     ),
                   ),
                 ),

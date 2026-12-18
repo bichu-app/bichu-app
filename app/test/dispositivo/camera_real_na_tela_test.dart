@@ -425,6 +425,19 @@ void main() {
       await tocar(tester, find.text(TextosDoCadastro.escolherDaGaleria));
 
       expect(tester.takeException(), isNull);
+      // Volta a area da foto para a janela antes de ler. O visual de
+      // 17/12/2026 deixou o formulario mais alto, e o `tocar` alinhou
+      // `Escolher da galeria` no topo da lista, com a area da foto e o titulo
+      // ACIMA da dobra. So rola se o titulo foi construido: se nao foi, o
+      // `expect` dele reprova com a razao escrita.
+      final titulo = find.text(
+        TextosDoCadastro.tituloDaFoto('Nina'),
+        skipOffstage: false,
+      );
+      if (titulo.evaluate().length == 1) {
+        await tester.ensureVisible(titulo);
+        await tester.pumpAndSettle();
+      }
       expect(
         find.text(TextosDoCadastro.nenhumaFotoAinda),
         findsOne,

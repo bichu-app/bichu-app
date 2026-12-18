@@ -8,6 +8,7 @@ import '../../api/problem.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../casca_com_abas.dart';
@@ -216,12 +217,22 @@ class _TelaDoProdutoState extends State<TelaDoProduto> {
         ),
       const SizedBox(height: BichuEspaco.e4),
       _Margem(child: _Cabecalho(item: item)),
-      const SizedBox(height: BichuEspaco.e6),
-      _Secao(
-        icone: Icons.notes_outlined,
-        titulo: TelaDoProduto.tituloDaDescricao,
-        child: _DescricaoInteira(resumo: item.resumo),
-      ),
+      // A SECAO INTEIRA SOME SEM DESCRICAO, e nao so o texto dela.
+      //
+      // Desde 16/12/2026 a Descricao deixou de ser obrigatoria, entao produto
+      // publicado sem ela e estado normal. Desenhar a `_Secao` com texto vazio
+      // deixaria o icone e o titulo "Descricao" em cima de NADA -- um cabecalho
+      // anunciando conteudo que nao existe. O espacador tambem entra na
+      // condicao: fora dela, sobraria uma folga dupla entre o cabecalho e o
+      // bloco seguinte.
+      if (item.temResumo) ...<Widget>[
+        const SizedBox(height: BichuEspaco.e6),
+        _Secao(
+          icone: Icons.notes_outlined,
+          titulo: TelaDoProduto.tituloDaDescricao,
+          child: _DescricaoInteira(resumo: item.resumo ?? ''),
+        ),
+      ],
       if (item.destinoExterno case final Uri destino) ...<Widget>[
         const SizedBox(height: BichuEspaco.e6),
         // A INDICACAO VEM ACIMA DO BOTAO, no mesmo bloco, e nao numa faixa
@@ -431,11 +442,11 @@ class _PilulaDaCategoria extends StatelessWidget {
         horizontal: BichuEspaco.e3,
         vertical: BichuEspaco.e1,
       ),
-      decoration: BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.full),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: Text(
         rotulo,
         style: textos.labelMedium?.copyWith(color: cores.textPrimary),
@@ -522,12 +533,14 @@ class _BotaoVoltar extends StatelessWidget {
     return IconButton(
       onPressed: aoTocar,
       tooltip: 'Voltar',
-      icon: const Icon(Icons.arrow_back),
+      icon: const Icon(Icons.arrow_back_rounded),
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
         minHeight: BichuAlvoDeToque.critico,
       ),
-      color: BichuColors.of(context).cores.textPrimary,
+      // Vive na barra de topo carmim: a seta vai na tinta que a barra da aos
+      // icones dela.
+      color: IconTheme.of(context).color,
     );
   }
 }

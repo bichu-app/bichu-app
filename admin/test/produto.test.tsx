@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FalhaDeEnvio, mensagemDoTeto } from '../src/componentes/envio-de-imagem.ts';
 import { Galeria, type ImagemDaGaleria } from '../src/componentes/Galeria.tsx';
 import { criarRotas } from '../src/rotas.tsx';
 import { item, pagina, parceiro, tag, taxonomia } from './apoio/massa.ts';
@@ -26,7 +27,19 @@ function montar(caminho: string, rotas: Record<string, Rota | Resposta> = {}) {
 
 async function preencherObrigatorios() {
   fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Ração seca para cães adultos 15 kg' } });
-  fireEvent.change(screen.getByLabelText('Descrição *'), { target: { value: 'Para cães adultos de porte médio e grande.' } });
+  fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Para cães adultos de porte médio e grande.' } });
+  fireEvent.change(screen.getByLabelText('Categoria *'), { target: { value: 'food' } });
+  fireEvent.click(screen.getByLabelText('Cão'));
+  fireEvent.change(screen.getByLabelText('Parceiro *'), { target: { value: 'pet-center-aurora' } });
+  fireEvent.change(screen.getByLabelText('Link do produto no parceiro *'), { target: { value: 'https://petcenteraurora.com.br/racao-15kg' } });
+}
+
+/**
+ * Os quatro que a publicacao AINDA exige, e a Descricao deixada em branco de
+ * proposito (16/12/2026).
+ */
+async function preencherTudoMenosDescricao() {
+  fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Ração seca sem descrição' } });
   fireEvent.change(screen.getByLabelText('Categoria *'), { target: { value: 'food' } });
   fireEvent.click(screen.getByLabelText('Cão'));
   fireEvent.change(screen.getByLabelText('Parceiro *'), { target: { value: 'pet-center-aurora' } });
@@ -80,11 +93,13 @@ describe('3 · Loja: formulario', () => {
     const { servidor } = montar('/loja/novo');
     fireEvent.click(await screen.findByRole('button', { name: 'Publicar' }));
     const resumo = await screen.findByRole('alert');
-    expect(resumo).toHaveTextContent('Corrija 6 campos para publicar:');
+    // CINCO, e nao seis: a `Descrição` saiu da regua da publicacao em
+    // 16/12/2026, por decisao do cliente. Formulario inteiramente vazio nao
+    // produz mais erro de Descricao.
+    expect(resumo).toHaveTextContent('Corrija 5 campos para publicar:');
     await waitFor(() => expect(resumo).toHaveFocus());
     expect(within(resumo).getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Nome',
-      'Descrição',
       'Categoria',
       'Para quais animais',
       'Parceiro',
@@ -110,6 +125,43 @@ describe('3 · Loja: formulario', () => {
     expect(screen.getByLabelText('Link do produto no parceiro *')).toHaveAccessibleDescription(
       'O link precisa ser do site do parceiro escolhido (petcenteraurora.com.br) ou de um subdomínio dele, como www.petcenteraurora.com.br.',
     );
+  });
+
+  // 16/12/2026: o 429 nao tinha tratamento NENHUM no painel da Loja, entao
+  // caia no banner *"Nao conseguimos salvar o produto. Confira os campos e
+  // tente de novo."* -- e nao havia campo errado para conferir.
+  //
+  // ISCA -- apague o bloco `status === 429` de `tratarRecusa`: o banner volta a
+  // falar de campos e o teste reprova.
+  it('429 na gravacao: banner proprio com o prazo do Retry-After, e nao "confira os campos"', async () => {
+    montar('/loja/novo', {
+      'POST /admin/store/items': problema(429, 'rate-limited', {}, { 'Retry-After': '600' }),
+    });
+    await preencherObrigatorios();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText('O limite de gravações do painel foi atingido. Tente de novo em 10 minutos.')).toBeInTheDocument();
+    expect(screen.queryByText(/Confira os campos/)).not.toBeInTheDocument();
+  });
+
+  it('429 sem Retry-After nao inventa prazo', async () => {
+    montar('/loja/novo', { 'POST /admin/store/items': problema(429, 'rate-limited') });
+    await preencherObrigatorios();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText('O limite de gravações do painel foi atingido. Tente de novo mais tarde.')).toBeInTheDocument();
+  });
+
+  // `slug-taken` e 409, nunca `validation-failed`: ele nao passava por
+  // `errosDoServidor` e tambem caia no banner generico, sem apontar campo.
+  //
+  // ISCA -- apague o bloco `tipo === 'slug-taken'` de `tratarRecusa`: o resumo
+  // de campos nao aparece e o teste reprova.
+  it('409 slug-taken aponta o Nome, que e de onde o apelido sai', async () => {
+    montar('/loja/novo', { 'POST /admin/store/items': problema(409, 'slug-taken') });
+    await preencherObrigatorios();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await screen.findByText('Corrija 1 campo para salvar:');
+    expect(screen.getByLabelText('Nome *')).toHaveAccessibleDescription('Já existe um produto com este nome. Escolha outro.');
+    expect(screen.queryByText(/Confira os campos/)).not.toBeInTheDocument();
   });
 
   it('L3: tag recusada pelo servidor aparece marcada com o erro no proprio chip', async () => {
@@ -222,6 +274,45 @@ describe('galeria: ate 8 imagens', () => {
     expect(enviar).not.toHaveBeenCalled();
   });
 
+  // ITEM 10 (c), 16/12/2026: cada pedido de politica gasta UMA unidade do teto
+  // por hora, e o balde e de toda a conta de administrador. Imagem pequena
+  // precisa morrer ANTES do pedido, senao ela queima cota sem subir nada.
+  //
+  // Dois arquivos de proposito: com um so, a galeria abre o enquadramento antes
+  // de subir, e o que se quer medir aqui e o caminho que vai direto ao envio.
+  //
+  // ISCA -- tire o `conferirDimensao` de `subir`, em `Galeria.tsx`: o `enviar`
+  // passa a ser chamado e o teste reprova.
+  it('imagem abaixo do piso nao chega a pedir politica: nenhuma cota gasta', async () => {
+    const enviar = vi.fn(() => Promise.resolve('x'));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:teste');
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 500, height: 500, close: () => undefined }));
+    render(<GaleriaDeTeste inicial={[]} enviar={enviar} />);
+    fireEvent.change(screen.getByTestId('imagens-arquivo'), { target: { files: [arquivo('a.jpg'), arquivo('b.jpg')] } });
+    expect(
+      await screen.findAllByText(
+        'A imagem precisa ter pelo menos 800 pixels de largura e 800 de altura. Esta tem 500 × 500. Escolha uma foto maior: o enquadramento corta a imagem, e dar zoom corta mais ainda.',
+        { selector: '.tile-over span' },
+      ),
+    ).toHaveLength(2);
+    expect(enviar).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  // ITEM 10 (b): o 429 chega como `FalhaDeEnvio` e a galeria mostra o texto
+  // DELE, nao o "A imagem nao foi enviada." generico que mandava trocar de foto.
+  it('o 429 do envio aparece na imagem com a frase do teto', async () => {
+    const enviar = vi.fn(() => Promise.reject(new FalhaDeEnvio(mensagemDoTeto('900'))));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:teste');
+    render(<GaleriaDeTeste inicial={[]} enviar={enviar} />);
+    fireEvent.change(screen.getByTestId('imagens-arquivo'), { target: { files: [arquivo('a.jpg'), arquivo('b.jpg')] } });
+    expect(
+      await screen.findAllByText('O limite de envios de imagem por hora foi atingido. Tente de novo em 15 minutos.', {
+        selector: '.tile-over span',
+      }),
+    ).toHaveLength(2);
+  });
+
   it('mover e usar como principal, com a posicao no nome acessivel', () => {
     render(<GaleriaDeTeste inicial={[pronta(1), pronta(2), pronta(3)]} enviar={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar como principal a imagem 3 de 3' }));
@@ -321,7 +412,7 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
     const { servidor, router } = montar('/loja/novo', {
       'POST /admin/store/items': json(201, item({ publication_state: 'draft' }), { ETag: '"1"' }),
     });
-    const descricao = await screen.findByLabelText('Descrição *');
+    const descricao = await screen.findByLabelText('Descrição');
     expect(descricao.tagName).toBe('TEXTAREA');
     expect(Number(descricao.getAttribute('rows'))).toBeGreaterThanOrEqual(4);
     // 3000 desde 17/10/2026 (decisao do cliente), o mesmo numero do contrato e
@@ -360,9 +451,10 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     const resumo = await screen.findByRole('alert');
-    expect(resumo).toHaveTextContent('Corrija 5 campos para publicar:');
+    // QUATRO, e nao cinco: a `Descrição` saiu da regua em 16/12/2026, por
+    // decisao do cliente. Os outros quatro continuam barrando.
+    expect(resumo).toHaveTextContent('Corrija 4 campos para publicar:');
     expect(within(resumo).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Descrição',
       'Categoria',
       'Para quais animais',
       'Parceiro',
@@ -371,16 +463,41 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
     expect(servidor.requisicoes.some((r) => r.metodo === 'POST')).toBe(false);
   });
 
+  // ISCA -- em `formulario-do-produto.ts`, devolva a linha
+  // `if (v.resumo.trim().length < 2) e['f-desc'] = 'Escreva uma descrição.';`
+  // ao ramo `publicacao` de `validarProduto`. Este caso reprova: o painel volta
+  // a recusar a publicacao de um produto completo sem descricao, que e
+  // exatamente a recusa que o cliente mandou tirar.
+  it('ISCA: PUBLICA um produto completo SEM descrição, e o corpo vai sem `summary`', async () => {
+    const { servidor, router } = montar('/loja/novo', {
+      'POST /admin/store/items': json(201, item({ publication_state: 'draft' }), { ETag: '"1"' }),
+      'PUT /admin/store/items/{itemSlug}/publication': json(200, item(), { ETag: '"2"' }),
+    });
+    await preencherTudoMenosDescricao();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/loja'));
+    const criacao = servidor.requisicoes.find((r) => r.metodo === 'POST' && r.caminho === '/admin/store/items');
+    expect(criacao, 'REPROVA: o painel barrou a publicação sem descrição e nada foi ao servidor').toBeDefined();
+    expect(Object.keys(criacao?.corpo as object)).not.toContain('summary');
+    expect(servidor.requisicoes.some((r) => r.metodo === 'PUT')).toBe(true);
+  });
+
   it('a tela DIZ o que falta para publicar, em vez de só deixar o botão sem explicação', async () => {
     montar('/loja/novo');
     fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Só o nome' } });
     const aviso = await screen.findByText(/Para publicar, falta preencher/);
-    expect(aviso).toHaveTextContent('descrição');
+    expect(aviso).toHaveTextContent('categoria');
     expect(aviso).toHaveTextContent('parceiro');
+    // A `descrição` NAO entra mais nesta frase (16/12/2026). Anuncia-la faria o
+    // painel prometer uma recusa que o servidor nao faz mais, e o campo nem
+    // ficaria vermelho: pior que a recusa que o cliente mandou tirar.
+    expect(aviso).not.toHaveTextContent('descrição');
     // E o botao continua clicavel: botao morto e o mesmo problema em outra forma.
     expect(screen.getByRole('button', { name: 'Publicar' })).not.toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Descrição *'), { target: { value: 'Uma descrição.' } });
+    // Escrever a descricao nao muda a frase, porque ela nunca esteve la.
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Uma descrição.' } });
     expect(screen.queryByText(/falta preencher: descrição/)).toBeNull();
   });
 
@@ -389,7 +506,7 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
       'GET /admin/store/items/{itemSlug}': json(200, item({ publication_state: 'draft', published_at: null }), { ETag: '"4"' }),
       'PATCH /admin/store/items/{itemSlug}': json(200, item({ version: 5 }), { ETag: '"5"' }),
     });
-    fireEvent.change(await screen.findByLabelText('Descrição *'), { target: { value: '' } });
+    fireEvent.change(await screen.findByLabelText('Descrição'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
 
     await waitFor(() => expect(servidor.requisicoes.some((r) => r.metodo === 'PATCH')).toBe(true));

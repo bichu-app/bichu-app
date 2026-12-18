@@ -1,7 +1,14 @@
 // O LEITOR MANDA PARAR A CAMERA QUANDO OUTRA TELA O COBRE (12/12/2026).
 //
-// O leitor de QR abre a ficha do pet (ou o perfil do convite) POR CIMA de si
-// mesmo, com `push`, e continua montado embaixo. Ate esta data a camera e a
+// **A TELA DE CIMA TROCOU EM 16/12/2026, E A MEDIDA NAO.** Eram duas (a ficha
+// do pet da plaquinha e o perfil do convite) e sobrou uma: o leitor de
+// plaquinha saiu do app, e o que resta abre o perfil de quem emitiu o convite.
+// O que este arquivo mede -- a tela pedir o visor ativo ao abrir, inativo ao
+// empilhar, e ativo de novo ao voltar -- e exatamente o mesmo mecanismo, no
+// mesmo `_abrirSobreposta`.
+//
+// O leitor de QR abre o perfil do convite POR CIMA de si mesmo, com `push`, e
+// continua montado embaixo. Ate esta data a camera e a
 // analise de codigo seguiam rodando ali, sem ninguem olhando: a unica coisa que
 // existia era a guarda de `_aoLer`, que joga fora o que a camera le, e nao a
 // camera.
@@ -27,46 +34,55 @@
 //
 // | o que desligar | reprova |
 // |---|---|
-// | em `_corpo`, trocar `ativo: !_rotaSobreposta` por `ativo: true` | `ISCA: a ficha do pet por cima PARA a camera, e voltar a RETOMA` |
+// | em `_corpo`, trocar `ativo: !_rotaSobreposta` por `ativo: true` | `ISCA: o perfil do convite por cima PARA a camera, e voltar a RETOMA` |
 // | em `_abrirSobreposta`, apagar o `setState(() => _rotaSobreposta = false)` | o mesmo caso, na metade da volta |
 
+import 'dart:convert';
+
 import 'package:bichu/dispositivo/camera_e_galeria.dart';
-import 'package:bichu/telas/escanear/tela_do_pet_da_tag.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
+import 'package:bichu/telas/pessoa/tela_perfil_de_pessoa.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'ajuda_de_tela.dart';
 
 void main() {
-  const String codigo = '7K2MQ1D4B8NV3XZ0';
-  const String qrDaPlaquinha = 'https://bichu.app/t/$codigo';
+  /// Um token como `opaqueToken` o produz: 32 bytes em base64url.
+  const String tokenDeConvite = 'AbC1dEf2GhI3jKl4MnO5pQr6StU7vWx8YzA9bCd0eF-';
+
+  /// A chamada que a resolucao do convite faz, e que os casos CONTAM.
+  const String resolucaoDoConvite =
+      'POST /v1/connection-invites/resolution';
 
   final List<String> pedidos = <String>[];
 
+  Map<String, dynamic> perfil() => <String, dynamic>{
+    'handle': 'marina-vet',
+    'public_ref': 'ABCDEFGHIJKLMNOPQRSTUV',
+    'display_name': 'Marina',
+    'pets_count': 2,
+    'connections_count': 38,
+    'connection_state': 'none',
+    'is_self': false,
+  };
+
   Future<http.Response> rede(http.Request req) async {
     pedidos.add('${req.method} ${req.url.path}');
-    if (req.url.path == '/v1/tags/$codigo' && req.method == 'GET') {
-      return json200(<String, dynamic>{
-        'viewer': 'anonymous',
-        'pet': <String, dynamic>{
-          'display_name': 'Thor',
-          'species': 'dog',
-          'size': 'M',
-          'breed_label': 'Vira-lata (SRD)',
-          'primary_color': 'preto e branco',
-          'distinctive_marks': 'Coleira vermelha.',
-          'care_notes': null,
-          'photo_url': null,
-        },
-        'lost': <String, dynamic>{'is_lost': false, 'since': null},
-        'already_notified': false,
-      });
+    final caminho = req.url.path;
+    if (req.method == 'POST' &&
+        caminho.endsWith('/connection-invites/resolution')) {
+      final corpo = jsonDecode(req.body) as Map<String, dynamic>;
+      if (corpo['invite_token'] == tokenDeConvite) return json200(perfil());
+      return http.Response('', 404);
     }
-    if (req.url.path == '/v1/pets' && req.method == 'GET') {
+    // A TELA DE PERFIL RECARREGA POR APELIDO depois de o leitor empurrar a
+    // rota.
+    if (caminho.contains('/people/')) return json200(perfil());
+    if (caminho == '/v1/pets' && req.method == 'GET') {
       return json200(<String, dynamic>{'items': <dynamic>[]});
     }
-    if (req.url.path.endsWith('/reference-data')) {
+    if (caminho.endsWith('/reference-data')) {
       return json200(referenciaDeTeste());
     }
     return http.Response('', 404);
@@ -79,6 +95,7 @@ void main() {
     await abrirOApp(
       tester,
       rede: rede,
+      deposito: depositoLogado(),
       camera: CameraDeTeste(EstadoDaPermissao.concedida),
       leitorDeQr: leitor,
     );
@@ -99,23 +116,24 @@ void main() {
     );
   });
 
-  testWidgets('ISCA: a ficha do pet por cima PARA a camera, e voltar a RETOMA',
+  testWidgets(
+      'ISCA: o perfil do convite por cima PARA a camera, e voltar a RETOMA',
       (tester) async {
     final leitor = await abrirOLeitor(tester);
 
-    leitor.ler(qrDaPlaquinha);
+    leitor.ler(tokenDeConvite);
     await tester.pumpAndSettle();
 
     expect(
-      find.byType(TelaDoPetDaTag),
+      find.byType(TelaDePerfilDePessoa),
       findsOneWidget,
-      reason: 'REPROVA: a ficha do pet nao abriu, e o caso nao chega ao que '
-          'mede.',
+      reason: 'REPROVA: o perfil de quem emitiu o convite nao abriu, e o caso '
+          'nao chega ao que mede.',
     );
     expect(
       leitor.pedidosDeAtivo,
       <bool>[true, false],
-      reason: 'REPROVA: a ficha do pet esta por cima do leitor e ele continua '
+      reason: 'REPROVA: o perfil esta por cima do leitor e ele continua '
           'pedindo a camera ligada. E o defeito: camera e analise de codigo '
           'rodando embaixo de outra tela.',
     );
@@ -125,7 +143,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TelaDoPetDaTag), findsNothing);
+    expect(find.byType(TelaDePerfilDePessoa), findsNothing);
     expect(
       leitor.pedidosDeAtivo,
       <bool>[true, false, true],
@@ -136,43 +154,47 @@ void main() {
     expect(leitor.vezesQueMandouRetomar, 1);
   });
 
-  testWidgets('a guarda continua: leitura com a ficha por cima nao vai a rede',
+  testWidgets('a guarda continua: leitura com o perfil por cima nao vai a rede',
       (tester) async {
     // A ordem de parar e assincrona no aparelho, e um simbolo que ja estava a
     // caminho ainda pode chegar. Quem o descarta e a guarda de `_aoLer`, que
     // esta frente manteve.
+    //
+    // **E com o convite isto pesa mais que com a plaquinha**: o servidor tem
+    // teto de 20 tentativas invalidas por hora, e uma rajada embaixo de outra
+    // tela gastaria o teto de quem nem errou.
     final leitor = await abrirOLeitor(tester);
-    leitor.ler(qrDaPlaquinha);
+    leitor.ler(tokenDeConvite);
     await tester.pumpAndSettle();
-    expect(find.byType(TelaDoPetDaTag), findsOneWidget);
+    expect(find.byType(TelaDePerfilDePessoa), findsOneWidget);
 
-    final antes = pedidos.where((p) => p == 'GET /v1/tags/$codigo').length;
-    leitor.ler(qrDaPlaquinha);
+    final antes = pedidos.where((p) => p == resolucaoDoConvite).length;
+    leitor.ler(tokenDeConvite);
     await tester.pumpAndSettle();
 
     expect(
-      pedidos.where((p) => p == 'GET /v1/tags/$codigo').length,
+      pedidos.where((p) => p == resolucaoDoConvite).length,
       antes,
-      reason: 'REPROVA: uma leitura que chegou com a ficha por cima foi '
+      reason: 'REPROVA: uma leitura que chegou com o perfil por cima foi '
           'resolvida de novo. A guarda `_resolvendo || _rotaSobreposta` saiu '
           'de `_aoLer`.',
     );
-    expect(find.byType(TelaDoPetDaTag), findsOneWidget);
+    expect(find.byType(TelaDePerfilDePessoa), findsOneWidget);
   });
 
   testWidgets('depois de voltar, o leitor LE de novo', (tester) async {
     final leitor = await abrirOLeitor(tester);
-    leitor.ler(qrDaPlaquinha);
+    leitor.ler(tokenDeConvite);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    final antes = pedidos.where((p) => p == 'GET /v1/tags/$codigo').length;
-    leitor.ler(qrDaPlaquinha);
+    final antes = pedidos.where((p) => p == resolucaoDoConvite).length;
+    leitor.ler(tokenDeConvite);
     await tester.pumpAndSettle();
 
     expect(
-      pedidos.where((p) => p == 'GET /v1/tags/$codigo').length,
+      pedidos.where((p) => p == resolucaoDoConvite).length,
       antes + 1,
       reason: 'REPROVA: a camera foi retomada e a leitura seguinte nao foi '
           'resolvida.',

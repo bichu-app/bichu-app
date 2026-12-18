@@ -11,6 +11,7 @@ import '../../roteamento/rotas.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/saida_da_tela.dart';
 import 'campos_do_pet.dart';
@@ -139,6 +140,10 @@ class _TelaCadastrarSinaisState extends State<TelaCadastrarSinais> {
   Widget build(BuildContext context) {
     final rascunho = widget.rascunho;
 
+    // Lidas ACIMA do `Scaffold`: la dentro `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: const BarraDeConta(
         titulo: 'Cadastrar pet',
@@ -158,6 +163,19 @@ class _TelaCadastrarSinaisState extends State<TelaCadastrarSinais> {
         child: ListView(
           padding: const EdgeInsets.all(BichuEspaco.e4),
           children: <Widget>[
+            // A MESMA PECA DOS PASSOS 1 E 2.
+            //
+            // O AVISO DE `care_notes` NAO SE MOVE: ele mora dentro de
+            // `CamposDeSinais` (`campos_do_pet.dart`) e continua ANTES do
+            // campo que ele explica. Este cabecalho entra acima do passo, que
+            // ja estava acima dos campos.
+            if (!tecladoAberto) ...<Widget>[
+              CabecalhoIlustrado(
+                caminho: IlustracoesDosFormularios.cadastroDePet,
+                alturaDaTela: alturaDaTela,
+              ),
+              const SizedBox(height: BichuEspaco.e6),
+            ],
             IndicadorDePasso(
               passo: 3,
               total: 3,

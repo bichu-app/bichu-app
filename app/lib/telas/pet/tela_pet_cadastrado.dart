@@ -12,6 +12,7 @@ import '../../dispositivo/oportunidades_de_aviso.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
@@ -22,7 +23,13 @@ import '../avisos/pedido_de_aviso.dart';
 import 'resultado_do_cadastro.dart';
 import 'textos_do_cadastro.dart';
 
-/// F1.6 — Pet cadastrado / QR gerado.
+/// F1.6 — Pet cadastrado / tag emitida.
+///
+/// **A IMAGEM DO QR SAIU EM 16/12/2026**, por decisao do cliente: *"nao tem
+/// mais qrcode e nem codigo para ele digitar, o que tem e NFC para o usuario
+/// aproximar o celular da tag"*. O CODIGO continua na tela e continua copiavel
+/// -- ele e o que liga a plaquinha ao pet e o que o pedido da plaquinha leva --,
+/// e `qr_png_url` continua chegando no contrato, so que o app nao o pede mais.
 class TelaPetCadastrado extends StatefulWidget {
   const TelaPetCadastrado({required this.resultado, super.key});
 
@@ -38,10 +45,6 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
   TagEmitida? _tag;
   bool _emitindo = true;
   MensagemDeErro? _faixa;
-
-  _EstadoDoQr _estadoDoQr = _EstadoDoQr.semEndereco;
-
-  MemoryImage? _qr;
 
   late _EstadoDaFoto _estadoDaFoto = widget.resultado.fotoPendente == null
       ? _EstadoDaFoto.semFoto
@@ -94,7 +97,6 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
         _tag = tag;
         _emitindo = false;
       });
-      await _baixarOQr(tag);
       if (!mounted) return;
       await _resolverAviso();
     } on FalhaDeChamada catch (falha) {
@@ -119,38 +121,6 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
           texto: TextosDoCadastro.tagNaoSaiu(_pet.nome),
           acao: MensagensDeErro.tentarDeNovo,
         );
-      });
-    }
-  }
-
-  Future<void> _baixarOQr(TagEmitida tag) async {
-    final endereco = tag.qrPngUrl;
-    if (endereco == null || endereco.isEmpty) {
-      if (mounted) setState(() => _estadoDoQr = _EstadoDoQr.semEndereco);
-      return;
-    }
-
-    final api = Escopo.of(context).api;
-    final cofre = Escopo.of(context).cofreDoQr;
-
-    setState(() {
-      _estadoDoQr = _EstadoDoQr.carregando;
-      _qr = null;
-    });
-
-    try {
-      final Uint8List bytes = await api.baixarImagem(endereco);
-      final provedor = await cofre.guardar(bytes);
-      if (!mounted) return;
-      setState(() {
-        _qr = provedor;
-        _estadoDoQr = _EstadoDoQr.pronto;
-      });
-    } on FalhaDeChamada {
-      if (!mounted) return;
-      setState(() {
-        _qr = null;
-        _estadoDoQr = _EstadoDoQr.falhou;
       });
     }
   }
@@ -270,9 +240,6 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
                 tag: tag,
                 nome: _pet.nome,
                 aoCopiar: _copiar,
-                estadoDoQr: _estadoDoQr,
-                qr: _qr,
-                aoTentarDeNovo: () => _baixarOQr(tag),
               ),
             if (_faixa != null) ...<Widget>[
               const SizedBox(height: BichuEspaco.e6),
@@ -302,20 +269,6 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
   }
 }
 
-enum _EstadoDoQr {
-  /// A emissao nao prometeu imagem (`qr_png_url` ausente).
-  semEndereco,
-
-  /// A requisicao esta em curso.
-  carregando,
-
-  /// Os bytes chegaram e estao desenhados.
-  pronto,
-
-  /// A requisicao saiu e nao voltou imagem.
-  falhou,
-}
-
 enum _EstadoDaFoto {
   /// O cadastro veio sem foto.
   semFoto,
@@ -333,24 +286,16 @@ enum _EstadoDaFoto {
   recusada,
 }
 
-const double _ladoDoQr = 200;
-
 class _BlocoDoCodigo extends StatelessWidget {
   const _BlocoDoCodigo({
     required this.tag,
     required this.nome,
     required this.aoCopiar,
-    required this.estadoDoQr,
-    required this.qr,
-    required this.aoTentarDeNovo,
   });
 
   final TagEmitida tag;
   final String nome;
   final VoidCallback aoCopiar;
-  final _EstadoDoQr estadoDoQr;
-  final MemoryImage? qr;
-  final VoidCallback aoTentarDeNovo;
 
   @override
   Widget build(BuildContext context) {
@@ -359,29 +304,31 @@ class _BlocoDoCodigo extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(BichuEspaco.e4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+      // O cartao e o papel do tema, e o texto dele segue o tema. O branco
+      // fixo era do QR, que saiu em 16/12/2026; no escuro, o cartao inteiro
+      // branco deixava o rosa e o cinza claros do tema sobre o branco.
+      decoration: SistemaVisual.de(context).cartaoDe(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(BichuRaio.lg),
+          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _ImagemDoQr(
-            estado: estadoDoQr,
-            provedor: qr,
-            codigo: tag.codigo,
-            aoTentarDeNovo: aoTentarDeNovo,
-          ),
-          const SizedBox(height: BichuEspaco.e4),
+          // `_ImagemDoQr` SAIU EM 16/12/2026. O que o bloco mostra agora e o
+          // CODIGO e nada mais: ele e o que identifica a plaquinha, e a
+          // plaquinha e que vai para a coleira.
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Expanded(
                 child: SelectableText(
                   tag.codigo,
+                  // O codigo segue a tinta do tema: o cartao deixou de ser
+                  // branco nos dois temas.
                   style: textos.titleLarge?.copyWith(
-                    color: const Color(0xFF000000),
+                    color: cores.textPrimary,
                     fontFeatures: const <FontFeature>[
                       FontFeature.slashedZero(),
                       FontFeature.tabularFigures(),
@@ -415,76 +362,5 @@ class _BlocoDoCodigo extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// O lugar do QR, nos quatro estados.
-class _ImagemDoQr extends StatelessWidget {
-  const _ImagemDoQr({
-    required this.estado,
-    required this.provedor,
-    required this.codigo,
-    required this.aoTentarDeNovo,
-  });
-
-  final _EstadoDoQr estado;
-  final MemoryImage? provedor;
-  final String codigo;
-  final VoidCallback aoTentarDeNovo;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    final textos = Theme.of(context).textTheme;
-    final imagem = provedor;
-
-    switch (estado) {
-      case _EstadoDoQr.semEndereco:
-        return Text(
-          TextosDoCadastro.qrSemImagem,
-          style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
-        );
-
-      case _EstadoDoQr.carregando:
-        return Center(
-          child: Semantics(
-            label: TextosDoCadastro.qrCarregando,
-            liveRegion: true,
-            child: const SizedBox(
-              width: _ladoDoQr,
-              height: _ladoDoQr,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-          ),
-        );
-
-      case _EstadoDoQr.pronto:
-        if (imagem == null) {
-          return Text(
-            TextosDoCadastro.qrSemImagem,
-            style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
-          );
-        }
-        return Center(
-          child: Semantics(
-            image: true,
-            label: codigo,
-            child: Image(
-              image: imagem,
-              width: _ladoDoQr,
-              height: _ladoDoQr,
-              gaplessPlayback: false,
-            ),
-          ),
-        );
-
-      case _EstadoDoQr.falhou:
-        return FaixaDeAviso(
-          peso: PesoDaFaixa.informativo,
-          texto: TextosDoCadastro.qrNaoCarregou,
-          rotuloDaAcao: MensagensDeErro.tentarDeNovo,
-          aoTocarNaAcao: aoTentarDeNovo,
-        );
-    }
   }
 }

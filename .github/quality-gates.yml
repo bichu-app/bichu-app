@@ -334,10 +334,37 @@ dispensas:
   #    e a de debug tem de SAIR no dia em que o APK deixar de ser compilado
   #    aqui -- quem a deixar ficar depois disso esta estendendo essa permissao
   #    de proposito, e e melhor que esteja escrito.
-  - portao: apk-assinado
-    motivo: "DECIDIDO PELO CLIENTE EM 28/10/2026: Play App Signing, e nao keystore proprio (BICHUS-106) -- a pergunta que esta dispensa carregou pendente desde 28/09 esta respondida, e a dispensa CONTINUA porque o insumo nao e a decisao, e a chave. MEDIDO em 28/10, nao deduzido: build.gradle.kts:45 ainda usa signingConfigs.getByName(debug) com o TODO do template do Flutter, entao nao existe assinatura de release de nenhum tipo -- e Play App Signing NAO dispensa keystore, ele troca qual chave e a nossa (segue faltando o keystore de UPLOAD). E a digital SHA-256 que entra em assetlinks.json passa a ser a da chave de assinatura do app que o Google guarda, lida no Play Console em Configuracao > Integridade do app, que nao existe antes de o app existir no console e um bundle subir. MUDOU EM 28/10: sha256_cert_fingerprints de infra/caddy/well-known/assetlinks.json NAO esta mais vazio -- entrou a digital de DEBUG desta maquina (5D:7A:C5:50...) para o passkey ligar no APK de homologacao, o que vale so para APK compilado aqui e e o estado que o cabecalho desta entrada manda evitar; fica declarado em vez de silencioso. CAI QUANDO a digital da chave do Play substituir a de debug em assetlinks.json E o release for assinado pelo keystore de upload, momento em que verificar_borda_local.py fica verde sozinho e esta entrada sai por redundancia. A data e escolha declarada, nao medicao: ver o cabecalho. REDATADA EM 23/11/2026 PARA 31/12/2026 por decisao do cliente, para as tres dispensas vivas voltarem juntas na virada do ano -- sao 38 dias contados de 23/11/2026. As citacoes de 30/11/2026 no cabecalho sao de 28/10 e ficaram VERBATIM: reescrever medicao datada apaga o que foi medido"
-    responsavel: cliente
-    vence_em: 2026-12-31
+  # A DISPENSA `apk-assinado` SAIU EM 18/12/2026, e o comentario acima fica
+  # como estava: ele e a historia dela, e reescrever medicao datada apaga o que
+  # foi medido.
+  #
+  # POR QUE SAIU. O insumo que ela esperava chegou. O cliente colou nesta data o
+  # JSON de `assetlinks.json` que o Play Console gerou para `app.bichu`, e
+  # `infra/caddy/well-known/assetlinks.json` passou a servir a lista inteira:
+  # a digital de debug desta maquina primeiro (ela NAO saiu, pela regra do
+  # LEIA-ME daquela pasta, que manda acrescentar e nao trocar) e tres digitais
+  # da Google depois. As impressoes das tres foram declaradas para `local`,
+  # `hml` e `prod` em `infra/verificacao/digitais-de-associacao-por-destino.txt`.
+  # A outra metade do "CAI QUANDO" do motivo tambem se cumpriu:
+  # `build.gradle.kts` assina o release com o keystore de upload quando
+  # `key.properties` existe, e os bundles 2008 e 2009 sairam assinados por ele
+  # (lido pelo coordenador com `keytool -printcert -jarfile` em 18/12/2026). O
+  # "substituir a de debug" do motivo nao se cumpriu, e de proposito: a de debug
+  # fica enquanto houver APK compilado aqui instalado em campo.
+  #
+  # POR QUE APAGAR NAO E A ARMADILHA DESCRITA ACIMA. `dispensa_vencida()` reprova
+  # quando nao acha a entrada, e era chamada para o caso `assetlinks.json` toda
+  # vez que o conteudo servido nao casava com a declaracao. Na mesma mudanca o
+  # caso passou a ter `portao=None` em `verificar_borda_local.py`: conteudo
+  # errado ali reprova duro, sem consultar prazo nenhum (iscas 23 a 25 do
+  # `--autoteste`). Nada mais le este nome; o caso da Apple continua governado
+  # pela dispensa `ios`, que fica, porque o Team ID segue sem existir.
+  #
+  # O QUE MUDA PARA QUEM APONTAR O PORTAO PARA UM AMBIENTE QUE AINDA SERVE O
+  # ARQUIVO ANTIGO (so a digital de debug): antes era `[aviso]`, agora e
+  # reprovacao, com a mensagem dizendo que o arquivo servido nao e o do
+  # repositorio. E o correto: o insumo existe, e servir o arquivo velho e
+  # defeito nosso, nao do cliente.
 
   # REESCRITA EM 23/09/2026. O texto anterior descrevia um mundo que deixou de
   # existir: ele dizia "o app nao vai para loja por ora" e punha como condicao
@@ -403,6 +430,50 @@ dispensas:
     motivo: "esta dispensa NAO e sobre loja: ela cobre uma linha so, o apple-app-site-association servido com applinks.details vazio (verificar_borda_local.py:258), que e o deep link do iOS e depende do Team ID. Em 23/09/2026 o cliente decidiu publicar SO Android porque o cadastro de desenvolvedor Apple nao anda (BICHUS-253), entao o Team ID nao tem previsao. CAI QUANDO a conta de desenvolvedor Apple existir e o appID entrar no apple-app-site-association, momento em que o portao fica verde sozinho. O alvo iOS fica dormente e declarado: app/ios tem 54 arquivos e tres testes obrigatorios os leem, entao apagar a arvore deixa a esteira vermelha na hora. REAFIRMADO PELO CLIENTE EM 28/10/2026, verbatim: por enquanto nao consegui criar o id team na ios, vamos deixar isso pendente -- e na mesma data, ao fiar o passkey, apple-app-site-association foi mantido com applinks.details e webcredentials.apps VAZIOS de proposito: servir um Team ID que nao existe deixaria o arquivo com cara de configurado e a falha sem sintoma nenhum, que e o pior dos desfechos descritos acima. REDATADA EM 23/11/2026 PARA 31/12/2026 por decisao do cliente, e a data continua significando so de quanto em quanto tempo alguem reabre a pergunta: sao 38 dias contados de 23/11/2026, e as tres dispensas vivas voltam juntas na virada do ano. A citacao de 30/11 no cabecalho e de 28/10 e ficou VERBATIM"
     responsavel: cliente
     vence_em: 2026-12-31
+
+  # ---------------------------------------------------------------------------
+  # DESCRICAO OPCIONAL NA LOJA (16/12/2026), frente/loja-descricao-16-12.
+  #
+  # O cliente tirou a obrigatoriedade da Descricao no cadastro de produto da
+  # Loja e escolheu, na mesma frase, "frente propria, com migracao". A migracao
+  # recria o `CHECK store_items_publicado_esta_completo` sem `summary`, entao
+  # item PUBLICADO sem descricao passa a existir e `StoreItemSummary.summary`
+  # passa a sair nulo. Nao ha como entregar o pedido sem esta quebra: o campo
+  # era `required` e nao nulavel, e o pedido e exatamente que ele possa faltar.
+  #
+  # MEDIDO, e nao suposto, com `oasdiff v1.32.1` contra a base `origin/main`
+  # 79dd0b63: QUATRO entradas, duas delas de nivel 3 (as que o juizo reprova) e
+  # duas de nivel 2 em `getStoreItem`, que chegam por `allOf` nao achatado e
+  # sao as MESMAS duas mudancas vistas pelo outro caminho. As duas dispensas
+  # abaixo cobrem as de nivel 3, uma por regra, porque a chave do juizo e
+  # `<id-da-regra> <operationId>` e nao o campo.
+  #
+  # A ORDEM DOS COMMITS DESTA FRENTE E O QUE TORNA A QUEBRA SEGURA, e por isso
+  # ela esta escrita aqui: o APK passou a aceitar `summary` nulo ANTES de o
+  # contrato afrouxar e ANTES de a migracao soltar o CHECK. Quem le a vitrine e
+  # um `map` sobre todos os itens, entao um item sem descricao num cliente que
+  # exigisse String derrubaria a LISTA INTEIRA da Loja. Inverter a ordem deixa
+  # produção quebrada entre dois commits.
+  #
+  # ESTAS DUAS ENTRADAS SE APAGAM, NAO SE REDATAM. Como a
+  # `oasdiff-logout-corpo-obrigatorio` de 28/09/2026, elas vencem pelo unico
+  # desfecho que preveem: assim que a base da comparacao carregar o contrato
+  # novo, o `oasdiff` para de ver quebra e o passo fica quieto sozinho. A data
+  # abaixo nao descreve o fato, ela so diz de quando em quando alguem reabre a
+  # pergunta. Quem encontrar estas entradas com a mudanca JA na base deve
+  # APAGA-LAS, e nunca redata-las.
+  # ---------------------------------------------------------------------------
+  - portao: oasdiff-descricao-opcional-na-listagem-da-loja
+    mudanca: response-property-became-optional listStoreItems
+    motivo: "`StoreItemSummary.summary` saiu de `required` em 16/12/2026, por decisao do cliente de tirar a obrigatoriedade da Descricao no cadastro de produto da Loja. Fica FORA de `required` e nao apenas nulavel para seguir a convencao do proprio contrato, onde `image_url`, `image_alt_text` e `subcategory_label` sao nulaveis e nenhum deles esta em `required`. O servidor continua EMITINDO a chave sempre, com valor nulo quando nao ha descricao, entao nenhum cliente deixa de receber o campo: o que mudou e a garantia de que ele vem preenchido. O APK ja aceita nulo desde o primeiro commit desta frente, que entrou de proposito ANTES do contrato e ANTES da migracao. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
+
+  - portao: oasdiff-descricao-nulavel-na-listagem-da-loja
+    mudanca: response-property-became-nullable listStoreItems
+    motivo: "a outra metade da mesma mudanca de 16/12/2026, vista por outra regra do oasdiff: alem de sair de `required`, `StoreItemSummary.summary` passou a `nullable: true`. Esta metade e INEVITAVEL, e nao escolha de forma: a migracao recria o `CHECK store_items_publicado_esta_completo` sem `summary`, entao a coluna (que o banco ja declara anulavel desde 17/10/2026) passa a sair nula de verdade na resposta, e um contrato que negasse isso seria o contrato mentindo. A tela de detalhe do app esconde a secao inteira quando o campo vem nulo ou vazio, com tres casos de tela medidos pela isca. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
 
   # A DISPENSA `oasdiff-logout-corpo-obrigatorio` SAIU EM 28/09/2026, E NAO FOI
   # REDATADA. Ela venceria hoje, e o motivo escrito nela CADUCOU pelo unico

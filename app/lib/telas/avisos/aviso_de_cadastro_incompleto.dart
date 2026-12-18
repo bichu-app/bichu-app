@@ -14,6 +14,7 @@ import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../sessao/registro_do_aviso_de_cadastro.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 
 /// Os tamanhos que o aviso assume.
@@ -112,7 +113,10 @@ AvisoDecidido decidirAviso({
   required EstadoDoAviso registro,
   required bool silencioVale,
 }) {
-  if (usuario.emailVerificado) return AvisoDecidido.nenhum;
+  // A MESMA regra que `ReleituraDoCadastro` usa para decidir se pergunta
+  // `/me`. Nomeada de proposito: enquanto esta linha e aquela forem a mesma
+  // expressao, nao existe estado em que o aviso aparece e o app nunca pergunta.
+  if (!usuario.faltaConfirmarOEmail) return AvisoDecidido.nenhum;
 
   final naoEntregavel = !usuario.emailEntregavel;
   final trocaEmCurso = usuario.emailPendente;
@@ -263,14 +267,14 @@ class _AvisoDeCadastroIncompletoState extends State<AvisoDeCadastroIncompleto> {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(BichuEspaco.e4),
-          decoration: BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.warningContainer,
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(
               color: cores.outline,
               width: BichuBorda.hairline,
             ),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[

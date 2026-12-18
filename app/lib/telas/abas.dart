@@ -26,6 +26,7 @@ import 'avisos/antessala_de_aviso.dart';
 import 'casca_com_abas.dart';
 import 'conexoes/tela_minhas_conexoes.dart';
 import 'conexoes/tela_pedidos_de_conexao.dart';
+import 'escanear/tela_leitor_de_qr.dart';
 import 'mural/tela_do_mural.dart';
 import 'perdido/lista_de_perdidos.dart';
 import 'perfil/meus_achados.dart';
@@ -61,11 +62,14 @@ class AbaPets extends StatelessWidget {
           raizDeSecao: true,
           titulo: destino.rotulo,
           reforco: destino.reforcoDaPagina,
-          acaoDeCriar: AcaoDeCriarFlutuante(
-            icone: Icons.qr_code_scanner,
-            rotulo: 'Escanear uma tag',
-            aoTocar: () => context.push(Rotas.escanear),
-          ),
+          // SEM ALVO FLUTUANTE DESDE 16/12/2026. O que morava aqui era
+          // `Escanear uma tag`, a porta primaria do leitor de plaquinha, e a
+          // decisao do cliente deste dia a tirou: a plaquinha virou NFC e
+          // encostar o celular nela abre a pagina no navegador. O leitor de
+          // camera que sobrou le convite de conexao, e a porta dele mora no
+          // perfil, perto do convite -- *"nos eventos, um usuario pode escanear
+          // o celular do outro no perfil/pet"*. `Pets` e a secao de quem
+          // procura e de quem acha, e nao a de conhecer gente.
           filhos: <Widget>[
             if (logado && usuario != null)
               AvisoDeCadastroIncompleto(
@@ -198,11 +202,11 @@ class AbaPerfil extends StatelessWidget {
                 rotulo: 'Criar conta',
                 aoTocar: () => context.push(Rotas.criarConta),
               ),
-              const SizedBox(height: BichuEspaco.e4),
-              BotaoSecundario(
-                rotulo: 'Escanear uma tag',
-                aoTocar: () => context.push(Rotas.escanear),
-              ),
+              // O TERCEIRO BOTAO SAIU EM 16/12/2026. Era `Escanear uma tag`, e
+              // ele existia porque ler a plaquinha de um bicho na rua nao
+              // exigia conta. O leitor que sobrou resolve CONVITE DE CONEXAO, e
+              // convite so resolve com sessao: deixar o botao aqui prometeria a
+              // quem nao entrou uma tela que recusa na primeira chamada.
             ],
           );
         }
@@ -236,10 +240,9 @@ class AbaPerfil extends StatelessWidget {
             ),
             const SizedBox(height: BichuEspaco.e6),
             const TituloDeGrupoDeMenu('Pets na rua'),
-            ItemDeMenu(
-              rotulo: 'Escanear uma tag',
-              aoTocar: () => context.push(Rotas.escanear),
-            ),
+            // `Escanear uma tag` SAIU DAQUI EM 16/12/2026, e nao mudou de
+            // lugar: o leitor de plaquinha deixou de existir. O que ficou neste
+            // grupo e o que continua sendo de pet na rua.
             ItemDeMenu(
               rotulo: MeusAchados.titulo,
               aoTocar: () => context.push(Rotas.meusAchados),
@@ -247,6 +250,17 @@ class AbaPerfil extends StatelessWidget {
             const SizedBox(height: BichuEspaco.e6),
             const TituloDeGrupoDeMenu('Comunidade'),
             const _LinhaDeConexoes(),
+            // A PORTA DO LEITOR MORA AQUI DESDE 16/12/2026, colada em
+            // `Conexões`, porque e disso que ela trata: *"nos eventos, um
+            // usuario pode escanear o celular do outro no perfil/pet para abrir
+            // a pagina e eles se adicionarem"*. A outra porta esta dentro de
+            // `Meus dados`, encostada no proprio convite -- mostrar o seu e ler
+            // o do outro sao o mesmo gesto, e num evento o caminho curto
+            // importa.
+            ItemDeMenu(
+              rotulo: TelaLeitorDeQr.tituloDoLeitor,
+              aoTocar: () => context.push(Rotas.escanear),
+            ),
             ItemDeMenu(
               rotulo: MeusEventos.titulo,
               aoTocar: () => context.push(Rotas.meusEventos),
@@ -492,8 +506,8 @@ abstract final class TextosDaExclusaoDaConta {
       'Os casos de pet perdido que estiverem em aberto são encerrados.';
 
   static const String plaquinhas =
-      'As plaquinhas dos seus pets são revogadas: o QR delas para de abrir a '
-      'página do pet.';
+      'As plaquinhas dos seus pets são revogadas: encostar o celular nelas '
+      'para de abrir a página do pet.';
 
   static const String agoraNao = 'Agora não';
 

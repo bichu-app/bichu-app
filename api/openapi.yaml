@@ -5950,8 +5950,11 @@ paths:
 
         Aprovada **nao** quer dizer no ar. Uma entrada nascida de indicacao cujo
         contato publico e `website` ou `instagram` nasce `draft` -- ela nao tem
-        `phone_e164`, que e o canal unico de `professionals` --, e `Perto` so
-        lista `status = 'published'`. Por isso `entry_slug` e devolvido
+        `phone_e164`, que e o canal que a publicacao COBRA --, e `Perto` so
+        lista `status = 'published'`. **O site e o Instagram da indicacao agora
+        sao transportados** (`site_url` desde 21/10/2026, `instagram_url` desde
+        16/12/2026), e isso nao muda o paragrafo acima: eles sao canal
+        publicado, nao canal cobrado. Por isso `entry_slug` e devolvido
         **apenas quando a entrada esta publicada**: devolver o `slug` do
         rascunho faria a tela oferecer um caminho para uma pagina que nao esta
         no `Perto`.
@@ -6216,9 +6219,24 @@ paths:
         quatro. O `phone_e164` comercial ja saia por esta mesma rota e pela
         mesma razao.
 
-        **E-mail, WhatsApp, redes sociais e horario continuam fora**: nao ha
-        coluna e nao ha painel que as preencha, e declarar campo que ninguem
-        pode preencher produziria uma tela com linhas vazias permanentes.
+        **WHATSAPP, HORARIO, INSTAGRAM, ESPECIE ATENDIDA E SERVICOS SAEM AQUI
+        DESDE 16/12/2026** (`20261216000001`, decisoes do cliente), em
+        `phone_is_whatsapp`, `opening_hours`, `instagram_url`, `species` e
+        `services`. A frase anterior aqui dizia que WhatsApp, redes sociais e
+        horario "continuam fora" porque nao havia coluna nem painel que as
+        preenchesse -- o argumento era bom e deixou de valer: as colunas existem e
+        o painel as preenche. Em todos o cliente escolheu a versao SIMPLES:
+        WhatsApp e marcacao no telefone que ja existe, horario e uma linha de
+        texto livre, e Instagram e link completo.
+
+        **E-mail continua fora**, e e o unico que sobrou daquela lista: nao ha
+        coluna, nao ha painel que a preencha, e `email` esta na lista de campos
+        proibidos de `src/tools/portao-contrato-publico.ts`.
+
+        **A especie atendida NAO e filtro desta listagem nem da de `Perto`**: o
+        cliente pediu etiqueta, e so. `services` e eixo SEPARADO de `kind` e de
+        `kinds` -- quem ja e clinica marca que tambem faz leva e traz, e a lista
+        de atividades nao mudou.
 
         ## A distancia, e por que ela e NULA aqui com mais frequencia
 
@@ -11112,21 +11130,32 @@ paths:
 
         | `field`        | `code`              |
         | -------------- | ------------------- |
-        | `summary`      | `summary_required`  |
         | `category`     | `category_required` |
         | `species`      | `species_required`  |
         | `partner_slug` | `partner_required`  |
         | `target_url`   | `target_url_required` |
 
-        `species_required` ja existia (ADR-0027 A.2.1); os outros quatro
+        `species_required` ja existia (ADR-0027 A.2.1); os outros tres
         nasceram em 17/10/2026, quando a criacao parou de cobra-los. A mesma
         lista sai em `AdminStoreItem.missing_to_publish` em toda leitura, e e a
         MESMA funcao que a calcula nos dois lugares.
 
-        **Afrouxar o rascunho nao afrouxou a publicacao**: produto incompleto
-        nao entra na vitrine do app, e abaixo do caso de uso o `CHECK
+        **`summary` SAIU DESTA TABELA em 16/12/2026.** O cliente tirou a
+        obrigatoriedade da Descricao no cadastro de produto, e a publicacao
+        deixou de cobra-la: `summary_required` **nao e mais emitido**, nem aqui
+        nem em `AdminStoreItem.missing_to_publish`. O valor continua listado no
+        `enum` daquele campo porque tirar um valor que o servidor so deixou de
+        EMITIR nao quebra cliente nenhum, enquanto encurtar o `enum` quebraria
+        quem o valida; quem escrever a proxima frente daquele schema pode
+        retira-lo.
+
+        **Afrouxar o rascunho nao afrouxou o RESTO da publicacao**: produto sem
+        categoria, sem especie, sem parceiro ou sem link continua fora da
+        vitrine do app, e abaixo do caso de uso o `CHECK
         store_items_publicado_esta_completo` recusa `active = true` com
-        qualquer dos quatro nulo.
+        `partner_id`, `category` ou `target_path` nulo. Ele foi RECRIADO sem
+        `summary` em 16/12/2026, e nao apagado: as outras tres colunas
+        continuam sendo rede embaixo da mensagem campo por campo.
       security:
         - adminSession: []
           adminCsrf: []
@@ -12599,9 +12628,19 @@ paths:
         completa** pela mesma regua de `missing_to_publish` -- endereco, cidade,
         UF e um canal de contato --, e fica em `draft` quando nao estiver. Quem
         fica em `draft` e, na pratica, a indicacao cujo contato publico e
-        `website` ou `instagram`: `professionals` so tem `phone_e164` como canal,
-        e inventar coluna para carregar os outros dois nao e trabalho desta
-        fila. Para esses casos o corpo aceita `phone_e164`, que e o telefone
+        `website` ou `instagram`: `phone_e164` e o unico canal que a publicacao
+        COBRA, e transformar a regua em "site OU telefone OU perfil" e decisao de
+        produto que ninguem tomou.
+
+        **O VALOR NAO SE PERDE MAIS, e esta frase substitui a anterior**, que
+        dizia que "inventar coluna para carregar os outros dois nao e trabalho
+        desta fila". As duas colunas foram criadas, pelo cliente e pelo mesmo
+        argumento: `site_url` em 21/10/2026 (`20261020000014`) e `instagram_url`
+        em 16/12/2026 (`20261216000001`). **A aprovacao copia os dois para a
+        entrada criada** -- o site como veio, e o Instagram como a URL completa do
+        perfil, montada a partir do `@handle` que a fila guarda. Retroativamente
+        nao: as indicacoes ja aprovadas perderam o dado no momento da aprovacao.
+        Para esses casos o corpo aceita `phone_e164`, que e o telefone
         COMERCIAL da entidade: informado, a entrada nasce no ar; omitido, ela
         nasce rascunho e `entry.missing_to_publish` diz o que falta.
 
@@ -13316,9 +13355,10 @@ paths:
       x-audit: { action: admin.catalog_image.intent_created, resource_kind: upload_intent }
       x-rate-limit:
         - dimension: [account]
-          limit: 60
+          limit: 300
           window: 1h
           on_exceed: deny_429
+          note: "era 60, e o cliente levou 429 catalogando (16/12/2026). Ha UMA conta de administrador, entao o balde e de todo o painel, e um produto pede ate 8 politicas; 300 cobre 37 produtos cheios na hora e ainda barra laco desgovernado"
       requestBody:
         required: true
         content:
@@ -19886,9 +19926,10 @@ components:
             existe mas esta `draft`, e nao esta no `Perto`. Isso acontece
             quando a indicacao foi aprovada sem telefone -- entrada nascida de
             contato `website` ou `instagram` nasce rascunho, porque
-            `professionals` tem `phone_e164` como canal unico. A tela diz isso
-            com palavras e **nao oferece link**, porque link para rascunho leva
-            a pagina que nao esta la.
+            `phone_e164` e o unico canal que a publicacao COBRA (os outros dois
+            sao copiados para a entrada desde 21/10 e 16/12/2026, e isso nao os
+            torna canal cobrado). A tela diz isso com palavras e **nao oferece
+            link**, porque link para rascunho leva a pagina que nao esta la.
 
     MyDirectorySuggestionPage:
       type: object
@@ -20354,11 +20395,12 @@ components:
           pattern: '^\+[1-9][0-9]{7,14}$'
           description: |
             O telefone COMERCIAL da entidade (ADR-0011 secao 4), opcional, e so
-            usado quando a entrada e criada agora. Existe porque
-            `professionals` so tem `phone_e164` como canal de contato: a
-            indicacao cujo contato publico e `website` ou `instagram` nao tem o
-            que copiar, e sem telefone a entrada nasce `draft` e nao aparece no
-            `Perto`. Informado, a entrada nasce no ar. Ignorado quando a
+            usado quando a entrada e criada agora. Existe porque `phone_e164` e
+            o unico canal que a publicacao COBRA: a indicacao cujo contato
+            publico e `website` ou `instagram` tem o valor copiado para
+            `site_url` ou `instagram_url` (desde 21/10 e 16/12/2026), **e mesmo
+            assim nasce `draft`** -- canal publicado nao e canal cobrado.
+            Informado, a entrada nasce no ar. Ignorado quando a
             indicacao e ligada a uma entrada que ja existe -- alterar a entrada
             existente e `updateAdminDirectoryEntry`, que tem `If-Match`.
 
@@ -20546,6 +20588,138 @@ components:
 
         `261` e `length('https://') + 253`.
 
+    DirectoryEntryOpeningHours:
+      type: string
+      minLength: 2
+      maxLength: 120
+      description: |
+        O horario de funcionamento, **texto livre de UMA LINHA** -- por exemplo
+        `Seg a Sex, 8h as 18h` (decisao do cliente de 16/12/2026, a versao
+        SIMPLES). Opcional em toda superficie; nulo quer dizer "nao informou", e
+        nulo e o estado normal.
+
+        **Sem estrutura por dia da semana, sem feriado, sem intervalo e sem
+        fuso.** O que existe e a frase que o estabelecimento ditou, e e ela que a
+        tela mostra. O teto de 120 cabe uma frase com excecao declarada
+        (`Segunda a sexta, das 8h as 18h; sabado, das 9h as 13h` tem 54) e NAO
+        cabe a estrutura por dia disfarcada de texto, que e a versao que o
+        cliente nao escolheu.
+
+        **Texto puro, renderizado como texto** (D47): nenhuma marcacao, e o
+        tamanho e medido sobre o texto APARADO, que e o que fica gravado.
+
+    DirectoryEntryInstagramUrl:
+      type: string
+      format: uri
+      minLength: 9
+      maxLength: 120
+      pattern: '^https://(?:www\.|m\.)?instagram\.com/[A-Za-z0-9._]{1,30}/?$'
+      description: |
+        O perfil do Instagram da entidade, **a URL COMPLETA e com `https://`**
+        (decisao do cliente de 16/12/2026, pelo padrao dele de 17/10/2026: *"todo
+        campo de site/url, o usuario deve preencher completo o endereco completo,
+        inclusive com o https"*).
+
+        `@usuario` e `usuario` **nao sao aceitos** e nada e completado em
+        silencio -- a MESMA regua de `NetworkEventInstagramUrlInput`, e o mesmo
+        `pattern`, de proposito: duas reguas para o mesmo link divergiriam.
+        Aceita `instagram.com`, `www.instagram.com` e `m.instagram.com`, com ou
+        sem barra final. Recusa, com `code` proprio para cada motivo:
+        `instagram_url_not_https`, `instagram_url_not_instagram`,
+        `instagram_url_has_credentials`, `instagram_url_ip_literal`,
+        `instagram_url_local_host`, `instagram_url_length`,
+        `instagram_url_invalid`.
+
+        **O ARMAZENAMENTO E DIFERENTE DO DA `Rede`, e a diferenca e
+        deliberada.** `network_events` guarda o handle e monta a URL na saida a
+        partir de `INSTAGRAM_PROFILE_BASE_URL`; aqui o servidor guarda a URL
+        INTEIRA e a devolve crua, exatamente como `professionals.site_url`, que
+        esta na mesma linha e no mesmo formulario. Duas colunas de link na mesma
+        tela com dois idiomas -- uma crua e outra montada -- seriam a armadilha, e
+        nao a consistencia. Quem desenha pode abrir o valor como esta.
+
+        `9` e `length('https://') + 1`; `120` e o mesmo teto da `Rede` (a base do
+        perfil mais os 30 do handle, com folga).
+
+    DirectoryEntrySpeciesSet:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      description: |
+        A que especies a entrada atende, uma ou mais (decisao do cliente de
+        16/12/2026). Os valores sao os de `Species` (`ref_species`), **os mesmos
+        do cadastro de pet e da `Loja`** -- traduzir uma lista na outra e o que
+        produz divergencia. `other` e "outros animais", generico de proposito.
+
+        **ETIQUETA, e nao filtro de busca.** O cliente disse "so etiqueta por
+        enquanto": nenhuma operacao de listagem recorta por especie, e
+        `listDirectoryEntries` nao ganhou parametro. O conjunto existe para a
+        pagina do local dizer quem ela atende.
+
+        **Nenhuma especie nova.** Ave, roedor e exotico nao entram: o
+        vocabulario tambem serve o cadastro de pet, e cresce-lo aqui mudaria o
+        cadastro de pet sem ninguem pedir.
+      items: { $ref: '#/components/schemas/Species' }
+
+    DirectoryServiceCode:
+      type: string
+      minLength: 2
+      maxLength: 40
+      pattern: '^[a-z][a-z0-9_]{1,39}$'
+      description: |
+        O codigo de um servico do vocabulario `ref_directory_services`
+        (`leva_e_traz` e o primeiro). Formato copiado de `ref_breeds.code` e
+        `ref_colors.code`, que e a forma que o produto ja usa para codigo de dado
+        de referencia; o codigo e em portugues pelo mesmo precedente.
+
+        **NAO E `enum`, e isso e o desenho e nao um esquecimento.** Servico novo
+        entra com um `INSERT` de uma linha no vocabulario: sem `CHECK` para
+        reescrever, sem valor novo chegando a um APK que nao o desenha
+        (`response-property-enum-value-added`), e sem os oito lugares de espelho
+        que `ProfessionalKind` tem. Quem desenha nunca precisa conhecer a lista:
+        a leitura devolve `DirectoryService`, com o rotulo junto.
+
+        Codigo que o vocabulario nao tem e recusado com `400`
+        (`code: unknown_service`), e servico desativado nao pode ser ligado de
+        novo (`400`, `code: inactive_service`) -- o mesmo idioma de
+        `StoreItemTagSlugs`.
+
+    DirectoryService:
+      type: object
+      description: |
+        **UM servico, com o rotulo junto.** A resposta carrega `label` porque e
+        isso que permite acrescentar servico sem release de cliente nenhum: quem
+        desenha mostra o texto que chegou, em vez de procurar o codigo numa
+        tabela propria que envelheceria.
+      required: [code, label]
+      additionalProperties: false
+      properties:
+        code: { $ref: '#/components/schemas/DirectoryServiceCode' }
+        label:
+          type: string
+          minLength: 2
+          maxLength: 40
+          description: O rotulo do servico, como o painel e o aplicativo o escrevem. Vem de `ref_directory_services.label`.
+
+    DirectoryEntryServicesInput:
+      type: array
+      maxItems: 20
+      uniqueItems: true
+      description: |
+        Os servicos que a entrada **tambem oferece**, pelo codigo. **SUBSTITUI a
+        lista inteira** -- o idioma de `kinds` e de `images`: a lista que vem e a
+        lista que fica, e `[]` tira todos.
+
+        **E um EIXO SEPARADO da atividade** (decisao do cliente de 16/12/2026,
+        que recusou explicitamente transformar "leva e traz" em mais um valor de
+        `ProfessionalKind`): quem ja e clinica, pet shop ou banho e tosa marca
+        aqui o que tambem faz, e `kinds` nao muda.
+
+        O teto de 20 e folga de vocabulario e nao previsao: hoje ele tem um
+        valor so, e `uniqueItems` ja impede repetir o mesmo codigo.
+      items: { $ref: '#/components/schemas/DirectoryServiceCode' }
+
     AdminDirectoryEntryMissingField:
       type: string
       description: |
@@ -20568,8 +20742,13 @@ components:
         mudaria, sem pedido, quais entradas podem ir ao ar. Fica registrado
         aqui como pendente, e nao como resolvido.
 
-        Consequencia pratica, dita em voz alta: entrada com site e sem telefone
-        continua NAO publicavel.
+        **`instagram_url` TAMBEM NAO ENTRA**, pela mesma razao e com a mesma
+        honestidade: a coluna nasceu em 16/12/2026 e a regua nao mudou junto.
+        Nenhum dos quatro campos daquele dia entra aqui -- nem o horario, nem a
+        marcacao de WhatsApp (que nem canal novo e), nem a especie atendida.
+
+        Consequencia pratica, dita em voz alta: entrada com site, com perfil do
+        Instagram e sem telefone continua NAO publicavel.
       enum: [slug, city, state, phone_e164]
 
     AdminDirectoryEntryInput:
@@ -20733,6 +20912,43 @@ components:
         # `phone_e164`, e entrada com site e sem telefone segue nao publicavel.
         # Ver a nota naquele schema.
         site_url: { $ref: '#/components/schemas/DirectoryEntrySiteUrl' }
+        # ---------------------------------------------------------------
+        # OS QUATRO CAMPOS DE 16/12/2026, E O EIXO DOS SERVICOS
+        # ---------------------------------------------------------------
+        # Entram JUNTOS, numa mudanca unica de contrato, porque tocam o mesmo
+        # conjunto de schemas: separa-los seria cinco revisoes do mesmo arquivo.
+        #
+        # **NENHUM DELES ENTRA EM `AdminDirectoryEntryMissingField`.** A regua de
+        # publicacao nao mudou: `phone_e164` continua sendo o unico canal que ela
+        # cobra, e "site OU telefone" continua sendo a disjuncao que ninguem
+        # decidiu (ver a nota naquele schema, de 21/10/2026). Entrada com
+        # Instagram e sem telefone segue NAO publicavel, e isto esta dito em voz
+        # alta de proposito.
+        #
+        # **TODOS OPCIONAIS**, inclusive `species`: entrada que ninguem etiquetou
+        # continua sendo cadastrada, publicada e listada exatamente como antes.
+        phone_is_whatsapp:
+          type: boolean
+          default: false
+          description: |
+            **O telefone acima tambem recebe mensagem no WhatsApp.** Marcacao no
+            telefone que JA EXISTE, e nao um numero novo: foi a versao SIMPLES
+            que o cliente escolheu em 16/12/2026, e e por isso que nao ha
+            `whatsapp_e164` aqui. Duas colunas de telefone produziriam duas
+            verdades sobre o mesmo canal.
+
+            Ausente vale `false`, que e tambem o `DEFAULT` da coluna e o valor de
+            toda entrada que existia: ninguem declarou que aquele telefone recebe
+            mensagem, e assumir que recebe mandaria gente para uma conversa que
+            nao existe.
+
+            **`true` sem telefone e `400`** (`code: whatsapp_sem_telefone`): nao
+            ha "este telefone e WhatsApp" sem telefone, e o `CHECK`
+            `professionals_whatsapp_tem_telefone` e a rede embaixo da recusa.
+        opening_hours: { $ref: '#/components/schemas/DirectoryEntryOpeningHours' }
+        instagram_url: { $ref: '#/components/schemas/DirectoryEntryInstagramUrl' }
+        species: { $ref: '#/components/schemas/DirectoryEntrySpeciesSet' }
+        services: { $ref: '#/components/schemas/DirectoryEntryServicesInput' }
 
     AdminDirectoryEntryPatch:
       type: object
@@ -20811,6 +21027,54 @@ components:
             `null` **apaga** o site e ausente **nao mexe**, como os demais.
             Apagar o site nunca despublica a entrada: ele nao e canal cobrado
             pela publicacao.
+        # OS QUATRO DE 16/12/2026. `null` APAGA e ausente NAO MEXE nos dois de
+        # texto, como os demais. Apagar qualquer um deles nunca despublica a
+        # entrada: nenhum e canal cobrado pela publicacao.
+        phone_is_whatsapp:
+          type: boolean
+          description: |
+            **Nao aceita `null`**, como `slug`, `kind`, `display_name` e
+            `entity_kind`: a coluna e `NOT NULL` e "nenhuma marcacao" ja se diz
+            com `false`. Um segundo jeito de dizer a mesma coisa seria dois
+            caminhos para o painel errar.
+
+            **Marcar `true` numa entrada cujo telefone resultante e nulo e
+            `400`** (`code: whatsapp_sem_telefone`) -- inclusive quando e o mesmo
+            `PATCH` que manda `phone_e164: null`. Apagar o telefone **apaga a
+            marca junto**, e nao deixa a marca orfa: o servidor nao guarda "era
+            WhatsApp antes".
+        opening_hours:
+          oneOf:
+            - $ref: '#/components/schemas/DirectoryEntryOpeningHours'
+            - type: 'null'
+          description: '`null` **apaga** o horario e ausente **nao mexe**.'
+        instagram_url:
+          oneOf:
+            - $ref: '#/components/schemas/DirectoryEntryInstagramUrl'
+            - type: 'null'
+          description: '`null` **apaga** o perfil e ausente **nao mexe**.'
+        species:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Species' }
+          description: |
+            **SUBSTITUI o conjunto inteiro**, pelo idioma de `kinds` e de
+            `images`: a lista que vem e a lista que fica, e `[]` tira todas as
+            etiquetas. **Ausente NAO MEXE**, e e por isso que ela nao aceita
+            `null`: "tirar todas" ja se diz com `[]`.
+
+            **Sem `minItems`, ao contrario de `DirectoryEntrySpeciesSet`**, e a
+            diferenca e o unico motivo de este campo nao usar o schema comum: na
+            criacao omitir ja significa "nenhuma", e aqui omitir significa "nao
+            mexe" -- sem o vazio nao haveria como desetiquetar uma entrada.
+        services:
+          allOf:
+            - $ref: '#/components/schemas/DirectoryEntryServicesInput'
+          description: |
+            **SUBSTITUI a lista inteira**, e `[]` tira todos. Ausente nao mexe, e
+            por isso nao aceita `null`, pela mesma razao de `images` e de
+            `species`.
         status:
           allOf:
             - $ref: '#/components/schemas/DirectoryEntryStatus'
@@ -20833,8 +21097,9 @@ components:
         na tabela, o painel nao os escreve, e devolve-los faria uma tela de
         cadastro mostrar documento de terceiro sem nenhuma necessidade.
       required:
-        [slug, kind, kinds, entity_kind, display_name, images, status, verification, source,
-         claim_status, missing_to_publish, created_at, updated_at, version]
+        [slug, kind, kinds, entity_kind, display_name, images, phone_is_whatsapp, species,
+         services, status, verification, source, claim_status, missing_to_publish, created_at,
+         updated_at, version]
       properties:
         slug: { $ref: '#/components/schemas/Slug' }
         kind:
@@ -20866,6 +21131,41 @@ components:
         # estado normal. Sai CRU, exatamente como foi gravado: o painel reabre o
         # campo com o texto que foi aprovado na tela.
         site_url: { type: string, nullable: true }
+        # OS QUATRO DE 16/12/2026. Os dois de texto saem CRUS, como `site_url` e
+        # pela mesma razao: o painel reabre o campo com o texto aprovado na tela.
+        #
+        # OS TRES PRIMEIROS SAO `required` AQUI, e `site_url` nao e: esta
+        # resposta so e lida pelo PAINEL, que e recarregado a cada release, e
+        # `images` ja abriu esse precedente em 29/10. `false`, `[]` e `[]` sao
+        # estados com nome, e campo ausente faria a tela distinguir "nao tem
+        # etiqueta" de "esta resposta nao fala de etiqueta".
+        phone_is_whatsapp:
+          type: boolean
+          description: O telefone comercial tambem recebe mensagem no WhatsApp. `false` e o estado normal, e nunca ha marca sem telefone.
+        opening_hours: { type: string, nullable: true }
+        instagram_url: { type: string, nullable: true }
+        species:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Species' }
+          description: |
+            As especies atendidas. **Sempre presente**, e `[]` e o estado normal:
+            a entrada que ninguem etiquetou responde lista vazia, e nao campo
+            ausente.
+        services:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DirectoryService' }
+          description: |
+            Os servicos que a entrada tambem oferece, **na ordem de
+            `ref_directory_services.sort_order`**, com o rotulo junto. Sempre
+            presente; `[]` e o estado normal.
+
+            **Devolve o objeto e a escrita recebe so o codigo**, que e a
+            assimetria deliberada: quem desenha precisa do rotulo e quem escreve
+            ja escolheu numa lista.
         # A LOGO e a FOTO (cliente, 18/10/2026). Nulas quando a entrada nao tem,
         # e nulo e o estado normal. **Sem `upload_id` e sem `id` de imagem**: o
         # painel escreve por `logo_upload_id`/`photo_upload_id` e LE a URL da
@@ -21029,10 +21329,26 @@ components:
         **O SITE TAMBEM PASSOU A EXISTIR**, em 21/10/2026
         (`20261020000014`, decisao do cliente), e por isso `site_url` esta aqui
         -- a frase anterior o listava junto com os que "continuam sem coluna".
-        **E-mail, WhatsApp, redes sociais e horario continuam sem coluna e
-        continuam fora**, pela razao que valia para o site e deixou de valer:
-        declarar campo que ninguem pode preencher produz uma tela com linhas
-        vazias permanentes.
+
+        **WHATSAPP, HORARIO E INSTAGRAM GANHARAM COLUNA EM 16/12/2026**
+        (`20261216000001`, decisao do cliente), e esta frase substitui a
+        anterior, que os listava junto com os que "continuam sem coluna e
+        continuam fora". A razao daquela frase era boa e deixou de valer: ela
+        dizia que declarar campo que ninguem pode preencher produz uma tela com
+        linhas vazias permanentes, e agora o painel os preenche. Nos tres casos o
+        cliente escolheu a versao SIMPLES -- WhatsApp e marcacao no telefone que
+        ja existe e nao um numero novo (`phone_is_whatsapp`), horario e texto
+        livre de uma linha e nao estrutura por dia da semana, e Instagram e campo
+        de link completo e nao `@handle`.
+
+        Na mesma decisao entraram `species`, a especie atendida (etiqueta, **e
+        nao filtro**), e `services`, o **eixo novo** dos servicos que a entrada
+        tambem oferece -- o cliente recusou explicitamente transformar "leva e
+        traz" em mais uma atividade de `ProfessionalKind`.
+
+        **E-MAIL CONTINUA FORA**, e e o unico que sobrou daquela lista: nao ha
+        coluna, nao ha painel que a preencha, e `email` esta na lista de campos
+        proibidos de `src/tools/portao-contrato-publico.ts`.
 
         **Nao tem `id`, nao tem coordenada, nao tem quem convidou e nao tem
         quem e o titular** -- exatamente como o resumo, e pelos mesmos motivos
@@ -21088,6 +21404,84 @@ components:
             O formato e garantido na escrita (`DirectoryEntrySiteUrl`): sempre
             `https://`, nunca normalizado. Quem desenha pode abrir o valor como
             esta.
+        # -----------------------------------------------------------------
+        # OS QUATRO CAMPOS E O EIXO DE SERVICOS (cliente, 16/12/2026)
+        # -----------------------------------------------------------------
+        # **TODOS OPCIONAIS no schema, e a opcionalidade e deliberada e nao
+        # timidez**: o APK publicado le esta resposta e nao conhece nenhum deles.
+        # Campo novo em resposta e aditivo; exigi-lo nao seria. Mesma decisao de
+        # `site_url` e de `rating`.
+        #
+        # **SO NO DETALHE, e nunca em `DirectoryEntrySummary`.** O cartao de
+        # `Perto` responde "existe e fica perto"; a pagina responde "e ali, e eu
+        # vou", e horario, Instagram e etiqueta sao resposta da segunda pergunta.
+        # Alargar o cartao e decisao de produto que NAO foi tomada: o cliente
+        # pediu os campos no CADASTRO e disse que a especie e "so etiqueta por
+        # enquanto". As duas etiquetas custariam ainda uma agregacao por linha em
+        # ate vinte cartoes, e as tres colunas de `professionals` custariam zero
+        # -- mas um campo que nenhuma tela desenha nao e barato, e sim morto.
+        # Fica registrado aqui como PENDENTE, e nao como recusado: o dia em que
+        # houver desenho de cartao, a mudanca e aditiva como esta foi.
+        phone_is_whatsapp:
+          type: boolean
+          description: |
+            **O `phone_e164` acima tambem recebe mensagem no WhatsApp.** E a
+            marcacao do telefone que ja existe, e nao um segundo numero: foi a
+            versao SIMPLES que o cliente escolheu em 16/12/2026.
+
+            **Nunca vem `true` sem `phone_e164`**, e o `CHECK`
+            `professionals_whatsapp_tem_telefone` garante isso no banco. Ausente
+            quer dizer `false` para quem le: o APK publicado nao conhece o campo
+            e nao desenha acao nenhuma.
+        opening_hours:
+          type: string
+          nullable: true
+          description: |
+            O horario de funcionamento, em **uma linha de texto livre** -- "Seg a
+            Sex, 8h as 18h". Nulo quando a entidade nao informou, e nulo e o
+            estado normal. **Sem estrutura por dia da semana e sem feriado**: a
+            tela mostra a frase e nao calcula "aberto agora", que dependeria de
+            fuso, excecao e feriado que este campo nao carrega.
+        instagram_url:
+          type: string
+          format: uri
+          nullable: true
+          description: |
+            O perfil do Instagram, **a URL inteira e pronta para abrir** -- nunca
+            `@handle` (padrao do cliente de 17/10/2026). Nulo quando a entidade
+            nao informou.
+
+            Sai ao lado de `site_url` e pela mesma razao: e um canal que a
+            entidade publicou DE PROPOSITO para ser procurada (ADR-0011 secao 4),
+            e nao um dado pessoal que escapou. Como ele, **so pode existir porque
+            a operacao exige conta**. Sai CRU, como foi gravado.
+        species:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Species' }
+          description: |
+            As especies atendidas, **como ETIQUETA**. Lista vazia e estado
+            normal e quer dizer "ninguem etiquetou", que e diferente de "atende
+            todas": a tela nao escreve nada quando ela e vazia.
+
+            **Nao e filtro**: `listDirectoryEntries` nao ganhou parametro de
+            especie, por decisao do cliente ("so etiqueta por enquanto").
+        services:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DirectoryService' }
+          description: |
+            Os servicos que a entidade **tambem oferece** -- o eixo SEPARADO da
+            atividade, criado em 16/12/2026 porque o cliente recusou transformar
+            "leva e traz" em mais um valor de `ProfessionalKind`. Na ordem do
+            vocabulario; lista vazia e estado normal.
+
+            **Cada item traz `code` e `label`.** O rotulo vem do servidor de
+            proposito: e o que faz servico novo aparecer na pagina do local **sem
+            release de aplicativo**. Quem desenha mostra o `label` que chegou e
+            nunca precisa conhecer a lista de codigos.
         # -----------------------------------------------------------------
         # O ENDERECO COMERCIAL, e por que ele passou a sair em 21/10/2026
         # -----------------------------------------------------------------
@@ -21519,7 +21913,7 @@ components:
 
     StoreItemSummary:
       type: object
-      required: [slug, title, summary, category, target_url, partner, price_status]
+      required: [slug, title, category, target_url, partner, price_status]
       properties:
         slug:
           type: string
@@ -21527,17 +21921,43 @@ components:
         title: { type: string }
         summary:
           type: string
+          nullable: true
           description: |
             A descricao do produto, texto puro. **Pode ter quebra de linha** e
             **chega a 3000 caracteres** desde 17/10/2026, quando o campo do
             painel virou area de texto e o cliente alargou o teto (era 180). A
             quebra conta como caractere.
 
-            **Quem desenha precisa decidir o corte.** O cartao da vitrine do
-            app mostra os 500 primeiros caracteres, no ultimo espaco antes do
-            corte, com um botao para expandir no lugar; a quebra de linha e
-            preservada nos dois estados. Nada aqui garante uma linha so, nem um
-            tamanho que caiba num cartao.
+            **NULO E ESTADO NORMAL desde 16/12/2026**, e por isso este campo
+            saiu de `required`. O cliente tirou a obrigatoriedade da Descricao
+            no cadastro de produto, entao item PUBLICADO sem descricao passou a
+            existir: a publicacao nao a cobra mais, e o `CHECK
+            store_items_publicado_esta_completo` deixou de exigi-la (as outras
+            tres colunas continuam exigidas).
+
+            **Quem desenha precisa tratar a ausencia**, e nao so o texto
+            comprido. A tela de detalhe do app esconde a SECAO inteira (icone e
+            titulo junto) quando o campo vem nulo ou vazio; desenhar o
+            cabecalho sobre texto vazio deixa um titulo anunciando conteudo que
+            nao existe. Vazio e nulo pedem o mesmo tratamento: o painel grava
+            `null` no campo em branco, mas a massa publicada antes desta data
+            pode carregar `''`.
+
+            **A ORDEM EM QUE ISTO ENTROU NAO E ENFEITE.** O APK passou a
+            aceitar nulo ANTES de o servidor poder solta-lo, porque quem le a
+            vitrine e um `map` sobre todos os itens: um item sem descricao num
+            cliente que exigisse String derrubaria a LISTA INTEIRA da Loja, e
+            nao um cartao so. Cliente que leia este campo como obrigatorio
+            precisa ser atualizado antes de o servidor comecar a mandar nulo.
+
+            **Quem desenha precisa decidir o corte.** Nada aqui garante uma
+            linha so, nem um tamanho que caiba num cartao. **O cartao da
+            vitrine nao mostra este campo**: desde 17/10/2026 ele tem foto,
+            titulo e preco, e nada mais, por pedido do cliente. O corte de 500
+            caracteres com botao de expandir que esta descricao prometia ate
+            16/12/2026 nunca mais existiu na tela; ele sobrevive so em
+            `ItemDaLoja.trechoDoResumo`, que nenhuma tela chama. Quem desenhar
+            um cartao novo decide o corte de novo.
         category: { $ref: '#/components/schemas/StoreCategory' }
         category_label:
           type: string

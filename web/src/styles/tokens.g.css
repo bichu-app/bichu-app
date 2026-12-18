@@ -335,6 +335,24 @@
   --web-site-px-n170: -170px; /* web.site.px.n170 */
   --web-site-px-n180: -180px; /* web.site.px.n180 */
   --web-site-px-n200: -200px; /* web.site.px.n200 */
+  --app-cor-claro-pagina: var(--neutral-25); /* app.cor.claro.pagina */
+  --app-cor-claro-papel: var(--neutral-0); /* app.cor.claro.papel */
+  --app-cor-claro-suave: var(--web-site-cor-marfim); /* app.cor.claro.suave */
+  --app-cor-claro-sobre-estrutura: var(--web-site-cor-marfim); /* app.cor.claro.sobre-estrutura */
+  --app-cor-claro-linha: #E3D6C7; /* app.cor.claro.linha */
+  --app-cor-claro-barra: var(--raspberry-700); /* app.cor.claro.barra */
+  --app-cor-claro-sobre-barra: var(--web-site-cor-marfim); /* app.cor.claro.sobre-barra */
+  --app-cor-claro-fundo-da-cena: var(--web-site-cor-marfim); /* app.cor.claro.fundo-da-cena */
+  --app-cor-claro-snackbar: var(--raspberry-800); /* app.cor.claro.snackbar */
+  --app-cor-escuro-pagina: var(--bark-900); /* app.cor.escuro.pagina */
+  --app-cor-escuro-papel: var(--bark-800); /* app.cor.escuro.papel */
+  --app-cor-escuro-suave: var(--bark-700); /* app.cor.escuro.suave */
+  --app-cor-escuro-sobre-estrutura: var(--bark-900); /* app.cor.escuro.sobre-estrutura */
+  --app-cor-escuro-linha: var(--bark-600); /* app.cor.escuro.linha */
+  --app-cor-escuro-barra: var(--raspberry-800); /* app.cor.escuro.barra */
+  --app-cor-escuro-sobre-barra: var(--web-site-cor-marfim); /* app.cor.escuro.sobre-barra */
+  --app-cor-escuro-fundo-da-cena: var(--web-site-cor-marfim); /* app.cor.escuro.fundo-da-cena */
+  --app-cor-escuro-snackbar: var(--raspberry-800); /* app.cor.escuro.snackbar */
 }
 
 /* Tema escuro: so nas paginas que pedem (data-tema="automatico"). */

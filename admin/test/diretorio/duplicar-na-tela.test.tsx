@@ -55,6 +55,13 @@ const FONTE: Esquemas['AdminDirectoryEntry'] = {
   // arquivo mede e a FIACAO de duplicar, e a regra do que a copia leva tem
   // arquivo proprio (`duplicar.test.ts`), onde a fonte tem galeria.
   images: [],
+  // OS CAMPOS DE 16/12/2026, `required` na resposta pela mesma razao da
+  // galeria. Nos estados normais aqui: este arquivo mede a FIACAO de duplicar,
+  // e o que a copia leva dos dois eixos tem arquivo proprio
+  // (`duplicar.test.ts`), onde a fonte traz os dois preenchidos.
+  phone_is_whatsapp: false,
+  species: [],
+  services: [],
   verification: { level: 'document_verified', evidence_kinds: ['cnpj'] },
   source: 'import',
   claim_status: 'claimed',

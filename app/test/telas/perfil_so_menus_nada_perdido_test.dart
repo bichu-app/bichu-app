@@ -10,7 +10,7 @@
 // Um botao de contorno de largura total e visivel; um item de menu e uma linha
 // entre outras linhas, e a diferenca entre "virou item" e "sumiu" e invisivel
 // em `git diff` quando o diff mexe em cem linhas de uma vez. Pior: um teste que
-// so conferisse `find.text('Escanear uma tag')` ficaria **verde com a linha
+// so conferisse `find.text('Ler o QR de um tutor')` ficaria **verde com a linha
 // morta** -- texto na tela nao e caminho. Foi o defeito da noite de 21/09,
 // quatro widgets anunciados como botao sem `onTap`.
 //
@@ -90,8 +90,15 @@ const List<Porta> inventario = <Porta>[
         'sem `onTap` e sem destino nenhum',
     depois: 'item de menu `Meus dados`, que abre `TelaDadosPessoais`',
   ),
+  // **O ROTULO MUDOU EM 16/12/2026, e a rota NAO.** Era `Escanear uma tag`, e
+  // o `antes`/`depois` desta linha descreve a mudanca de FORMA de 27.5.6 (botao
+  // de largura total -> item de menu), que continua valendo. O que mudou agora
+  // e o PROPOSITO do destino: a plaquinha virou NFC e nao se le mais por
+  // camera, e o leitor que ficou resolve QR de CONVITE entre tutores. A linha
+  // segue no inventario, com o nome novo, porque o caminho que ela guarda --
+  // `Perfil` -> `Rotas.escanear` -> leitor -- e o mesmo.
   (
-    acao: 'Escanear uma tag',
+    acao: 'Ler o QR de um tutor',
     antes: 'um `BotaoSecundario` de largura total',
     depois: 'item de menu, com a MESMA rota (`Rotas.escanear`)',
   ),
@@ -137,7 +144,16 @@ const String _idDoPet = '3f1d7a9e-0000-7000-8000-000000000001';
 ///
 /// 404 no resto de proposito: uma chamada nao prevista precisa falhar alto, e
 /// nao passar por acidente.
-Future<http.Response> _servidor(http.Request req) async {
+///
+/// O `email_verified` do `/v1/me` ACOMPANHA o do deposito (16/12/2026): desde
+/// `ReleituraDoCadastro`, o app rele `/me` na arrancada, e um servidor que
+/// responde `true` para uma sessao montada como nao confirmada apagaria a faixa
+/// antes de a assercao olhar para ela. A divergencia nunca foi o caso medido
+/// aqui; ela era so a resposta de um servidor falso que ninguem relia.
+Future<http.Response> _servidor(
+  http.Request req, {
+  bool emailVerificado = true,
+}) async {
   if (req.url.path == '/v1/pets' && req.method == 'GET') {
     return json200(<String, dynamic>{
       'items': <Map<String, dynamic>>[
@@ -152,7 +168,7 @@ Future<http.Response> _servidor(http.Request req) async {
     return json200(<String, dynamic>{
       'id': 'u-1',
       'email': 'marina@exemplo.com.br',
-      'email_verified': true,
+      'email_verified': emailVerificado,
       'display_name': 'Marina',
       'phone_e164': '+5511987654321',
       'pending_profile_fields': <String>[],
@@ -168,7 +184,7 @@ Future<void> _abrirOPerfil(
 }) async {
   await abrirOApp(
     tester,
-    rede: _servidor,
+    rede: (req) => _servidor(req, emailVerificado: emailVerificado),
     deposito: depositoLogado(emailVerificado: emailVerificado),
   );
   await irParaAConta(tester);
@@ -286,23 +302,39 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('`Escanear uma tag` chega ao MESMO leitor', (tester) async {
+    testWidgets('`Ler o QR de um tutor` chega ao MESMO leitor', (tester) async {
       final handle = tester.ensureSemantics();
       await _abrirOPerfil(tester);
 
       exigirControleVivo(
         tester,
-        'Escanear uma tag',
-        acao: 'Escanear uma tag',
+        'Ler o QR de um tutor',
+        acao: 'Ler o QR de um tutor',
       );
 
-      await tocar(tester, find.widgetWithText(ItemDeMenu, 'Escanear uma tag'));
+      // **ROLA ATE O ITEM ANTES DE TOCAR, desde 16/12/2026.** `Escanear uma
+      // tag` nascia construido; `Ler o QR de um tutor` e mais largo, quebra em
+      // duas linhas no aparelho de 390 dp e empurra a si mesmo para baixo da
+      // dobra. O no de SEMANTICA existe de qualquer jeito -- e por isso que a
+      // afirmacao acima aprova --, mas `tocar` precisa de `Element`, e sem a
+      // rolagem ele estourava com `Bad state: No element`, que e uma falha que
+      // parece ausencia e nao e.
+      final porta = find.widgetWithText(ItemDeMenu, 'Ler o QR de um tutor');
+      await tester.scrollUntilVisible(
+        porta,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tocar(tester, porta);
       expect(
         find.byType(TelaLeitorDeQr),
         findsOneWidget,
         reason: 'REPROVA: a porta de conta do leitor (UX 27.5.6) deixou de '
-            'chegar ao leitor depois de virar item de menu. Ela e a segunda '
-            'porta do caminho mais critico do produto.',
+            'chegar ao leitor depois de virar item de menu. **E desde '
+            '16/12/2026 ela e a UNICA porta dele**: a acao flutuante de `Pets` '
+            'saiu com o leitor de plaquinha, e esta linha ficou sozinha no '
+            'caminho entre a pessoa e o leitor de convite.',
       );
       handle.dispose();
     });
@@ -515,8 +547,8 @@ void main() {
           home: Scaffold(
             body: Semantics(
               container: true,
-              label: 'Escanear uma tag',
-              child: const Text('Escanear uma tag'),
+              label: 'Ler o QR de um tutor',
+              child: const Text('Ler o QR de um tutor'),
             ),
           ),
         ),
@@ -527,8 +559,8 @@ void main() {
       try {
         exigirControleVivo(
           tester,
-          'Escanear uma tag',
-          acao: 'Escanear uma tag',
+          'Ler o QR de um tutor',
+          acao: 'Ler o QR de um tutor',
         );
       } on TestFailure catch (falha) {
         reprovou = falha;

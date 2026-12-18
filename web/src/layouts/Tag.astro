@@ -18,8 +18,9 @@ import '../estilos/tag.css';
 
 import RodapeAchador from '../componentes/RodapeAchador.astro';
 import logotipo from '../assets/marca/logo-horizontal.svg';
-import favicon from '../assets/marca/simbolo-reduzido.svg?url';
+import IconesDoSite from '../componentes/IconesDoSite.astro';
 import { MARCA, NAVEGACAO } from '../conteudo/comum.ts';
+import ValidacaoPtBr from '../componentes/ValidacaoPtBr.astro';
 
 interface Props {
   titulo: string;
@@ -36,7 +37,7 @@ const tituloCompleto = `${titulo} · ${MARCA.nome}`;
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <IconesDoSite />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={MARCA.nome} />
     <meta property="og:locale" content="pt_BR" />
@@ -55,5 +56,6 @@ const tituloCompleto = `${titulo} · ${MARCA.nome}`;
     </main>
     <slot name="acao" />
     <RodapeAchador />
+    <ValidacaoPtBr />
   </body>
 </html>

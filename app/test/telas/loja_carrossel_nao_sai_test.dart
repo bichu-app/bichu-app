@@ -144,6 +144,13 @@ void main() {
 
         // No TITULO, e nao no carrossel nem no botao: o titulo e area do
         // cartao, e e o `InkWell` do cartao que responde por ela.
+        //
+        // VISUAL DE 17/12/2026: com o visual novo o titulo nasce em y = 542,
+        // debaixo da barra de baixo (que comeca em 528 numa janela de 600).
+        // O toque caia na barra e errava em silencio. A pessoa rola ate o
+        // titulo; o caso tambem.
+        await tester.ensureVisible(find.text('Bola Pop'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Bola Pop'));
         await tester.pumpAndSettle();
 

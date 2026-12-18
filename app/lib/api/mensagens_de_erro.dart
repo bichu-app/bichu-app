@@ -122,44 +122,32 @@ abstract final class MensagensDeErro {
   /// A saida comum as quatro telas de falha do codigo da tag (UX 12.4).
   static const String registrarAchado = 'Registrar que achei um pet';
 
+  // ======================================================================
+  // OS TEXTOS DO CODIGO DIGITADO SAIRAM EM 16/12/2026
+  // ======================================================================
+  //
+  // Decisao do cliente: *"nao tem mais qrcode e nem codigo para ele digitar"*.
+  // Com o campo de 16 simbolos sairam `digiteOCodigo`,
+  // `codigoComTamanhoDiferente`, `codigoComCaractereDeFora`, `digitarDeNovo`,
+  // `ajudaDoCampoDeCodigo` e `codigoNaoEncontradoDigitado`: todos eram
+  // conferencia local de um campo que nao existe mais, ou a variante de 404
+  // para quem digitou.
+  //
+  // **AS DUAS CONSTANTES ABAIXO FICARAM, e elas nao sao resto.** Os dois tipos
+  // de problema (`tag-code-malformed` e `tag-code-not-found`) continuam no
+  // contrato, `MensagensDeErro.de` e um switch EXAUSTIVO sobre `ProblemTipo`, e
+  // o portao de conformidade cobra que cada valor do enum aponte para a spec.
+  // O que mudou foi o TEXTO: nenhuma das duas manda mais olhar embaixo do QR.
+
   /// `tag-code-malformed`, 400 (UX 12.6).
   static const String codigoMalformado =
-      'Confira o código. Parece que faltou alguma coisa, ou entrou um '
-      'caractere a mais. O código está impresso embaixo do QR, na plaquinha.';
+      'Confira o endereço da plaquinha. Parece que faltou alguma coisa, ou '
+      'entrou um caractere a mais.';
 
   /// `tag-code-not-found`, 404 (UX 12.6).
   static const String codigoNaoEncontrado =
       'Esse código não é de nenhuma tag do Bichu. Confira se a plaquinha é do '
       'Bichu.';
-
-  /// `tag-code-not-found`, 404, **quando o codigo veio do campo de digitacao**
-  /// (BICHUS-153).
-  static const String codigoNaoEncontradoDigitado =
-      'Esse código não é de nenhuma tag do Bichu. Confira se algum caractere '
-      'saiu trocado, ou registre o achado sem o código.';
-
-  /// O campo do codigo vazio, no toque em `Continuar` (UX secao 13: o requisito
-  /// e dito antes do erro, e o toque que nao faz nada e o erro que nao se diz).
-  static const String digiteOCodigo = 'Digite o código.';
-
-  /// O codigo digitado nao tem 16 simbolos, conferido **no app** antes da
-  /// chamada.
-  static String codigoComTamanhoDiferente(int digitados) =>
-      'O código tem 16 caracteres. Você digitou $digitados.';
-
-  /// O codigo digitado tem caractere que o codigo nao usa (na pratica `U`),
-  /// conferido **no app** antes da chamada.
-  static const String codigoComCaractereDeFora =
-      'Confira o código. Tem um caractere que a plaquinha não usa.';
-
-  /// A saida que devolve o foco ao campo **com o que foi digitado** (UX 12.4).
-  static const String digitarDeNovo = 'Digitar de novo';
-
-  /// A ajuda do campo de digitacao do codigo (UX 12.4).
-  static const String ajudaDoCampoDeCodigo =
-      'São 16 caracteres, em quatro grupos de quatro. Pode digitar com ou sem '
-      'hífen, em maiúscula ou minúscula. Se confundir I com 1 ou O com 0, a '
-      'gente entende.';
 
   /// A saida das quatro recusas de canal nao verificado.
   static const String confirmarMeuEmail = 'Confirmar meu e-mail';
@@ -198,7 +186,6 @@ abstract final class MensagensDeErro {
   static MensagemDeErro de(
     FalhaDeChamada falha, {
     bool podeEnfileirar = false,
-    bool codigoDigitado = false,
     AcaoEmCurso? acaoEmCurso,
     EscopoDeReautenticacao? escopoDeSenha,
   }) {
@@ -211,7 +198,7 @@ abstract final class MensagensDeErro {
           acao: tentarDeNovo,
         ),
       FalhaDaApi(:final problem) =>
-          _daApi(problem, codigoDigitado, acaoEmCurso, escopoDeSenha),
+          _daApi(problem, acaoEmCurso, escopoDeSenha),
       FalhaDeEnderecoRecusado() => const MensagemDeErro(
           texto: servidorFora,
           acao: tentarDeNovo,
@@ -219,9 +206,12 @@ abstract final class MensagensDeErro {
     };
   }
 
+  // `codigoDigitado` SAIU DESTA ASSINATURA EM 16/12/2026, com o campo de
+  // digitar o codigo da tag: ele existia para trocar o texto do 404 quando o
+  // codigo vinha do teclado em vez da camera, e nao ha mais teclado nem camera
+  // lendo plaquinha.
   static MensagemDeErro _daApi(
     Problem problem, [
-    bool codigoDigitado = false,
     AcaoEmCurso? acaoEmCurso,
     EscopoDeReautenticacao? escopoDeSenha,
   ]) {
@@ -302,10 +292,8 @@ abstract final class MensagensDeErro {
           acao: registrarAchado,
           proximaAcao: ProximaAcao.registrarAchadoAvulso,
         ),
-      ProblemTipo.codigoDeTagNaoEncontrado => MensagemDeErro(
-          texto: codigoDigitado
-              ? codigoNaoEncontradoDigitado
-              : codigoNaoEncontrado,
+      ProblemTipo.codigoDeTagNaoEncontrado => const MensagemDeErro(
+          texto: codigoNaoEncontrado,
           acao: registrarAchado,
           proximaAcao: ProximaAcao.registrarAchadoAvulso,
         ),

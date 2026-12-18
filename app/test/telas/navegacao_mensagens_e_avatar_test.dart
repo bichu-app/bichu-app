@@ -204,9 +204,17 @@ void main() {
             'cadastrar um pet.',
       );
 
+      // **`Escanear uma tag` VIROU `Ler o QR de um tutor` EM 16/12/2026.** Nao
+      // e so rotulo: o destino mudou de proposito. A decisao do cliente deste
+      // dia tirou o leitor de PLAQUINHA do app -- ela virou NFC, e encostar o
+      // celular nela abre a pagina no navegador -- e o leitor de camera que
+      // sobrou resolve QR de CONVITE entre tutores, que e a porta que ele pediu
+      // para ficar *"no perfil/pet"*. A tela da conta e onde ela mora, perto do
+      // convite, e por isso este caso continua sendo o que mede que ela nao se
+      // perdeu.
       for (final rotulo in <String>[
         'Meus dados',
-        'Escanear uma tag',
+        'Ler o QR de um tutor',
         'Sair da conta',
       ]) {
         // **ROLA ATE O ITEM, e a rolagem e parte da prova.**
@@ -859,6 +867,30 @@ void main() {
       // **A bancada mudou e a afirmacao nao:** sem gatilho na barra, o caso
       // monta `GavetaDeSecoes` direto. Medir pela porta exigiria repor a porta
       // que o cliente mandou esconder.
+      //
+      // =====================================================================
+      // E EM 16/12/2026 A AFIRMACAO VIROU O CONTRARIO DELA MESMA
+      // =====================================================================
+      //
+      // O grupo GLOBAL ficou VAZIO. Ele tinha um destino so, `Escanear uma
+      // tag`, e ele era global por duas razoes que a decisao do cliente deste
+      // dia derrubou de uma vez: ler a plaquinha de um bicho na rua fazia
+      // sentido em qualquer secao, e nao exigia conta. A plaquinha virou NFC
+      // (encosta o celular, abre no navegador) e o leitor que ficou resolve
+      // convite de conexao entre tutores, que exige sessao dos dois lados e
+      // cuja porta o cliente pos no perfil.
+      //
+      // Entao a secao sem submenu proprio abre VAZIA, e **este caso passou a
+      // medir exatamente isso**, com a objecao escrita por extenso no lugar da
+      // assercao que ela sustentava. Nao foi apagado porque ele e o unico
+      // lugar do repositorio que guarda a objecao: **quem for reinstalar o
+      // `drawer:` precisa ler esta medida antes.** Ou escolhe um global novo,
+      // ou so devolve a gaveta as secoes que tem conteudo proprio.
+      //
+      // **ISSO NAO CHEGA A NINGUEM HOJE**, e e por isso que nao e defeito: a
+      // casca nao monta `drawer:` desde 19/10, e a AUSENCIA dele e medida em
+      // `casca_de_cinco_secoes_test.dart`. E essa ausencia que separa "uma
+      // objecao registrada" de "uma cortina preta na mao do usuario".
       final semSubmenu = CascaComAbas.visiveisEm(CascaComAbas.configuracao)
           .where((d) => d.ehRamo)
           .where((d) => RegistroDeSubDestinos.itensDe(d.rota).isEmpty)
@@ -889,24 +921,23 @@ void main() {
 
         expect(
           find.byType(ItemDaGaveta),
-          findsWidgets,
-          reason: 'REPROVA: a gaveta de "${secao.rotulo}" abriu VAZIA. Uma '
-              'cortina que escurece a tela para nao oferecer nada e pior que '
-              'gaveta nenhuma: e o que os destinos globais existem para '
-              'impedir, e e isso que faz a REINSTALACAO dela defensavel.',
+          findsNothing,
+          reason: 'REPROVA: a gaveta de "${secao.rotulo}" pinta item, e nem a '
+              'secao tem sub-destino proprio nem o grupo global tem conteudo '
+              'desde 16/12/2026. Ou alguem repos um global sem registrar a '
+              'decisao, ou a secao ganhou atalho proprio e saiu da lista que '
+              'este caso percorre.',
         );
-        for (final global in RegistroDeSubDestinos.globais) {
-          expect(
-            find.descendant(
-              of: find.byType(Drawer),
-              matching: find.text(global.rotulo),
-            ),
-            findsOneWidget,
-            reason: 'REPROVA: "${global.rotulo}" nao esta na gaveta de '
-                '"${secao.rotulo}". Os destinos globais sao o conteudo que '
-                'torna a gaveta fixa defensavel.',
-          );
-        }
+        expect(
+          RegistroDeSubDestinos.globais,
+          isEmpty,
+          reason: 'REPROVA: o grupo global voltou a ter conteudo '
+              '(${RegistroDeSubDestinos.globais.map((g) => g.rotulo).join(', ')}) '
+              'e a medida acima ficou desatualizada. Se isso e de proposito, '
+              'a gaveta volta a ser defensavel e as duas medidas deste caso '
+              'tem de virar `findsWidgets` de novo -- mas a decisao de 19/10, '
+              'que OCULTOU a gaveta, continua valendo por conta propria.',
+        );
       }
     });
 

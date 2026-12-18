@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../analytics/na_tela.dart';
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 
 /// Os dois pesos de mensagem que a tela pode mostrar.
@@ -78,8 +79,10 @@ class _FaixaDeAvisoState extends State<FaixaDeAviso> {
     final erro = widget.peso == PesoDaFaixa.erro;
 
     final corDoTexto = erro ? cores.error : cores.textPrimary;
-    final fundo = erro ? cores.errorContainer : cores.warningContainer;
-    final borda = erro ? cores.error : cores.outline;
+    // O aviso informativo e uma faixa suave (`primaryContainer`), sem linha.
+    // O de erro fica no fundo suave de erro, com icone e texto na cor de
+    // erro, e a acao vira o botao secundario do sistema, na largura da faixa.
+    final fundo = erro ? cores.errorContainer : cores.primaryContainer;
 
     return Semantics(
       liveRegion: true,
@@ -90,12 +93,13 @@ class _FaixaDeAvisoState extends State<FaixaDeAviso> {
         decoration: BoxDecoration(
           color: fundo,
           borderRadius: BorderRadius.circular(BichuRaio.lg),
-          border: Border.all(
-            color: borda,
-            width: erro ? BichuBorda.medium : BichuBorda.hairline,
-          ),
+          border: Border.all(color: fundo, width: BichuBorda.hairline),
         ),
+        // A faixa tem a altura do que diz. Sem o `min`, a faixa posta direto
+        // no corpo da tela (lista que falhou) esticava o fundo de erro ate a
+        // barra de baixo.
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(
@@ -121,14 +125,33 @@ class _FaixaDeAvisoState extends State<FaixaDeAviso> {
             if (widget.rotuloDaAcao != null &&
                 widget.aoTocarNaAcao != null) ...<Widget>[
               if (widget.texto.isNotEmpty)
-                const SizedBox(height: BichuEspaco.e2),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: widget.aoTocarNaAcao,
-                  child: Text(widget.rotuloDaAcao!),
+                SizedBox(height: erro ? BichuEspaco.e3 : 0),
+              if (erro)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: widget.aoTocarNaAcao,
+                    child: Text(widget.rotuloDaAcao!),
+                  ),
+                )
+              else
+                // A acao do aviso informativo alinha com o TEXTO da faixa
+                // (depois do icone de 24 e do respiro), sem o recuo proprio
+                // do `TextButton`.
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: widget.texto.isEmpty
+                        ? 0
+                        : BichuEspaco.e6 + BichuEspaco.e3,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SistemaVisual.acaoCompacta(
+                      rotulo: widget.rotuloDaAcao!,
+                      aoTocar: widget.aoTocarNaAcao,
+                    ),
+                  ),
                 ),
-              ),
             ],
           ],
         ),

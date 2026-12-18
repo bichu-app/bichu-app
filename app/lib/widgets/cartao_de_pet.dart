@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/modelos_pet.dart';
 import '../theme/bichu_colors.dart';
+import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'moldura.dart';
 
@@ -20,7 +21,7 @@ class CartaoDePet extends StatelessWidget {
   final VoidCallback? aoTocar;
 
   /// O convite de plaquinha do criterio 4 da BICHUS-62.
-  static const String convitePlaquinha = 'Ainda sem plaquinha com QR.';
+  static const String convitePlaquinha = 'Ainda sem plaquinha na coleira.';
 
   /// A TERCEIRA POSICAO do aviso persistente de cadastro (BICHUS-75, criterio
   /// 2): "no cartao de cada pet ele aparece como uma linha discreta".
@@ -64,16 +65,16 @@ class CartaoDePet extends StatelessWidget {
       onTap: aoTocar,
       label: rotuloAcessivelDe(pet, linhaDeAviso: linhaDeAviso),
       excludeSemantics: true,
-      child: ClipRRect(
+      child: SistemaVisual.de(context).sombraDeCartao(ClipRRect(
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.surface,
             border: Border.all(
               color: cores.outline,
               width: BichuBorda.hairline,
             ),
-          ),
+          ), semSombra: true),
           child: Stack(
             children: <Widget>[
               InkWell(
@@ -138,7 +139,7 @@ class CartaoDePet extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -181,25 +182,32 @@ class _SeloPerdido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         vertical: BichuEspaco.e1,
         horizontal: BichuEspaco.e2,
       ),
+      // O selo "Perdido" e UM so no app, o do cartao da lista de perdidos:
+      // pastilha de carmim suave com tinta carmim.
       decoration: BoxDecoration(
-        color: cores.urgency,
-        borderRadius: BorderRadius.circular(BichuRaio.sm),
+        color: SistemaVisual.de(context).carmimSuave,
+        borderRadius: BorderRadius.circular(BichuRaio.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.search, size: 16, color: cores.onUrgency),
+          Icon(
+            Icons.search,
+            size: 16,
+            color: SistemaVisual.de(context).sobreCarmimSuave,
+          ),
           const SizedBox(width: BichuEspaco.e1),
           Text(
             'PERDIDO',
-            style: textos.labelSmall?.copyWith(color: cores.onUrgency),
+            style: textos.labelSmall?.copyWith(
+              color: SistemaVisual.de(context).sobreCarmimSuave,
+            ),
           ),
         ],
       ),

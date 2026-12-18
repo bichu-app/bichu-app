@@ -1,7 +1,9 @@
 ---
-// Os dois selos das lojas (cliente, 02/11/2026). Sem link enquanto o app nao
-// esta publicado, e por isso FIGURA e nao acao: <a> sem destino ou <button> sem
-// efeito produzem clique morto. Nada aqui recebe foco nem cursor de ponteiro.
+// Os dois selos das lojas (cliente, 02/11/2026). O destino de cada um vem de
+// `LOJAS` (`../conteudo/comum.ts`), o unico lugar do endereco: selo com
+// endereco e link para a loja (Google Play, desde 18/12/2026, com o app
+// publicado); selo sem endereco continua FIGURA, porque `<a>` sem destino ou
+// `<button>` sem efeito produzem clique morto (App Store, sem app la).
 //
 // A ARTE E A OFICIAL DAS DUAS LOJAS, desde 28/11/2026, e entra INTACTA: os
 // arquivos de `../assets/lojas/` saem por `<img>` como vieram, sem passar pelo
@@ -30,9 +32,10 @@ const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
 <ul class="lojas" aria-label={LOJAS.rotuloDoGrupo}>
   {LOJAS.itens.map((loja) => {
     const arte = ARTES[loja.chave];
+    const selo = <img class={`loja__selo loja__selo--${loja.chave}`} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />;
     return (
       <li class="loja">
-        <img class={`loja__selo loja__selo--${loja.chave}`} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />
+        {loja.url ? <a class="loja__link" href={loja.url} rel="noopener">{selo}</a> : selo}
       </li>
     );
   })}

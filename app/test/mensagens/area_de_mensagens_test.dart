@@ -299,7 +299,7 @@ Future<void> abrirAMensagens(
 
 /// ROLA ATE O FIM da lista, que e o que pede a pagina seguinte.
 ///
-/// **No `ListView`, e nunca em `Scrollable.first`.** Medido: o campo de busca
+/// **Na lista, e nunca em `Scrollable.first`.** Medido: o campo de busca
 /// tem um `Scrollable` proprio dentro dele (o `EditableText`), ele vem ANTES
 /// da lista na arvore, e o gesto ia para ele -- a lista nao rolava, a pagina
 /// seguinte nao era pedida, e a isca reprovava como se a tela estivesse errada.
@@ -310,8 +310,16 @@ Future<void> abrirAMensagens(
 ///
 /// Num lugar so porque quatro iscas precisam do mesmo gesto: duas copias
 /// divergiriam no dia em que a folga do gatilho mudasse.
+///
+/// VISUAL DE 17/12/2026: a lista de conversas virou um `CustomScrollView`
+/// (o cartao branco e um `DecoratedSliver` por tras de um `SliverList`), e o
+/// gesto vai para ele, e nao mais para um `ListView`.
 Future<void> rolarAteOFim(WidgetTester tester) async {
-  await tester.fling(find.byType(ListView), const Offset(0, -3000), 4000);
+  await tester.fling(
+    find.byType(CustomScrollView),
+    const Offset(0, -3000),
+    4000,
+  );
   await tester.pumpAndSettle();
 }
 

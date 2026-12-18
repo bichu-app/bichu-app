@@ -1,5 +1,5 @@
 {
-  "$description": "Os 92 pares de contraste do paragrafo 7 de docs/06-design-system.md. Os 6 ultimos entraram em 04/11/2026: a tinta de SUCESSO medida contra as tres superficies de cada tema. Ela ja era pintada como tinta de icone e de texto de estado em `widgets/selo_de_validado.dart`, `widgets/trilha_de_convites.dart` e mais quatro sitios, e nao tinha par nenhum sobre superficie -- so sobre o container dela. Na mesma data entrou $nunca_frente, que faz a AUSENCIA de um papel na frente ser cobrada em vez de so acontecer. Eram 86, e os 16 anteriores entraram em 21/09/2026 com o conjunto `Icone de pet` (BICHUS-144): duas tintas e so duas, `text-secondary` no estado padrao e `primary` no selecionado, medidas contra as tres superficies e o primary-container de cada tema. Eram 70. Medidos em 17/09/2026 sobre a Framboesa e REMEDIDOS em 21/09/2026 sobre o Carmim #9E0B3A, a semente que o cliente escolheu na secao 21. Dezenove dos 70 mudaram de valor; nenhum mudou de veredito, e os tres pares criticos da tinta sobre superficie subiram (7,06 -> 7,39 no pior deles). A lista vive aqui, ao lado dos tokens, e NAO no codigo do verificador (paragrafo 18.2.2, item 3). Quem recalcula: test/a11y/contraste_tokens_test.dart.",
+  "$description": "Os 124 pares de contraste. Os 32 ultimos entraram em 17/12/2026 com o visual do app aprovado pelo cliente naquele dia: sao as cores que o app PINTA e que nao sao papeis do paragrafo 7 (a pagina, o papel, o fundo suave, a linha quente, a barra de topo carmim e o snackbar do grupo `app` de tokens.json), 16 por tema, com ids `app-claro/` e `app-escuro/`. O escuro do app nao vai ao aparelho (decisao do cliente de 18/12/2026: o app e so claro); os pares dele medem o tema que continua no codigo, desligado, e que o portao de test/a11y ainda monta. Os 92 anteriores sao os do paragrafo 7 de docs/06-design-system.md. Os 6 ultimos deles entraram em 04/11/2026: a tinta de SUCESSO medida contra as tres superficies de cada tema. Ela ja era pintada como tinta de icone e de texto de estado em `widgets/selo_de_validado.dart`, `widgets/trilha_de_convites.dart` e mais quatro sitios, e nao tinha par nenhum sobre superficie -- so sobre o container dela. Na mesma data entrou $nunca_frente, que faz a AUSENCIA de um papel na frente ser cobrada em vez de so acontecer. Eram 86, e os 16 anteriores entraram em 21/09/2026 com o conjunto `Icone de pet` (BICHUS-144): duas tintas e so duas, `text-secondary` no estado padrao e `primary` no selecionado, medidas contra as tres superficies e o primary-container de cada tema. Eram 70. Medidos em 17/09/2026 sobre a Framboesa e REMEDIDOS em 21/09/2026 sobre o Carmim #9E0B3A, a semente que o cliente escolheu na secao 21. Dezenove dos 70 mudaram de valor; nenhum mudou de veredito, e os tres pares criticos da tinta sobre superficie subiram (7,06 -> 7,39 no pior deles). A lista vive aqui, ao lado dos tokens, e NAO no codigo do verificador (paragrafo 18.2.2, item 3). Quem recalcula: test/a11y/contraste_tokens_test.dart.",
   "$contrato": {
     "formula": "WCAG 2.1 luminancia relativa, (L1 + 0.05) / (L2 + 0.05), com linearizacao sRGB. L = 0.2126*R + 0.7152*G + 0.0722*B sobre os canais linearizados.",
     "frente_e_fundo": "Referencia DTCG a um token de design/tokens.json, entre chaves. Cor com alfa nao entra nesta lista: contraste se mede sobre a cor composta, e o scrim nao carrega texto.",
@@ -1038,6 +1038,346 @@
       "veredito": "passa",
       "nota": "Icone de pet no estado selecionado, pintado com `primary`. Duas tintas e so duas no conjunto inteiro: `text-secondary` no padrao e `primary` no selecionado. Objeto grafico: piso de 3:1 pelo SC 1.4.11.",
       "norma": "1.4.11"
+    },
+    {
+      "id": "app-claro/corpo-sobre-pagina",
+      "tema": "claro",
+      "uso": "App: texto de corpo / pagina",
+      "frente": "{cor.claro.text-primary}",
+      "fundo": "{app.cor.claro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 16.47,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/corpo-sobre-papel",
+      "tema": "claro",
+      "uso": "App: texto de corpo / papel (cartao, campo, barra de baixo)",
+      "frente": "{cor.claro.text-primary}",
+      "fundo": "{app.cor.claro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 17.21,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/corpo-sobre-suave",
+      "tema": "claro",
+      "uso": "App: texto de corpo / fundo suave (aviso informativo, primary-container do app)",
+      "frente": "{cor.claro.text-primary}",
+      "fundo": "{app.cor.claro.suave}",
+      "piso": 7.0,
+      "razao_esperada": 16.16,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/secundario-sobre-pagina",
+      "tema": "claro",
+      "uso": "App: texto secundario / pagina",
+      "frente": "{cor.claro.text-secondary}",
+      "fundo": "{app.cor.claro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 8.6,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/secundario-sobre-papel",
+      "tema": "claro",
+      "uso": "App: texto secundario / papel",
+      "frente": "{cor.claro.text-secondary}",
+      "fundo": "{app.cor.claro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 8.99,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/muted-sobre-papel",
+      "tema": "claro",
+      "uso": "App: texto apagado / papel",
+      "frente": "{cor.claro.text-muted}",
+      "fundo": "{app.cor.claro.papel}",
+      "piso": 4.5,
+      "razao_esperada": 5.84,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/titulo-da-barra",
+      "tema": "claro",
+      "uso": "App: titulo e icones da barra de topo / barra",
+      "frente": "{app.cor.claro.sobre-barra}",
+      "fundo": "{app.cor.claro.barra}",
+      "piso": 7.0,
+      "razao_esperada": 7.7,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/carmim-sobre-pagina",
+      "tema": "claro",
+      "uso": "App: carmim (primary) como rotulo e titulo / pagina",
+      "frente": "{cor.claro.primary}",
+      "fundo": "{app.cor.claro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 7.84,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/carmim-sobre-papel",
+      "tema": "claro",
+      "uso": "App: rotulo carmim do campo, borda do campo e do secundario / papel",
+      "frente": "{cor.claro.primary}",
+      "fundo": "{app.cor.claro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 8.19,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/carmim-sobre-suave",
+      "tema": "claro",
+      "uso": "App: carmim / fundo suave",
+      "frente": "{cor.claro.primary}",
+      "fundo": "{app.cor.claro.suave}",
+      "piso": 7.0,
+      "razao_esperada": 7.7,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/sobre-carmim",
+      "tema": "claro",
+      "uso": "App: tinta sobre o carmim cheio (selecao, chip, segmento)",
+      "frente": "{app.cor.claro.sobre-estrutura}",
+      "fundo": "{cor.claro.primary}",
+      "piso": 7.0,
+      "razao_esperada": 7.7,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/snackbar",
+      "tema": "claro",
+      "uso": "App: mensagem e acao do snackbar / fundo do snackbar",
+      "frente": "{app.cor.claro.sobre-barra}",
+      "fundo": "{app.cor.claro.snackbar}",
+      "piso": 7.0,
+      "razao_esperada": 9.3,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/barra-junto-da-manteiga",
+      "tema": "claro",
+      "uso": "App: contador manteiga do sino / barra de topo (objeto grafico)",
+      "frente": "{app.cor.claro.barra}",
+      "fundo": "{cor.claro.action-fill}",
+      "piso": 3.0,
+      "razao_esperada": 4.45,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-claro/pilula-junto-do-papel",
+      "tema": "claro",
+      "uso": "App: pilula manteiga da aba escolhida / barra de baixo (objeto grafico)",
+      "frente": "{app.cor.claro.papel}",
+      "fundo": "{cor.claro.action-fill}",
+      "piso": 1.0,
+      "razao_esperada": 1.84,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "O estado escolhido da aba nao depende da pilula: o glifo troca de contorno para cheio e o rotulo continua escrito embaixo (1.4.1). A pilula manteiga e realce sobre o papel da barra, como o indicador do Material."
+      }
+    },
+    {
+      "id": "app-claro/linha-sobre-papel",
+      "tema": "claro",
+      "uso": "App: linha quente / papel",
+      "frente": "{app.cor.claro.linha}",
+      "fundo": "{app.cor.claro.papel}",
+      "piso": 1.0,
+      "razao_esperada": 1.43,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "Conteudo puramente decorativo: a linha quente do app separa itens dentro do cartao e, no escuro, contorna o cartao no lugar da sombra (paragrafo 9.3 do guia). Ela nao delimita controle: a borda dos controles e `primary` (outline-control do app), medida acima."
+      }
+    },
+    {
+      "id": "app-claro/desabilitado",
+      "tema": "claro",
+      "uso": "App: desabilitado / fundo desabilitado",
+      "frente": "{cor.claro.on-disabled}",
+      "fundo": "{cor.claro.disabled-surface}",
+      "piso": 3.0,
+      "razao_esperada": 3.62,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.3",
+        "motivo": "Componente desabilitado e a unica isencao de contraste por norma prevista no sistema. Mesmo assim o par fica acima de 3.0."
+      }
+    },
+    {
+      "id": "app-escuro/corpo-sobre-pagina",
+      "tema": "escuro",
+      "uso": "App: texto de corpo / pagina",
+      "frente": "{cor.escuro.text-primary}",
+      "fundo": "{app.cor.escuro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 16.02,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/corpo-sobre-papel",
+      "tema": "escuro",
+      "uso": "App: texto de corpo / papel (cartao, campo, barra de baixo)",
+      "frente": "{cor.escuro.text-primary}",
+      "fundo": "{app.cor.escuro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 14.77,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/corpo-sobre-suave",
+      "tema": "escuro",
+      "uso": "App: texto de corpo / fundo suave (aviso informativo, primary-container do app)",
+      "frente": "{cor.escuro.text-primary}",
+      "fundo": "{app.cor.escuro.suave}",
+      "piso": 7.0,
+      "razao_esperada": 13.07,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/secundario-sobre-pagina",
+      "tema": "escuro",
+      "uso": "App: texto secundario / pagina",
+      "frente": "{cor.escuro.text-secondary}",
+      "fundo": "{app.cor.escuro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 9.31,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/secundario-sobre-papel",
+      "tema": "escuro",
+      "uso": "App: texto secundario / papel",
+      "frente": "{cor.escuro.text-secondary}",
+      "fundo": "{app.cor.escuro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 8.59,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/muted-sobre-papel",
+      "tema": "escuro",
+      "uso": "App: texto apagado / papel",
+      "frente": "{cor.escuro.text-muted}",
+      "fundo": "{app.cor.escuro.papel}",
+      "piso": 4.5,
+      "razao_esperada": 8.59,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/titulo-da-barra",
+      "tema": "escuro",
+      "uso": "App: titulo e icones da barra de topo / barra",
+      "frente": "{app.cor.escuro.sobre-barra}",
+      "fundo": "{app.cor.escuro.barra}",
+      "piso": 7.0,
+      "razao_esperada": 9.3,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/carmim-sobre-pagina",
+      "tema": "escuro",
+      "uso": "App: carmim (primary) como rotulo e titulo / pagina",
+      "frente": "{cor.escuro.primary}",
+      "fundo": "{app.cor.escuro.pagina}",
+      "piso": 7.0,
+      "razao_esperada": 8.59,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/carmim-sobre-papel",
+      "tema": "escuro",
+      "uso": "App: rotulo carmim do campo, borda do campo e do secundario / papel",
+      "frente": "{cor.escuro.primary}",
+      "fundo": "{app.cor.escuro.papel}",
+      "piso": 7.0,
+      "razao_esperada": 7.92,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/carmim-sobre-suave",
+      "tema": "escuro",
+      "uso": "App: carmim / fundo suave",
+      "frente": "{cor.escuro.primary}",
+      "fundo": "{app.cor.escuro.suave}",
+      "piso": 7.0,
+      "razao_esperada": 7.01,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/sobre-carmim",
+      "tema": "escuro",
+      "uso": "App: tinta sobre o carmim cheio (selecao, chip, segmento)",
+      "frente": "{app.cor.escuro.sobre-estrutura}",
+      "fundo": "{cor.escuro.primary}",
+      "piso": 7.0,
+      "razao_esperada": 8.59,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/snackbar",
+      "tema": "escuro",
+      "uso": "App: mensagem e acao do snackbar / fundo do snackbar",
+      "frente": "{app.cor.escuro.sobre-barra}",
+      "fundo": "{app.cor.escuro.snackbar}",
+      "piso": 7.0,
+      "razao_esperada": 9.3,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/barra-junto-da-manteiga",
+      "tema": "escuro",
+      "uso": "App: contador manteiga do sino / barra de topo (objeto grafico)",
+      "frente": "{app.cor.escuro.barra}",
+      "fundo": "{cor.escuro.action-fill}",
+      "piso": 3.0,
+      "razao_esperada": 5.38,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/pilula-junto-do-papel",
+      "tema": "escuro",
+      "uso": "App: pilula manteiga da aba escolhida / barra de baixo (objeto grafico)",
+      "frente": "{app.cor.escuro.papel}",
+      "fundo": "{cor.escuro.action-fill}",
+      "piso": 3.0,
+      "razao_esperada": 9.14,
+      "veredito": "passa"
+    },
+    {
+      "id": "app-escuro/linha-sobre-papel",
+      "tema": "escuro",
+      "uso": "App: linha quente / papel",
+      "frente": "{app.cor.escuro.linha}",
+      "fundo": "{app.cor.escuro.papel}",
+      "piso": 1.0,
+      "razao_esperada": 1.36,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "Conteudo puramente decorativo: a linha quente do app separa itens dentro do cartao e, no escuro, contorna o cartao no lugar da sombra (paragrafo 9.3 do guia). Ela nao delimita controle: a borda dos controles e `primary` (outline-control do app), medida acima."
+      }
+    },
+    {
+      "id": "app-escuro/desabilitado",
+      "tema": "escuro",
+      "uso": "App: desabilitado / fundo desabilitado",
+      "frente": "{cor.escuro.on-disabled}",
+      "fundo": "{cor.escuro.disabled-surface}",
+      "piso": 3.0,
+      "razao_esperada": 3.82,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.3",
+        "motivo": "Componente desabilitado e a unica isencao de contraste por norma prevista no sistema. Mesmo assim o par fica acima de 3.0."
+      }
     }
   ],
   "$nunca_frente": {

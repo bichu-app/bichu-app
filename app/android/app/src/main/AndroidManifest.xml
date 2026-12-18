@@ -49,10 +49,21 @@
          declaracao tecnica e a razao de ela existir.
 
          UMA declaracao, DOIS usos, de proposito: fotografar o pet no cadastro
-         (F1.4, BICHUS-161) e ler o QR da plaquinha (F2.1, BICHUS-54). Duas
+         (F1.4, BICHUS-161) e ler o QR de convite de outro tutor (F2.1). Duas
          justificativas diferentes para a mesma permissao e reprovacao de
          revisao de loja, e ela chega na submissao, que e onde o erro custa uma
          rodada inteira.
+
+         ATUALIZADA EM 16/12/2026, e o uso que saiu foi a PLAQUINHA: o cliente
+         decidiu que "nao tem mais qrcode (...), o que tem e NFC para o usuario
+         aproximar o celular da tag". A plaquinha passou a ser encostada no
+         celular, o sistema operacional abre a URL dela no navegador, e o
+         leitor de camera ficou so com o convite de conexao entre tutores.
+
+         A LINHA `CAMERA` NAO SAIU, e nao e so pelo leitor: sao SEIS usos de
+         camera no app, cinco deles de foto, e a armadilha descrita logo abaixo
+         (declarar a permissao faz `ACTION_IMAGE_CAPTURE` passar a EXIGI-LA em
+         tempo de execucao) continua valendo palavra por palavra.
 
          A ARMADILHA QUE ESTA LINHA LIGA, e ela e contraintuitiva:
          `ACTION_IMAGE_CAPTURE` (que e o que o `image_picker` usa para tirar
@@ -162,6 +173,54 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- APP LINKS VERIFICADOS (decisao do cliente, 18/12/2026).
+
+                 O mesmo endereco https do site abre a tela equivalente no app
+                 quando ele esta instalado; sem o app, o navegador abre a
+                 pagina. Sem esquema proprio (bichu://), sem AAR na plaquinha e
+                 sem mandar ninguem para a loja: quem encosta o celular na
+                 plaquinha achou um pet e precisa ver a pagina na hora.
+
+                 `autoVerify` faz o sistema buscar
+                 /.well-known/assetlinks.json em CADA hospedeiro abaixo e so
+                 abrir o app direto se a digital do APK instalado estiver la
+                 (infra/caddy/well-known/LEIA-ME.md). Sem a digital, o link
+                 continua abrindo no navegador, que e o comportamento de hoje.
+
+                 SO ENTRA CAMINHO COM TELA EQUIVALENTE NO APP. A tabela e
+                 `prefixosPorHospedeiro`, em lib/roteamento/links_do_site.dart,
+                 e o teste test/roteamento/links_do_site_test.dart cobra que
+                 este arquivo e ela digam o mesmo. `.*` depois de um caractere
+                 qualquer exige valor: /t/ sozinho e a pagina de procurar
+                 codigo do site, que o app nao tem.
+
+                 DOIS FILTROS e nao um porque o Android cruza todos os
+                 hospedeiros com todos os caminhos do MESMO filtro: num filtro
+                 so, tag.bichu.app/encontro/x tambem abriria o app, e a borda
+                 so serve /t/ nesse hospedeiro.
+
+                 www.bichu.app FICA DE FORA: ele responde 308 inclusive no
+                 assetlinks.json, o Android recusa associacao redirecionada, e
+                 no Android 11 e anteriores a verificacao e tudo ou nada entre
+                 os hospedeiros. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="tag.bichu.app"/>
+                <data android:pathPattern="/t/..*"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="bichu.app"/>
+                <data android:pathPattern="/t/..*"/>
+                <data android:pathPattern="/encontro/..*"/>
+                <data android:pathPattern="/p/..*"/>
             </intent-filter>
         </activity>
         <!-- ICONE DE NOTIFICACAO DO ANDROID: AUSENTE DE PROPOSITO.

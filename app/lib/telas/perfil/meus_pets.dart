@@ -7,6 +7,7 @@ import '../../api/modelos_pet.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/botao_primario.dart';
@@ -75,7 +76,7 @@ class MeusPets extends StatefulWidget {
   static const String tituloDoVazio = 'Seu primeiro pet entra aqui.';
 
   static const String explicacaoDoVazio =
-      'Cadastre seu pet para gerar a plaquinha com QR.';
+      'Cadastre seu pet para gerar a plaquinha da coleira.';
 
   /// A faixa do criterio 7, palavra por palavra.
   static const String faixaDeCache =
@@ -367,11 +368,11 @@ class _EsqueletoDeCartao extends StatelessWidget {
     return ExcludeSemantics(
       child: Container(
         padding: const EdgeInsets.all(BichuEspaco.e4),
-        decoration: BoxDecoration(
+        decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
           color: cores.surface,
           borderRadius: BorderRadius.circular(BichuRaio.lg),
           border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-        ),
+        )),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

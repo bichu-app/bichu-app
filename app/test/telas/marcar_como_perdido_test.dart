@@ -121,10 +121,16 @@ Future<http.Response> Function(http.Request) servidorCom(
     // sendo a resposta de tudo o que ninguem declarou, que e a isca do
     // criterio 6 (F3.1 nao chama rede).
     //
-    // A lista de plaquinhas volta VAZIA de proposito: `qr.png` so e pedido
-    // quando ha plaquinha, e pet sem plaquinha nao mostra QR por decisao. Um
-    // duble que devolvesse plaquinha faria estes casos pedirem a imagem do QR,
-    // que nao e o que eles medem -- isso e `qr_do_pet_na_pagina_test.dart`.
+    // A lista de plaquinhas volta VAZIA de proposito: ate 15/12/2026 ela
+    // disparava o pedido de `qr.png`, e um duble que devolvesse plaquinha faria
+    // estes casos buscarem a imagem do QR, que nao e o que eles medem.
+    //
+    // **DESDE 16/12/2026 NENHUM PET MOSTRA QR**, porque a plaquinha virou NFC e
+    // o app nao busca mais a imagem. O vazio aqui deixou de ser necessario para
+    // evitar o pedido e continua sendo o certo pelo outro motivo: estes casos
+    // medem F3.1, e plaquinha nao e assunto deles. Que o app nao busca QR em
+    // lugar nenhum e medido em `sem_acao_de_qr_do_usuario_test.dart`, no grupo
+    // `o gerador de QR existe para UM dado, e so para ele`.
     final plaquinhas = RegExp(r'^/v1/pets/([^/]+)/tags$').firstMatch(
       req.url.path,
     );
@@ -263,7 +269,8 @@ const String _idDoCaso = '7a2b9c10-0000-7000-8000-0000000000aa';
 /// desde 18/10.
 ///
 /// Entra pela ROTA, e nao tocando no cartao de `Meus pets`, pelo mesmo motivo
-/// que `qr_do_pet_na_pagina_test.dart` ja adotou: a tela inicial do `Perfil`
+/// que `qr_do_pet_na_pagina_test.dart` adotou (aquele arquivo morreu em
+/// 16/12/2026 com o QR da plaquinha; a tecnica fica): a tela inicial do `Perfil`
 /// virou so menus no mesmo dia, e uma isca que entrasse por ela passaria a
 /// reprovar por causa da reescrita da OUTRA tela, que nao e o que estes casos
 /// medem. Que o cartao leva a T.1 e medido onde isso e o assunto

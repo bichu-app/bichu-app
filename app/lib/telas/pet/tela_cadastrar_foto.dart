@@ -8,6 +8,7 @@ import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/previa_da_foto.dart';
 import '../../widgets/recorte_de_imagem.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -190,6 +191,11 @@ class _TelaCadastrarFotoState extends State<TelaCadastrarFoto> {
     final temFoto = widget.rascunho.foto != null;
     final faixa = _faixaDoEstado();
 
+    // Lidas ACIMA do `Scaffold`: la dentro o recuo do teclado ja foi
+    // consumido e `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: const BarraDeConta(
         titulo: 'Cadastrar pet',
@@ -205,6 +211,21 @@ class _TelaCadastrarFotoState extends State<TelaCadastrarFoto> {
         child: ListView(
           padding: const EdgeInsets.all(BichuEspaco.e4),
           children: <Widget>[
+            // A MESMA PECA DOS PASSOS 1 E 3: o cadastro de pet e um fluxo so.
+            //
+            // ELA NAO OCUPA O LUGAR DA FOTO DO PET, e a diferenca importa: a
+            // regra 5.4 do design system proibe ilustracao generica no buraco
+            // de uma foto ausente, e quem desenha o estado vazio da foto e
+            // `_AreaDaFoto`, mais abaixo nesta mesma lista. Este cabecalho
+            // fica ACIMA do passo, some quando o teclado abre e continua la
+            // depois que a foto chega.
+            if (!tecladoAberto) ...<Widget>[
+              CabecalhoIlustrado(
+                caminho: IlustracoesDosFormularios.cadastroDePet,
+                alturaDaTela: alturaDaTela,
+              ),
+              const SizedBox(height: BichuEspaco.e6),
+            ],
             IndicadorDePasso(
               passo: 2,
               total: 3,

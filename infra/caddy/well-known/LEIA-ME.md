@@ -284,3 +284,30 @@ dispensa vai para 31/12/2026, e quando essa redatacao entrar no
 esse vermelho: ele foi programado, nao e regressao.** O caso
 `apple-app-site-association` continua saindo como aviso pela mesma mecanica, pela
 dispensa `ios`.
+
+## 2026-12-18: as digitais do Play entraram, e a de debug ficou
+
+O `sha256_cert_fingerprints` passou a servir exatamente a lista do JSON que o
+Play Console gerou para `app.bichu`, colado pelo cliente nesta data, na ordem
+do console: a de DEBUG desta maquina primeiro (a mesma de 28/10, que NAO saiu)
+e tres digitais da Google depois. As relacoes continuam as duas de sempre,
+`handle_all_urls` e `get_login_creds`, no mesmo objeto.
+
+A secao 3 acima ("A digital de RELEASE FALTA") e de 28/10 e fica como esta:
+ela descreve o estado daquele dia. O que mudou e que o segundo elemento que
+ela pedia chegou, e chegou como tres, porque o console associa mais de uma
+chave ao pacote e o JSON nao diz qual e qual. A chave de UPLOAD nao esta entre
+elas, e nao deveria: o aparelho nunca a ve.
+
+As impressoes das tres foram declaradas em
+`infra/verificacao/digitais-de-associacao-por-destino.txt` para `local`, `hml`
+e `prod`, e o portao `verificar_borda_local.py` passa a aprovar o caso
+`assetlinks.json`. A dispensa `apk-assinado` SAIU de `.github/quality-gates.yml`
+no mesmo dia (o registro do porque esta la, onde ela vivia), e o caso deixou de
+ter dispensa: servir de novo uma lista sem as digitais do Play reprova duro, e
+nao vira aviso. O caso da Apple continua com a dispensa `ios`.
+
+No mesmo dia o app passou a declarar o filtro de App Links com
+`android:autoVerify="true"` para `bichu.app` e `tag.bichu.app` (ver o
+comentario no `AndroidManifest.xml`). Sem `www.bichu.app`: ele responde 308
+tambem aqui, e associacao redirecionada nao vale.

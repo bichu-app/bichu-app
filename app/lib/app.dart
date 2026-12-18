@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -23,7 +24,6 @@ import 'api/envio_de_foto.dart';
 import 'api/fila_offline.dart';
 import 'api/fotos_pendentes.dart';
 import 'api/cache_de_imagens.dart';
-import 'api/imagem_do_qr.dart';
 import 'api/pets_api.dart';
 import 'api/passkeys_api.dart';
 import 'api/sonda_de_conexao.dart';
@@ -57,12 +57,14 @@ import 'intencao/guarda_de_acao.dart';
 import 'intencao/intencao_pendente.dart';
 import 'roteamento/rotas.dart';
 import 'sessao/controlador_de_sessao.dart';
+import 'sessao/releitura_do_cadastro.dart';
 import 'sessao/fiacao_do_passkey.dart';
 import 'sessao/deposito_de_sessao.dart';
 import 'telas/perfil/meus_pets.dart';
 import 'telas/atualizacao/portao_de_versao.dart';
 import 'telas/conta/portao_de_aceite_dos_termos.dart';
 import 'theme/bichu_theme.dart';
+import 'theme/sistema_visual.dart';
 import 'widgets/imagem_em_cache.dart';
 
 /// A raiz do app.
@@ -82,7 +84,6 @@ class BichuApp extends StatefulWidget {
     this.depositoDeIntencao,
     this.cacheDeMeusPets,
     this.depositoDaCidade,
-    this.cofreDoQr,
     this.cacheDeImagens,
     this.depositoDeOportunidades,
     this.depositoDePasskeyNoAparelho,
@@ -142,11 +143,6 @@ class BichuApp extends StatefulWidget {
   /// Onde a ultima cidade escolhida na listagem de perdidos e guardada.
   final DepositoDaCidade? depositoDaCidade;
 
-  /// Injetavel para teste, pelo mesmo motivo do [cacheDeMeusPets]: um caso
-  /// precisa conseguir OLHAR dentro dele depois do logout, e o que ele guarda e
-  /// uma credencial.
-  final CofreDaImagemDoQr? cofreDoQr;
-
   /// O CACHE DE IMAGEM NO APARELHO (BICHUS-296).
   final CacheDeImagensNoAparelho? cacheDeImagens;
 
@@ -190,6 +186,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final RetomadaDeFotos _retomadaDeFotos;
   late final FilaOffline _fila;
   late final RetomadaDaFila _retomadaDaFila;
+  late final ReleituraDoCadastro _releituraDoCadastro;
   late final TagsApi _tags;
   late final DevicesApi _devices;
   late final CameraEGaleria _camera;
@@ -206,7 +203,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final GoRouter _roteador;
   late final CacheDeMeusPets _cacheDeMeusPets;
   late final CidadeEscolhida _cidadeEscolhida;
-  late final CofreDaImagemDoQr _cofreDoQr;
   late final CacheDeImagensNoAparelho? _cacheDeImagens;
   late final OportunidadesDeAviso _oportunidades;
   late final AvisoDeCadastro _avisoDeCadastro;
@@ -227,7 +223,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _cacheDeMeusPets = widget.cacheDeMeusPets ?? CacheDeMeusPets();
     _cidadeEscolhida = CidadeEscolhida(deposito: widget.depositoDaCidade);
-    _cofreDoQr = widget.cofreDoQr ?? CofreDaImagemDoQr();
     _cacheDeImagens = widget.cacheDeImagens;
     _analitica = widget.analitica ?? const AnaliticaInerte();
     _api = ApiClient(
@@ -322,7 +317,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       guardaDeAcao: _guarda,
       limpezasAoSair: <LimpezaAoSair>[
         () async => _cacheDeMeusPets.limpar(),
-        _cofreDoQr.limpar,
         _fila.limpar,
         _fotosPendentes.limpar,
         _avisoDeCadastro.limpar,
@@ -336,6 +330,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
         _contadorDeAvisos.atualizar,
       ],
     );
+    _releituraDoCadastro = ReleituraDoCadastro(sessao: _sessao, me: _me);
     _roteador = criarRoteador(_sessao);
     // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
     ligarTelaVista(_roteador, _analitica);
@@ -352,6 +347,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   Future<void> _arrancar() async {
     await _sessao.iniciar();
     await _avisosRecebidos.ligar();
+    await _relerOCadastro();
     await _retomarAsFotos();
     await _drenarAFila();
     await _contarNaoLidas();
@@ -362,6 +358,17 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     if (await _sessao.tokenValido() == null) return;
     await _contadorDeAvisos.atualizar();
   }
+
+  /// O e-mail confirmado NO NAVEGADOR chega ao app por aqui (16/12/2026).
+  ///
+  /// Nao e um passo a mais na retomada de todo mundo: `ReleituraDoCadastro`
+  /// so pergunta enquanto houver algo a confirmar, e a prosa daquele arquivo
+  /// explica por que a regua e essa e nao outra.
+  ///
+  /// **A falha e engolida LA DENTRO**, e nao aqui, porque a regra de quando
+  /// perguntar e o tratamento da falha sao do mesmo assunto e dividi-los em
+  /// dois arquivos faria o proximo leitor achar que um deles nao existe.
+  Future<void> _relerOCadastro() => _releituraDoCadastro.reler();
 
   Future<void> _drenarAFila() async {
     try {
@@ -395,6 +402,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    unawaited(_relerOCadastro());
     unawaited(_drenarAFila());
     unawaited(_contarNaoLidas());
     unawaited(_contarOsAvisos());
@@ -449,7 +457,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       guarda: _guarda,
       cacheDeMeusPets: _cacheDeMeusPets,
       cidadeEscolhida: _cidadeEscolhida,
-      cofreDoQr: _cofreDoQr,
       avisoDeCadastro: _avisoDeCadastro,
       contadores: _contadores,
       contadorDeAvisos: _contadorDeAvisos,
@@ -458,9 +465,11 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
         MaterialApp.router(
         title: 'Bichu',
         debugShowCheckedModeBanner: false,
+        // SO O CLARO, qualquer que seja o modo do celular. Decisao do cliente
+        // de 18/12/2026: "nao vamos ter a versao escura, force para ser
+        // sempre a versao clara". Sem `darkTheme`.
         theme: BichuTheme.claro,
-        darkTheme: BichuTheme.escuro,
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.light,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const <Locale>[Locale('pt', 'BR')],
         routerConfig: _roteador,
@@ -469,23 +478,27 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
             minScaleFactor: 1,
             maxScaleFactor: 2,
           );
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: escala),
-            child: PortaoDeVersao(
-              versaoApi: _versao,
-              versaoDoApp: widget.config.versaoDoApp,
-              sonda: SondaDeConexao(_api),
-              // O PORTAO DO ACEITE POR DENTRO DO DE VERSAO, e a ordem e
-              // deliberada: APK bloqueado por versao minima nao pede aceite,
-              // porque a pessoa nao tem como usar o aplicativo nem aceitando --
-              // e dois recados em cima do outro nao dao saida para nenhum.
-              child: PortaoDeAceiteDosTermos(
-                termosApi: _termos,
-                tokenValido: _sessao.tokenValido,
-                versaoExigida: widget.config.versaoDosTermos,
-                urlDosTermos: widget.config.urlDosTermos,
-                urlDaPrivacidade: widget.config.urlDaPrivacidade,
-                child: filho ?? const SizedBox.shrink(),
+          final barras = SistemaVisual.de(context).barraDeNavegacaoDoSistema;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: barras,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: escala),
+              child: PortaoDeVersao(
+                versaoApi: _versao,
+                versaoDoApp: widget.config.versaoDoApp,
+                sonda: SondaDeConexao(_api),
+                // O PORTAO DO ACEITE POR DENTRO DO DE VERSAO, e a ordem e
+                // deliberada: APK bloqueado por versao minima nao pede aceite,
+                // porque a pessoa nao tem como usar o aplicativo nem aceitando --
+                // e dois recados em cima do outro nao dao saida para nenhum.
+                child: PortaoDeAceiteDosTermos(
+                  termosApi: _termos,
+                  tokenValido: _sessao.tokenValido,
+                  versaoExigida: widget.config.versaoDosTermos,
+                  urlDosTermos: widget.config.urlDosTermos,
+                  urlDaPrivacidade: widget.config.urlDaPrivacidade,
+                  child: filho ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );
