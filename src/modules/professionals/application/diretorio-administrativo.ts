@@ -1,6 +1,7 @@
 import { AppError, problemas } from '../../../shared/http/errors.js';
 import { lerIfMatch } from '../../../shared/http/if-match.js';
 import type { ProblemFieldError } from '../../../shared/http/problem.js';
+import { textoDeLugarOpcional } from '../../../shared/lugar/texto-de-lugar.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
 import type { AuditAction, AuditEvent } from '../../audit/ports/audit-log.js';
@@ -374,9 +375,9 @@ export class DiretorioAdministrativo {
           entityKind: corpo.entity_kind,
           displayName: corpo.display_name.trim(),
           about: aparado(corpo.about) ?? null,
-          city: aparado(corpo.city) ?? null,
-          state: aparado(corpo.state)?.toUpperCase() ?? null,
-          neighborhood: aparado(corpo.neighborhood) ?? null,
+          city: textoDeLugarOpcional(corpo.city) ?? null,
+          state: textoDeLugarOpcional(corpo.state)?.toUpperCase() ?? null,
+          neighborhood: textoDeLugarOpcional(corpo.neighborhood) ?? null,
           postalCode: aparado(corpo.postal_code) ?? null,
           street: aparado(corpo.street) ?? null,
           streetNumber: aparado(corpo.street_number) ?? null,
@@ -474,13 +475,13 @@ export class DiretorioAdministrativo {
         ...patch,
         ...(patch.display_name === undefined ? {} : { display_name: patch.display_name.trim() }),
         ...(patch.about === undefined ? {} : { about: aparado(patch.about) ?? null }),
-        ...(patch.city === undefined ? {} : { city: aparado(patch.city) ?? null }),
+        ...(patch.city === undefined ? {} : { city: textoDeLugarOpcional(patch.city) ?? null }),
         ...(patch.state === undefined
           ? {}
-          : { state: aparado(patch.state)?.toUpperCase() ?? null }),
+          : { state: textoDeLugarOpcional(patch.state)?.toUpperCase() ?? null }),
         ...(patch.neighborhood === undefined
           ? {}
-          : { neighborhood: aparado(patch.neighborhood) ?? null }),
+          : { neighborhood: textoDeLugarOpcional(patch.neighborhood) ?? null }),
         ...(patch.postal_code === undefined
           ? {}
           : { postal_code: aparado(patch.postal_code) ?? null }),

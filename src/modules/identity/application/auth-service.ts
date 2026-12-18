@@ -2,6 +2,7 @@ import { hashDeToken } from '../../../shared/crypto/digest.js';
 import { AppError, problemas } from '../../../shared/http/errors.js';
 import { verificarDataDeNascimento } from '../../../shared/idade/idade-minima.js';
 import { verificarApelido } from '../../../shared/apelido/apelido.js';
+import { textoDeLugarOpcional } from '../../../shared/lugar/texto-de-lugar.js';
 import type { Instant, OpaqueToken, TokenHash, UserId } from '../../../shared/types/brands.js';
 import { emailTemFormaValida, normalizarEmail } from '../domain/email.js';
 import {
@@ -849,6 +850,17 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         ...(campos.handle === undefined
           ? {}
           : { handle: verificarApelido(campos.handle) }),
+        // A regiao de referencia entra em NFC: e ela que `lista-da-regiao`
+        // compara com a de outra conta (ver `shared/lugar/texto-de-lugar.ts`).
+        ...(campos.referenceNeighborhood === undefined
+          ? {}
+          : { referenceNeighborhood: textoDeLugarOpcional(campos.referenceNeighborhood) }),
+        ...(campos.referenceCity === undefined
+          ? {}
+          : { referenceCity: textoDeLugarOpcional(campos.referenceCity) }),
+        ...(campos.referenceState === undefined
+          ? {}
+          : { referenceState: textoDeLugarOpcional(campos.referenceState) }),
       };
 
       await exigirNomeJaCadastrado(userId, campaNome);

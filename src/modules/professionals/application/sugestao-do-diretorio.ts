@@ -1,5 +1,6 @@
 import { problemas } from '../../../shared/http/errors.js';
 import { recusaPorExigenciaDeCanal } from '../../../shared/autorizacao/matriz-de-capacidades.js';
+import { textoDeLugar, textoDeLugarOpcional } from '../../../shared/lugar/texto-de-lugar.js';
 import type { UserId } from '../../../shared/types/brands.js';
 import type { RevisaoDaIndicacao } from '../domain/fila-de-indicacoes.js';
 import type { AuditLog } from '../../audit/ports/audit-log.js';
@@ -42,6 +43,11 @@ function aparado(valor: string | undefined): string | null {
   return texto === undefined || texto === '' ? null : texto;
 }
 
+/** `aparado`, com o lugar em NFC (ver `shared/lugar/texto-de-lugar.ts`). */
+function lugarAparado(valor: string | undefined): string | null {
+  return aparado(textoDeLugarOpcional(valor));
+}
+
 export class SugestaoDoDiretorio {
   constructor(private readonly deps: DependenciasDaSugestaoDoDiretorio) {}
 
@@ -82,9 +88,9 @@ export class SugestaoDoDiretorio {
       displayName: corpo.display_name.trim(),
       kind: corpo.kind,
       entityKind: corpo.entity_kind ?? 'professional',
-      city: corpo.city.trim(),
-      state: corpo.state,
-      neighborhood: aparado(corpo.neighborhood),
+      city: textoDeLugar(corpo.city),
+      state: textoDeLugar(corpo.state),
+      neighborhood: lugarAparado(corpo.neighborhood),
       postalCode: aparado(corpo.postal_code),
       contatoKind: corpo.public_contact.kind,
       contatoValue: corpo.public_contact.value.trim(),
@@ -113,8 +119,8 @@ export class SugestaoDoDiretorio {
       resourceId: gravada.sugestao.ref,
       after: {
         kind: corpo.kind,
-        city: corpo.city.trim(),
-        state: corpo.state,
+        city: textoDeLugar(corpo.city),
+        state: textoDeLugar(corpo.state),
         contact_kind: corpo.public_contact.kind,
         has_note: corpo.note !== undefined,
         has_postal_code: corpo.postal_code !== undefined,

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sql, type Expression, type SqlBool } from 'kysely';
 import type { Db, DbExecutor, DbTransaction } from '../../../../shared/db/pool.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
+import { textoDeLugarOpcional } from '../../../../shared/lugar/texto-de-lugar.js';
 import type {
   EstruturaDoLocal,
   IdadeDosCaes,
@@ -265,9 +266,15 @@ function recorteOculto(consulta: Consulta, recorte: Omit<RecorteDaAgenda, 'sort'
         OR (e.visibility = 'public' AND (e.place_name ILIKE ${padrao} OR e.neighborhood ILIKE ${padrao})))`,
     );
   }
-  const cidade = recorte.city?.trim();
+  // Cidade compara SEM ACENTO E SEM CAIXA, a regra do diretorio e dos perdidos
+  // (18/12/2026). A expressao `texto_para_busca(e.city)` e a mesma do indice
+  // `network_events_cidade_normalizada`; mudar uma sem a outra deixa o filtro
+  // certo e lento. O parametro entra em NFC (ver `shared/lugar/texto-de-lugar.ts`).
+  const cidade = textoDeLugarOpcional(recorte.city);
   if (cidade !== undefined && cidade !== '') {
-    c = c.where(sql<SqlBool>`(e.visibility = 'public' AND lower(e.city) = lower(${cidade}))`);
+    c = c.where(
+      sql<SqlBool>`(e.visibility = 'public' AND texto_para_busca(e.city) = texto_para_busca(${cidade}))`,
+    );
   }
   if (recorte.admission !== undefined) {
     c = c.where(sql<SqlBool>`(e.visibility = 'public' AND e.admission_kind = ${recorte.admission})`);

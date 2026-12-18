@@ -1215,3 +1215,33 @@ void describe('ISCA (02/11): a edicao administrativa da Rede nao recebe valor qu
     assert.equal(alterado.corpo['dog_age'], 'from_1_year', 'corrigir o titulo redefiniu a idade dos caes');
   });
 });
+
+void describe('o lugar do encontro entra em NFC pelo painel (18/12/2026)', () => {
+  // A cidade com o til COMBINANTE (NFD), como chegou o `cao-silvestre-2026`.
+  const CIDADE_NFD = 'São Paulo'.normalize('NFD');
+  const BAIRRO_NFD = 'Jardim São Luís'.normalize('NFD');
+
+  void it('criar e mover gravam cidade e bairro na forma composta', async () => {
+    const b = bancada();
+    assert.notEqual(CIDADE_NFD, CIDADE_NFD.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    const publicado = await criarPublicado(b, {
+      ...PRACA,
+      place: { ...PRACA.place, city: CIDADE_NFD, neighborhood: BAIRRO_NFD },
+    });
+    const [gravado] = [...b.estado().encontros.values()];
+    assert.equal(gravado?.lugar.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(gravado?.lugar.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+
+    const movido = await chamar(b, 'POST', `/admin/network/events/${String(publicado.corpo['slug'])}/relocation`, {
+      corpo: {
+        place: { ...PRACA.place, city: ` ${'Ribeirão Preto'.normalize('NFD')} `, neighborhood: BAIRRO_NFD },
+        reason: 'O parque fechou para reforma.',
+      },
+      ifMatch: publicado.etag ?? '',
+    });
+    assert.equal(movido.status, 200, movido.bruto);
+    const [depois] = [...b.estado().encontros.values()];
+    assert.equal(depois?.lugar.city, 'Ribeirão Preto'.normalize('NFC'));
+    assert.equal(depois?.lugar.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+  });
+});
