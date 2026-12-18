@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../acessibilidade/anunciar.dart';
 import '../../api/conexoes_api.dart';
@@ -24,6 +25,7 @@ import '../../roteamento/saida_da_mensagem.dart';
 import '../../sessao/fiacao_do_passkey.dart';
 import '../../formato/telefone.dart';
 import '../../roteamento/rotas.dart';
+import '../escanear/tela_leitor_de_qr.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
@@ -1371,6 +1373,16 @@ class _EstadoDoBlocoDoConvite extends State<_BlocoDoConvite> {
         rotulo: TelaDadosPessoais.criarOConvite,
         carregando: _emitindo,
         aoTocar: () => unawaited(_emitir()),
+      ),
+      // A PORTA DO LEITOR, encostada no proprio convite (cliente, 16/12/2026:
+      // *"nos eventos, um usuario pode escanear o celular do outro no
+      // perfil/pet para abrir a pagina e eles se adicionarem"*). Mostrar o seu
+      // QR e ler o do outro sao o mesmo gesto num evento, e a secao que desenha
+      // um e o lugar honesto para oferecer o outro.
+      const SizedBox(height: BichuEspaco.e3),
+      BotaoSecundario(
+        rotulo: TelaLeitorDeQr.tituloDoLeitor,
+        aoTocar: () => context.push(Rotas.escanear),
       ),
     ];
   }

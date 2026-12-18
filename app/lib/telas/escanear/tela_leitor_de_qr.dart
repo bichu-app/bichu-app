@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../acessibilidade/anunciar.dart';
@@ -16,16 +15,12 @@ import '../../roteamento/saida_da_mensagem.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
-import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/faixa_de_aviso.dart';
-import '../../widgets/marca.dart';
-import '../../widgets/moldura.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../pet/textos_do_cadastro.dart';
 import 'codigo_lido_do_qr.dart';
 import 'convite_lido_do_qr.dart';
-import 'mascara_do_codigo_da_tag.dart';
 
 /// O que a saida sobreposta ocupa, contada do topo da area segura.
 const double alturaDaSaidaSobreposta =
@@ -45,21 +40,45 @@ enum EstadoDoLeitor {
   /// Este build nao le QR (macOS, web, teste de widget), ou o sistema bloqueou
   /// a camera por politica.
   semLeitor,
-
-  /// Figma `87:40`. O codigo foi lido e a resolucao e no servidor.
-  semConexao,
-
-  /// **Nao desenhado.** O campo que `Digitar o código` abre.
-  digitando,
 }
 
-/// F2.1 — Leitor de QR. Figma `87:14` (visor), `87:26` (permissao negada),
-/// `87:18` (o aviso efemero) e `87:40` (sem conexao).
+/// F2.1 — O leitor do QR de **convite de conexao**, e so dele.
+///
+/// **16/12/2026, decisao do cliente:** *"nao tem mais qrcode e nem codigo para
+/// ele digitar, o que tem e NFC para o usuario aproximar o celular da tag. Mas
+/// nos eventos, um usuario pode escanear o celular do outro no perfil/pet para
+/// abrir a pagina e eles se adicionarem"*.
+///
+/// A frase tem duas metades, e esta tela e a segunda. A primeira tirou daqui o
+/// caminho de quem ACHA um pet: a plaquinha passou a ser encostada no celular,
+/// o sistema operacional abre `{WEB_BASE_URL}/t/{codigo}` no navegador, e a
+/// leitura por camera nao participa mais disso. Sairam o campo de digitar o
+/// codigo de 16 simbolos, a mascara dele, os estados de digitacao e de nova
+/// tentativa, e a resolucao de tag.
+///
+/// **A CAMERA FICOU, e a tela encolheu em vez de nascer de novo.** A razao e
+/// medivel: o que sobra continua sendo um leitor de QR por camera (o convite de
+/// `widgets/qr_do_convite.dart` e um QR), e os portoes que respondem pelo
+/// comportamento de camera desta tela -- a permissao nos quatro estados, o
+/// visor que nao finge camera, o `x` branco so em `procurando`, a camera que
+/// PARA sob a rota sobreposta -- sao escritos contra esta classe e este
+/// caminho de arquivo. Uma tela nova faria todos eles mudarem de endereco no
+/// mesmo diff que muda o comportamento, e a troca esconderia justamente se
+/// aqueles comportamentos continuam valendo. Renomear tambem seria duas
+/// mexidas na arvore de `app/lib/telas` (uma remocao e uma criacao) onde uma
+/// edicao basta.
+///
+/// Figma `87:14` (visor), `87:26` (permissao negada) e `87:18` (o aviso
+/// efemero).
 class TelaLeitorDeQr extends StatefulWidget {
   const TelaLeitorDeQr({super.key});
 
+  /// O titulo da tela, dito em voz alta para quem chega por engano.
+  static const String tituloDoLeitor = 'Ler o QR de um tutor';
+
   /// A frase do criterio 1, **agora desenhada**.
-  static const String instrucaoDoVisor = 'Aponte para o QR da coleira';
+  static const String instrucaoDoVisor =
+      'Aponte para o QR de convite do outro tutor';
 
   /// O titulo de [EstadoDoLeitor.semLeitor].
   static const String tituloSemLeitura =
@@ -67,8 +86,9 @@ class TelaLeitorDeQr extends StatefulWidget {
 
   /// A explicacao de [EstadoDoLeitor.semLeitor].
   static const String explicacaoSemLeitura =
-      'A leitura por câmera não está disponível aqui. O código impresso na '
-      'tag chega no mesmo lugar: digite e siga daqui.';
+      'A leitura por câmera não está disponível aqui. Para se conectar com '
+      'outro tutor sem a câmera, procure pelo nome dele na seção '
+      'Comunidade.';
 
   /// O titulo de [EstadoDoLeitor.permissaoNegada].
   static const String tituloPermissaoNegada =
@@ -76,8 +96,8 @@ class TelaLeitorDeQr extends StatefulWidget {
 
   /// A explicacao de [EstadoDoLeitor.permissaoNegada].
   static const String explicacaoPermissaoNegada =
-      'Sem a câmera não dá para ler o QR da coleira. O código impresso na tag '
-      'chega no mesmo lugar, e ele está logo abaixo do QR na plaquinha.';
+      'Sem a câmera não dá para ler o QR de convite de outro tutor. Dá para '
+      'chegar ao mesmo tutor procurando pelo nome na seção Comunidade.';
 
   /// O rotulo que **abre o dialogo do sistema**, e por isso diz o que vai
   /// acontecer antes de acontecer.
@@ -87,13 +107,19 @@ class TelaLeitorDeQr extends StatefulWidget {
   static const String naoEDoBichu =
       'Este código não é do Bichu. Tente de novo.';
 
+  /// **O QR lido E do Bichu, e e o da plaquinha de um pet.**
+  ///
+  /// A triagem de `codigo_lido_do_qr.dart` ficou viva por isto: num evento,
+  /// quem mira a plaquinha da coleira em vez do convite da pessoa merece saber
+  /// o que fazer, e nao um "nao e do Bichu" que mente.
+  static const String ePlaquinhaNaoConvite =
+      'Esta é a plaquinha de um pet, e não o convite de um tutor. Para abrir a '
+      'página do pet, encoste o celular na plaquinha.';
+
   /// Criterio 6, regiao viva: o leitor esta procurando.
   static const String procurandoCodigo = 'Procurando código';
 
-  /// Criterio 6, regiao viva: o leitor achou.
-  static const String codigoEncontrado = 'Código encontrado';
-
-  /// Regiao viva do **outro** QR que este leitor le: o convite de conexao.
+  /// Regiao viva do QR que este leitor le: o convite de conexao.
   static const String conviteEncontrado = 'Convite encontrado';
 
   /// O convite nao resolve: **vencido, revogado e inexistente sao o mesmo
@@ -101,12 +127,12 @@ class TelaLeitorDeQr extends StatefulWidget {
   static const String conviteNaoVale =
       'Este convite não vale mais. Peça um novo para o usuário.';
 
-  /// DEDUZIDO, e e a pergunta fechada desta entrega.
+  /// O que a tela diz quando procura ha tempo demais sem achar convite.
   static const String aindaProcurando =
-      'Ainda não achei o código. Se a plaquinha estiver gasta ou riscada, dá '
-      'para digitar o código que está embaixo do QR.';
+      'Ainda não achei o convite. Ele aparece no Bichu do outro tutor, em '
+      'Meus dados, na seção Meu QR de convite.';
 
-  /// Quanto tempo o leitor procura antes de oferecer a digitacao.
+  /// Quanto tempo o leitor procura antes de dizer onde o convite mora.
   static const Duration esperaAteAOfertaManual = Duration(seconds: 12);
 
   /// Quanto tempo o aviso do criterio 3 fica na tela.
@@ -117,22 +143,10 @@ class TelaLeitorDeQr extends StatefulWidget {
 }
 
 class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
-  final TextEditingController _codigo = TextEditingController();
-  final FocusNode _focoDoCodigo = FocusNode();
-
   EstadoDoLeitor _estado = EstadoDoLeitor.consultando;
 
   EstadoDaPermissao _permissao = EstadoDaPermissao.negada;
 
-  String? _codigoLido;
-
-  bool _codigoFoiDigitado = false;
-
-  String? _erroDoCampo;
-
-  int _tentativa = 0;
-  int _segundosParaTentar = 0;
-  Timer? _contagem;
   Timer? _ofertaManual;
   Timer? _limparAviso;
   bool _resolvendo = false;
@@ -145,9 +159,6 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
 
   bool _iniciou = false;
 
-  static const int _maximoDeTentativas = 3;
-  static const int _esperaEntreTentativas = 5;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -158,11 +169,8 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
 
   @override
   void dispose() {
-    _contagem?.cancel();
     _ofertaManual?.cancel();
     _limparAviso?.cancel();
-    _codigo.dispose();
-    _focoDoCodigo.dispose();
     super.dispose();
   }
 
@@ -214,24 +222,25 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
   void _aoLer(LeituraDeQr leitura) {
     if (_resolvendo || _rotaSobreposta) return;
 
-    final codigo = codigoDeTagDoQr(
-      leitura.conteudo,
-      apiBaseUrl: Escopo.of(context).api.config.apiBaseUrl,
-    );
-
-    if (codigo == null) {
-      final convite = tokenDeConviteDoQr(leitura.conteudo);
-      if (convite != null) {
-        anunciar(context, TelaLeitorDeQr.conviteEncontrado);
-        unawaited(_resolverConvite(convite));
-        return;
-      }
-      _mostrarAvisoEfemero(TelaLeitorDeQr.naoEDoBichu);
+    final convite = tokenDeConviteDoQr(leitura.conteudo);
+    if (convite != null) {
+      anunciar(context, TelaLeitorDeQr.conviteEncontrado);
+      unawaited(_resolverConvite(convite));
       return;
     }
 
-    anunciar(context, TelaLeitorDeQr.codigoEncontrado);
-    _resolver(codigo, digitado: false);
+    // A TRIAGEM DA PLAQUINHA SOBREVIVEU, e so para dizer a verdade: este
+    // leitor nao resolve mais codigo de tag (16/12/2026), e quem mirou a
+    // coleira precisa ouvir o que fazer em vez de "nao e do Bichu".
+    final daPlaquinha = codigoDeTagDoQr(
+      leitura.conteudo,
+      apiBaseUrl: Escopo.of(context).api.config.apiBaseUrl,
+    );
+    _mostrarAvisoEfemero(
+      daPlaquinha == null
+          ? TelaLeitorDeQr.naoEDoBichu
+          : TelaLeitorDeQr.ePlaquinhaNaoConvite,
+    );
   }
 
   Future<void> _resolverConvite(String token) async {
@@ -245,15 +254,19 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
       if (!mounted) return;
       setState(() {
         _resolvendo = false;
-        _tentativa = 0;
         _rotaSobreposta = true;
       });
       await _abrirSobreposta(Rotas.perfilDe(perfil.handle), extra: token);
-    } on FalhaDeConexao {
+    } on FalhaDeConexao catch (falha) {
+      // **SEM TELA DE `semConexao`, e isso e deliberado.** A que existia aqui
+      // desenhava o CODIGO LIDO num `SelectableText` e repetia a chamada
+      // sozinha; o token de convite e credencial, e pintar credencial na tela
+      // para a pessoa copiar e o que esta tela nao faz. A camera fica ligada e
+      // a faixa diz o que houve.
       if (!mounted) return;
       setState(() {
         _resolvendo = false;
-        _estado = EstadoDoLeitor.semConexao;
+        _faixa = MensagensDeErro.de(falha);
       });
     } on FalhaDaApi catch (falha) {
       if (!mounted) return;
@@ -269,6 +282,16 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
         _resolvendo = false;
         _faixa = MensagensDeErro.de(falha);
       });
+    } on Object catch (erro, pilha) {
+      registrarFalhaInesperada(erro, pilha, onde: 'ao resolver o convite');
+      if (!mounted) return;
+      setState(() {
+        _resolvendo = false;
+        _faixa = const MensagemDeErro(
+          texto: MensagensDeErro.servidorFora,
+          acao: MensagensDeErro.tentarDeNovo,
+        );
+      });
     }
   }
 
@@ -282,114 +305,6 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
     });
   }
 
-  void _irParaDigitacao() {
-    _ofertaManual?.cancel();
-    setState(() {
-      _estado = EstadoDoLeitor.digitando;
-      _erroDoCampo = null;
-    });
-  }
-
-  static String? _textoDaForma(FormaDoCodigo forma, String digitado) {
-    return switch (forma) {
-      FormaDoCodigo.valida => null,
-      FormaDoCodigo.vazia => MensagensDeErro.digiteOCodigo,
-      FormaDoCodigo.curta || FormaDoCodigo.longa =>
-        MensagensDeErro.codigoComTamanhoDiferente(simbolosDoCodigo(digitado)),
-      FormaDoCodigo.foraDoAlfabeto => MensagensDeErro.codigoComCaractereDeFora,
-    };
-  }
-
-  void _conferirEnquantoDigita(String texto) {
-    final forma = formaDoCodigoDeTag(texto.trim());
-    final aviso = switch (forma) {
-      FormaDoCodigo.longa ||
-      FormaDoCodigo.foraDoAlfabeto => _textoDaForma(forma, texto.trim()),
-      _ => null,
-    };
-    if (aviso == _erroDoCampo) return;
-    setState(() => _erroDoCampo = aviso);
-  }
-
-  void _enviarODigitado() {
-    final digitado = _codigo.text.trim();
-    final forma = formaDoCodigoDeTag(digitado);
-    if (forma != FormaDoCodigo.valida) {
-      setState(() {
-        _erroDoCampo = _textoDaForma(forma, digitado);
-        _faixa = null;
-      });
-      _focoDoCodigo.requestFocus();
-      return;
-    }
-    setState(() => _erroDoCampo = null);
-    _resolver(digitado, digitado: true);
-  }
-
-  void _voltarAoCampo() {
-    _focoDoCodigo.requestFocus();
-    _codigo.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _codigo.text.length,
-    );
-  }
-
-  Future<void> _resolver(String codigo, {required bool digitado}) async {
-    _contagem?.cancel();
-    _ofertaManual?.cancel();
-    setState(() {
-      _codigoLido = codigo;
-      _codigoFoiDigitado = digitado;
-      _resolvendo = true;
-      _faixa = null;
-      _avisoEfemero = null;
-    });
-
-    try {
-      final tag = await Escopo.of(context).tags.resolver(codigo);
-      if (!mounted) return;
-      setState(() {
-        _resolvendo = false;
-        _tentativa = 0;
-        _rotaSobreposta = true;
-      });
-      await _abrirSobreposta(Rotas.petDaTagDe(codigo), extra: tag);
-    } on FalhaDeConexao {
-      if (!mounted) return;
-      setState(() {
-        _resolvendo = false;
-        _estado = EstadoDoLeitor.semConexao;
-      });
-      _agendarNovaTentativa();
-    } on FalhaDeChamada catch (falha) {
-      if (!mounted) return;
-      setState(() {
-        _resolvendo = false;
-        _tentativa = 0;
-        _faixa = MensagensDeErro.de(falha, codigoDigitado: _codigoFoiDigitado);
-        if (_estado == EstadoDoLeitor.semConexao) {
-          _estado = EstadoDoLeitor.digitando;
-        }
-      });
-      if (_estado == EstadoDoLeitor.procurando) _comecarAProcurar();
-    } on Object catch (erro, pilha) {
-      registrarFalhaInesperada(erro, pilha, onde: 'ao resolver o codigo da tag');
-      if (!mounted) return;
-      setState(() {
-        _resolvendo = false;
-        _tentativa = 0;
-        _faixa = const MensagemDeErro(
-          texto: MensagensDeErro.servidorFora,
-          acao: MensagensDeErro.tentarDeNovo,
-        );
-        if (_estado == EstadoDoLeitor.semConexao) {
-          _estado = EstadoDoLeitor.digitando;
-        }
-      });
-      if (_estado == EstadoDoLeitor.procurando) _comecarAProcurar();
-    }
-  }
-
   Future<void> _abrirSobreposta(String rota, {Object? extra}) async {
     if (!_rotaSobreposta) setState(() => _rotaSobreposta = true);
     await context.push(rota, extra: extra);
@@ -398,36 +313,12 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
     if (_estado == EstadoDoLeitor.procurando) _comecarAProcurar();
   }
 
-  void _agendarNovaTentativa() {
-    if (_tentativa >= _maximoDeTentativas) return;
-    _tentativa++;
-    setState(() => _segundosParaTentar = _esperaEntreTentativas);
-    _contagem?.cancel();
-    _contagem = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _segundosParaTentar--);
-      if (_segundosParaTentar > 0) return;
-      timer.cancel();
-      final codigo = _codigoLido;
-      if (codigo != null) _resolver(codigo, digitado: _codigoFoiDigitado);
-    });
-  }
-
-  Future<void> _copiarCodigoLido() async {
-    final codigo = _codigoLido;
-    if (codigo == null) return;
-    await Clipboard.setData(ClipboardData(text: codigo));
-    if (!mounted) return;
-    anunciar(context, TextosDoCadastro.codigoCopiado);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: BarraDeAcaoFixa(acoes: _acoes()),
+      bottomNavigationBar: _acoes().isEmpty
+          ? null
+          : BarraDeAcaoFixa(acoes: _acoes()),
       body: Stack(
         children: <Widget>[
           Positioned.fill(child: _corpo()),
@@ -454,10 +345,10 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
     return switch (_estado) {
       EstadoDoLeitor.consultando => const SizedBox.expand(),
       EstadoDoLeitor.procurando => _Visor(
-        // `ativo` acompanha `_rotaSobreposta`: com a ficha do pet (ou o perfil
-        // do convite) por cima, a porta PARA a camera e a analise; a rota fecha
-        // e ela volta. A guarda de `_aoLer` continua valendo para o simbolo
-        // que ja estava a caminho quando a ordem de parar saiu.
+        // `ativo` acompanha `_rotaSobreposta`: com o perfil do convite por
+        // cima, a porta PARA a camera e a analise; a rota fecha e ela volta. A
+        // guarda de `_aoLer` continua valendo para o simbolo que ja estava a
+        // caminho quando a ordem de parar saiu.
         visor: Escopo.of(context).leitorDeQr.visor(
           aoLer: _aoLer,
           ativo: !_rotaSobreposta,
@@ -478,85 +369,19 @@ class _TelaLeitorDeQrState extends State<TelaLeitorDeQr> {
         faixaDosAjustes: false,
         faixaDeAusencia: TextosDoCadastro.cameraNaoEmbarcada,
       ),
-      EstadoDoLeitor.semConexao => _SemConexao(
-        codigo: _codigoLido ?? '',
-        tentativa: _tentativa,
-        maximo: _maximoDeTentativas,
-        segundos: _segundosParaTentar,
-      ),
-      EstadoDoLeitor.digitando => _Digitacao(
-        controlador: _codigo,
-        foco: _focoDoCodigo,
-        faixa: _faixa,
-        erroDoCampo: _erroDoCampo,
-        aoMudar: _conferirEnquantoDigita,
-        tecladoAberto: MediaQuery.viewInsetsOf(context).bottom > 0,
-      ),
     };
-  }
-
-  Widget _acaoDeDigitar({required bool principal}) {
-    if (principal) {
-      return BotaoPrimario(
-        rotulo: TextosDoCadastro.digitarOCodigo,
-        critico: true,
-        aoTocar: _irParaDigitacao,
-      );
-    }
-    return BotaoSecundario(
-      rotulo: TextosDoCadastro.digitarOCodigo,
-      aoTocar: _irParaDigitacao,
-    );
   }
 
   List<Widget> _acoes() {
-    return switch (_estado) {
-      EstadoDoLeitor.consultando => <Widget>[_acaoDeDigitar(principal: true)],
-      EstadoDoLeitor.procurando => <Widget>[
-        _acaoDeDigitar(principal: _demorou),
-      ],
-      EstadoDoLeitor.permissaoNegada => <Widget>[
-        _acaoDeDigitar(principal: true),
-        if (_permissao == EstadoDaPermissao.negada)
-          BotaoSecundario(
-            rotulo: TelaLeitorDeQr.ligarACamera,
-            aoTocar: _ligarACamera,
-          ),
-      ],
-      EstadoDoLeitor.semLeitor => <Widget>[_acaoDeDigitar(principal: true)],
-      EstadoDoLeitor.semConexao => <Widget>[
-        BotaoPrimario(
-          rotulo: MensagensDeErro.tentarDeNovo,
-          critico: true,
-          carregando: _resolvendo,
-          aoTocar: () {
-            final codigo = _codigoLido;
-            if (codigo != null) _resolver(codigo, digitado: _codigoFoiDigitado);
-          },
-        ),
-        TextButton(
-          onPressed: _copiarCodigoLido,
-          child: const Text(TextosDoCadastro.copiarOCodigo),
-        ),
-      ],
-      EstadoDoLeitor.digitando => <Widget>[
-        BotaoPrimario(
-          rotulo: 'Continuar',
-          critico: true,
-          carregando: _resolvendo,
-          aoTocar: _enviarODigitado,
-        ),
-        if (_faixa?.texto == MensagensDeErro.codigoNaoEncontradoDigitado)
-          TextButton(
-            onPressed: _voltarAoCampo,
-            child: const Text(MensagensDeErro.digitarDeNovo),
-          ),
-        TextButton(
-          onPressed: () => _abrirSobreposta(Rotas.registrarAchado),
-          child: const Text(MensagensDeErro.registrarAchado),
-        ),
-      ],
-    };
+    if (_estado != EstadoDoLeitor.permissaoNegada) return const <Widget>[];
+    if (_permissao != EstadoDaPermissao.negada) return const <Widget>[];
+    return <Widget>[
+      BotaoPrimario(
+        rotulo: TelaLeitorDeQr.ligarACamera,
+        critico: true,
+        aoTocar: _ligarACamera,
+      ),
+    ];
   }
 }
 
@@ -744,7 +569,7 @@ class _Visor extends StatelessWidget {
             Semantics(
               liveRegion: true,
               label: resolvendo
-                  ? TelaLeitorDeQr.codigoEncontrado
+                  ? TelaLeitorDeQr.conviteEncontrado
                   : TelaLeitorDeQr.procurandoCodigo,
               container: true,
               child: const SizedBox.shrink(),
@@ -785,7 +610,7 @@ class _SemCamera extends StatelessWidget {
         children: <Widget>[
           const SizedBox(height: BichuEspaco.e10),
           Icon(
-            Icons.keyboard_alt_outlined,
+            Icons.group_add_outlined,
             size: 48,
             color: cores.primary,
             semanticLabel: '',
@@ -817,188 +642,7 @@ class _SemCamera extends StatelessWidget {
               texto: faixaDeAusencia!,
             ),
           ],
-          const SizedBox(height: BichuEspaco.e4),
-          Text(
-            MensagensDeErro.ajudaDoCampoDeCodigo,
-            style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-/// Figma `87:40`. O scan leu o codigo localmente e a resolucao e no servidor.
-class _SemConexao extends StatelessWidget {
-  const _SemConexao({
-    required this.codigo,
-    required this.tentativa,
-    required this.maximo,
-    required this.segundos,
-  });
-
-  final String codigo;
-  final int tentativa;
-  final int maximo;
-  final int segundos;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    final textos = Theme.of(context).textTheme;
-
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(BichuEspaco.e6),
-        children: <Widget>[
-          const SizedBox(height: BichuEspaco.e10),
-          const FaixaDeAviso(
-            peso: PesoDaFaixa.informativo,
-            texto: MensagensDeErro.semConexaoEnfileirada,
-          ),
-          const SizedBox(height: BichuEspaco.e6),
-          Semantics(
-            header: true,
-            child: Text(
-              'Lemos o código, mas estamos sem conexão. Vamos tentar de novo.',
-              style: textos.headlineSmall,
-            ),
-          ),
-          const SizedBox(height: BichuEspaco.e4),
-          Semantics(
-            liveRegion: segundos == maximo || segundos == 0,
-            child: Text(
-              'Tentativa $tentativa de $maximo · nova tentativa em '
-              '$segundos s',
-              style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
-            ),
-          ),
-          const SizedBox(height: BichuEspaco.e6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(BichuEspaco.e4),
-            decoration: BoxDecoration(
-              color: cores.surfaceSunken,
-              borderRadius: BorderRadius.circular(BichuRaio.md),
-              border: Border.all(
-                color: cores.outline,
-                width: BichuBorda.hairline,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Código lido',
-                  style: textos.labelMedium?.copyWith(
-                    color: cores.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: BichuEspaco.e1),
-                SelectableText(codigo, style: textos.titleLarge),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A digitacao do codigo.
-class _Digitacao extends StatelessWidget {
-  const _Digitacao({
-    required this.controlador,
-    required this.foco,
-    required this.faixa,
-    required this.erroDoCampo,
-    required this.aoMudar,
-    required this.tecladoAberto,
-  });
-
-  final TextEditingController controlador;
-  final FocusNode foco;
-  final MensagemDeErro? faixa;
-
-  /// O que o app viu sozinho na forma do codigo, antes de chamar o servidor.
-  final String? erroDoCampo;
-
-  final ValueChanged<String> aoMudar;
-
-  /// Se o teclado esta na tela.
-  final bool tecladoAberto;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(BichuEspaco.e4),
-        children: <Widget>[
-          const SizedBox(height: alturaDaSaidaSobreposta),
-          _EspacoDaPlaquinha(visivel: !tecladoAberto),
-          BichuField(
-            key: const ValueKey<String>('campo-do-codigo-da-tag'),
-            rotulo: TextosDoCadastro.digitarOCodigo,
-            controlador: controlador,
-            foco: foco,
-            ajuda: MensagensDeErro.ajudaDoCampoDeCodigo,
-            correcaoAutomatica: false,
-            capitalizacao: TextCapitalization.characters,
-            acaoDeTeclado: TextInputAction.done,
-            formatadores: const <TextInputFormatter>[MascaraDoCodigoDaTag()],
-            exemplo: 'XXXX-XXXX-XXXX-XXXX',
-            erro: erroDoCampo,
-            aoMudar: aoMudar,
-          ),
-          if (faixa != null) ...<Widget>[
-            const SizedBox(height: BichuEspaco.e6),
-            FaixaDeAviso(
-              texto: faixa!.texto,
-              rotuloDaAcao: faixa!.acao,
-              aoTocarNaAcao: saidaDaMensagem(context, faixa!),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// O slot fixo da plaquinha: sempre presente na lista, visivel ou nao.
-class _EspacoDaPlaquinha extends StatelessWidget {
-  const _EspacoDaPlaquinha({required this.visivel});
-
-  final bool visivel;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!visivel) return const SizedBox.shrink();
-    return const Column(
-      children: <Widget>[
-        _PlaquinhaDaMarca(),
-        SizedBox(height: BichuEspaco.e6),
-      ],
-    );
-  }
-}
-
-/// A plaquinha da marca, acima do campo de codigo.
-class _PlaquinhaDaMarca extends StatelessWidget {
-  const _PlaquinhaDaMarca();
-
-  static const double _largura = 96;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    return Center(
-      child: Moldura(
-        largura: _largura,
-        estado: EstadoDaMoldura.repouso,
-        filho: ColoredBox(
-          color: cores.primaryContainer,
-          child: const Center(child: MarcaSimbolo(altura: 48)),
-        ),
       ),
     );
   }

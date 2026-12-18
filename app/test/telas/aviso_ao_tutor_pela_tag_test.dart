@@ -26,10 +26,29 @@
 // **O esperado esta escrito por extenso aqui dentro**, e nao lido da classe que
 // o produz: tres testes deste projeto ja compararam o texto renderizado com a
 // mesma constante que o desenha, e ficavam verdes com a frase errada.
-
+//
+// ===========================================================================
+// COMO ESTES CASOS CHEGAM A TELA DESDE 16/12/2026
+// ===========================================================================
+//
+// Ate esta data eles chegavam pelo caminho de verdade: app montado, porta de
+// `Pets`, leitor de QR, e o simbolo da plaquinha entregue pela camera. **Esse
+// caminho nao existe mais.** O cliente tirou o leitor de plaquinha do app: a
+// plaquinha virou NFC, encostar o celular nela abre
+// `{WEB_BASE_URL}/t/{codigo}` no navegador, e nenhuma tela do app produz mais
+// uma `TagResolvida`.
+//
+// A rota `/t/:codigo` e esta tela FICARAM, por decisao do cliente, dormentes e
+// inalcancaveis de dentro do app. Os casos chegam nela pelo que sobrou de
+// real: a resposta de `GET /v1/tags/{code}` sai da MESMA rede falsa, e e
+// decodificada pelo MESMO `TagResolvida.doJson`; o resultado e empurrado pela
+// MESMA rota `/t/:codigo`, com `extra`. **O que se perdeu e so a entrega do
+// simbolo pela camera**: tudo o que estes casos medem -- o POST do aviso, a
+// chave de idempotencia, a fila sem sinal, o que a tela promete e o que ela
+// nao promete -- continua medido onde sempre esteve.
+//
 import 'dart:convert';
 
-import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -41,7 +60,6 @@ import 'ajuda_de_tela.dart';
 
 void main() {
   const String codigo = '7K2MQ1D4B8NV3XZ0';
-  const String qrDaPlaquinha = 'https://bichu.app/t/$codigo';
 
   /// O caminho que o contrato declara, escrito a mao aqui de proposito.
   ///
@@ -121,29 +139,25 @@ void main() {
     };
   }
 
-  /// Escaneia a plaquinha pelo caminho de verdade: app montado, porta de
-  /// `Pets`, leitor, simbolo entregue pela camera.
+  /// Abre a tela da tag pelo que sobrou do caminho de verdade: app montado,
+  /// `GET /v1/tags/{code}` pela rede falsa, `TagResolvida.doJson`, e a rota
+  /// `/t/:codigo` com o resultado em `extra`.
   ///
-  /// **Nao monta `TelaDoPetDaTag` solta**, e a razao e a mesma do arquivo
-  /// vizinho: a tela solta nao recebe `codigo` pela rota, e um caso montado
-  /// assim continuaria verde no dia em que o roteador parasse de passar o
-  /// codigo -- que e metade desta ligacao.
+  /// **Nao monta `TelaDoPetDaTag` solta**, e a razao continua a mesma: a tela
+  /// solta nao recebe `codigo` pela rota, e um caso montado assim continuaria
+  /// verde no dia em que o roteador parasse de passar o codigo -- que e metade
+  /// desta ligacao, e e o codigo que entra no caminho do POST do aviso.
   Future<void> escanear(
     WidgetTester tester, {
     required Future<http.Response> Function(http.Request) comRede,
     DepositoDaFilaEmMemoria? fila,
   }) async {
-    final leitor = LeitorDeQrDeTeste();
-    await abrirOApp(
+    await abrirOApp(tester, rede: comRede, depositoDaFila: fila);
+    await irAoPetDaTag(
       tester,
-      rede: comRede,
-      camera: CameraDeTeste(EstadoDaPermissao.concedida),
-      leitorDeQr: leitor,
-      depositoDaFila: fila,
+      codigo: codigo,
+      tag: await escopoDoApp(tester).tags.resolver(codigo),
     );
-    await irAoLeitorDeQr(tester);
-    leitor.ler(qrDaPlaquinha);
-    await tester.pumpAndSettle();
   }
 
   setUp(saiu.clear);
@@ -589,7 +603,7 @@ void main() {
       // E ela tambem nao diz que falhou: o recado esta registrado, e dizer
       // "nao foi" faria a pessoa ir embora do mesmo jeito.
       expect(
-        find.textContaining('Seu recado esta registrado'),
+        find.textContaining('Seu recado está registrado'),
         findsOneWidget,
         reason:
             'REPROVA: a tela nao disse o que aconteceu. Entre prometer o push '

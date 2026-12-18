@@ -20,7 +20,7 @@ Escrevemos do jeito mais direto que conseguimos. Onde uma regra ainda não está
 ## 3. De quem tratamos dados
 
 - **Tutor:** quem cria conta no Bichu e cadastra pets.
-- **Quem acha um pet:** pode ser alguém sem conta, que escaneou a plaquinha na rua e avisou o tutor.
+- **Quem acha um pet:** pode ser alguém sem conta, que encostou o celular na plaquinha na rua e avisou o tutor.
 - **Visitante do site bichu.app.**
 - **Pessoa convidada para receber um pet** numa transferência, que pode ainda não ter conta.
 - **Profissional ou estabelecimento do diretório**, que aceitou aparecer no Bichu.
@@ -68,7 +68,7 @@ A sessão no app dura até **180 dias**. Em "Sair de todos os aparelhos" você e
 | Cartão de manejo (até 280 caracteres, como "é medroso, não corra atrás") | Ajudar quem está com o animal nos primeiros minutos | Execução de contrato | Igual ao acima |
 | Número do microchip e RG Animal (SinPatinhas), opcionais | Identificação | Execução de contrato | Igual ao acima |
 
-O cartão de manejo **é público por natureza**: ele aparece para quem escaneia a plaquinha. Por isso, antes de gravar, o Bichu retira dele telefone, e-mail, endereço e links. Se você não quer que algo apareça, não escreva no cartão.
+O cartão de manejo **é público por natureza**: ele aparece para quem encosta o celular na plaquinha. Por isso, antes de gravar, o Bichu retira dele telefone, e-mail, endereço e links. Se você não quer que algo apareça, não escreva no cartão.
 
 ### 4.4 Fotos
 
@@ -81,11 +81,11 @@ A foto original fica num armazenamento fechado, que só você acessa, por link t
 
 **Aviso importante:** quando você apaga uma foto, um pet ou a conta, a foto some do Bichu, mas **o arquivo não é apagado do armazenamento**, e a versão tratada pode continuar acessível por quem já tiver o endereço exato dela. Isso não é uma pendência nossa: é uma decisão, e o arquivo fica. Se você quer que ele saia, peça a remoção pelo privacidade@bichu.app.
 
-### 4.5 A plaquinha (NFC e QR)
+### 4.5 A plaquinha (NFC)
 
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
-| Código da plaquinha | Ligar a plaquinha ao seu pet | Execução de contrato | Guardado só como resumo criptográfico e, enquanto a tag estiver ativa, cifrado para o app poder mostrar de novo a você a imagem do QR. A cópia cifrada é apagada quando a tag é revogada |
+| Código da plaquinha | Ligar a plaquinha ao seu pet | Execução de contrato | Guardado só como resumo criptográfico e, enquanto a tag estiver ativa, também cifrado. O resumo criptográfico não tem volta: por ele o Bichu confere um código que chega, mas não consegue recuperar o código em si. A cópia cifrada existe para que o Bichu possa montar de novo o endereço da plaquinha enquanto ela estiver valendo, e ela é apagada quando a tag é revogada |
 | Leituras da plaquinha: data e hora, resumo do IP cortado e resumo do navegador | Contar as leituras e perceber clonagem ou abuso da plaquinha | Legítimo interesse (art. 7º, IX) | Enquanto a plaquinha existir no Bichu. A leitura é a própria evidência de clonagem e de abuso, e por isso ela fica: não há apagamento por prazo. A chave secreta que transforma o IP em código é trocada a cada 90 dias, e isso protege o dado (não é prazo de guarda) |
 
 O código da plaquinha funciona como uma chave: quem está com a plaquinha consegue avisar você. Se perder a plaquinha, revogue a tag no app e emita outra.
@@ -125,7 +125,7 @@ O texto das notificações não leva e-mail, telefone, endereço nem coordenada.
 
 ### 4.9 Quem acha um pet e não tem conta
 
-Quem escaneia a plaquinha consegue avisar o tutor **sem criar conta**, com um toque só. Nesse caso, tratamos:
+Quem encosta o celular na plaquinha consegue avisar o tutor **sem criar conta**, com um toque só. Nesse caso, tratamos:
 
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Nenhum dos dois pede foto, documento (CNPJ ou CRMV) ou dado de outra pessoa. O C
 
 **Nunca aparece em página pública, de ninguém:** telefone, e-mail, endereço, CEP, sobrenome, coordenada de qualquer precisão, mapa com pino, os outros pets do mesmo tutor e o histórico de casos do pet.
 
-**A página da plaquinha** (bichu.app/t/...) mostra para quem escaneia: o nome do pet, espécie, raça, porte, cor, sinais particulares, o cartão de manejo, a foto tratada e se ele está perdido. Nenhum dado do tutor aparece nela. Essa página **não aparece no Google**.
+**A página da plaquinha** (bichu.app/t/...) mostra para quem encosta o celular nela: o nome do pet, espécie, raça, porte, cor, sinais particulares, o cartão de manejo, a foto tratada e se ele está perdido. Nenhum dado do tutor aparece nela. Essa página **não aparece no Google**.
 
 **A página do caso de pet perdido** (bichu.app/p/...) **e o perfil público do pet** (bichu.app/@nome-do-pet) entram no ar depois do lançamento do site. Quando entrarem, valem estas regras:
 

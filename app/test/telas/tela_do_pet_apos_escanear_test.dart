@@ -1,5 +1,33 @@
 // F2.2 e F2.3 — a tela que o codigo da tag abre. As ISCAS.
 //
+// ===========================================================================
+// COMO ESTES CASOS CHEGAM A TELA DESDE 16/12/2026
+// ===========================================================================
+//
+// Ate esta data eles chegavam pelo caminho de verdade: app montado, porta de
+// `Pets`, leitor de QR, e o simbolo da plaquinha entregue pela camera. **Esse
+// caminho nao existe mais.** O cliente tirou o leitor de plaquinha do app: a
+// plaquinha virou NFC, encostar o celular nela abre
+// `{WEB_BASE_URL}/t/{codigo}` no navegador, e nenhuma tela do app produz mais
+// uma `TagResolvida`.
+//
+// A rota `/t/:codigo` e esta tela FICARAM, por decisao do cliente, dormentes e
+// inalcancaveis de dentro do app. Os casos continuam porque a tela continua, e
+// eles chegam nela pelo que sobrou de real:
+//
+//   1. a resposta de `GET /v1/tags/{code}` sai da MESMA rede falsa de antes;
+//   2. ela e decodificada pelo MESMO `TagResolvida.doJson` que o app usa;
+//   3. o resultado e empurrado pela MESMA rota `/t/:codigo`, com `extra`.
+//
+// **O QUE SE PERDEU, dito em voz alta para ninguem achar que esta coberto:** a
+// entrega do simbolo pela camera e o repasse do retorno de `resolver` do
+// leitor para a rota. A ISCA 1 media exatamente esse repasse -- um
+// `await ...resolver(x);` sem atribuicao deixava o nome do pet fora da tela --
+// e ela nao mede mais o leitor, porque o leitor nao faz mais isso. O que ela
+// mede hoje e a outra metade da mesma coisa: o que a rota recebe em `extra`
+// chega a tela desenhada. O dia em que a plaquinha voltar a ter porta no app,
+// o caminho de ponta a ponta volta a este arquivo.
+//
 // O que cada grupo PRECISA reprovar, e o mecanismo que o produz:
 //
 //  1. `o retorno de resolver` — a chamada volta a ser `await ...resolver(x);`
@@ -22,7 +50,6 @@
 import 'dart:convert';
 
 import 'package:bichu/api/modelos_pet.dart';
-import 'package:bichu/dispositivo/camera_e_galeria.dart';
 import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/escanear/tela_do_pet_da_tag.dart';
 import 'package:bichu/widgets/moldura.dart';
@@ -37,17 +64,14 @@ void main() {
   /// O codigo impresso na plaquinha de teste, o mesmo dos outros casos do
   /// leitor.
   const String codigo = '7K2MQ1D4B8NV3XZ0';
-  const String qrDaPlaquinha = 'https://bichu.app/t/$codigo';
 
   /// A SEGUNDA plaquinha, para as duas comparacoes.
   ///
   /// Elas precisam de duas respostas diferentes na MESMA montagem do app:
   /// `pumpWidget` com o mesmo tipo de widget reaproveita o `State`, entao o
   /// roteador nao volta para a aterrissagem e a segunda medicao nunca
-  /// aconteceria -- ela reprovaria por nao achar o botao de escanear, que e um
-  /// motivo que nao e o do caso. Dois codigos, um app, um `pop` no meio.
+  /// aconteceria. Dois codigos, um app, um `pop` no meio.
   const String outroCodigo = 'Q4B8NV3XZ07K2M1D';
-  const String qrDaOutraPlaquinha = 'https://bichu.app/t/$outroCodigo';
 
   /// `GET /v1/tags/{code}` como o contrato o declara.
   ///
@@ -117,29 +141,29 @@ void main() {
     };
   }
 
-  /// Escaneia a plaquinha pelo caminho de verdade: app montado, porta de
-  /// `Pets`, leitor, e o simbolo entregue pela camera.
+  /// Abre a tela da tag pelo que sobrou do caminho de verdade: app montado,
+  /// `GET /v1/tags/{code}` pela rede falsa, `TagResolvida.doJson`, e a rota
+  /// `/t/:codigo` com o resultado em `extra`.
   ///
-  /// Nao monta `TelaDoPetDaTag` solta de proposito. A tela solta continuaria
-  /// verde no dia em que o leitor voltasse a descartar o retorno de
-  /// `resolver`, que e exatamente a isca 1.
-  Future<LeitorDeQrDeTeste> escanear(
+  /// **Nao monta `TelaDoPetDaTag` solta, e isso continua deliberado.** A tela
+  /// solta pularia a decodificacao do contrato e o roteador, que sao as duas
+  /// pecas vivas deste caminho; o que ela nao cobre mais e o leitor, que saiu
+  /// do produto em 16/12/2026 (ver o cabecalho).
+  Future<void> escanear(
     WidgetTester tester, {
     required Future<http.Response> Function(http.Request) rede,
     bool logado = false,
   }) async {
-    final leitor = LeitorDeQrDeTeste();
     await abrirOApp(
       tester,
       rede: rede,
-      camera: CameraDeTeste(EstadoDaPermissao.concedida),
-      leitorDeQr: leitor,
       deposito: logado ? depositoLogado() : null,
     );
-    await irAoLeitorDeQr(tester);
-    leitor.ler(qrDaPlaquinha);
-    await tester.pumpAndSettle();
-    return leitor;
+    await irAoPetDaTag(
+      tester,
+      codigo: codigo,
+      tag: await escopoDoApp(tester).tags.resolver(codigo),
+    );
   }
 
   /// Os textos que `TelaDoPetDaTag` renderiza, agora.
@@ -155,15 +179,19 @@ void main() {
         .toList(growable: false);
   }
 
-  /// Volta para o leitor e escaneia a SEGUNDA plaquinha, no mesmo app.
-  Future<void> escanearAOutra(
-    WidgetTester tester,
-    LeitorDeQrDeTeste leitor,
-  ) async {
+  /// Sai desta tela e abre a SEGUNDA plaquinha, no MESMO app.
+  ///
+  /// O `pop` no meio continua sendo o ponto: `pumpWidget` com o mesmo tipo de
+  /// widget reaproveita o `State`, e sem sair da primeira tela a segunda
+  /// medicao nunca aconteceria.
+  Future<void> escanearAOutra(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
-    leitor.ler(qrDaOutraPlaquinha);
-    await tester.pumpAndSettle();
+    await irAoPetDaTag(
+      tester,
+      codigo: outroCodigo,
+      tag: await escopoDoApp(tester).tags.resolver(outroCodigo),
+    );
   }
 
   // -----------------------------------------------------------------------
@@ -319,7 +347,7 @@ void main() {
       // **Uma montagem so, e as duas respostas na mesma rede.** Um segundo
       // `pumpWidget` reaproveitaria o `State` do app e a medicao cairia por
       // um motivo que nao e o do caso.
-      final leitor = await escanear(
+      await escanear(
         tester,
         rede: redeComTag(
           viewer: 'authenticated_other',
@@ -329,7 +357,7 @@ void main() {
         logado: true,
       );
       final logada = textosDaTela(tester);
-      await escanearAOutra(tester, leitor);
+      await escanearAOutra(tester);
       final anonima = textosDaTela(tester);
 
       expect(
@@ -397,7 +425,7 @@ void main() {
       // A prova da DIFERENCA, e nao de cada lado sozinho: dois casos que
       // olhassem so para a propria frase continuariam verdes se a tela
       // passasse a mostrar as duas sempre.
-      final leitor = await escanear(
+      await escanear(
         tester,
         rede: redeComTag(
           viewer: 'anonymous',
@@ -407,7 +435,7 @@ void main() {
         ),
       );
       final comCaso = textosDaTela(tester);
-      await escanearAOutra(tester, leitor);
+      await escanearAOutra(tester);
       final semCaso = textosDaTela(tester);
 
       expect(
@@ -544,7 +572,7 @@ void main() {
       // DUAS plaquinhas no MESMO app, pelo mecanismo que o cabecalho deste
       // arquivo descreve: `pumpWidget` com o mesmo tipo reaproveita o `State`,
       // e um segundo `escanear` nao voltaria para a aterrissagem.
-      final leitor = await escanear(
+      await escanear(
         tester,
         rede: redeComTag(
           viewer: 'anonymous',
@@ -564,7 +592,7 @@ void main() {
       // E o rotulo do pet perdido nao vaza para a forma sem caso aberto.
       expect(find.widgetWithText(FilledButton, 'Avisar o tutor'), findsNothing);
 
-      await escanearAOutra(tester, leitor);
+      await escanearAOutra(tester);
       expect(
         find.widgetWithText(FilledButton, 'Avisar o tutor'),
         findsOneWidget,

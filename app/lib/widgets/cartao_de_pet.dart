@@ -20,7 +20,7 @@ class CartaoDePet extends StatelessWidget {
   final VoidCallback? aoTocar;
 
   /// O convite de plaquinha do criterio 4 da BICHUS-62.
-  static const String convitePlaquinha = 'Ainda sem plaquinha com QR.';
+  static const String convitePlaquinha = 'Ainda sem plaquinha na coleira.';
 
   /// A TERCEIRA POSICAO do aviso persistente de cadastro (BICHUS-75, criterio
   /// 2): "no cartao de cada pet ele aparece como uma linha discreta".

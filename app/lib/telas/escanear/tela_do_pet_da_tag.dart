@@ -19,9 +19,27 @@ import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/moldura.dart';
 import '../../widgets/saida_da_tela.dart';
 
+/// GUARDADA E INALCANCAVEL DENTRO DO APP DESDE 16/12/2026, E ISSO E ESPERADO.
+///
+/// Decisao do cliente neste dia: *"nao tem mais qrcode e nem codigo para ele
+/// digitar, o que tem e NFC para o usuario aproximar o celular da tag"*. Com
+/// ela sairam os cinco pontos de entrada do leitor de plaquinha e o campo de
+/// digitar o codigo, e com eles o unico caminho que o APLICATIVO tinha para
+/// chegar aqui. Quem encosta o celular na plaquinha agora cai em
+/// `web/src/pages/t/[code].astro`, no navegador: a URL esta no plastico, e nao
+/// no software.
+///
+/// **A ROTA `/t/:codigo` E ESTA TELA FICAM DE PE, DE PROPOSITO, E NAO FORAM
+/// APAGADAS.** Elas continuam montaveis, continuam testadas e continuam com o
+/// `Avisar o tutor` inteiro. No dia em que o aplicativo registrar o link da
+/// plaquinha -- um filtro de intencao `VIEW` no Android ou um Universal Link no
+/// iOS, que sao decisao que o cliente NAO tomou em 16/12 --, encostar o celular
+/// passa a abrir o app em vez do navegador e este caminho volta a viver sem
+/// precisar ser reescrito. Apagar agora custaria a reescrita inteira depois.
+///
 /// O que a tela do codigo resolvido mostra, e por que ela tem **tres** formas.
 enum FormaDaTelaDaTag {
-  /// `F2.3`: o tutor apontou a camera para a plaquinha do proprio pet.
+  /// `F2.3`: o tutor chegou a plaquinha do proprio pet.
   modoDono,
 
   /// `F2.2`: quem escaneou nao e o dono, e **nao ha caso aberto**.
@@ -353,8 +371,8 @@ class _AvisoAoTutor extends StatefulWidget {
   static const String rotuloDoRecado = 'Sua mensagem';
 
   static const String ajudaDoRecado =
-      'Conte onde o animal esta e como o tutor pode te encontrar. O endereco '
-      'exato nao e necessario.';
+      'Conte onde o animal está e como o tutor pode te encontrar. O endereço '
+      'exato não é necessário.';
 
   /// O teto do campo, que e o do contrato (`client_note`, maxLength 500).
   static const int limiteDoRecado = 500;
@@ -367,7 +385,7 @@ class _AvisoAoTutor extends StatefulWidget {
   /// O texto do desfecho bom **quando a entrega NAO saiu** (`owner_notified:
   /// false`).
   static const String textoDeRegistrado =
-      'Seu recado esta registrado no caso do animal, e o tutor o ve ao abrir '
+      'Seu recado está registrado no caso do animal, e o tutor o vê ao abrir '
       'o Bichu. Se puder, fique por perto.';
 
   /// O texto de quando o aviso foi para a fila.

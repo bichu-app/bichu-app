@@ -404,6 +404,50 @@ dispensas:
     responsavel: cliente
     vence_em: 2026-12-31
 
+  # ---------------------------------------------------------------------------
+  # DESCRICAO OPCIONAL NA LOJA (16/12/2026), frente/loja-descricao-16-12.
+  #
+  # O cliente tirou a obrigatoriedade da Descricao no cadastro de produto da
+  # Loja e escolheu, na mesma frase, "frente propria, com migracao". A migracao
+  # recria o `CHECK store_items_publicado_esta_completo` sem `summary`, entao
+  # item PUBLICADO sem descricao passa a existir e `StoreItemSummary.summary`
+  # passa a sair nulo. Nao ha como entregar o pedido sem esta quebra: o campo
+  # era `required` e nao nulavel, e o pedido e exatamente que ele possa faltar.
+  #
+  # MEDIDO, e nao suposto, com `oasdiff v1.32.1` contra a base `origin/main`
+  # 79dd0b63: QUATRO entradas, duas delas de nivel 3 (as que o juizo reprova) e
+  # duas de nivel 2 em `getStoreItem`, que chegam por `allOf` nao achatado e
+  # sao as MESMAS duas mudancas vistas pelo outro caminho. As duas dispensas
+  # abaixo cobrem as de nivel 3, uma por regra, porque a chave do juizo e
+  # `<id-da-regra> <operationId>` e nao o campo.
+  #
+  # A ORDEM DOS COMMITS DESTA FRENTE E O QUE TORNA A QUEBRA SEGURA, e por isso
+  # ela esta escrita aqui: o APK passou a aceitar `summary` nulo ANTES de o
+  # contrato afrouxar e ANTES de a migracao soltar o CHECK. Quem le a vitrine e
+  # um `map` sobre todos os itens, entao um item sem descricao num cliente que
+  # exigisse String derrubaria a LISTA INTEIRA da Loja. Inverter a ordem deixa
+  # produção quebrada entre dois commits.
+  #
+  # ESTAS DUAS ENTRADAS SE APAGAM, NAO SE REDATAM. Como a
+  # `oasdiff-logout-corpo-obrigatorio` de 28/09/2026, elas vencem pelo unico
+  # desfecho que preveem: assim que a base da comparacao carregar o contrato
+  # novo, o `oasdiff` para de ver quebra e o passo fica quieto sozinho. A data
+  # abaixo nao descreve o fato, ela so diz de quando em quando alguem reabre a
+  # pergunta. Quem encontrar estas entradas com a mudanca JA na base deve
+  # APAGA-LAS, e nunca redata-las.
+  # ---------------------------------------------------------------------------
+  - portao: oasdiff-descricao-opcional-na-listagem-da-loja
+    mudanca: response-property-became-optional listStoreItems
+    motivo: "`StoreItemSummary.summary` saiu de `required` em 16/12/2026, por decisao do cliente de tirar a obrigatoriedade da Descricao no cadastro de produto da Loja. Fica FORA de `required` e nao apenas nulavel para seguir a convencao do proprio contrato, onde `image_url`, `image_alt_text` e `subcategory_label` sao nulaveis e nenhum deles esta em `required`. O servidor continua EMITINDO a chave sempre, com valor nulo quando nao ha descricao, entao nenhum cliente deixa de receber o campo: o que mudou e a garantia de que ele vem preenchido. O APK ja aceita nulo desde o primeiro commit desta frente, que entrou de proposito ANTES do contrato e ANTES da migracao. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
+
+  - portao: oasdiff-descricao-nulavel-na-listagem-da-loja
+    mudanca: response-property-became-nullable listStoreItems
+    motivo: "a outra metade da mesma mudanca de 16/12/2026, vista por outra regra do oasdiff: alem de sair de `required`, `StoreItemSummary.summary` passou a `nullable: true`. Esta metade e INEVITAVEL, e nao escolha de forma: a migracao recria o `CHECK store_items_publicado_esta_completo` sem `summary`, entao a coluna (que o banco ja declara anulavel desde 17/10/2026) passa a sair nula de verdade na resposta, e um contrato que negasse isso seria o contrato mentindo. A tela de detalhe do app esconde a secao inteira quando o campo vem nulo ou vazio, com tres casos de tela medidos pela isca. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
+
   # A DISPENSA `oasdiff-logout-corpo-obrigatorio` SAIU EM 28/09/2026, E NAO FOI
   # REDATADA. Ela venceria hoje, e o motivo escrito nela CADUCOU pelo unico
   # desfecho que ela mesma previa.

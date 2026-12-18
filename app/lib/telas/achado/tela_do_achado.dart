@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../api/falhas.dart';
 import '../../api/mensagens_de_erro.dart';
 import '../../api/modelos_achado.dart';
 import '../../api/problem.dart';
 import '../../escopo.dart';
-import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/bloco_de_informacao.dart';
-import '../../widgets/botao_primario.dart';
 import '../../widgets/convite_para_entrar.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/saida_da_tela.dart';
@@ -169,11 +166,10 @@ class _TelaDoAchadoState extends State<TelaDoAchado> {
                     TextosDoAchado.passoDeCuidar,
                   ],
                 ),
-                const SizedBox(height: BichuEspaco.e3),
-                BotaoSecundario(
-                  rotulo: TextosDoAchado.escanearAPlaquinha,
-                  aoTocar: () => context.push(Rotas.escanear),
-                ),
+                // `Escanear a plaquinha` SAIU EM 16/12/2026, pela mesma razao
+                // de `tela_achado_registrado.dart`: encostar o celular na
+                // plaquinha abre a pagina do pet no navegador, e nao ha tela
+                // nossa nesse caminho para um botao levar.
               ],
             ],
           ),

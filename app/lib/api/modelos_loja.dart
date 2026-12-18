@@ -169,7 +169,19 @@ class ItemDaLoja {
 
   final String slug;
   final String titulo;
-  final String resumo;
+
+  /// A descricao do produto, **anulavel desde 16/12/2026**.
+  ///
+  /// Nulo e estado normal: o cliente tirou a obrigatoriedade da Descricao no
+  /// cadastro, e item publicado sem ela passou a existir. Vazio chega pela
+  /// mesma porta, porque o painel grava `null` quando o campo fica em branco
+  /// mas o APK precisa ler as duas formas: a leitura NAO pode reprovar.
+  ///
+  /// **Este campo nulavel entrou ANTES de o servidor soltar o nulo**, e a
+  /// ordem e o motivo: um servidor ja mandando `summary: null` para um APK
+  /// que exigisse String derrubaria a lista INTEIRA da Loja, e nao um cartao
+  /// so, porque quem lanca `FormatException` e a leitura da pagina.
+  final String? resumo;
   /// O CODIGO da categoria, como o servidor o mandou.
   final String? categoria;
 
@@ -231,17 +243,24 @@ class ItemDaLoja {
   /// para expandir (decisao do cliente de 17/10/2026).
   static const int tetoDoResumoNoCartao = 500;
 
-  /// O resumo cabe no cartao sem corte?
-  bool get resumoCabeNoCartao => resumo.length <= tetoDoResumoNoCartao;
+  /// Ha descricao para desenhar? **Nulo e vazio dao a mesma resposta.**
+  ///
+  /// Quem pergunta e a tela de detalhe, para esconder a secao inteira: com
+  /// texto vazio ela deixaria icone e titulo em cima de nada.
+  bool get temResumo => (resumo ?? '').trim().isNotEmpty;
+
+  /// O resumo cabe no cartao sem corte? **Sem descricao, cabe.**
+  bool get resumoCabeNoCartao => (resumo ?? '').length <= tetoDoResumoNoCartao;
 
   /// Os primeiros [tetoDoResumoNoCartao] caracteres, **cortados no ultimo
-  /// espaco**, com reticencias.
+  /// espaco**, com reticencias. Vazio quando nao ha descricao.
   String get trechoDoResumo {
-    if (resumoCabeNoCartao) return resumo;
-    final bruto = resumo.substring(0, tetoDoResumoNoCartao);
+    final texto = resumo ?? '';
+    if (resumoCabeNoCartao) return texto;
+    final bruto = texto.substring(0, tetoDoResumoNoCartao);
     final espaco = bruto.lastIndexOf(RegExp(r'\s'));
     final fim = espaco > tetoDoResumoNoCartao ~/ 2 ? espaco : tetoDoResumoNoCartao;
-    return '${resumo.substring(0, fim).trimRight()}…';
+    return '${texto.substring(0, fim).trimRight()}…';
   }
 
   /// O nome acessivel da imagem do item, que **nunca e vazio**.
@@ -279,9 +298,15 @@ class ItemDaLoja {
     final titulo = json['title'];
     final resumo = json['summary'];
     final destino = json['target_url'];
-    if (slug is! String || titulo is! String || resumo is! String || destino is! String) {
-      throw const FormatException('item da vitrine sem slug, title, summary ou target_url');
+    if (slug is! String || titulo is! String || destino is! String) {
+      throw const FormatException('item da vitrine sem slug, title ou target_url');
     }
+    // `summary` SAIU desta guarda em 16/12/2026, e nao virou um `is! String`
+    // mais frouxo: nulo e estado normal, e um tipo errado (numero, objeto)
+    // vira ausencia em vez de derrubar a pagina. A lista inteira falhava
+    // quando um item so vinha sem descricao, porque quem le a pagina e um
+    // `map` sobre todos os itens.
+    final resumoLido = resumo is String ? resumo : null;
     final preco = json['price_amount'];
     final data = json['price_checked_at'];
     final imagem = json['image_url'];
@@ -293,7 +318,7 @@ class ItemDaLoja {
     return ItemDaLoja(
       slug: slug,
       titulo: titulo,
-      resumo: resumo,
+      resumo: resumoLido,
       categoria: codigo,
       rotuloDaCategoria: rotuloDaCategoria is String
           ? rotuloDaCategoria

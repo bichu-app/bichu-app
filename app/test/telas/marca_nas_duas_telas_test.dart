@@ -1,4 +1,19 @@
-// A identidade visual nas duas telas que o cliente apontou (17/10/2026).
+// A identidade visual nas telas que o cliente apontou (17/10/2026).
+//
+// ===========================================================================
+// ERAM DUAS TELAS, E DESDE 16/12/2026 E UMA
+// ===========================================================================
+//
+// A segunda era *"a pagina de digitar o codigo do pet"*, e ela nao existe mais:
+// a decisao do cliente deste dia tirou o campo de 16 simbolos do app, porque a
+// plaquinha virou NFC e nao ha codigo para ninguem digitar. Os tres casos
+// daquele grupo mediam a plaquinha DESENHADA naquela tela -- a forma do §1 do
+// design system, o objeto que a pessoa segurava enquanto copiava o que esta
+// impresso nele.
+//
+// **O que o cliente pediu em 17/10 continua entregue onde a tela existe**: a
+// pagina do perfil para entrar. O grupo da digitacao foi recolhido, com o que
+// ele media escrito no lugar dele, e nao apagado em silencio.
 //
 // O PEDIDO, nas palavras dele:
 //   "Coloque a imagem da identidade visual na pagina do perfil para entrar e
@@ -34,10 +49,7 @@
 // conta pixel; duplicar aquilo aqui seria uma segunda fonte da verdade para a
 // mesma pergunta.
 
-import 'package:bichu/telas/pet/textos_do_cadastro.dart';
-import 'package:bichu/widgets/botao_primario.dart';
 import 'package:bichu/widgets/marca.dart';
-import 'package:bichu/widgets/moldura.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -124,10 +136,17 @@ void main() {
 
       // O caso positivo junto do decorativo: portao que so proibe some do CI
       // tao rapido quanto portao que so aprova.
+      // **ERAM TRES CONTROLES ATE 16/12/2026, e sao dois.** `Escanear uma tag`
+      // saiu do ramo DESLOGADO desta tela com o leitor de plaquinha: o leitor
+      // que sobrou resolve convite de conexao e exige sessao dos dois lados.
+      // Quem acha um animal na rua nao precisa mais de porta aqui -- encosta o
+      // celular na plaquinha e cai no navegador, sem app e sem conta. A
+      // AUSENCIA dela e medida em `criar_e_icone_na_barra_test.dart` e em
+      // `casca_de_cinco_secoes_test.dart`; aqui o que se mede e que a marca
+      // nao custou os controles que FICARAM.
       for (final rotulo in <String>[
         'Entrar',
         'Criar conta',
-        'Escanear uma tag',
       ]) {
         expect(
           find.text(rotulo),
@@ -140,90 +159,34 @@ void main() {
     });
   });
 
-  group('Digitar o codigo: a plaquinha, e o teclado manda nela', () {
-    Future<void> abrirADigitacao(WidgetTester tester) async {
-      await abrirOApp(tester, rede: _semServidor);
-      await irAoLeitorDeQr(tester);
-      await tester.tap(
-        find.widgetWithText(BotaoPrimario, TextosDoCadastro.digitarOCodigo),
-      );
-      await tester.pumpAndSettle();
-    }
+  // =========================================================================
+  // O GRUPO DA TELA DE DIGITAR O CODIGO FOI RECOLHIDO EM 16/12/2026
+  // =========================================================================
+  //
+  // Ele tinha tres casos, e eles mediam a plaquinha DESENHADA (`Moldura` +
+  // `MarcaSimbolo`) na tela do codigo:
+  //
+  //   1. com o teclado FECHADO a plaquinha estava la, desenhada em vetor e sem
+  //      nenhum `Image` -- asset seria peso fixo no APK e pediria um segundo
+  //      arquivo para o tema escuro;
+  //   2. com o teclado ABERTO ela SAIA da arvore e o campo ficava. **Era a que
+  //      mais importava das tres**, e a que um olho humano nao pega relendo o
+  //      diff: decoracao que divide a altura util com o teclado empurra para
+  //      fora da tela justamente o campo que a pessoa veio preencher;
+  //   3. ela era DECORATIVA na arvore de SEMANTICA -- `ExcludeSemantics` --,
+  //      para quem usa TalkBack nao ouvir "Bichu" antes do unico conteudo da
+  //      tela.
+  //
+  // A tela saiu inteira: nao ha codigo para digitar, entao nao ha campo, nao
+  // ha teclado nesta jornada e nao ha plaquinha desenhada por cima dele. **Os
+  // casos nao foram reescritos sobre outra tela porque nao existe outra tela
+  // com este desenho:** `MarcaSimbolo` so aparece em `widgets/marca.dart` e em
+  // `rede/encontro_da_rede.dart`, e aquela nao e tela de digitacao.
+  //
+  // **A LICAO 2 NAO FICOU SEM GUARDA.** A regra geral -- controle nao fica
+  // embaixo do teclado -- e medida para TODAS as telas com campo em
+  // `faixa_do_teclado_reservada_test.dart`, que percorre a lista de rotas com
+  // formulario. O que se perdeu foi o caso especifico desta tela, e ele se
+  // perdeu com ela.
 
-    testWidgets('com o teclado fechado, a plaquinha esta la', (tester) async {
-      await abrirADigitacao(tester);
-
-      expect(
-        find.byType(Moldura),
-        findsOne,
-        reason: 'REPROVA: a tela de digitar o codigo perdeu a plaquinha. Ela e '
-            'a forma que o §1 do design system chama de "o que amarra o '
-            'sistema": o objeto que a pessoa esta segurando enquanto digita o '
-            'que esta impresso nele.',
-      );
-      expect(
-        find.byType(MarcaSimbolo),
-        findsOne,
-        reason: 'REPROVA: a plaquinha ficou vazia. O simbolo dentro dela e o '
-            'vetor de `design/marca/vetor/simbolo.svg`, e e ele que faz a '
-            'forma ser a plaquinha do Bichu e nao um retangulo arredondado '
-            'qualquer.',
-      );
-      expect(
-        find.byType(Image),
-        findsNothing,
-        reason: 'REPROVA: apareceu um `Image` na tela do codigo. A plaquinha '
-            'aqui e desenhada (`Moldura` + `MarcaSimbolo`) e nao custa um byte '
-            'de APK; um PNG custaria, e ainda precisaria de um segundo arquivo '
-            'para o tema escuro.',
-      );
-    });
-
-    testWidgets('com o teclado ABERTO, a plaquinha sai e o campo fica',
-        (tester) async {
-      await abrirADigitacao(tester);
-
-      // Teclado aberto e, para o Flutter, `viewInsets.bottom` maior que zero.
-      // 336 dp e a altura tipica do teclado do Android num aparelho comum --
-      // o valor exato nao importa, so que seja maior que zero, que e o que a
-      // tela le.
-      tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byType(Moldura),
-        findsNothing,
-        reason: 'REPROVA: a plaquinha continua na tela com o teclado aberto. '
-            'Esta e uma tela em que a pessoa DIGITA dezesseis caracteres: '
-            'decoracao que divide a altura util com o teclado empurra o campo '
-            'para onde ele nao se ve. A imagem existe para quando se CHEGA na '
-            'tela, nao para quando se digita nela.',
-      );
-      expect(
-        find.byType(TextField),
-        findsOne,
-        reason: 'REPROVA: o campo do codigo sumiu com o teclado aberto. Sair '
-            'junto com a decoracao e pior que a decoracao ter ficado.',
-      );
-    });
-
-    testWidgets('a plaquinha e DECORATIVA: o leitor de tela nao a anuncia',
-        (tester) async {
-      final semantica = tester.ensureSemantics();
-      await abrirADigitacao(tester);
-
-      expect(
-        _anunciaAMarca,
-        findsNothing,
-        reason: 'REPROVA: o leitor de tela anuncia "Bichu" na tela do codigo. '
-            'A plaquinha ali nao diz nada que o rotulo do campo logo abaixo '
-            'nao diga: ela e decorativa e `Moldura` precisa continuar dentro '
-            'de `ExcludeSemantics`. Para quem nao ve, um anuncio a mais antes '
-            'do campo e so atraso.',
-      );
-
-      semantica.dispose();
-    });
-  });
 }

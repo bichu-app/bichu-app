@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../roteamento/rotas.dart';
 import 'conexoes/tela_minhas_conexoes.dart';
 import 'conexoes/tela_pedidos_de_conexao.dart';
+import 'escanear/tela_leitor_de_qr.dart';
 import 'seguranca/tela_de_bloqueados.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
@@ -131,13 +132,9 @@ abstract final class RegistroDeSubDestinos {
         forma: FormaDoSubDestino.acaoNaTela,
         estado: EstadoDoSubDestino.planejada,
       ),
-      SubDestino(
-        rotulo: 'Escanear uma tag',
-        forma: FormaDoSubDestino.destino,
-        estado: EstadoDoSubDestino.existe,
-        rota: Rotas.escanear,
-        icone: Icons.qr_code_scanner,
-      ),
+      // `Escanear uma tag` SAIU DO INVENTARIO DE `Pets` EM 16/12/2026: o leitor
+      // de plaquinha deixou de existir (a plaquinha virou NFC) e o leitor que
+      // sobrou le convite de conexao, que nao e assunto desta secao.
       SubDestino(
         rotulo: 'Registrar achado avulso',
         forma: FormaDoSubDestino.destino,
@@ -322,8 +319,12 @@ abstract final class RegistroDeSubDestinos {
         forma: FormaDoSubDestino.conteudoDaSecao,
         estado: EstadoDoSubDestino.existe,
       ),
+      // 16/12/2026: `Escanear uma tag` virou `Ler o QR de um tutor`, e o
+      // destino nao mudou de endereco -- a TELA e que encolheu para ler so
+      // convite de conexao. A linha fica nesta secao porque a porta viva dela
+      // esta no menu da conta, em `AbaPerfil`, colada em `Conexões`.
       SubDestino(
-        rotulo: 'Escanear uma tag',
+        rotulo: TelaLeitorDeQr.tituloDoLeitor,
         forma: FormaDoSubDestino.destino,
         estado: EstadoDoSubDestino.existe,
         rota: Rotas.escanear,
@@ -427,15 +428,20 @@ abstract final class RegistroDeSubDestinos {
   }
 
   /// OS DESTINOS GLOBAIS, que toda secao mostra no fim da gaveta.
-  static const List<SubDestino> globais = <SubDestino>[
-    SubDestino(
-      rotulo: 'Escanear uma tag',
-      forma: FormaDoSubDestino.destino,
-      estado: EstadoDoSubDestino.existe,
-      rota: Rotas.escanear,
-      icone: Icons.qr_code_scanner,
-    ),
-  ];
+  ///
+  /// **VAZIA DESDE 16/12/2026, e a lista vazia e a decisao, nao o esquecimento.**
+  /// O grupo nasceu com DOIS: `Meus dados` saiu em 18/10/2026 por pedido do
+  /// cliente, e `Escanear uma tag` era o que tinha sobrado -- ele se defendia
+  /// como global porque ler a plaquinha de um bicho na rua faz sentido em
+  /// qualquer secao e nao exige conta. Nenhuma das duas razoes sobreviveu a
+  /// decisao de 16/12: a plaquinha virou NFC e nao se le mais por camera, e o
+  /// leitor que ficou resolve CONVITE DE CONEXAO, que exige sessao e cuja porta
+  /// o cliente poe no perfil. Nao ha destino que valha em QUALQUER secao.
+  ///
+  /// A gaveta nao fica vazia por causa disto: cada secao continua mostrando os
+  /// itens vivos dela, e `_CorpoDaGaveta` ja decide o separador por
+  /// `globais.isNotEmpty`. A gaveta inteira esta oculta desde 19/10/2026.
+  static const List<SubDestino> globais = <SubDestino>[];
 
   /// Os destinos de menu de [rotaDaSecao] que ainda **nao** existem.
   static List<SubDestino> pendentesDe(String rotaDaSecao) {
