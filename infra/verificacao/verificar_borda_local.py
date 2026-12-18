@@ -305,6 +305,12 @@ def dispensa_vencida(raiz: Path, portao: str, hoje: _dt.date) -> bool:
 # entrar em `quality-gates.yml` (PR #183, que e dono daquele arquivo), o vermelho
 # passa sozinho para 01/01/2027, sem tocar nesta linha. Quem vier conferir o
 # vermelho: leia o `vence_em`, nao este comentario.
+#
+# 18/12/2026: O PARAGRAFO ACIMA VALE SO PARA A APPLE AGORA. As digitais do Play
+# entraram no `assetlinks.json` e na declaracao, a dispensa `apk-assinado` saiu
+# de `quality-gates.yml`, e o caso `assetlinks.json` passou a `portao=None`:
+# conteudo errado nele reprova duro, sem prazo. O caso da Apple segue pela
+# dispensa `ios`.
 ARQUIVO_DE_DECLARACAO = Path("infra") / "verificacao" / "digitais-de-associacao-por-destino.txt"
 
 # Declaracao que diz "nenhuma digital e aceitavel aqui ainda". E a mais ESTRITA
@@ -478,7 +484,9 @@ def destino_do_endereco(base: str, hosts: dict[str, str]) -> str:
 
 class Caso(NamedTuple):
     caminho: str
-    portao: str
+    # A dispensa de `.github/quality-gates.yml` que governa o conteudo errado,
+    # ou `None` quando o caso NAO TEM dispensa: conteudo errado reprova duro.
+    portao: str | None
     exigencia: str
     insumo: str
     extrair: Callable[[object], list]
@@ -489,7 +497,13 @@ class Caso(NamedTuple):
 CASOS = [
     Caso(
         caminho="/.well-known/assetlinks.json",
-        portao="apk-assinado",
+        # SEM DISPENSA DESDE 18/12/2026. A `apk-assinado` saiu de
+        # `.github/quality-gates.yml` quando as digitais do Play entraram no
+        # arquivo servido e na declaracao por destino. Daqui em diante lista
+        # vazia ou digital nao declarada e defeito NOSSO (arquivo que nao subiu,
+        # linha apagada), e reprova sem passar por prazo nenhum. Ver
+        # `desfecho_do_caso`.
+        portao=None,
         exigencia="digital-do-apk",
         insumo="a impressao digital da chave de assinatura do APK",
         # Por INDICE, e nao por varredura: `infra/caddy/well-known/LEIA-ME.md`
@@ -555,6 +569,26 @@ def desfecho(estado: str, vencida: bool) -> str:
     return "falha" if vencida else "aviso"
 
 
+def desfecho_do_caso(
+    estado: str,
+    portao: str | None,
+    vencida_de: Callable[[str], bool],
+) -> str:
+    """ESTADO + O CASO -> `nada`, `aviso` ou `falha`. Pura, para a isca provar
+    os dois lados.
+
+    Caso SEM dispensa (`portao` nulo) nao consulta `quality-gates.yml`: o que
+    nao for `ok` reprova. Sem isto, retirar a dispensa `apk-assinado` faria o
+    conteudo errado cair em `dispensa_vencida`, que reprova dizendo que a
+    dispensa sumiu; reprovaria do mesmo jeito, mas pelo motivo errado.
+    """
+    if estado == "ok":
+        return "nada"
+    if portao is None:
+        return "falha"
+    return desfecho(estado, vencida_de(portao))
+
+
 def verificar_conteudo_pendente(base: str, raiz: Path, hoje: _dt.date) -> tuple[list[str], list[str]]:
     """As duas listas que dependem de insumo do cliente.
 
@@ -608,7 +642,16 @@ def verificar_conteudo_pendente(base: str, raiz: Path, hoje: _dt.date) -> tuple[
                 "`infra/caddy/well-known/LEIA-ME.md` avisou que valor de espera e pior que "
                 "arquivo vazio"
             )
-        if desfecho(estado, dispensa_vencida(raiz, caso.portao, hoje)) == "falha":
+        if caso.portao is None:
+            falhas.append(
+                mensagem + ". Este caso nao tem dispensa desde 18/12/2026: as digitais do "
+                f"Play estao declaradas em {ARQUIVO_DE_DECLARACAO}, entao o arquivo servido "
+                "neste endereco nao e o do repositorio, ou a declaracao perdeu a linha"
+            )
+            continue
+        if desfecho_do_caso(
+            estado, caso.portao, lambda portao: dispensa_vencida(raiz, portao, hoje)
+        ) == "falha":
             falhas.append(
                 mensagem + f". A dispensa `{caso.portao}` ja venceu: ou o insumo chegou e o "
                 "valor entra no arquivo (e a impressao dele, em "
@@ -742,7 +785,7 @@ def autoteste() -> int:
     def estado(caso, destino, valores):
         return julgar_valores(caso, destino, valores, exig)[0]
 
-    print("autoteste do portao da borda local: as iscas da digital por destino (22 casos)")
+    print("autoteste do portao da borda local: as iscas da digital por destino (25 casos)")
 
     # OS TRES ESTADOS DO CONTEUDO ------------------------------------------
     igual(1, "lista VAZIA no assetlinks e acusada",
@@ -825,6 +868,24 @@ def autoteste() -> int:
               desfecho("DIGITAL_NAO_DECLARADA", False), desfecho("DIGITAL_NAO_DECLARADA", True),
               desfecho("ok", True)),
           e_aprovacao=True)
+
+    # CASO SEM DISPENSA (18/12/2026) ---------------------------------------
+    def dispensa_que_explode(portao: str) -> bool:
+        raise AssertionError(f"a dispensa {portao!r} foi consultada")
+
+    igual(23, "caso sem dispensa com digital nao declarada reprova sem consultar prazo",
+          ("falha", "falha"),
+          lambda: (desfecho_do_caso("DIGITAL_NAO_DECLARADA", None, dispensa_que_explode),
+                   desfecho_do_caso("LISTA_VAZIA", None, dispensa_que_explode)),
+          e_aprovacao=False)
+    igual(24, "caso sem dispensa e ok nao consulta prazo; caso com dispensa segue a escalada",
+          ("nada", "aviso", "falha"),
+          lambda: (desfecho_do_caso("ok", None, dispensa_que_explode),
+                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "ios", lambda _p: False),
+                   desfecho_do_caso("DIGITAL_NAO_DECLARADA", "ios", lambda _p: True)),
+          e_aprovacao=True)
+    igual(25, "assetlinks.json nao tem dispensa e o da Apple continua com `ios`",
+          (None, "ios"), lambda: (assetlinks.portao, apple.portao), e_aprovacao=True)
 
     # CONTROLE POSITIVO DA DECLARACAO REAL ---------------------------------
     def declaracao_real() -> tuple:

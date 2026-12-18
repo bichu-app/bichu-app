@@ -9,6 +9,7 @@ import '../../api/modelos_conexao.dart';
 import '../../api/modelos_pessoa.dart';
 import '../../api/problem.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -189,11 +190,11 @@ class _EstadoDoCartaoDePessoaEncontrada
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: Container(
           padding: const EdgeInsets.all(BichuEspaco.e4),
-          decoration: BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.surfaceAlt,
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[

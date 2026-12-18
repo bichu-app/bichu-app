@@ -3,15 +3,32 @@ import 'package:flutter/material.dart';
 import 'bichu_colors.dart';
 import 'bichu_tokens.g.dart';
 import 'bichu_typography.dart';
+import 'borda_com_halo.dart';
+import 'sistema_visual.dart';
 
 /// O tema do Bichu sobre o Material 3.
 abstract final class BichuTheme {
-  static ThemeData get claro => _tema(BichuColors.claro, Brightness.light);
+  // O visual aprovado em 17/12/2026 (`sistema_visual.dart`): outra tabela de
+  // papeis mais os temas de componente que papel nenhum alcanca. O app so
+  // instala o claro (decisao de 18/12/2026, ver `app.dart`). O escuro fica
+  // DESLIGADO: so o portao de acessibilidade (`test/a11y`) o monta.
+  static ThemeData get claro => SistemaVisual.claro.tema(
+        _tema(SistemaVisual.bichuClaro, Brightness.light, SistemaVisual.claro),
+      );
 
-  static ThemeData get escuro =>
-      _tema(BichuColors.temaEscuro, Brightness.dark);
+  static ThemeData get escuro => SistemaVisual.temaEscuro.tema(
+        _tema(
+          SistemaVisual.bichuEscuro,
+          Brightness.dark,
+          SistemaVisual.temaEscuro,
+        ),
+      );
 
-  static ThemeData _tema(BichuColors bichu, Brightness brilho) {
+  static ThemeData _tema(
+    BichuColors bichu,
+    Brightness brilho,
+    SistemaVisual visual,
+  ) {
     final c = bichu.cores;
     final esquema = _colorScheme(bichu, brilho);
     final textos = BichuTipografia.textTheme(c.textPrimary);
@@ -21,7 +38,7 @@ abstract final class BichuTheme {
       brightness: brilho,
       colorScheme: esquema,
       extensions: <ThemeExtension<dynamic>>[bichu],
-      scaffoldBackgroundColor: c.surface,
+      scaffoldBackgroundColor: visual.pagina,
       canvasColor: c.surface,
       textTheme: textos,
       fontFamily: 'Inter',
@@ -33,13 +50,15 @@ abstract final class BichuTheme {
       visualDensity: VisualDensity.standard,
 
       appBarTheme: AppBarTheme(
-        backgroundColor: c.surface,
-        foregroundColor: c.textPrimary,
+        backgroundColor: visual.barra,
+        foregroundColor: visual.sobreBarra,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: textos.headlineSmall,
+        // O titulo da barra e o `title` de 18/24 do paragrafo 11.23 do guia,
+        // na tinta da barra.
+        titleTextStyle: textos.titleMedium?.copyWith(color: visual.sobreBarra),
       ),
 
       filledButtonTheme: FilledButtonThemeData(
@@ -107,24 +126,7 @@ abstract final class BichuTheme {
         ),
       ),
 
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: c.surface,
-        isDense: false,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: BichuEspaco.e4,
-          vertical: BichuEspaco.e3,
-        ),
-        hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
-        helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
-        errorStyle: textos.bodyMedium?.copyWith(color: c.error),
-        border: _borda(c.outlineControl, BichuBorda.hairline),
-        enabledBorder: _borda(c.outlineControl, BichuBorda.hairline),
-        focusedBorder: _borda(c.focusRing, BichuBorda.medium),
-        errorBorder: _borda(c.error, BichuBorda.medium),
-        focusedErrorBorder: _borda(c.error, BichuBorda.medium),
-        disabledBorder: _borda(c.onDisabled, BichuBorda.hairline),
-      ),
+      inputDecorationTheme: _campos(c, visual, textos),
 
       cardTheme: CardThemeData(
         color: c.surface,
@@ -207,10 +209,55 @@ abstract final class BichuTheme {
     );
   }
 
-  static OutlineInputBorder _borda(Color cor, double largura) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(BichuRaio.md),
-      borderSide: BorderSide(color: cor, width: largura),
+  /// O campo do app.
+  ///
+  /// E o campo em caixa do paragrafo 11.2 do guia (rotulo acima, 56 dp, raio
+  /// 12, borda de 1 dp em repouso), com as trocas aprovadas em 17/12/2026: a
+  /// borda de repouso sai do cinza `outline-control` e vai para o carmim de
+  /// estrutura, e o FOCO sobe a borda para `focus-width` (3 dp) e ganha o
+  /// anel manteiga por fora ([BordaComHalo]). Como a borda de repouso ja e
+  /// carmim, so a troca de cor nao marcaria o foco.
+  ///
+  /// O FOCO troca a borda, e nao o preenchimento (paragrafo 11.0).
+  static InputDecorationTheme _campos(
+    BichuCores c,
+    SistemaVisual visual,
+    TextTheme textos,
+  ) {
+    final raio = BorderRadius.circular(BichuRaio.md);
+    OutlineInputBorder borda(Color cor, double largura) {
+      return OutlineInputBorder(
+        borderRadius: raio,
+        borderSide: BorderSide(color: cor, width: largura),
+      );
+    }
+
+    BordaComHalo emFoco(Color cor) {
+      return BordaComHalo(
+        halo: visual.manteiga,
+        borderRadius: raio,
+        borderSide: BorderSide(color: cor, width: BichuBorda.focusWidth),
+      );
+    }
+
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: WidgetStateColor.resolveWith((estados) {
+        if (estados.contains(WidgetState.disabled)) return c.disabledSurface;
+        return visual.papel;
+      }),
+      isDense: false,
+      // 16 + 24 + 16 = 56, o tamanho `lg` do paragrafo 11.2 do guia.
+      contentPadding: const EdgeInsets.all(BichuEspaco.e4),
+      hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
+      helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
+      errorStyle: textos.bodyMedium?.copyWith(color: c.error),
+      border: borda(visual.estrutura, BichuBorda.hairline),
+      enabledBorder: borda(visual.estrutura, BichuBorda.hairline),
+      focusedBorder: emFoco(c.focusRing),
+      errorBorder: borda(c.error, BichuBorda.medium),
+      focusedErrorBorder: emFoco(c.error),
+      disabledBorder: borda(c.onDisabled, BichuBorda.hairline),
     );
   }
 

@@ -16,6 +16,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/saida_da_tela.dart';
 import '../../widgets/seletor_de_lista.dart';
@@ -298,6 +299,10 @@ class _TelaEnderecoDeEntregaState extends State<TelaEnderecoDeEntrega> {
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
 
+    // Lidas ACIMA do `Scaffold`: la dentro `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: const BarraDeConta(
         titulo: _TextosDoEndereco.titulo,
@@ -320,6 +325,24 @@ class _TelaEnderecoDeEntregaState extends State<TelaEnderecoDeEntrega> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    // A TELA DE MAIOR RISCO DA ONDA, e o risco nao e o botao.
+                    //
+                    // `Guardar endereco` mora em `BarraDeAcaoFixa`, FORA da
+                    // rolagem, e nenhuma altura acrescentada aqui o alcanca. O
+                    // que esta altura alcanca e o ULTIMO CAMPO (`Telefone de
+                    // quem recebe`), e o grupo G de
+                    // `test/telas/endereco_de_entrega_do_pet_test.dart` o mede
+                    // com o teclado ABERTO -- justamente o estado em que este
+                    // `if` tira a imagem da arvore. Com o teclado aberto a
+                    // rolagem desta tela tem exatamente o comprimento que
+                    // tinha antes desta frente.
+                    if (!tecladoAberto) ...<Widget>[
+                      CabecalhoIlustrado(
+                        caminho: IlustracoesDosFormularios.enderecoDeEntrega,
+                        alturaDaTela: alturaDaTela,
+                      ),
+                      const SizedBox(height: BichuEspaco.e6),
+                    ],
                     Text(_TextosDoEndereco.paraQueServe, style: textos.bodyMedium),
                     const SizedBox(height: BichuEspaco.e4),
                     _campo(

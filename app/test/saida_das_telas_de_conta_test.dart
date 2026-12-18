@@ -193,6 +193,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'marina@exemplo.com');
+    // O visual de 17/12/2026 deixou o formulario de Entrar mais alto, e o link
+    // ficou atras da barra de acao fixa na janela de 800 x 600: rola antes.
+    await tester.ensureVisible(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Esqueci minha senha'));
     await tester.pumpAndSettle();
 
@@ -261,6 +265,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
 
+    // O visual de 17/12/2026 deixou o formulario de Entrar mais alto, e o link
+    // ficou abaixo da dobra na janela de 800 x 600: rola antes.
+    await tester.ensureVisible(find.widgetWithText(TextButton, 'Criar conta'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Criar conta'), findsOne);

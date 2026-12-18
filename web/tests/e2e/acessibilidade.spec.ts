@@ -2,13 +2,14 @@
 // teclado, foco visivel e alvo de toque de 48 px (target.min).
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { CODIGOS, TOKENS } from './apoio.ts';
+import { CASOS, CODIGOS, TOKENS } from './apoio.ts';
 
 const PAGINAS = [
   '/', '/sobre', '/recursos', '/estabelecimentos', '/contato', '/termos', '/privacidade', '/nao-existe',
   `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.semFoto}`, `/t/${CODIGOS.malformado}`, `/t/${CODIGOS.inexistente}`,
   `/t/${CODIGOS.desativada}`, `/t/${CODIGOS.muitasTentativas}`, `/t/${CODIGOS.lento}`, `/t/${CODIGOS.tipoInesperado}`,
   `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, `/redefinir-senha?token=${TOKENS.senhaVencido}`,
+  `/p/${CASOS.aberto}`, `/p/${CASOS.semFoto}`, `/p/${CASOS.reencontrado}`, `/p/${CASOS.encerrado}`, `/p/${CASOS.lento}`,
 ];
 
 for (const rota of PAGINAS) {
@@ -29,7 +30,7 @@ test('o primeiro Tab vai para "Pular para o conteudo", e o foco aparece', async 
 });
 
 test('todo link e botao visivel tem alvo de 48 px ou mais', async ({ page }) => {
-  for (const rota of ['/', '/contato', `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.malformado}`, `/redefinir-senha?token=${TOKENS.senhaValido}`]) {
+  for (const rota of ['/', '/contato', `/t/${CODIGOS.perdido}`, `/t/${CODIGOS.malformado}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, `/p/${CASOS.aberto}`]) {
     await page.goto(rota);
     const pequenos = await page.evaluate(() =>
       [...document.querySelectorAll('a[href], button, summary, input:not([type="hidden"])')]

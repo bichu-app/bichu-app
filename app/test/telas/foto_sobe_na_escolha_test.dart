@@ -102,6 +102,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
 
@@ -179,6 +181,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     // `pump` e nao `pumpAndSettle`: o envio esta no ar e nao vai assentar.
     await tester.pump();
@@ -248,6 +252,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
     expect(patchesDoMe(capturado), isEmpty);
@@ -305,6 +311,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
 
@@ -403,6 +411,8 @@ void main() {
     );
 
     // Com foto escolhida: o estado em que o segundo botao existia.
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
     expect(find.byType(PreviaDaFoto), findsOneWidget);
@@ -486,7 +496,11 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
@@ -527,6 +541,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pump();
     await tester.tap(find.text('Salvar'));
@@ -657,6 +673,8 @@ void main() {
       camera: camera,
     );
 
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher da galeria'));
     await tester.pumpAndSettle();
 

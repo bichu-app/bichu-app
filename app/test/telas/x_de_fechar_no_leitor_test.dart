@@ -44,9 +44,12 @@ Future<http.Response> _semServidor(http.Request _) async =>
 /// Vem do `IconTheme` que o `IconButton` instala em volta do `Icon` -- e nao
 /// do `Icon.color`, que o widget deixa nulo de proposito para herdar do tema.
 Color? _corDoXDeFechar(WidgetTester tester) {
+  // VISUAL DE 17/12/2026: o glifo do `x` passou a ser o arredondado
+  // (`close_rounded`), o mesmo traco das outras setas e saidas do visual
+  // aprovado. O que este caso mede, a COR dele sobre o visor, nao mudou.
   final glifo = find.descendant(
     of: find.byType(SaidaDaTela),
-    matching: find.byIcon(Icons.close),
+    matching: find.byIcon(Icons.close_rounded),
   );
   expect(
     glifo,

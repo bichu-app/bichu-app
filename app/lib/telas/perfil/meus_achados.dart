@@ -8,12 +8,14 @@ import '../../api/mensagens_de_erro.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/convite_para_entrar.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/saida_da_tela.dart';
+import '../../widgets/vazio_com_cena.dart';
 
 /// `Perfil` > **`Meus achados`**: os avisos de achado que esta conta registrou.
 class MeusAchados extends StatefulWidget {
@@ -289,11 +291,11 @@ class _CartaoDoMeuAchado extends StatelessWidget {
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: Container(
           padding: const EdgeInsets.all(BichuEspaco.e4),
-          decoration: BoxDecoration(
+          decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             color: cores.surface,
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -344,17 +346,8 @@ class _UmaLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BichuEspaco.e6),
-      decoration: BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
-      child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-    );
+    // O vazio de uma linha ganha a cena do parque.
+    return VazioComCena(titulo: texto);
   }
 }
 

@@ -948,12 +948,17 @@ void main() {
       // constante. A primeira medida e a do APARELHO, a segunda a que a busca
       // tem de receber -- o corpo e a largura menos 32 dp de folga, e a busca
       // e o corpo menos 48 do gatilho e 8 de respiro.
+      //
+      // VISUAL DE 17/12/2026: o gatilho passou de 48 para 56 dp, a mesma
+      // altura do campo de busca com que faz par (o alvo cresce, nunca
+      // diminui). A busca perdeu os 8 dp: 232 virou 224 em 320 dp, e assim
+      // por diante.
       const esperado = <(double, double)>[
-        (320, 232), // corpo 288
-        (360, 272), // corpo 328
-        (375, 287), // corpo 343
-        (390, 302), // corpo 358
-        (412, 324), // corpo 380
+        (320, 224), // corpo 288
+        (360, 264), // corpo 328
+        (375, 279), // corpo 343
+        (390, 294), // corpo 358
+        (412, 316), // corpo 380
       ];
 
       for (final (aparelho, larguraDaBusca) in esperado) {
@@ -990,12 +995,15 @@ void main() {
               'Busca ${campo.width} + gatilho ${gatilho.width} + 8 nao da '
               '${barra.width}, e o `Row` estourou ou sobrou folga.',
         );
+        // 56 dp, o par do campo de busca (visual de 17/12/2026). Acima dos
+        // 48 do SC 2.5.8, que continuam sendo o piso.
         expect(
           gatilho.width,
-          BichuAlvoDeToque.min,
+          BichuEspaco.e12 + BichuEspaco.e2,
           reason: 'REPROVA: o gatilho tem ${gatilho.width} dp de largura em '
-              '$aparelho dp, e nao os 48 do SC 2.5.8.',
+              '$aparelho dp, e nao os 56 do par com o campo de busca.',
         );
+        expect(gatilho.width, greaterThanOrEqualTo(BichuAlvoDeToque.min));
       }
     });
 

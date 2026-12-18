@@ -121,7 +121,15 @@ Future<void> _rolarEConferirQueAndou(
   Finder conteudo,
 ) async {
   final antes = _topoDe(tester, conteudo);
-  await tester.drag(conteudo.first, const Offset(0, -400));
+  // VISUAL DE 17/12/2026: com o visual novo o CENTRO do primeiro cartao do
+  // encontro cai em y = 528, na borda da barra de baixo (janela de 600), e o
+  // arrasto pegava a barra. O gesto sai de 32 dp abaixo do topo do cartao,
+  // que esta a vista; o que prova o rolar continua sendo a medida abaixo.
+  final cartao = tester.getRect(conteudo.first);
+  await tester.dragFrom(
+    Offset(cartao.center.dx, cartao.top + 32),
+    const Offset(0, -400),
+  );
   await tester.pumpAndSettle();
   final depois = _topoDe(tester, conteudo);
   expect(

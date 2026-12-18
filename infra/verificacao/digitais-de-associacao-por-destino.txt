@@ -171,13 +171,44 @@ A digital da chave de UPLOAD nao serve: o aparelho nunca ve essa chave. Enquanto
 a dispensa `apk-assinado` valer sai aviso; vencida, reprova, aqui e nos outros
 dois destinos.
 
-#       destino exigencia       impressao          de-onde-sai
-DIGITAL local   digital-do-apk  AINDA-NAO-EXISTE   play-console-integridade-do-app
-DIGITAL local   appid-da-apple  AINDA-NAO-EXISTE   team-id-da-conta-apple
-DIGITAL hml     digital-do-apk  AINDA-NAO-EXISTE   play-console-integridade-do-app
-DIGITAL hml     appid-da-apple  AINDA-NAO-EXISTE   team-id-da-conta-apple
-DIGITAL prod    digital-do-apk  AINDA-NAO-EXISTE   play-console-integridade-do-app
-DIGITAL prod    appid-da-apple  AINDA-NAO-EXISTE   team-id-da-conta-apple
+AS TRES DIGITAIS DO PLAY ENTRARAM EM 18/12/2026, e a origem e uma so: o JSON
+de `assetlinks.json` que o Play Console gerou para o pacote `app.bichu`, colado
+pelo cliente na conversa desta data. Ele traz QUATRO digitais nesta ordem: a de
+DEBUG desta maquina (`5D:7A:C5:50:...`, ja servida desde 28/10) e TRES da
+Google. As tres impressoes abaixo sao dessas tres, e so delas.
+
+POR QUE TRES E NAO UMA. O Play nao diz no JSON qual das tres e a chave de
+assinatura do app e qual e outra chave que o console tambem associa ao pacote
+(por exemplo a de compartilhamento interno de app). Escolher uma seria
+adivinhar; as tres vem do mesmo console e para o mesmo pacote, e o portao ja
+aceita varias impressoes por par destino+exigencia, separadas por virgula (ver
+`interpretar_declaracoes` em `verificar_borda_local.py`). Nenhuma regra do
+portao foi mudada para isto entrar.
+
+O QUE FOI CONFERIDO, e o que nao foi. Cada impressao foi calculada por DOIS
+caminhos que concordaram: o `printf | shasum -a 256 | cut -c1-12` da receita
+acima e a propria funcao `impressao(normalizar_digital(...))` do portao. A
+chave de UPLOAD (a que assina o bundle que sobe ao console, lida com `keytool
+-printcert -jarfile` dos bundles 2008 e 2009) NAO esta entre as tres, conferido
+pelo coordenador em 18/12/2026, e e o esperado: o aparelho nunca ve a chave de
+upload. NAO foi conferido qual das tres assina o APK que a loja entrega; isso
+so se mede num APK baixado da Play Store.
+
+A DE DEBUG CONTINUA FORA DESTA DECLARACAO, pelo motivo do paragrafo "E E ISSO
+QUE IMPEDE" acima: ela e da maquina de quem compila. Ela continua no JSON
+servido, como o LEIA-ME manda, e o portao aprova porque QUALQUER digital
+servida casa com QUALQUER uma declarada.
+
+`appid-da-apple` continua `AINDA-NAO-EXISTE`: o Team ID da conta Apple segue
+sem existir.
+
+#       destino exigencia       impressao                                   de-onde-sai
+DIGITAL local   digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
+DIGITAL local   appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
+DIGITAL hml     digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
+DIGITAL hml     appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
+DIGITAL prod    digital-do-apk  65b07a4bbb4f,adcaee81833d,7d2dc58df5a1      play-console-json-colado-em-18-12-2026
+DIGITAL prod    appid-da-apple  AINDA-NAO-EXISTE                            team-id-da-conta-apple
 
 `AINDA-NAO-EXISTE` E UMA DECLARACAO, E A MAIS ESTRITA QUE CABE. Ela nao e
 espera nem dispensa: ela diz "nenhuma digital e aceitavel aqui ainda", e o

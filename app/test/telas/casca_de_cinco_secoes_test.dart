@@ -38,12 +38,12 @@ import 'package:bichu/telas/rede/secao_da_rede.dart';
 import 'package:bichu/telas/casca_com_abas.dart';
 import 'package:bichu/theme/icones_da_barra.g.dart';
 import 'package:bichu/telas/gaveta_de_secoes.dart';
-import 'package:bichu/theme/bichu_colors.dart';
 import 'package:bichu/widgets/item_de_menu.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
 import 'package:bichu/telas/escanear/tela_leitor_de_qr.dart';
 import 'package:bichu/telas/perfil/meus_pets.dart';
 import 'package:bichu/theme/bichu_theme.dart';
+import 'package:bichu/theme/sistema_visual.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -705,13 +705,30 @@ void main() {
       // linha em `TelaDeAba` toda raiz de aba nasce com 56 e diverge do
       // quadro. Medido, e nao lido do widget: `preferredSize` mente quando o
       // leiaute aperta.
+      //
+      // VISUAL DE 17/12/2026: a raiz de aba termina na ONDA da marca, uma
+      // bainha de 16 dp por baixo da barra. A medida total passou de 64 para
+      // 80 dp; a parte de controles continua com os 64 do 23.2, e este caso
+      // cobra as duas metades.
       await abrirOApp(tester, rede: _semServidor);
       expect(
         tester.getSize(find.byType(AppBar)).height,
-        closeTo(64, 0.01),
-        reason: 'REPROVA: a barra de topo da raiz de aba nao tem 64 dp. O '
-            'quadro do Figma e o 23.2 do design system pedem 64, e '
+        closeTo(64 + BichuEspaco.e4, 0.01),
+        reason: 'REPROVA: a barra de topo da raiz de aba nao tem 80 dp (64 '
+            'de controles e 16 da bainha em onda).',
+      );
+      final barra = tester.widget<AppBar>(find.byType(AppBar));
+      expect(
+        barra.toolbarHeight,
+        64,
+        reason: 'REPROVA: a faixa de controles da raiz de aba nao tem 64 dp. '
+            'O quadro do Figma e o 23.2 do design system pedem 64, e '
             '`BarraDeConta` ja usa a mesma medida nas telas de conta.',
+      );
+      expect(
+        barra.bottom?.preferredSize.height,
+        BichuEspaco.e4,
+        reason: 'REPROVA: a bainha em onda da raiz de aba nao tem 16 dp.',
       );
     });
 
@@ -872,12 +889,24 @@ void main() {
       );
     });
 
-    testWidgets('a barra inferior tem 72 dp e o filete de 1px em `outline`',
+    // VISUAL DE 17/12/2026: a separacao da barra inferior mudou de meio.
+    // Antes era o filete de 1px em `outline`; agora e a SOMBRA para cima
+    // (`BichuSombra.md` invertida), sem o filete: separacao em dobro tambem e
+    // desvio do desenho. O app e so claro desde 18/12/2026, e o segundo caso
+    // cobra que o modo escuro do celular nao muda a barra.
+    List<BoxDecoration> molduraDaBarra(WidgetTester tester) => tester
+        .widgetList<DecoratedBox>(find.ancestor(
+          of: find.byType(NavigationBar),
+          matching: find.byType(DecoratedBox),
+        ))
+        .map((d) => d.decoration)
+        .whereType<BoxDecoration>()
+        .toList();
+
+    testWidgets('a barra inferior tem 72 dp e, no CLARO, a sombra para cima',
         (tester) async {
-      // O filete e **obrigatorio, nao decorativo** (design system 22.1): a
-      // barra usa `surface`, que esta a 1,04:1 do corpo da pagina, e sem ele
-      // ela nao existe visualmente. No Figma ele aparece como o `y = 0.5` dos
-      // cinco destinos dentro do simbolo `185:59`.
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await abrirOApp(tester, rede: _semServidor);
 
       expect(
@@ -887,28 +916,72 @@ void main() {
             'pior caso (64,0 x 72,0) depende dessa altura.',
       );
 
-      final moldura = find.ancestor(
-        of: find.byType(NavigationBar),
-        matching: find.byType(DecoratedBox),
-      );
-      final comFilete = tester
-          .widgetList<DecoratedBox>(moldura)
-          .map((d) => d.decoration)
-          .whereType<BoxDecoration>()
-          .where((d) => d.border?.top.width == BichuBorda.hairline)
+      final moldura = molduraDaBarra(tester);
+      final comSombra = moldura
+          .where((d) => d.boxShadow != null && d.boxShadow!.isNotEmpty)
           .toList();
       expect(
-        comFilete,
+        comSombra,
         isNotEmpty,
-        reason: 'REPROVA: a barra inferior perdeu o filete de 1px no topo. '
-            'Ele e obrigatorio pelo 22.1: a barra em `surface` esta a 1,04:1 '
-            'do corpo, e sem o filete a separacao nao existe na tela.',
+        reason: 'REPROVA: no claro a barra inferior nao tem sombra. A barra e '
+            'papel sobre pagina clara, e sem a sombra a separacao nao existe '
+            'na tela.',
       );
+      final sombras = comSombra.first.boxShadow!;
       expect(
-        comFilete.first.border!.top.color,
-        BichuColors.claro.cores.outline,
-        reason: 'REPROVA: o filete nao e `cor/outline`. Ele sai de token, '
-            'nunca de hex literal.',
+        sombras.length,
+        BichuSombra.md.length,
+        reason: 'REPROVA: a sombra da barra nao e a `BichuSombra.md`.',
+      );
+      for (var i = 0; i < sombras.length; i++) {
+        expect(sombras[i].color, BichuSombra.md[i].color,
+            reason: 'REPROVA: a cor da sombra nao sai do token.');
+        expect(sombras[i].blurRadius, BichuSombra.md[i].blurRadius);
+        expect(
+          sombras[i].offset.dy,
+          -BichuSombra.md[i].offset.dy,
+          reason: 'REPROVA: a sombra da barra nao esta virada PARA CIMA.',
+        );
+      }
+      expect(
+        moldura.where((d) => d.border?.top.width == BichuBorda.hairline),
+        isEmpty,
+        reason: 'REPROVA: no claro a barra inferior desenha filete E sombra. '
+            'O desenho de 17/12 separa so pela sombra.',
+      );
+    });
+
+    testWidgets(
+        'com o celular em modo ESCURO a barra inferior continua a do claro',
+        (tester) async {
+      // O app e so claro desde 18/12/2026 (decisao do cliente). O modo do
+      // celular nao chega a barra: a mesma sombra para cima, sem filete.
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await abrirOApp(tester, rede: _semServidor);
+
+      expect(
+        tester.getSize(find.byType(NavigationBar)).height,
+        closeTo(72, 0.01),
+        reason: 'REPROVA: a barra inferior saiu de 72 dp no modo escuro.',
+      );
+
+      final moldura = molduraDaBarra(tester);
+      final comSombra = moldura
+          .where((d) => d.boxShadow != null && d.boxShadow!.isNotEmpty)
+          .toList();
+      expect(
+        comSombra,
+        isNotEmpty,
+        reason: 'REPROVA: com o celular em modo escuro a barra inferior '
+            'perdeu a sombra do claro. O app nao tem versao escura.',
+      );
+      expect(comSombra.first.color, SistemaVisual.claro.papel);
+      expect(
+        moldura.where((d) => d.border?.top.width == BichuBorda.hairline),
+        isEmpty,
+        reason: 'REPROVA: com o celular em modo escuro a barra inferior '
+            'desenha o filete. O app nao tem versao escura.',
       );
     });
   });

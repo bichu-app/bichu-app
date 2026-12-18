@@ -3,11 +3,11 @@
 // item 2 manda, og: generica em /t/. E a regra de homologacao: fora de
 // bichu.app, tudo sai com noindex (ADR-0029).
 import { test, expect, type APIResponse } from '@playwright/test';
-import { CODIGOS, TOKENS } from './apoio.ts';
+import { CASOS, CODIGOS, TOKENS } from './apoio.ts';
 
 const HML = 'http://127.0.0.1:4323';
 const INSTITUCIONAL = ['/', '/sobre', '/recursos', '/estabelecimentos', '/contato'];
-const PUBLICAS = [`/t/${CODIGOS.perdido}`, `/t/${CODIGOS.desativada}`, `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, '/redefinir-senha?feito=1'];
+const PUBLICAS = [`/t/${CODIGOS.perdido}`, `/t/${CODIGOS.desativada}`, `/p/${CASOS.aberto}`, `/p/${CASOS.encerrado}`, `/verificar-email?token=${TOKENS.emailValido}`, `/redefinir-senha?token=${TOKENS.senhaValido}`, '/redefinir-senha?feito=1'];
 
 function cspDe(r: APIResponse, html: string) {
   const cabecalho = r.headers()['content-security-policy'] ?? '';
@@ -95,6 +95,11 @@ test('rotas publicas: noindex por cabecalho e meta, no-store, og generica', asyn
   // og generica em /t/: o nome do pet nao vai para a previa do link.
   const t = await (await request.get(`/t/${CODIGOS.perdido}`)).text();
   expect(/<meta property="og:(title|description)" content="[^"]*Thor/.test(t)).toBe(false);
+  // Nem em /p/: o link do cartaz circula, e a previa dele e a generica.
+  const p = await (await request.get(`/p/${CASOS.aberto}`)).text();
+  expect(p).toContain('Thor');
+  expect(/<meta property="og:(title|description)" content="[^"]*Thor/.test(p)).toBe(false);
+  expect(/<title>[^<]*Thor/.test(p)).toBe(false);
 });
 
 test('404: status, noindex e sem cache', async ({ request }) => {

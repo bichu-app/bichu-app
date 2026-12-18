@@ -45,7 +45,13 @@ class GrupoDeOpcoes<T> extends StatelessWidget {
       children: <Widget>[
         Text(
           rotulo,
-          style: textos.labelLarge?.copyWith(color: cores.textPrimary),
+          // O rotulo de grupo e carmim, como o de campo. Com erro, o rotulo
+          // sai do carmim (paragrafo 6.4.1, item 3 do guia).
+          style: textos.labelLarge?.copyWith(
+            color: temErro
+                ? cores.error
+                : cores.primary,
+          ),
         ),
         const SizedBox(height: BichuEspaco.e2),
         for (var i = 0; i < opcoes.length; i++) ...<Widget>[
@@ -111,8 +117,13 @@ class _Linha<T> extends StatelessWidget {
             horizontal: BichuEspaco.e4,
             vertical: BichuEspaco.e3,
           ),
+          // UM idioma de selecao no app. O escolhido e
+          // preenchido em carmim (`primary`), com tinta clara e o conferido;
+          // o nao escolhido e branco com borda carmim.
           decoration: BoxDecoration(
-            color: selecionada ? cores.primaryContainer : cores.surface,
+            color: selecionada
+                ? cores.primary
+                : cores.surface,
             borderRadius: BorderRadius.circular(BichuRaio.md),
             border: Border.all(
               color: selecionada ? cores.primary : cores.outlineControl,
@@ -123,10 +134,15 @@ class _Linha<T> extends StatelessWidget {
             children: <Widget>[
               Icon(
                 selecionada
-                    ? Icons.radio_button_checked
+                    // UM desenho de conferido no app, o traco
+                    // arredondado em tinta clara na frente do rotulo, o
+                    // mesmo do chip e do segmento.
+                    ? Icons.check_rounded
                     : Icons.radio_button_unchecked,
                 size: 24,
-                color: selecionada ? cores.primary : cores.textSecondary,
+                color: selecionada
+                    ? cores.onPrimary
+                    : cores.primary,
               ),
               const SizedBox(width: BichuEspaco.e3),
               Expanded(
@@ -137,8 +153,8 @@ class _Linha<T> extends StatelessWidget {
                       opcao.rotulo,
                       style: textos.labelLarge?.copyWith(
                         color: selecionada
-                            ? cores.onPrimaryContainer
-                            : cores.textPrimary,
+                            ? cores.onPrimary
+                            : cores.primary,
                       ),
                     ),
                     if (detalhe != null) ...<Widget>[
@@ -146,7 +162,9 @@ class _Linha<T> extends StatelessWidget {
                       Text(
                         detalhe,
                         style: textos.bodySmall?.copyWith(
-                          color: cores.textSecondary,
+                          color: selecionada
+                              ? cores.onPrimary
+                              : cores.textSecondary,
                         ),
                       ),
                     ],

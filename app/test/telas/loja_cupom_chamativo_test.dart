@@ -55,6 +55,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bichu/telas/loja/vitrine_da_loja.dart';
+import 'package:bichu/theme/bichu_colors.dart';
 import 'package:bichu/theme/bichu_tokens.g.dart';
 import 'package:bichu/widgets/barra_de_listagem.dart';
 import 'package:flutter/material.dart';
@@ -390,10 +391,25 @@ void main() {
       // ancestrais: `find.ancestor` nao promete ordem, e `embrulhos.first`
       // mediria "o primeiro `Container` que apareceu" -- que fica verde ou
       // vermelho por motivo que nao e o do desenho.
+      //
+      // VISUAL DE 17/12/2026: o tema do app remapeia `primaryContainer` para
+      // o fundo SUAVE (`BichuCoresDoApp.suave`, #FFF7E8 no claro), e o token
+      // cru `BichuCores.claro.primaryContainer` deixou de ser a cor pintada.
+      // O caso le o `primaryContainer` DO TEMA na arvore, onde o codigo esta,
+      // e o par que vale passou a ser o do tema: 16,16:1 no claro e 13,07:1 no
+      // escuro, medidos com a formula do WCAG.
+      final Color chaoDoTema =
+          BichuColors.of(tester.element(_oCodigo)).cores.primaryContainer;
+      expect(
+        chaoDoTema,
+        BichuCoresDoApp.claro.suave,
+        reason: 'REPROVA: o `primaryContainer` do tema claro nao e o fundo '
+            'suave do app.',
+      );
       final List<BoxDecoration> comChaoDeCupom = <BoxDecoration>[
         for (final Container c in embrulhos)
           if (c.decoration case final BoxDecoration d)
-            if (d.color == BichuCores.claro.primaryContainer) d,
+            if (d.color == chaoDoTema) d,
       ];
       expect(
         comChaoDeCupom,
@@ -401,8 +417,8 @@ void main() {
         reason: 'REPROVA: o codigo do cupom nao esta sobre UM chao de '
             '`primaryContainer`. Achei ${comChaoDeCupom.length} entre '
             '${embrulhos.length} `Container` ancestrais. O par '
-            'codigo/`primaryContainer` e o que foi medido no desenho: 14,98:1 '
-            'no claro e 13,09:1 no escuro, e sem ele o ganho e de cor '
+            'codigo/`primaryContainer` e o que foi medido no desenho: 16,16:1 '
+            'no claro e 13,07:1 no escuro, e sem ele o ganho e de cor '
             'sozinha.',
       );
 

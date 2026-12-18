@@ -639,6 +639,8 @@ void main() {
         camera: camera,
       );
 
+      await tester.ensureVisible(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
 
@@ -684,6 +686,8 @@ void main() {
         camera: camera,
       );
 
+      await tester.ensureVisible(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
       // O `Salvar` DA BARRA -- o unico botao de salvar desta tela desde
@@ -801,6 +805,8 @@ void main() {
       );
 
       // Sem toque em botao de salvar nenhum: o envio sai na ESCOLHA.
+      await tester.ensureVisible(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
 
@@ -954,6 +960,8 @@ void main() {
         camera: camera,
       );
 
+      await tester.ensureVisible(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));
@@ -1008,6 +1016,8 @@ void main() {
         camera: camera,
       );
 
+      await tester.ensureVisible(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));

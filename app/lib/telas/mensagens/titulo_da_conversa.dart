@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 
 /// O titulo de duas linhas: a pessoa em cima, o pet embaixo.
@@ -67,9 +67,10 @@ class TituloDaConversa extends StatelessWidget {
   }
 
   static TextStyle _estiloDoPet(ThemeData tema, BuildContext context) {
-    final cores = BichuColors.of(context).cores;
+    // O subtitulo mora na barra carmim: a tinta e a da barra, e nao o
+    // `textSecondary` da pagina, que some sobre o carmim.
     return (tema.textTheme.bodyMedium ?? const TextStyle(fontSize: 14))
-        .copyWith(color: cores.textSecondary);
+        .copyWith(color: SistemaVisual.de(context).sobreBarra);
   }
 
   static double _alturaDe(

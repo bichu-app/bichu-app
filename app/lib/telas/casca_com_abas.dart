@@ -9,11 +9,14 @@ import '../widgets/arrastar_para_atualizar.dart';
 import '../widgets/aviso_que_chegou.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/sistema_visual.dart';
+import '../widgets/formas_da_marca.dart';
 import '../theme/icones_da_barra.g.dart';
 import '../widgets/barra_de_listagem.dart';
 import '../widgets/listagem_preservada.dart';
 import '../widgets/imagem_da_rede.dart';
 import '../widgets/marca.dart';
+import '../widgets/vazio_com_cena.dart';
 
 /// O estado de uma secao no registro (UX 27.5).
 enum EstadoDaSecao { existe, casca, planejada }
@@ -364,10 +367,20 @@ class BarraDeBaixo extends StatelessWidget {
             _naoLidasDaAba(destino, contadores);
 
         return DecoratedBox(
+          // A barra de baixo e papel e se separa do conteudo por SOMBRA para
+          // cima no claro; no escuro, sem sombra (paragrafo 9.3 do guia), pela
+          // linha de 1 dp.
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: cores.outline, width: BichuBorda.hairline),
-            ),
+            color: cores.surface,
+            boxShadow: SistemaVisual.de(context).sombraParaCima,
+            border: SistemaVisual.de(context).escuro
+                ? Border(
+                    top: BorderSide(
+                      color: cores.outline,
+                      width: BichuBorda.hairline,
+                    ),
+                  )
+                : null,
           ),
           child: _BarraSemSelecao(
             apagar: slotAceso < 0,
@@ -440,13 +453,14 @@ class DistintivoDaAba extends StatelessWidget {
     final texto = textoDe(naoLidas);
     if (texto == null) return glifo;
 
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
-        IconTheme.merge(data: IconThemeData(color: cores.primary), child: glifo),
+        // O glifo nao muda de cor por ter contagem; quem diz que ha o que
+        // ler e o contador, que continua carmim.
+        glifo,
         Positioned(
           right: -BichuEspaco.e1,
           top: -BichuEspaco.e1,
@@ -454,8 +468,11 @@ class DistintivoDaAba extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: BichuEspaco.e1),
             constraints: const BoxConstraints(minWidth: BichuEspaco.e4),
             decoration: BoxDecoration(
-              color: cores.primary,
+              color: SistemaVisual.de(context).carmim,
               borderRadius: BorderRadius.circular(BichuRaio.full),
+              // Na aba escolhida o glifo e carmim, e o contador carmim colava
+              // nele. Um aro da cor da barra separa os dois.
+              boxShadow: SistemaVisual.de(context).aroDoContador,
             ),
             child: Text(
               texto,
@@ -463,7 +480,9 @@ class DistintivoDaAba extends StatelessWidget {
               semanticsLabel: '',
               // `primary` pede `on-primary`: o distintivo pintava
               // `on-action-fill` a 2.10:1 no claro (03/11/2026).
-              style: textos.labelSmall?.copyWith(color: cores.onPrimary),
+              style: textos.labelSmall?.copyWith(
+                color: SistemaVisual.de(context).sobreCarmim,
+              ),
             ),
           ),
         ),
@@ -694,6 +713,18 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
               actions: <Widget>[
                 SinoDeNotificacoes(naoLidas: contadorDeAvisos.naoLidas),
               ],
+              // Na tela de nivel de aba a barra carmim termina na ONDA da
+              // marca, e nao em linha reta. A tela interna continua reta.
+              bottom: raizDeSecao
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(BichuEspaco.e4),
+                      child: BainhaEmOnda(
+                        cor: SistemaVisual.de(context).barra,
+                        pagina: SistemaVisual.de(context).pagina,
+                        altura: BichuEspaco.e4,
+                      ),
+                    )
+                  : null,
             ),
             body: corpo,
             floatingActionButton: widget.acaoDeCriar,
@@ -736,7 +767,6 @@ class SinoDeNotificacoes extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     final distintivo = distintivoDe(naoLidas);
 
@@ -747,7 +777,11 @@ class SinoDeNotificacoes extends StatelessWidget {
       icon: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
-          Icon(Icons.notifications_outlined, color: cores.textPrimary),
+          // O sino fica sobre a barra carmim, na tinta clara da barra.
+          Icon(
+            Icons.notifications_outlined,
+            color: SistemaVisual.de(context).sobreBarra,
+          ),
           if (distintivo != null)
             Positioned(
               right: -BichuEspaco.e1,
@@ -758,7 +792,9 @@ class SinoDeNotificacoes extends StatelessWidget {
                 ),
                 constraints: const BoxConstraints(minWidth: BichuEspaco.e4),
                 decoration: BoxDecoration(
-                  color: cores.primary,
+                  // O sino mora sobre a barra carmim, e um contador carmim
+                  // sumiria nela. La ele e manteiga com tinta escura.
+                  color: SistemaVisual.de(context).manteiga,
                   borderRadius: BorderRadius.circular(BichuRaio.full),
                 ),
                 child: Text(
@@ -766,9 +802,8 @@ class SinoDeNotificacoes extends StatelessWidget {
                   textAlign: TextAlign.center,
                   semanticsLabel: '',
                   style: textos.labelSmall?.copyWith(
-                    // `primary` pede `on-primary`: o distintivo do sino
-                    // pintava `on-action-fill` a 2.10:1 no claro (03/11/2026).
-                    color: cores.onPrimary,
+                    // A manteiga pede a tinta escura dela (9.35:1 no claro).
+                    color: SistemaVisual.de(context).sobreManteiga,
                   ),
                 ),
               ),
@@ -886,7 +921,12 @@ class _MarcaNeutra extends StatelessWidget {
         decoration: BoxDecoration(
           color: cores.surfaceSunken,
           shape: BoxShape.circle,
-          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
+          // Sobre a barra carmim o aro do avatar e claro.
+          border: Border.all(
+            color: SistemaVisual.de(context).sobreBarra,
+            width: BichuBorda.medium,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
         ),
         alignment: Alignment.center,
         clipBehavior: foto == null ? Clip.none : Clip.antiAlias,
@@ -921,40 +961,25 @@ class EstadoVazio extends StatelessWidget {
     required this.explicacao,
     super.key,
     this.acao,
+    this.comCena = true,
   });
 
   final String titulo;
   final String explicacao;
   final Widget? acao;
 
+  /// Ver [VazioComCena.comCena].
+  final bool comCena;
+
   @override
   Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    final textos = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BichuEspaco.e6),
-      decoration: BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-        border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(titulo, style: textos.titleLarge),
-          const SizedBox(height: BichuEspaco.e2),
-          Text(
-            explicacao,
-            style: textos.bodyLarge?.copyWith(color: cores.textSecondary),
-          ),
-          if (acao != null) ...<Widget>[
-            const SizedBox(height: BichuEspaco.e6),
-            acao!,
-          ],
-        ],
-      ),
+    // O vazio e um cartao com a cena do parque, titulo em carmim e a mesma
+    // acao.
+    return VazioComCena(
+      titulo: titulo,
+      explicacao: explicacao,
+      acao: acao,
+      comCena: comCena,
     );
   }
 }

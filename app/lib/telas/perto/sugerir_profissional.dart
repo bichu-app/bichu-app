@@ -17,10 +17,12 @@ import '../../api/problem.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
+import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/faixa_de_imagens.dart';
 import '../../widgets/previa_da_foto.dart';
@@ -573,6 +575,11 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
+    // Lidas AQUI, acima do `AnimatedBuilder` e do `Scaffold` que ele monta:
+    // dentro do `body` `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return AnimatedBuilder(
       animation: escopo.sessao,
       builder: (context, _) {
@@ -624,6 +631,21 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                       Rotas.verifiqueSeuEmail,
                       extra: escopo.sessao.usuario?.email ?? '',
                     ),
+                  ),
+                ],
+                // DEPOIS DAS FAIXAS, E NAO ANTES. A frase de que a indicacao
+                // NAO publica (`avisoDeRevisao`) e o aviso de e-mail nao
+                // confirmado continuam sendo os primeiros blocos da tela: sao
+                // eles que dizem o que vai acontecer com o que se digitar, e
+                // decoracao nao passa na frente disso.
+                //
+                // E ELE NAO APARECE NO RECIBO: `_recibo(context)` tem o
+                // proprio `Scaffold` e sai antes deste `return`.
+                if (!tecladoAberto) ...<Widget>[
+                  const SizedBox(height: BichuEspaco.e6),
+                  CabecalhoIlustrado(
+                    caminho: IlustracoesDosFormularios.sugerirProfissional,
+                    alturaDaTela: alturaDaTela,
                   ),
                 ],
                 const SizedBox(height: BichuEspaco.e6),
@@ -1034,11 +1056,11 @@ class _QuadradoSemLogotipo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: SistemaVisual.de(context).suaveDe(BoxDecoration(
         color: cores.surfaceSunken,
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-      ),
+      )),
       child: enviando
           ? const CircularProgressIndicator()
           : Icon(

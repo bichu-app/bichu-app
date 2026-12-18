@@ -1,15 +1,29 @@
 ---
 /**
- * Selos oficiais das lojas (App Store e Google Play). Sao FIGURA, nao acao:
- * sem link enquanto o app nao esta publicado (decisao do cliente, 02/11/2026),
- * para nao virar clique morto. Sao o unico CTA de download do site. Entram
- * intactos (marca de terceiro), por `<img>`, sem passar pelo otimizador.
+ * Selos oficiais das lojas (App Store e Google Play). Sao o unico CTA de
+ * download do site. Entram intactos (marca de terceiro), por `<img>`, sem
+ * passar pelo otimizador.
+ *
+ * O destino de cada selo vem de `LOJAS` (`conteudo/comum.ts`), o unico lugar do
+ * endereco. Selo com endereco vira link para a loja (Google Play, desde
+ * 18/12/2026); selo sem endereco continua FIGURA, sem `<a>` nem `<button>`, para
+ * nao virar clique morto (App Store, sem app publicado la).
  */
 import appStore from '../../assets/lojas/app-store.svg';
 import googlePlay from '../../assets/lojas/google-play.png';
 import { LOJAS } from '../../conteudo/site.ts';
+
+const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
+const CLASSES = { 'app-store': undefined, 'google-play': 'selo-google' } as const;
 ---
 <ul class="selos-lojas" aria-label={LOJAS.rotuloDoGrupo}>
-  <li><img src={appStore.src} alt="Baixar na App Store" width={appStore.width} height={appStore.height} /></li>
-  <li><img class="selo-google" src={googlePlay.src} alt="Disponível no Google Play" width={googlePlay.width} height={googlePlay.height} /></li>
+  {LOJAS.itens.map((loja) => {
+    const arte = ARTES[loja.chave];
+    const selo = <img class={CLASSES[loja.chave]} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />;
+    return (
+      <li>
+        {loja.url ? <a class="selos-lojas__link" href={loja.url} rel="noopener">{selo}</a> : selo}
+      </li>
+    );
+  })}
 </ul>

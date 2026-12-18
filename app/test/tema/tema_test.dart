@@ -200,12 +200,20 @@ void main() {
       );
     });
 
-    test('o Scaffold e o ColorScheme pegam a mesma superficie', () {
-      // Tres caminhos ate o fundo. Se um deles ficar para tras numa troca de
-      // paleta, a tela fica com duas cores de fundo e so aparece no aparelho.
+    test('a pagina e o off-white, e o papel dos cartoes e o branco', () {
+      // VISUAL DE 17/12/2026. Ate ali os tres caminhos ate o fundo davam a
+      // mesma cor, `neutral.25`. O visual aprovado pelo cliente naquele dia
+      // separa a PAGINA (o `Scaffold`, que continua no off-white #FAFAF8 de
+      // 17/09/2026) do PAPEL (cartao, campo, folha e barra de baixo, no
+      // branco `neutral.0`): a camada passa a ser separada pela sombra do
+      // cartao, e nao pela borda. As duas cores vem do grupo `app` de
+      // tokens.json, e cada caminho continua travado: se um ficar para tras,
+      // a tela fica com tres cores de fundo e so aparece no aparelho.
       expect(BichuTheme.claro.scaffoldBackgroundColor, superficie);
-      expect(BichuTheme.claro.canvasColor, superficie);
-      expect(BichuTheme.claro.colorScheme.surface, superficie);
+      expect(BichuCoresDoApp.claro.pagina, superficie);
+      expect(BichuTheme.claro.canvasColor, BichuCoresDoApp.claro.papel);
+      expect(BichuTheme.claro.colorScheme.surface, BichuCoresDoApp.claro.papel);
+      expect(BichuCoresDoApp.claro.papel, const Color(0xFFFFFFFF));
     });
 
     test('os papeis que seguem a superficie seguiram junto', () {
@@ -270,18 +278,23 @@ void main() {
   });
 
   group('a inversao de nomenclatura de outline acontece uma vez', () {
+    // VISUAL DE 17/12/2026. A inversao continua acontecendo uma vez so; o que
+    // mudou foi o VALOR dos dois papeis no app. A borda de controle saiu do
+    // cinza `neutral.400` e foi para o carmim de estrutura (o campo, o
+    // seletor e o secundario sao contornados em carmim, 8.19:1 sobre o
+    // papel), e o divisor decorativo saiu do `neutral.200` e foi para a
+    // linha quente do grupo `app` de tokens.json. Por isso o par e lido no
+    // tema que o app instala, e nao nos tokens crus do paragrafo 6.3.
+    final doApp = BichuTheme.claro.extension<BichuColors>()!.cores;
+
     test('outline do M3 recebe a nossa borda de controle', () {
-      expect(
-        BichuTheme.claro.colorScheme.outline,
-        BichuCores.claro.outlineControl,
-      );
+      expect(BichuTheme.claro.colorScheme.outline, doApp.outlineControl);
+      expect(doApp.outlineControl, BichuCores.claro.primary);
     });
 
     test('outlineVariant do M3 recebe o nosso divisor decorativo', () {
-      expect(
-        BichuTheme.claro.colorScheme.outlineVariant,
-        BichuCores.claro.outline,
-      );
+      expect(BichuTheme.claro.colorScheme.outlineVariant, doApp.outline);
+      expect(doApp.outline, BichuCoresDoApp.claro.linha);
     });
   });
 

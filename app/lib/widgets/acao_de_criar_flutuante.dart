@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/sistema_visual.dart';
 
 /// A porta de CRIAR da secao, desenhada como acao FLUTUANTE no corpo da tela.
 class AcaoDeCriarFlutuante extends StatelessWidget {
@@ -28,11 +29,11 @@ class AcaoDeCriarFlutuante extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton(
+    return SistemaVisual.de(context).sombraDeFlutuante(FloatingActionButton(
       heroTag: null,
       onPressed: aoTocar,
       tooltip: rotulo,
       child: Icon(icone),
-    );
+    ));
   }
 }

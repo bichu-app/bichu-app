@@ -12,6 +12,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/bichu_field.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/cabecalho_ilustrado.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/previa_da_foto.dart';
 import '../../widgets/recorte_de_imagem.dart';
@@ -227,6 +228,10 @@ class _PublicarNoMuralState extends State<PublicarNoMural> {
     final local = _escolhida;
     final faixa = _faixa;
 
+    // Lidas ACIMA do `Scaffold`: la dentro `viewInsets.bottom` vem zerado.
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alturaDaTela = MediaQuery.sizeOf(context).height;
+
     return Scaffold(
       appBar: AppBar(title: const Text(PublicarNoMural.tituloDaTela)),
       body: SafeArea(
@@ -240,6 +245,29 @@ class _PublicarNoMuralState extends State<PublicarNoMural> {
                 aoTocarNaAcao: saidaDaMensagem(context, faixa),
               ),
               const SizedBox(height: BichuEspaco.e4),
+            ],
+
+            // A ORDEM PEDIDA PELO CLIENTE EM 22/10/2026 NAO MUDA: *"primeiro
+            // a imagem, depois o campo de texto e por fim o botao publicar"*.
+            // Aquela "imagem" e a FOTO DA PUBLICACAO, e ela continua sendo o
+            // primeiro bloco de conteudo, logo abaixo. Este cabecalho e
+            // decoracao de topo de tela, nao um bloco de conteudo, e some com
+            // o teclado -- a foto nao some.
+            //
+            // ELE NAO OCUPA O LUGAR DA FOTO QUE FALTA (regra 5.4): quando nao
+            // ha foto escolhida, o que o bloco de baixo mostra sao os DOIS
+            // BOTOES rotulados (`Tirar foto` e `Escolher da galeria`), e nao
+            // uma moldura vazia -- nao ha buraco para uma ilustracao preencher,
+            // e nada aqui se parece com a foto de um pet.
+            //
+            // NENHUM BOTAO NOVO: o caso (d3) conta `BotaoPrimario` por
+            // subarvore e reprova um terceiro. Este cabecalho e um `Image`.
+            if (!tecladoAberto) ...<Widget>[
+              CabecalhoIlustrado(
+                caminho: IlustracoesDosFormularios.publicarNoMural,
+                alturaDaTela: alturaDaTela,
+              ),
+              const SizedBox(height: BichuEspaco.e6),
             ],
 
             if (local != null || _enviando) ...<Widget>[

@@ -220,7 +220,10 @@ Future<void> _montar(
 /// é o valor absoluto — é que ele é **o mesmo com foto e sem foto**, porque o
 /// círculo tem 56 dp nos dois casos. O absoluto está travado por cima disso,
 /// para acusar o dia em que alguém mexer no `Row` do cartão.
-const double _larguraDoNomeEm320 = 218;
+///
+/// VISUAL DE 17/12/2026: 218 -> 220 dp. O cartão do tema novo não desenha a
+/// borda de 1 dp de cada lado, e o parágrafo recebe a restrição inteira.
+const double _larguraDoNomeEm320 = 220;
 
 /// Quantas vezes a busca de pessoas foi perguntada.
 int get _buscas =>

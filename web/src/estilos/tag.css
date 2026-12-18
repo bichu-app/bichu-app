@@ -195,6 +195,10 @@ button { font: inherit; }
   font-size: var(--t-h2-sm); line-height: 1.05; color: var(--carmim); overflow-wrap: anywhere;
 }
 .pet__sinais { color: var(--texto); font-size: var(--t-lead); line-height: 1.5; }
+/* A regiao do caso publico (`/p/`): bairro e cidade, o maximo de precisao que o
+   contrato da. */
+.pet__regiao { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--texto-suave); }
+.pet__regiao .icone { width: var(--icon-size-inline); height: var(--icon-size-inline); }
 .pet__cuidados { text-align: start; width: 100%; }
 .pet__cuidados-texto { font-size: var(--t-body); line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 
@@ -327,6 +331,7 @@ button { font: inherit; }
 /* ------------------------------------------------------- selos das lojas */
 .lojas { --selo-altura: var(--alvo-min); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--selo-altura) / 4); }
 .loja { display: flex; padding-block: calc(var(--selo-altura) / 8); }
+.loja__link { display: flex; }
 .loja__selo { display: block; width: auto; max-width: none; height: var(--selo-altura); }
 .loja__selo--google-play {
   height: calc(var(--selo-altura) * 250 / 192);

@@ -1,5 +1,13 @@
-// Contraste recalculado sobre o JSON: os 86 pares do paragrafo 7, medidos
-// direto de design/tokens.json e nao de uma copia.
+// Contraste recalculado sobre o JSON: os pares do paragrafo 7 e os do visual
+// do app, medidos direto de design/tokens.json e nao de uma copia.
+//
+// Passaram de 92 a 124 em 17/12/2026 com o visual do app aprovado pelo
+// cliente naquele dia: o app passou a PINTAR cores que nao sao papeis do
+// paragrafo 7 (a pagina, o papel, o fundo suave, a linha quente, a barra de
+// topo carmim e o snackbar, todas do grupo `app` de tokens.json), e cor
+// pintada sem par na lista e cor que nenhum portao mede. Sao 16 pares por
+// tema; 11 de cada tema sao texto sobre superficie e entram com piso de 7.0,
+// entao os cobrados em 7:1 passaram de 38 a 60. Nenhum par antigo mudou.
 //
 // Passaram a 86 em 21/09/2026 com o conjunto `Icone de pet` (BICHUS-144): duas
 // tintas e so duas -- `text-secondary` no estado padrao e `primary` no
@@ -49,12 +57,13 @@ void main() {
     pares = jsonDecode(arquivo.readAsStringSync()) as Map<String, dynamic>;
   });
 
-  test('a lista tem os 92 pares que o paragrafo 7 declara', () {
+  test('a lista tem os 124 pares: os 92 do paragrafo 7 e os 32 do app', () {
     expect(
       (pares['pares'] as List).length,
-      92,
+      124,
       reason:
-          'o paragrafo 7 mede 92 pares. Se o numero mudou, a tabela do '
+          'o paragrafo 7 mede 92 pares e o visual do app mais 32. Se o numero '
+          'mudou, a tabela do '
           'documento e este arquivo sairam de sincronia, e o portao passa a '
           'cobrir menos do que anuncia.',
     );
@@ -118,13 +127,14 @@ void main() {
   test('o piso critico de 7.0 cobre as superficies criticas', () {
     final lista = (pares['pares'] as List).cast<Map<String, dynamic>>();
     final criticos = lista.where((p) => (p['piso'] as num) >= 7.0);
-    // 19 no claro e 19 no escuro. O numero e exato de proposito: um limite
+    // 19 no claro e 19 no escuro do paragrafo 7, e mais 11 no claro e 11 no
+    // escuro do app (17/12/2026). O numero e exato de proposito: um limite
     // "pelo menos N" deixa passar a troca silenciosa de um piso de 7.0 por 4.5
     // desde que outro par entre no lugar, e e assim que um piso AAA some par a
     // par sem nenhuma linha de diff chamar atencao.
     expect(
       criticos.length,
-      38,
+      60,
       reason:
           'o numero de pares cobrados em 7:1 mudou. Ou uma superficie '
           'critica saiu da lista, ou um piso foi afrouxado (paragrafo 6.5).',

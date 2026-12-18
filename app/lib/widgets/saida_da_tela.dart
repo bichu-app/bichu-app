@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../roteamento/rotas.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/sistema_visual.dart';
 
 /// O que a saida promete a quem toca nela.
 enum TipoDeSaida {
@@ -55,14 +56,14 @@ class SaidaDaTela extends StatelessWidget {
         context.go(escape);
       },
       tooltip: rotulo,
-      icon: Icon(voltar ? Icons.arrow_back : Icons.close),
+      icon: Icon(voltar ? Icons.arrow_back_rounded : Icons.close_rounded),
       iconSize: 24,
       constraints: const BoxConstraints(
         minWidth: BichuAlvoDeToque.critico,
         minHeight: BichuAlvoDeToque.critico,
       ),
       padding: EdgeInsets.zero,
-      color: cor ?? BichuColors.of(context).cores.textPrimary,
+      color: cor ?? _corPadrao(context),
       focusColor: BichuColors.of(context).cores.focusRing,
       style: IconButton.styleFrom(
         minimumSize: const Size.square(BichuAlvoDeToque.critico),
@@ -71,6 +72,14 @@ class SaidaDaTela extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Na barra de topo (carmim) a tinta da barra; fora dela, a do texto.
+  static Color _corPadrao(BuildContext context) {
+    if (context.findAncestorWidgetOfExactType<AppBar>() != null) {
+      return SistemaVisual.de(context).sobreBarra;
+    }
+    return BichuColors.of(context).cores.textPrimary;
   }
 }
 

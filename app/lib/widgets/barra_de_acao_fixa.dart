@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import '../theme/sistema_visual.dart';
 import 'barra_do_teclado.dart';
+import 'formas_da_marca.dart';
 
 /// A barra de acao fixa do rodape (design system 11.8).
 class BarraDeAcaoFixa extends StatelessWidget {
@@ -26,8 +28,9 @@ class BarraDeAcaoFixa extends StatelessWidget {
         );
       },
       child: Container(
+        // A barra veste a cor da pagina, com a linha fina em cima.
         decoration: BoxDecoration(
-          color: cores.surface,
+          color: SistemaVisual.de(context).pagina,
           border: Border(
             top: BorderSide(color: cores.outline, width: BichuBorda.hairline),
           ),
@@ -70,19 +73,30 @@ class IndicadorDePasso extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
 
+    // `Passo 1 de 3` continua TEXTO, em cima do titulo da etapa. O
+    // sublinhado manteiga da marca embaixo do titulo fica fora da semantica
+    // e nunca em cima de texto.
+    final visual = SistemaVisual.de(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Semantics(
           child: Text(
             'Passo $passo de $total',
-            style: textos.labelMedium?.copyWith(color: cores.primary),
+            style: textos.labelMedium?.copyWith(color: cores.textSecondary),
           ),
         ),
-        const SizedBox(height: BichuEspaco.e2),
+        const SizedBox(height: BichuEspaco.e1),
         Semantics(
           header: true,
-          child: Text(titulo, style: textos.headlineSmall),
+          child: Text(
+            titulo,
+            style: textos.headlineSmall?.copyWith(color: visual.estrutura),
+          ),
+        ),
+        SublinhadoDaMarca(
+          cor: visual.manteiga,
+          largura: BichuEspaco.e16 * 2,
         ),
       ],
     );

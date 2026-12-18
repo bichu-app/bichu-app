@@ -135,6 +135,7 @@ void main(List<String> args) {
     ..writeln();
 
   _escreveCores(saida);
+  _escreveCoresDoApp(saida);
   _escreveTipografia(saida);
   _escreveDimensoes(saida, <String>['space'], 'BichuEspaco',
       prefixo: 'e', descricao: 'Escala de espacamento. Base 4, uma escala so.');
@@ -231,6 +232,78 @@ void _escreveInstanciaDeCores(
 }
 
 String _nomeDeCampo(String papel) => _nomesFeios[papel] ?? _camel(papel);
+
+/// O grupo `app.cor`: as cores que so o app consome, fora dos 38 papeis.
+///
+/// O visual do app aprovado em 17/12/2026. O grupo fica FORA de `BichuCores`
+/// de proposito: os 38 papeis sao lidos tambem pelo site e pelo painel, e o
+/// que e so do app nao pode muda-los. Os pares destas cores estao em
+/// `design/contrast-pairs.json`, com o prefixo `app-`.
+///
+/// Gerador que nao acha o grupo PARA, e nao segue emitindo nada: a classe
+/// sumiria do `.g.dart` e o erro apareceria longe daqui, na compilacao de quem
+/// a usa.
+void _escreveCoresDoApp(StringBuffer out) {
+  final app = _tokens['app'];
+  final cor = app is Map<String, dynamic> ? app['cor'] : null;
+  if (cor is! Map<String, dynamic> ||
+      cor['claro'] is! Map<String, dynamic> ||
+      cor['escuro'] is! Map<String, dynamic>) {
+    throw StateError(
+      'design/tokens.json nao declara app.cor.claro e app.cor.escuro. Sem o '
+      'grupo o gerador nao tem o que emitir em BichuCoresDoApp.',
+    );
+  }
+  final claro = _itens(cor['claro']! as Map<String, dynamic>);
+  final escuro = _itens(cor['escuro']! as Map<String, dynamic>);
+
+  if (claro.keys.join(',') != escuro.keys.join(',')) {
+    throw StateError(
+      'app.cor.claro e app.cor.escuro precisam declarar os mesmos papeis. '
+      'Claro tem ${claro.keys.join(', ')}; escuro tem '
+      '${escuro.keys.join(', ')}.',
+    );
+  }
+
+  final campos = claro.keys.map(_camel).toList(growable: false);
+
+  out
+    ..writeln('/// As ${claro.length} cores que so o app consome, nos dois temas.')
+    ..writeln('///')
+    ..writeln('/// Fonte: design/tokens.json, grupo `app.cor`. O visual do app')
+    ..writeln('/// aprovado em 17/12/2026; o escuro fica desligado (18/12/2026). Os')
+    ..writeln('/// pares estao em design/contrast-pairs.json, prefixo `app-`.')
+    ..writeln('class BichuCoresDoApp {')
+    ..writeln('  const BichuCoresDoApp({');
+  for (final campo in campos) {
+    out.writeln('    required this.$campo,');
+  }
+  out
+    ..writeln('  });')
+    ..writeln();
+  for (final campo in campos) {
+    out.writeln('  final Color $campo;');
+  }
+  out.writeln();
+
+  void instancia(String nome, Map<String, dynamic> papeis) {
+    out.writeln('  static const BichuCoresDoApp $nome = BichuCoresDoApp(');
+    papeis.forEach((papel, definicao) {
+      final hex =
+          _resolve((definicao as Map<String, dynamic>)[r'$value'])! as String;
+      out.writeln('    ${_camel(papel)}: ${_corDart(hex)},');
+    });
+    out.writeln('  );');
+  }
+
+  instancia('claro', claro);
+  out.writeln();
+  instancia('escuro', escuro);
+
+  out
+    ..writeln('}')
+    ..writeln();
+}
 
 String _corDart(String hex) {
   final limpo = hex.replaceFirst('#', '');

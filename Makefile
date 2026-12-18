@@ -536,14 +536,14 @@ verificar-backoffice-contrato: ## o tipo gerado do painel confere com `api/opena
 verificar-backoffice: commit-de-build ## ADR-0027: imagem do admin-web, iscas de build, pilha isolada e sonda D33/D34/D41/D48 (~35 s)
 	bash infra/verificacao/verificar-backoffice.sh
 
-# AS ISCAS DO PORTAO DA BORDA, SEM PILHA E SEM DOCKER (22 casos, 0,05 s).
+# AS ISCAS DO PORTAO DA BORDA, SEM PILHA E SEM DOCKER (25 casos desde 18/12/2026; eram 22, 0,05 s).
 #
 # Elas tambem rodam dentro de `verificar-borda-local` -- `autoteste()` e a
 # primeira coisa do `main`, de proposito. Este alvo existe porque o portao de
 # verdade precisa da pilha DE PE, e ai as iscas so seriam exercitadas por quem
 # subiu containers. O defeito que elas pegam viveu 26 dias sem suite nenhuma
 # ficar vermelha; isca que depende de `make up` e isca que nao roda.
-verificar-borda-local-autoteste: ## as iscas da digital de associacao por destino reprovam, e as sete positivas passam (nao usa docker, nao sobe pilha)
+verificar-borda-local-autoteste: ## as iscas da digital de associacao por destino reprovam, e as nove positivas passam (nao usa docker, nao sobe pilha)
 	python3 infra/verificacao/verificar_borda_local.py --autoteste
 
 verificar-borda-local: ## a borda de pe responde o que o contrato promete, pela porta publicada
