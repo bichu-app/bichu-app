@@ -312,7 +312,7 @@ void main() {
       // A outra metade da isca (a). `Perto` é a seção que motivou a decisão:
       // é o único rótulo de CINCO letras e o único que saía cortado a 200%.
       expect(
-        _naBarra(Icons.group_add),
+        _naBarra(Icons.add_business),
         findsNothing,
         reason: 'REPROVA: o ícone de indicar continua na barra de topo do '
             '`Perto`. Ele saiu dali em 19/10 -- *"O botao criar sai da '
@@ -320,7 +320,7 @@ void main() {
             'não fechava.',
       );
 
-      final icone = _flutuante(Icons.group_add);
+      final icone = _flutuante(Icons.add_business);
       expect(
         icone,
         findsOneWidget,
@@ -501,7 +501,7 @@ void main() {
       await _irPara(tester, 'Rede');
       exigirAlvo(Icons.more_time, 'criar evento, na Rede');
       await abrirAComunidade(tester);
-      exigirAlvo(Icons.group_add, 'indicar, no Perto');
+      exigirAlvo(Icons.add_business, 'indicar, no Perto');
     });
   });
 
@@ -850,7 +850,7 @@ void main() {
 
       await abrirAComunidade(tester);
       expect(
-        _flutuante(Icons.group_add),
+        _flutuante(Icons.add_business),
         findsOneWidget,
         reason: 'REPROVA: quem tem conta e e-mail confirmado NÃO vê a porta de '
             'indicar.',

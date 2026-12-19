@@ -4,13 +4,16 @@ import type { Clock } from '../../../shared/ports/index.js';
 import type { Instant } from '../../../shared/types/brands.js';
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
 import {
+  erroDoArtefato,
   erroSeJaResolvido,
   MAXIMO_DO_MOTIVO,
   MINIMO_DO_MOTIVO,
   projetarItem,
   retratoDoItem,
+  type ArtefatoDoPerfil,
   type DecisaoDaModeracao,
   type EstadoDaFila,
+  type ItemDaFila,
   type ItemProjetado,
   type OrigemDaDenuncia,
   type OrigemDecidivel,
@@ -20,6 +23,14 @@ import type { FilaDeModeracaoRepository, TransacaoDaModeracao } from '../ports/f
 /** O corpo das duas escritas. */
 export interface MotivoDaDecisao {
   readonly reason: string;
+}
+
+/**
+ * O corpo da REMOCAO: o motivo, e na origem `profile` o artefato que sai do ar
+ * (`AdminModerationRemoval` do contrato).
+ */
+export interface CorpoDaRemocao extends MotivoDaDecisao {
+  readonly artifact?: ArtefatoDoPerfil | undefined;
 }
 
 /** Quem agiu, como a guarda do prefixo o identificou. */
@@ -58,6 +69,11 @@ export interface DependenciasDaFilaDeModeracao {
   readonly repositorio: FilaDeModeracaoRepository;
   readonly conferencias: ConferenciasDeTexto;
   readonly clock: Clock;
+  /**
+   * `MEDIA_PUBLIC_BASE_URL` + chave: a montagem de toda imagem do painel, e e
+   * por ela que quem modera ve a foto denunciada (item 4 de 19/12/2026).
+   */
+  readonly urlDeMidia: (chave: string) => string;
 }
 
 export interface RecortePedido {
@@ -77,7 +93,7 @@ export class FilaDeModeracao {
   async listar(recorte: RecortePedido): Promise<PaginaProjetada> {
     const pagina = await this.deps.repositorio.listar(recorte);
     return {
-      items: pagina.itens.map(projetarItem),
+      items: pagina.itens.map((i) => this.projetar(i)),
       page: recorte.page,
       limit: recorte.limit,
       total: pagina.total,
@@ -88,23 +104,30 @@ export class FilaDeModeracao {
   async ler(origem: OrigemDaDenuncia, targetRef: string): Promise<ItemProjetado> {
     const item = await this.deps.repositorio.itemPorAlvo(origem, targetRef);
     if (item === null) throw problemas.naoEncontrado();
-    return projetarItem(item);
+    return this.projetar(item);
+  }
+
+  private projetar(item: ItemDaFila): ItemProjetado {
+    return projetarItem(item, this.deps.urlDeMidia);
   }
 
   /**
    * **Remove o conteudo do ar** (exclusao logica) e resolve as denuncias.
    *
-   * `OrigemDecidivel` e nao `OrigemDaDenuncia`: quem estreita e a BORDA, que e
-   * onde ha status HTTP para responder a origem que o contrato declara e esta
-   * casa nao decide.
+   * Na origem `profile` sai UM artefato, o que quem modera escolheu; o
+   * artefato e exigido ali e recusado nas outras (`erroDoArtefato`), antes de
+   * abrir a transacao.
    */
-  async remover(autor: Autor, origem: OrigemDecidivel, targetRef: string, corpo: MotivoDaDecisao) {
+  async remover(autor: Autor, origem: OrigemDecidivel, targetRef: string, corpo: CorpoDaRemocao) {
     const motivo = this.motivoConferido(corpo);
+    const artefato = corpo.artifact;
+    const erroDeArtefato = erroDoArtefato(origem, artefato);
+    if (erroDeArtefato !== null) throw problemas.validacao([erroDeArtefato]);
 
     return this.deps.repositorio.emTransacao(async (tx: TransacaoDaModeracao) => {
       const item = await FilaDeModeracao.itemAberto(tx, origem, targetRef);
 
-      const alvo = await tx.removerConteudo(origem, targetRef, motivo, this.agora());
+      const alvo = await tx.removerConteudo(origem, targetRef, motivo, this.agora(), artefato);
       if (alvo === null) throw problemas.naoEncontrado();
 
       const resolucao = await tx.resolverDenuncias(
@@ -124,13 +147,16 @@ export class FilaDeModeracao {
             resolution: 'content_removed',
             reason: motivo,
             reports_resolved: resolucao.quantidade,
+            ...(artefato === undefined ? {} : { artifact: artefato }),
           },
           metadata: { origin: origem, target_ref: targetRef },
         }),
       );
 
-      return projetarItem({
+      return this.projetar({
         ...item,
+        // A foto do perfil que saiu do ar nao e mais a foto pronta do perfil.
+        ...(artefato === 'photo' ? { chaveDaFoto: null } : {}),
         conteudoRemovido: true,
         decisao: 'content_removed',
         motivoDaDecisao: motivo,
@@ -174,7 +200,7 @@ export class FilaDeModeracao {
         }),
       );
 
-      return projetarItem({
+      return this.projetar({
         ...item,
         decisao: 'dismissed',
         motivoDaDecisao: motivo,

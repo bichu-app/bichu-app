@@ -368,6 +368,13 @@ function rodar(modo: ModoDoExpurgo, apagar: (o: ObjetoDoExpurgo) => Promise<void
     registrarFalha: (conta, erro) => {
       throw new Error(`o expurgo falhou na conta ${conta}: ${String(erro)}`);
     },
+    // A rodada fica num registro em memoria: este arquivo mede o PLANO. O
+    // registro de verdade, em `account_purge_runs`, e medido por
+    // `execucao-do-expurgo-fica-registrada.test.ts`.
+    execucoes: { registrar: () => Promise.resolve(), ultima: () => Promise.resolve(null) },
+    registrarFalhaDoRegistro: (erro) => {
+      throw new Error(`o registro da rodada falhou: ${String(erro)}`);
+    },
   });
 }
 

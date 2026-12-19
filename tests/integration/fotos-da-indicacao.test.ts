@@ -181,10 +181,62 @@ async function indicarCom(
   return r.sugestao.ref;
 }
 
+/**
+ * **O WORKER DA PILHA PODE CHEGAR PRIMEIRO.** A escrita comita a imagem
+ * `processing` e o trabalho `media.process_catalog_image` juntos, e na esteira o
+ * `worker` esta de pe sobre o MESMO banco: ele pega o trabalho, nao acha o
+ * original (este arquivo nunca envia bytes) e marca a imagem `rejected`. Lido
+ * depois do commit, `processing` dependia de quem chegava primeiro (o mesmo
+ * defeito que reprovou `escrita-administrativa-da-rede` na esteira de 19/12).
+ *
+ * O que o produto garante, e o que este caso afirma: a imagem NASCE
+ * `processing`, e so sai dali pelo worker. Entao `processing`, ou `rejected` com
+ * o trabalho ja tomado (`attempts > 0`). `ready` reprova sempre. A imagem e lida
+ * ANTES do trabalho: `attempts` so cresce, e a recusa do worker vem depois de
+ * ele tomar o trabalho, entao uma recusa vista aqui ja tem `attempts > 0` quando
+ * o trabalho e lido.
+ */
+async function exigirNascidaProcessando(imagemId: string): Promise<void> {
+  const imagem = await sql<{ status: string }>`
+    select status from catalog_images where id = ${imagemId}::uuid
+  `.execute(banco.db);
+  const status = imagem.rows[0]?.status;
+  if (status === 'processing') return;
+  const trabalho = await sql<{ attempts: number }>`
+    select attempts from jobs
+     where kind = ${TRABALHO_DE_IMAGEM_DE_CATALOGO}
+       and payload->>'catalog_image_id' = ${imagemId}
+  `.execute(banco.db);
+  assert.equal(status, 'rejected', `a imagem ${imagemId} nao nasceu \`processing\`: esta \`${String(status)}\``);
+  assert.ok(
+    (trabalho.rows[0]?.attempts ?? 0) > 0,
+    `a imagem ${imagemId} esta \`rejected\` sem que o worker tenha tomado o trabalho`,
+  );
+}
+
+/**
+ * Se o worker da pilha ja recusou a imagem (ver `exigirNascidaProcessando`), ela
+ * volta a `processing` para o caso montar o estado que mede. So a recusa do
+ * worker volta: `rejected` com o trabalho ja tomado. Depois disso ele nao a
+ * toca mais, porque o trabalho dele ja foi tomado e ele so escreve sobre
+ * `processing`. O `ready` continua saindo pela porta do produto.
+ */
+async function reabrirSeOWorkerRecusou(imagemId: string): Promise<void> {
+  await sql`
+    update catalog_images set status = 'processing', rejection_reason = null
+     where id = ${imagemId}::uuid
+       and status = 'rejected'
+       and exists (select 1 from jobs
+                    where kind = ${TRABALHO_DE_IMAGEM_DE_CATALOGO}
+                      and payload->>'catalog_image_id' = ${imagemId}
+                      and attempts > 0)
+  `.execute(banco.db);
+}
+
 /** As linhas da tabela das fotos, pela indicação, na ordem de `position`. */
 async function vinculos(ref: string) {
-  const r = await sql<{ position: number; purpose: string; status: string }>`
-    select i.position, c.purpose, c.status
+  const r = await sql<{ position: number; purpose: string; status: string; image_id: string }>`
+    select i.position, c.purpose, c.status, i.image_id
       from directory_suggestion_images i
       join catalog_images c on c.id = i.image_id
       join directory_suggestions s on s.id = i.suggestion_id
@@ -210,6 +262,7 @@ async function tornarPronta(ref: string, position: number): Promise<void> {
   `.execute(banco.db);
   const imagemId = r.rows[0]?.image_id;
   assert.ok(imagemId, `não há foto na posição ${String(position)} de ${ref}`);
+  await reabrirSeOWorkerRecusou(imagemId);
   await marcarImagemDeCatalogoPronta(banco.db, imagemId, {
     banner: comoObjectKey(`directory/banner/f${String(position)}-${sufixo()}.webp`),
     card: comoObjectKey(`directory/card/f${String(position)}-${sufixo()}.webp`),
@@ -223,6 +276,7 @@ async function logoPronta(ref: string): Promise<void> {
   `.execute(banco.db);
   const imagemId = r.rows[0]?.logo_image_id;
   assert.ok(imagemId, 'a indicação não tem logotipo');
+  await reabrirSeOWorkerRecusou(imagemId);
   await marcarImagemDeCatalogoPronta(banco.db, imagemId, {
     card: comoObjectKey(`directory/card/logo-${sufixo()}.webp`),
     thumb: comoObjectKey(`directory/thumb/logo-${sufixo()}.webp`),
@@ -313,11 +367,9 @@ void describe('a ESCRITA das fotos do estabelecimento, contra Postgres', () => {
       Array.from({ length: 4 }, () => PROPOSITO_DA_FOTO_DA_INDICACAO),
       'as imagens precisam nascer com o propósito da INDICAÇÃO, e não com o do painel',
     );
-    // `processing`, e não `ready`: quem as torna servíveis é o worker.
-    assert.deepEqual(
-      linhas.map((l) => l.status),
-      Array.from({ length: 4 }, () => 'processing'),
-    );
+    // `processing`, e não `ready`: quem as torna servíveis é o worker. Sem
+    // depender de ele não ter chegado: ver `exigirNascidaProcessando`.
+    for (const linha of linhas) await exigirNascidaProcessando(linha.image_id);
 
     // Cada foto é um trabalho: imagem sem trabalho ficaria `processing` para sempre.
     const trabalhos = await sql<{ total: string }>`

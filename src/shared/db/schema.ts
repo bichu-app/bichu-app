@@ -1099,6 +1099,12 @@ export interface FilaDeModeracaoView {
   target_subject: string;
   /** Esta denuncia PESA na ordem da fila? */
   reporter_weighs: boolean;
+  /**
+   * A chave da derivada publica da foto que quem modera precisa ver
+   * (`20261220000101`): a foto denunciada na perna `photo`, a foto pronta do
+   * perfil na perna `profile`. Nula nas outras.
+   */
+  target_photo_key: string | null;
 }
 
 export interface ProfessionalsTable {
@@ -1806,6 +1812,12 @@ export interface UserPublicationsTable {
    * deixaria a denuncia aberta sem alvo no meio da fila do painel.
    */
   deleted_at: Date | null;
+  /**
+   * O motivo de quem moderou, quando a publicacao saiu do ar pela fila do
+   * painel (`20261220000101`). Exige `deleted_at`, e e o que separa a remocao
+   * da moderacao da exclusao do proprio autor.
+   */
+  moderation_reason: Generated<string | null>;
 }
 
 /** `publication_likes` -- A CURTIDA (`20261020000006`). */
@@ -1994,7 +2006,26 @@ export interface SiteEstablishmentInterestTable {
   attended_by_admin_id: string | null;
 }
 
+/**
+ * Uma rodada do expurgo de conta em 30 dias, real ou simulada (migracao
+ * `20261220000401`, decisao do cliente de 19/12/2026). So numeros: nenhuma chave
+ * para `users`.
+ */
+export interface AccountPurgeRunsTable {
+  id: string;
+  mode: 'dry_run' | 'live';
+  started_at: Date;
+  finished_at: Date;
+  examined_count: number;
+  purged_count: number;
+  failed_count: number;
+  objects_count: number;
+  /** Lista de `{ step, rows }`, na ordem do plano. */
+  steps: ColumnType<readonly { step: string; rows: number }[], string, string>;
+}
+
 export interface Database {
+  account_purge_runs: AccountPurgeRunsTable;
   handles: HandlesTable;
   user_connections: UserConnectionsTable;
   connection_invites: ConnectionInvitesTable;

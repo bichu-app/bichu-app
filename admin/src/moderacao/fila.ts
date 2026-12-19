@@ -8,6 +8,7 @@ export type Item = Esquemas['AdminModerationItem'];
 export type Origem = Esquemas['ModerationOrigin'];
 export type EstadoDaFila = Esquemas['ModerationQueueState'];
 export type Decisao = Esquemas['ModerationResolution'];
+export type Artefato = Esquemas['ModerationProfileArtifact'];
 
 /** As abas, na ordem em que o operador trabalha. */
 export const ABAS: readonly EstadoDaFila[] = ['open', 'resolved'];
@@ -41,6 +42,17 @@ export const SELO_DA_DECISAO = {
   dismissed: 'inativo',
 } as const satisfies Record<Decisao, TipoDeSelo>;
 
+/**
+ * Os motivos das CINCO origens. O contrato entrega `reason` como cadeia livre
+ * (cada origem tem a sua lista fechada no banco), entao nada aqui e conferido
+ * pelo compilador: faltar um motivo faz a tela mostrar o codigo em ingles.
+ * Faltavam os dez das origens `profile`, `photo` e `publication`
+ * (`profile_reports`, `photo_reports` e `publication_reports`, migracao
+ * `20261018000032`), que o app passou a enviar. Os rotulos novos sao os que a
+ * pessoa escolheu no app (`app/lib/api/modelos_seguranca.dart`), para quem
+ * modera ler o mesmo que quem denunciou leu; so `i_am_in_it`, que no app esta
+ * na primeira pessoa, passa para a terceira.
+ */
 const MOTIVOS: Record<string, string> = {
   spam: 'Spam',
   offensive: 'Ofensivo',
@@ -49,8 +61,43 @@ const MOTIVOS: Record<string, string> = {
   extortion: 'Extorsão',
   harassment: 'Assédio',
   impersonation: 'Falsa identidade',
+  pet_ransom_scam: 'Golpe ou cobrança para devolver um pet',
+  minor_suspected: 'Parece ser menor de 16 anos',
+  nudity_or_sexual: 'Nudez ou conteúdo sexual',
+  child_at_risk: 'Criança em situação de risco',
+  animal_violence: 'Violência ou maus-tratos a animal',
+  i_am_in_it: 'Aparece na foto e não autorizou',
+  offensive_or_discriminatory: 'Ofensa ou discriminação',
+  scam_or_animal_sale: 'Golpe, cobrança ou venda de animal',
+  false_lost_pet_info: 'Informação falsa sobre um pet perdido',
+  spam_or_repetition: 'Propaganda ou repetição',
   other: 'Outro',
 };
+
+/**
+ * **O ARTEFATO do perfil que sai do ar**, um de cada vez (decisao do cliente
+ * de 19/12/2026). As cinco origens se decidem; so no perfil a remocao pede
+ * QUAL parte sai, e nunca a conta. A ordem e a de quem le o perfil: nome,
+ * apelido, foto.
+ */
+export const ARTEFATOS: readonly Artefato[] = ['display_name', 'handle', 'photo'];
+
+export const ROTULO_DO_ARTEFATO = {
+  display_name: 'Nome de exibição',
+  handle: 'Apelido (@)',
+  photo: 'Foto do perfil',
+} as const satisfies Record<Artefato, string>;
+
+export const AJUDA_DO_ARTEFATO = {
+  display_name: 'O nome fica em branco, e o app pede um nome novo à pessoa.',
+  handle: 'O apelido fica reservado e não volta a ser usado. O perfil público sai do ar até a pessoa escolher outro.',
+  photo: 'A foto sai de todas as telas, e a pessoa pode enviar outra.',
+} as const satisfies Record<Artefato, string>;
+
+/** O artefato que a foto do perfil oferece so existe quando ha foto. */
+export function artefatoDisponivel(item: Item, artefato: Artefato): boolean {
+  return artefato !== 'photo' || Boolean(item.photo_url);
+}
 
 export function rotuloDoMotivo(valor: string): string {
   return MOTIVOS[valor] ?? valor;
@@ -94,7 +141,18 @@ export function eInsistente(item: Item): boolean {
  * nao esta ali.
  */
 export function conteudoDo(item: Item): { texto: string; ausente: boolean } {
+  // Na origem `photo` o `content` e a CHAVE da imagem no armazenamento, e nao
+  // texto publicado: citada entre aspas, ela parecia o que a pessoa escreveu.
+  // A foto em si sai por `photo_url`, desenhada ao lado.
+  if (item.origin === 'photo') {
+    return item.photo_url
+      ? { texto: 'Foto denunciada. Abra para ver em tamanho maior.', ausente: true }
+      : { texto: 'A foto denunciada não está mais disponível.', ausente: true };
+  }
   if (item.content) return { texto: item.content, ausente: false };
+  if (item.origin === 'profile' || item.origin === 'publication') {
+    return { texto: 'O conteúdo denunciado não está mais disponível.', ausente: true };
+  }
   if (item.origin === 'conversation') {
     return {
       texto:

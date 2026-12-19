@@ -1377,6 +1377,8 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       await avisarSemDerrubarOEfeito(
         montarEmailDeExclusaoDaConta({
           para: conta.email,
+          nomeDeExibicao: conta.displayName,
+          baseDoSite: deps.baseDaWeb,
           expurgoLigado: deps.expurgoLigado === true,
           apagamentoEm: (agora + PRAZO_DE_EXPURGO_EM_MS) as Instant,
         }),

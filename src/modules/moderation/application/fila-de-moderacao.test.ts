@@ -4,7 +4,13 @@ import { describe, it } from 'node:test';
 import { comoData } from '../../../shared/time/clock.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
-import type { ItemDaFila, OrigemDaDenuncia } from '../domain/fila-de-moderacao.js';
+import {
+  ASSUNTO_DE_CONTA_EXPURGADA,
+  ORIGENS,
+  type ArtefatoDoPerfil,
+  type ItemDaFila,
+  type OrigemDaDenuncia,
+} from '../domain/fila-de-moderacao.js';
 import type {
   AlvoRemovido,
   FilaDeModeracaoRepository,
@@ -14,6 +20,7 @@ import { FilaDeModeracao, type Autor } from './fila-de-moderacao.js';
 
 const AGORA = 1_760_000_000_000 as Instant;
 const ALVO = 'yjJwZ3hBc0RmR2hKa0xtTg';
+const URL_DE_MIDIA = 'https://midia.exemplo.invalid';
 
 const AUTOR: Autor = {
   adminAccountId: '0192f3a1-0000-7000-8000-000000000001' as AdminAccountId,
@@ -38,6 +45,7 @@ function itemDeExemplo(parcial: Partial<ItemDaFila> = {}): ItemDaFila {
     repeatTotal: 7,
     primeiraEm: comoData((AGORA - 86_400_000) as Instant),
     ultimaEm: comoData(AGORA),
+    chaveDaFoto: null,
     conteudoRemovido: false,
     decisao: null,
     motivoDaDecisao: null,
@@ -55,6 +63,7 @@ function bancada(inicial: Partial<ItemDaFila> = {}) {
       { id: 'd3', resolvida: null as string | null, motivo: null as string | null },
     ],
     motivoNoConteudo: null as string | null,
+    artefatoRemovido: undefined as ArtefatoDoPerfil | undefined,
     eventos: [] as AuditEvent[],
   };
 
@@ -71,10 +80,13 @@ function bancada(inicial: Partial<ItemDaFila> = {}) {
       _origem: OrigemDaDenuncia,
       _ref: string,
       motivo: string,
+      _agora: Instant,
+      artefato: ArtefatoDoPerfil | undefined,
     ): Promise<AlvoRemovido | null> => {
       if (estado.item.conteudoRemovido) return Promise.resolve(null);
       estado.item = { ...estado.item, conteudoRemovido: true };
       estado.motivoNoConteudo = motivo;
+      estado.artefatoRemovido = artefato;
       return Promise.resolve({ id: 'review-interno-1', notaAntes: 1 });
     },
 
@@ -109,6 +121,7 @@ function bancada(inicial: Partial<ItemDaFila> = {}) {
           : [{ field: campo, code: 'required', message: 'motivo invalido' }],
     },
     clock: { now: () => AGORA },
+    urlDeMidia: (chave) => `${URL_DE_MIDIA}/${chave}`,
   });
 
   return { fila, estado, lerPublico };
@@ -305,5 +318,129 @@ void describe('nenhuma acao sobre a conta da pessoa', () => {
       'apareceu metodo de conta na fila de moderacao. Desabilitar conta e OUTRO poder, com outro ' +
         `evento de trilha, e nao entra nesta fila: ${suspeitos.join(', ')}`,
     );
+  });
+});
+
+void describe('o assunto de conta expurgada', () => {
+  // O expurgo de 30 dias anula a conta nas tres tabelas de denuncia de pessoa, e
+  // a visao le o nome por `LEFT JOIN users`: o assunto chega nulo. O contrato
+  // declara `subject` como texto obrigatorio, e o painel o usa na busca.
+  void it('8. assunto nulo sai como "Conta excluída", e nunca nulo', async () => {
+    const { fila } = bancada({ origem: 'profile', assunto: null, conteudo: null, nota: null });
+    const pagina = await fila.listar({ page: 1, limit: 50 });
+    assert.equal(pagina.items[0]?.subject, ASSUNTO_DE_CONTA_EXPURGADA);
+    assert.equal(ASSUNTO_DE_CONTA_EXPURGADA, 'Conta excluída');
+  });
+
+  void it('8. CONTRAPESO: o assunto presente sai como veio', async () => {
+    const { fila } = bancada({ origem: 'profile', assunto: 'Marina', conteudo: 'Marina', nota: null });
+    const pagina = await fila.listar({ page: 1, limit: 50 });
+    assert.equal(pagina.items[0]?.subject, 'Marina');
+  });
+});
+
+/** O `code` do primeiro erro de campo de um problema de validacao. */
+function codigoDo(erro: unknown): string | undefined {
+  const erros = (erro as { errors?: { code?: string }[] }).errors
+    ?? (erro as { problema?: { errors?: { code?: string }[] } }).problema?.errors;
+  return erros?.[0]?.code;
+}
+
+void describe('as CINCO origens decidem (decisao do cliente de 19/12/2026)', () => {
+  for (const origem of ORIGENS) {
+    const artefato: ArtefatoDoPerfil | undefined = origem === 'profile' ? 'display_name' : undefined;
+
+    void it(`${origem}: remover tira do ar, resolve as denuncias e grava UMA linha de trilha`, async () => {
+      const { fila, estado } = bancada({ origem });
+      const item = await fila.remover(AUTOR, origem, ALVO, {
+        reason: MOTIVO,
+        ...(artefato === undefined ? {} : { artifact: artefato }),
+      });
+      assert.equal(item.content_removed, true);
+      assert.equal(item.resolution, 'content_removed');
+      assert.ok(estado.denuncias.every((d) => d.resolvida === 'content_removed'));
+      assert.equal(estado.eventos.length, 1);
+      assert.equal(estado.eventos[0]?.action, 'admin.moderation_report.content_removed');
+      assert.equal((estado.eventos[0]?.metadata as Record<string, unknown>).origin, origem);
+    });
+
+    void it(`${origem}: descartar fecha a denuncia e NAO toca o conteudo`, async () => {
+      const { fila, estado, lerPublico } = bancada({ origem });
+      const item = await fila.descartar(AUTOR, origem, ALVO, { reason: 'Nao procede.' });
+      assert.equal(item.resolution, 'dismissed');
+      assert.equal(item.content_removed, false);
+      assert.equal(lerPublico(), 'texto da avaliacao');
+      assert.ok(estado.denuncias.every((d) => d.resolvida === 'dismissed'));
+      assert.equal(estado.eventos[0]?.action, 'admin.moderation_report.dismissed');
+    });
+
+    void it(`${origem}: a segunda decisao e recusada, e a trilha nao ganha segunda linha`, async () => {
+      const { fila, estado } = bancada({ origem });
+      await fila.descartar(AUTOR, origem, ALVO, { reason: 'Nao procede.' });
+      await assert.rejects(() =>
+        fila.remover(AUTOR, origem, ALVO, {
+          reason: MOTIVO,
+          ...(artefato === undefined ? {} : { artifact: artefato }),
+        }),
+      );
+      assert.equal(estado.eventos.length, 1);
+      assert.equal(estado.item.conteudoRemovido, false, 'a remocao tardia tirou do ar mesmo assim');
+    });
+  }
+});
+
+void describe('o ARTEFATO do perfil: exigido ali, recusado nas outras', () => {
+  void it('perfil sem artefato: 400 `artifact_required`, e nada sai do ar', async () => {
+    const { fila, estado } = bancada({ origem: 'profile' });
+    await assert.rejects(
+      () => fila.remover(AUTOR, 'profile', ALVO, { reason: MOTIVO }),
+      (erro: unknown) => {
+        assert.equal(codigoDo(erro), 'artifact_required');
+        return true;
+      },
+    );
+    assert.equal(estado.item.conteudoRemovido, false);
+    assert.equal(estado.eventos.length, 0);
+  });
+
+  void it('artefato fora do perfil: 400 `artifact_not_applicable`', async () => {
+    const { fila, estado } = bancada({ origem: 'publication' });
+    await assert.rejects(
+      () => fila.remover(AUTOR, 'publication', ALVO, { reason: MOTIVO, artifact: 'handle' }),
+      (erro: unknown) => {
+        assert.equal(codigoDo(erro), 'artifact_not_applicable');
+        return true;
+      },
+    );
+    assert.equal(estado.eventos.length, 0);
+  });
+
+  for (const artefato of ['display_name', 'handle', 'photo'] as const) {
+    void it(`perfil, \`${artefato}\`: o artefato chega a transacao e a trilha`, async () => {
+      const { fila, estado } = bancada({ origem: 'profile' });
+      await fila.remover(AUTOR, 'profile', ALVO, { reason: MOTIVO, artifact: artefato });
+      assert.equal(estado.artefatoRemovido, artefato);
+      assert.equal((estado.eventos[0]?.after as Record<string, unknown>).artifact, artefato);
+    });
+  }
+
+  void it('remover a foto do perfil tira `photo_url` da resposta', async () => {
+    const { fila } = bancada({ origem: 'profile', chaveDaFoto: 'user-photo/card/abc.webp' });
+    const item = await fila.remover(AUTOR, 'profile', ALVO, { reason: MOTIVO, artifact: 'photo' });
+    assert.equal(item.photo_url, null);
+  });
+});
+
+void describe('quem modera VE a foto (item 4 de 19/12/2026)', () => {
+  void it('`photo_url` e a montagem de midia + a chave da derivada', async () => {
+    const { fila } = bancada({ origem: 'photo', chaveDaFoto: 'user-photo/card/abc.webp' });
+    const pagina = await fila.listar({ page: 1, limit: 50 });
+    assert.equal(pagina.items[0]?.photo_url, `${URL_DE_MIDIA}/user-photo/card/abc.webp`);
+  });
+
+  void it('CONTRAPESO: sem chave, `photo_url` e nulo, e nao a raiz da midia', async () => {
+    const { fila } = bancada();
+    const item = await fila.ler('review', ALVO);
+    assert.equal(item.photo_url, null);
   });
 });

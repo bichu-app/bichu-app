@@ -3,6 +3,7 @@ import type { ProblemFieldError } from '../../../shared/http/problem.js';
 import { textoDeLugar } from '../../../shared/lugar/texto-de-lugar.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import { comoData as comoDataDoRelogio } from '../../../shared/time/clock.js';
+import type { OrigemDoEncontro } from '../../../shared/db/schema.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
 import type { AuditAction, AuditEvent } from '../../audit/ports/audit-log.js';
 import {
@@ -319,6 +320,7 @@ export class RedeAdministrativa {
     publicacao?: PublicacaoAdministrativa | undefined;
     tempo?: TempoDoEncontro | undefined;
     visibilidade?: Visibilidade | undefined;
+    origem?: OrigemDoEncontro | undefined;
     city?: string | undefined;
     sort: 'agenda' | 'atualizado';
     page: number;

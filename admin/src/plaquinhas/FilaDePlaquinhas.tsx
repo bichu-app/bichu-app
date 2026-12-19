@@ -12,12 +12,14 @@ import {
 } from '../componentes/casca-de-fila.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { errosDoProblema } from '../api/problema.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   ABAS,
   AJUDA_DO_RASTREIO,
   LIMITE_DO_RASTREIO,
   PASSO_DA_ACAO,
+  ROTULO_DE_GRAVAR,
   ROTULO_DA_ABA,
   ROTULO_DA_ACAO,
   ROTULO_DO_PASSO,
@@ -26,7 +28,9 @@ import {
   corpoDaEntrega,
   enderecoEmLinhas,
   erroDoRastreio,
+  mensagemDaFalhaDaGravacao,
   petDo,
+  podeGravarPlaquinha,
   podeCorrigirRastreio,
   proximaAcao,
   type DecisaoDoPedido,
@@ -167,6 +171,124 @@ function DialogoDaEntrega({
   );
 }
 
+type Revelacao = { ok: true; url: string; sufixo: string } | { ok: false; mensagem: string };
+
+/**
+ * **O ENDERECO PARA GRAVAR O CHIP** (decisao do cliente, 19/12/2026).
+ *
+ * Dois passos de proposito: abrir o dialogo nao revela nada, e so o botao de
+ * dentro chama a rota, que grava na trilha quem viu. O endereco vive so no estado
+ * deste dialogo: fechar o descarta, e ele nunca entra na lista nem na URL.
+ */
+function DialogoDoEnderecoParaGravar({
+  pedido,
+  aoRevelar,
+  aoFechar,
+}: {
+  pedido: Pedido;
+  aoRevelar: () => Promise<Revelacao>;
+  aoFechar: () => void;
+}) {
+  const [revelado, setRevelado] = useState<{ url: string; sufixo: string }>();
+  const [falha, setFalha] = useState<string>();
+  const [copiado, setCopiado] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const idDoCorpo = useId();
+  const idDoEndereco = useId();
+
+  async function revelar() {
+    if (carregando) return;
+    setFalha(undefined);
+    setCarregando(true);
+    try {
+      const r = await aoRevelar();
+      if (r.ok) setRevelado({ url: r.url, sufixo: r.sufixo });
+      else setFalha(r.mensagem);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function copiar() {
+    if (revelado === undefined) return;
+    try {
+      await navigator.clipboard.writeText(revelado.url);
+      setCopiado(true);
+    } catch {
+      setFalha('Não conseguimos copiar. Selecione o endereço e copie à mão.');
+    }
+  }
+
+  return (
+    <Dialogo
+      titulo={`Gravar a plaquinha de ${pedido.pet.display_name}`}
+      aoFechar={carregando ? undefined : aoFechar}
+      descricaoId={idDoCorpo}
+      largo
+    >
+      <div id={idDoCorpo}>
+        <p className="t-body c-sec">
+          A plaquinha é NFC: grave no chip o endereço abaixo. Ele é a{' '}
+          <strong>credencial da plaquinha</strong>: quem o tem abre a página do pet. Por isso
+          mostrar fica registrado em seu nome, e o endereço não fica salvo nesta tela.
+        </p>
+      </div>
+      {falha && <Banner tipo="erro">{falha}</Banner>}
+      {copiado && <Banner tipo="ok">Endereço copiado.</Banner>}
+      {revelado === undefined ? (
+        <div className="acoes">
+          <button type="button" className="btn sec" onClick={aoFechar}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="btn pri"
+            data-cy="revelar-endereco"
+            aria-busy={carregando || undefined}
+            onClick={() => void revelar()}
+            data-foco-inicial
+          >
+            {carregando && <span className="spin" aria-hidden="true" />}
+            Mostrar endereço
+          </button>
+        </div>
+      ) : (
+        <div className="form">
+          <div className="field">
+            <label htmlFor={idDoEndereco}>Endereço para gravar no chip</label>
+            <input
+              id={idDoEndereco}
+              className="input"
+              data-cy="endereco-para-gravar"
+              value={revelado.url}
+              readOnly
+              onFocus={(e) => e.currentTarget.select()}
+              aria-describedby={`${idDoEndereco}-ajuda`}
+            />
+            <span className="help" id={`${idDoEndereco}-ajuda`}>
+              Final do código: {revelado.sufixo}. É o que o tutor vê no aplicativo.
+            </span>
+          </div>
+          <div className="acoes">
+            <button type="button" className="btn sec" onClick={aoFechar}>
+              Fechar
+            </button>
+            <button
+              type="button"
+              className="btn pri"
+              data-cy="copiar-endereco"
+              onClick={() => void copiar()}
+              data-foco-inicial
+            >
+              Copiar endereço
+            </button>
+          </div>
+        </div>
+      )}
+    </Dialogo>
+  );
+}
+
 export default function FilaDePlaquinhas() {
   const { api } = useSessao();
   const [parametros, mudar] = useParametrosDaLista(PADROES);
@@ -180,6 +302,7 @@ export default function FilaDePlaquinhas() {
     pedido: Pedido;
     acao: 'despachar' | 'confirmar' | 'rastreio';
   }>();
+  const [emGravacao, setEmGravacao] = useState<Pedido>();
   const [aviso, setAviso] = useState<string>();
   const [falhaDaLinha, setFalhaDaLinha] = useState<string>();
 
@@ -258,12 +381,27 @@ export default function FilaDePlaquinhas() {
     return { ok: true, pedido: data };
   }
 
+  async function revelarEndereco(pedido: Pedido): Promise<Revelacao> {
+    const { data, error, response } = await api.POST(
+      '/admin/tag-requests/{requestRef}/tag-url-disclosure',
+      { params: { path: { requestRef: pedido.ref } } },
+    );
+    if (data === undefined) {
+      return {
+        ok: false,
+        mensagem: mensagemDaFalhaDaGravacao(response.status, errosDoProblema(error)[0]?.code),
+      };
+    }
+    return { ok: true, url: data.url, sufixo: data.code_suffix };
+  }
+
   return (
     <>
       <CabecalhoDaFila titulo="Plaquinhas da coleira">
         <p className="t-body c-sec">
           Os pedidos do objeto físico. Atender não emite código nenhum: o código da plaquinha já
-          existe, e quem o emitiu foi o tutor.
+          existe, e quem o emitiu foi o tutor. No pedido atendido, mostre o endereço e grave-o no
+          chip antes de marcar em transporte.
         </p>
       </CabecalhoDaFila>
 
@@ -372,6 +510,16 @@ export default function FilaDePlaquinhas() {
                     </button>
                   </>
                 )}
+                {podeGravarPlaquinha(pedido) && (
+                  <button
+                    type="button"
+                    className="btn sec"
+                    data-cy="mostrar-endereco-para-gravar"
+                    onClick={() => setEmGravacao(pedido)}
+                  >
+                    {ROTULO_DE_GRAVAR}
+                  </button>
+                )}
                 {(acao === 'despachar' || acao === 'confirmar') && (
                   <button
                     type="button"
@@ -398,6 +546,14 @@ export default function FilaDePlaquinhas() {
         destino="/plaquinhas"
         aoCarregarMais={carregarMais}
       />
+
+      {emGravacao && (
+        <DialogoDoEnderecoParaGravar
+          pedido={emGravacao}
+          aoRevelar={() => revelarEndereco(emGravacao)}
+          aoFechar={() => setEmGravacao(undefined)}
+        />
+      )}
 
       {emEntrega && (
         <DialogoDaEntrega

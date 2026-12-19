@@ -28,6 +28,9 @@ import {
   LIMITE_DO_MOTIVO,
   MINIMO_DO_MOTIVO,
   ROTULO_DA_ORIGEM,
+  ARTEFATOS,
+  ROTULO_DO_ARTEFATO,
+  artefatoDisponivel,
   conteudoDo,
   eInsistente,
   erroDoMotivo,
@@ -51,6 +54,7 @@ function item(parcial: Partial<Item> = {}): Item {
     repeat_total: 1,
     first_reported_at: '2026-10-17T12:00:00.000Z',
     last_reported_at: '2026-10-17T12:00:00.000Z',
+    photo_url: null,
     content_removed: false,
     resolution: null,
     resolution_reason: null,
@@ -153,5 +157,85 @@ describe('os rotulos', () => {
   it('a nota sai em estrela, e a conversa (sem nota) sai como travessao', () => {
     expect(notaDe(item({ rating: 2 }))).toBe('2★');
     expect(notaDe(item({ origin: 'conversation', rating: null }))).toBe('—');
+  });
+});
+
+describe('as tres origens que o app passou a enviar (perfil, foto e publicacao)', () => {
+  // Os motivos de `profile_reports`, `photo_reports` e `publication_reports`
+  // (migracao `20261018000032`). Faltavam todos, e a tela mostrava o codigo em
+  // ingles: `pet_ransom_scam` na coluna Motivo.
+  const MOTIVOS_DAS_TRES = [
+    'impersonation',
+    'harassment',
+    'pet_ransom_scam',
+    'minor_suspected',
+    'nudity_or_sexual',
+    'child_at_risk',
+    'animal_violence',
+    'i_am_in_it',
+    'offensive_or_discriminatory',
+    'scam_or_animal_sale',
+    'false_lost_pet_info',
+    'spam_or_repetition',
+    'other',
+  ];
+
+  it('9. todo motivo das tres origens vira palavra, e nenhum sai cru', () => {
+    const crus = MOTIVOS_DAS_TRES.filter((m) => rotuloDoMotivo(m) === m);
+    expect(crus).toEqual([]);
+    expect(rotuloDoMotivo('pet_ransom_scam')).toBe('Golpe ou cobrança para devolver um pet');
+    expect(rotuloDoMotivo('false_lost_pet_info')).toBe('Informação falsa sobre um pet perdido');
+  });
+
+  it('10. o perfil oferece os TRES artefatos do contrato, com rotulo em portugues', () => {
+    expect([...ARTEFATOS].sort()).toEqual(['display_name', 'handle', 'photo']);
+    for (const a of ARTEFATOS) expect(ROTULO_DO_ARTEFATO[a], a).not.toBe(a);
+  });
+
+  it('10. a foto do perfil so e escolhivel quando ha foto (contrapeso: nome e apelido sempre)', () => {
+    const semFoto = item({ origin: 'profile', photo_url: null });
+    expect(artefatoDisponivel(semFoto, 'photo')).toBe(false);
+    expect(artefatoDisponivel(semFoto, 'display_name')).toBe(true);
+    expect(artefatoDisponivel(semFoto, 'handle')).toBe(true);
+    expect(
+      artefatoDisponivel(item({ origin: 'profile', photo_url: 'https://m.invalid/u/card/a.webp' }), 'photo'),
+    ).toBe(true);
+  });
+
+  it('11. na foto com `photo_url`, o texto convida a abrir a foto, e nunca cita a chave', () => {
+    const { texto, ausente } = conteudoDo(
+      item({
+        origin: 'photo',
+        content: 'img/abc123',
+        rating: null,
+        photo_url: 'https://m.invalid/img/abc123',
+      }),
+    );
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('img/abc123');
+    expect(texto).toContain('Abra');
+  });
+
+  it('11. na foto, a CHAVE da imagem nao aparece como se fosse texto publicado', () => {
+    const { texto, ausente } = conteudoDo(
+      item({ origin: 'photo', content: 'img/abc123', rating: null, reason: 'i_am_in_it' }),
+    );
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('img/abc123');
+    expect(texto).toContain('foto');
+  });
+
+  it('11. CONTRAPESO: a publicacao mostra o texto denunciado', () => {
+    const { texto, ausente } = conteudoDo(
+      item({ origin: 'publication', content: 'vendo filhotes', rating: null }),
+    );
+    expect(ausente).toBe(false);
+    expect(texto).toBe('vendo filhotes');
+  });
+
+  it('12. perfil sem conteudo nao diz que e "avaliacao sem texto"', () => {
+    const { texto, ausente } = conteudoDo(item({ origin: 'profile', content: null, rating: null }));
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('Avaliação');
   });
 });

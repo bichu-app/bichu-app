@@ -577,6 +577,8 @@ class TelaDeAba extends StatefulWidget {
     this.raizDeSecao = false,
     this.acaoDeCriar,
     this.cabecalhoFixo,
+    this.ondaNaBarra = true,
+    this.corpoProprio,
   });
 
   /// O **nome curto** da secao, igual ao rotulo da aba (UX 25.7.2 e 27.4.2).
@@ -598,6 +600,16 @@ class TelaDeAba extends StatefulWidget {
 
   /// O TOPO QUE NAO ROLA: desenhado acima do rolavel, dentro do CORPO.
   final Widget? cabecalhoFixo;
+
+  /// A barra da raiz termina em onda. Falso quando o corpo continua a barra e
+  /// traz a propria onda embaixo: o palco carmim do `Perfil` sem sessao
+  /// (`PortaDoVisitante`, aprovado em 19/12/2026).
+  final bool ondaNaBarra;
+
+  /// O corpo inteiro, no lugar da lista com recuo de 16, e entao [filhos] nao
+  /// e pintado. Para a tela que precisa ocupar a altura toda (o `Perfil` sem
+  /// sessao).
+  final Widget? corpoProprio;
 
   @override
   State<TelaDeAba> createState() => _EstadoDaTelaDeAba();
@@ -642,7 +654,10 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
 
     final contadorDeAvisos = Escopo.of(context).contadorDeAvisos;
 
-    final corpo = SafeArea(
+    final corpoProprio = widget.corpoProprio;
+    final corpo = corpoProprio != null
+        ? SafeArea(child: corpoProprio)
+        : SafeArea(
       child: _comCabecalho(
         ArrastarParaAtualizar.doSlot(
         recarga: _recargaDaSecao,
@@ -726,7 +741,7 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
               ],
               // Na tela de nivel de aba a barra carmim termina na ONDA da
               // marca, e nao em linha reta. A tela interna continua reta.
-              bottom: raizDeSecao
+              bottom: raizDeSecao && widget.ondaNaBarra
                   ? PreferredSize(
                       preferredSize: const Size.fromHeight(BichuEspaco.e4),
                       child: BainhaEmOnda(

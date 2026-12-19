@@ -297,8 +297,10 @@ telas:
           - query:q
           - query:timing
           - query:sort
+          - query:origin
           - resp:items[].slug
           - resp:items[].title
+          - resp:items[].origin
           - resp:items[].place.place_name
           - resp:items[].place.neighborhood
           - resp:items[].place.city
@@ -317,6 +319,8 @@ telas:
           - enum:AdminNetworkEventTiming.ended
           - enum:NetworkEventVisibility.public
           - enum:NetworkEventVisibility.private
+          - enum:NetworkEventOrigin.admin
+          - enum:NetworkEventOrigin.community
         correspondencia_de_ordem:
           data: agenda
           upd: atualizado
@@ -815,8 +819,17 @@ telas:
   # ======================================================================
   - tela: "Plaquinha da coleira - fila de pedidos e entrega"
     prototipo: nenhum
-    estados: [fila, vazio, atendendo, recusando, despachando, em_transporte, chegou, recusada]
+    estados: [fila, vazio, atendendo, recusando, gravando, despachando, em_transporte, chegou, recusada]
     operacoes:
+      # O ENDERECO PARA GRAVAR O CHIP (decisao do cliente, 19/12/2026): acao
+      # explicita por pedido, no dialogo "Mostrar endereco para gravar". O
+      # codigo continua fora da listagem.
+      - operationId: discloseAdminCollarTagUrl
+        situacao: contrato
+        usa:
+          - path:requestRef
+          - resp:url
+          - resp:code_suffix
       - operationId: listAdminCollarTagRequests
         situacao: contrato
         usa:
@@ -945,6 +958,86 @@ telas:
           - resp:resolution
           - resp:resolution_reason
           - resp:resolved_at
+  # 19/12/2026. PERDIDOS E ACHADOS: a equipe le e ENCERRA um caso de pet
+  # perdido ou um aviso de achado (cliente: havia avisos de teste em producao e
+  # nenhum caminho para tira-los). Uma tela, `admin/src/perdidos/`, com o
+  # seletor "Tipo" trocando entre as duas listas. Encerrar pede motivo, nao
+  # apaga nada e ninguem e avisado.
+  - tela: "Perdidos e achados"
+    prototipo: nenhum
+    estados: [lista, vazio, busca_sem_resultado, detalhe, encerrando, encerrado]
+    operacoes:
+      - operationId: listAdminLostCases
+        situacao: contrato
+        usa:
+          - query:state
+          - query:q
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].id
+          - resp:items[].status
+          - resp:items[].pet.name
+          - resp:items[].pet.species
+          - resp:items[].owner_handle
+          - resp:items[].area_label
+          - resp:items[].opened_at
+          - enum:AdminLostAndFoundState.open
+          - enum:AdminLostAndFoundState.closed
+      - operationId: getAdminLostCase
+        situacao: contrato
+        usa:
+          - path:caseId
+          - resp:status
+          - resp:has_location
+          - resp:last_seen_at
+          - resp:share_to_public_list
+          - resp:description
+          - resp:closed_at
+          - resp:resolution.note
+          - resp:reopen_deadline
+      - operationId: closeAdminLostCase
+        situacao: contrato
+        usa:
+          - path:caseId
+          - req:outcome
+          - req:reason
+          - resp:pet.name
+          - resp:status
+      - operationId: listAdminFoundReports
+        situacao: contrato
+        usa:
+          - query:state
+          - query:q
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].id
+          - resp:items[].origin
+          - resp:items[].status
+          - resp:items[].pet
+          - resp:items[].species
+          - resp:items[].size
+          - resp:items[].reporter_handle
+          - resp:items[].area_label
+          - resp:items[].created_at
+      - operationId: getAdminFoundReport
+        situacao: contrato
+        usa:
+          - path:foundReportId
+          - resp:owner_handle
+          - resp:has_location
+          - resp:has_photo
+          - resp:found_at
+      - operationId: closeAdminFoundReport
+        situacao: contrato
+        usa:
+          - path:foundReportId
+          - req:reason
+          - resp:pet
+          - resp:species
   # 18/10/2026. O COMUNICADO -- o unico aviso do produto com alcance total.
   #
   # As telas existem nesta mesma entrega: `admin/src/comunicados/`, uma lista do
@@ -1030,7 +1123,7 @@ telas:
           - resp:status
           - resp:attended_at
           - resp:attended_by
-    nota: "NADA do autor aparece nesta tela, e a ausencia e a regra e nao recorte de quem a desenhou: o contrato afirma em TRES lugares que `listAdminNetworkJoinRequests` e a unica leitura de pessoa do backoffice v1 (D53 a D57). Consequencia escrita: o administrador LE a duvida e nao tem por onde responder -- o caminho de resposta e decisao aberta do cliente."
+    nota: "NADA do autor aparece nesta tela, e a ausencia e a regra e nao recorte de quem a desenhou: as leituras de pessoa do backoffice sao so duas, `listAdminNetworkJoinRequests` (D53 a D57) e, desde 19/12/2026, `listAdminAccountDeletions`, so com o apelido. Consequencia escrita: o administrador LE a duvida e nao tem por onde responder -- o caminho de resposta e decisao aberta do cliente."
 
   # ADR-0034: os dois formularios PUBLICOS do site (contato e interesse de
   # estabelecimento), numa seccao `/recados` com duas abas. Ao contrario da
@@ -1128,6 +1221,47 @@ telas:
           - resp:attended_at
           - resp:attended_by
     nota: "A tela mostra o CEP do negocio (`postal_code`) e o e-mail de quem pede, porque sem conta a revisao nao tem outro canal. Isso nao contradiz a nota da fila de Ajuda (que NADA do autor projeta): a leitura de pessoa sem conta aqui e a decisao de 28/11/2026, registrada na ADR-0034, e o `portao-contrato-publico` continua proibindo esses mesmos campos em RESPOSTA sem conta."
+
+  # 19/12/2026, decisao do cliente: as contas que pediram exclusao e o
+  # resultado do expurgo, so para o papel `admin` e SO LEITURA (nada de
+  # reativar nem de adiantar o expurgo). A lista e leitura de pessoa no
+  # desenho da fila de pedidos de encontro (D53 a D57): so apelido e datas,
+  # trilha a cada carga e teto de linhas por hora.
+  - tela: "Contas em exclusao e o expurgo (/contas-em-exclusao)"
+    prototipo: nenhum
+    estados: [carregando, dados, vazio, erro, expurgo_ligado, expurgo_em_simulacao, sem_rodada, rodada_simulada, rodada_real]
+    operacoes:
+      - operationId: listAdminAccountDeletions
+        situacao: contrato
+        usa:
+          - query:state
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].handle
+          - resp:items[].requested_at
+          - resp:items[].purge_due_at
+          - resp:items[].purged_at
+          - enum:AdminAccountDeletionState.pending
+          - enum:AdminAccountDeletionState.purged
+      - operationId: getAdminAccountPurgeStatus
+        situacao: contrato
+        usa:
+          - resp:enabled
+          - resp:counts.waiting
+          - resp:counts.due
+          - resp:counts.purged
+          - resp:last_run.mode
+          - resp:last_run.started_at
+          - resp:last_run.examined
+          - resp:last_run.purged
+          - resp:last_run.failed
+          - resp:last_run.objects
+          - resp:last_run.steps
+          - enum:AdminAccountPurgeMode.dry_run
+          - enum:AdminAccountPurgeMode.live
+    nota: "Da conta, so o apelido: nem e-mail, nem telefone, nem endereco, nem identificador. A lapide soltou o apelido e aparece como Conta excluida. O estado do expurgo e so numero, e a rodada registrada nao leva conta nenhuma."
 
 correspondencias:
   # ====================================================================

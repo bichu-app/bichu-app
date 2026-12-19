@@ -36,3 +36,32 @@ export interface ExpurgoDeContaRepository {
    */
   executar(conta: UserId, corte: Instant, agora: Instant): Promise<readonly PassoDoExpurgo[] | undefined>;
 }
+
+/**
+ * Uma rodada do expurgo, como fica registrada para o painel (decisão do cliente
+ * de 19/12/2026). Só números: nenhuma conta é identificada aqui.
+ */
+export interface ExecucaoDoExpurgo {
+  readonly modo: 'simulacao' | 'ligado';
+  readonly inicio: Instant;
+  readonly fim: Instant;
+  readonly examinadas: number;
+  /** Na simulação, quantas SERIAM expurgadas. */
+  readonly expurgadas: number;
+  readonly falhas: number;
+  /** Arquivos apagados (ou que seriam, na simulação). */
+  readonly objetos: number;
+  /** Linhas por passo, na ordem do plano, somadas entre as contas. */
+  readonly passos: readonly PassoDoExpurgo[];
+}
+
+/**
+ * Onde a rodada fica registrada. Até 19/12/2026 o resultado só existia na linha
+ * `privacy.account_purge` do log do worker, que ninguém do cliente lê.
+ */
+export interface RegistroDeExecucoesDoExpurgo {
+  /** Grava a rodada, inclusive a que não achou conta nenhuma. */
+  registrar(execucao: ExecucaoDoExpurgo): Promise<void>;
+  /** A rodada mais recente, ou `null` antes da primeira. */
+  ultima(): Promise<ExecucaoDoExpurgo | null>;
+}

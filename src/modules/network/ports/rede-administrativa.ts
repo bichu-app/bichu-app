@@ -1,5 +1,6 @@
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
 import type { EnvioDeCatalogo } from '../../media/ports/imagem-de-catalogo.js';
+import type { OrigemDoEncontro } from '../../../shared/db/schema.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
 import type {
   DecisaoDoPedido,
@@ -88,6 +89,8 @@ export interface RecorteDoPainel {
   readonly publicacao?: PublicacaoAdministrativa | undefined;
   readonly tempo?: TempoDoEncontro | undefined;
   readonly visibilidade?: Visibilidade | undefined;
+  /** Sem ele, as duas origens (decisao do cliente de 19/12/2026). */
+  readonly origem?: OrigemDoEncontro | undefined;
   readonly city?: string | undefined;
   readonly sort: 'agenda' | 'atualizado';
   readonly agora: Instant;

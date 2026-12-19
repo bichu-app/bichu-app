@@ -70,6 +70,10 @@ import { PasskeyService } from '../modules/identity/application/passkey-service.
 import { KyselyPasskeyRepository } from '../modules/identity/adapters/persistence/kysely-passkey-repository.js';
 import { criarAuthService } from '../modules/identity/application/auth-service.js';
 import { criarAvisoDeReusoAoTitular } from '../modules/identity/application/aviso-de-reuso.js';
+import { ContasEmExclusaoAdministrativa } from '../modules/identity/application/contas-em-exclusao-administrativa.js';
+import { criarContasEmExclusaoRepository } from '../modules/identity/adapters/persistence/kysely-contas-em-exclusao.js';
+import { criarRegistroDeExecucoesDoExpurgo } from '../modules/identity/adapters/persistence/kysely-execucoes-do-expurgo.js';
+import { registrarRotasDasContasEmExclusao } from '../modules/identity/adapters/http/admin-account-deletion-routes.js';
 import { criarReferenceDataRepository } from '../modules/pets/adapters/persistence/kysely-reference-data-repository.js';
 import { registrarRotasDeReferencia } from '../modules/pets/adapters/http/reference-data-routes.js';
 import { criarPetRepository } from '../modules/pets/adapters/persistence/kysely-pet-repository.js';
@@ -123,6 +127,8 @@ import { KyselyEnderecoGuardado } from '../modules/tags/adapters/persistence/kys
 import { registrarRotasDoEnderecoDoPet } from '../modules/tags/adapters/http/endereco-do-pet-routes.js';
 import { criarEnderecoDoPetRepository } from '../modules/tags/adapters/persistence/kysely-endereco-do-pet.js';
 import { registrarRotasDaFilaDePlaquinhas } from '../modules/tags/adapters/http/admin-pedido-de-plaquinha-routes.js';
+import { EnderecoParaGravarAPlaquinha } from '../modules/tags/application/endereco-para-gravar-a-plaquinha.js';
+import { criarLeitorDaTagParaGravar } from '../modules/tags/adapters/persistence/kysely-tag-para-gravar.js';
 import { criarConversationRepository } from '../modules/messaging/adapters/persistence/kysely-conversation-repository.js';
 import { criarFotoDaConversa } from '../modules/messaging/adapters/persistence/kysely-foto-da-conversa.js';
 import { VALIDADE_DA_URL_DA_FOTO_EM_SEGUNDOS } from '../modules/messaging/domain/leitura-da-foto.js';
@@ -158,6 +164,12 @@ import {
 } from '../modules/professionals/adapters/http/directory-suggestion-routes.js';
 import { registrarRotasDaFilaDeIndicacoes } from '../modules/professionals/adapters/http/admin-directory-suggestion-routes.js';
 import { registrarRotasDaFilaDeModeracao } from '../modules/moderation/adapters/http/admin-moderation-routes.js';
+import { registrarRotasDosCasosNoPainel } from '../modules/lostfound/adapters/http/admin-lost-case-routes.js';
+import { CasosNoPainel } from '../modules/lostfound/application/casos-no-painel.js';
+import { criarCasosNoPainelRepository } from '../modules/lostfound/adapters/persistence/kysely-casos-no-painel.js';
+import { registrarRotasDosAchadosNoPainel } from '../modules/found/adapters/http/admin-found-report-routes.js';
+import { AchadosNoPainel } from '../modules/found/application/achados-no-painel.js';
+import { criarAchadosNoPainelRepository } from '../modules/found/adapters/persistence/kysely-achados-no-painel.js';
 import { criarFilaDeModeracaoRepository } from '../modules/moderation/adapters/persistence/kysely-fila-de-moderacao.js';
 import { FilaDeModeracao } from '../modules/moderation/application/fila-de-moderacao.js';
 import { criarFilaDeIndicacoesRepository } from '../modules/professionals/adapters/persistence/kysely-fila-de-indicacoes.js';
@@ -351,6 +363,20 @@ export async function main(): Promise<void> {
     urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
   });
 
+  // As contas em exclusao e o estado do expurgo, para o painel (decisao do
+  // cliente de 19/12/2026). `expurgoLigado` le a MESMA chave que o worker.
+  const contasEmExclusao = new ContasEmExclusaoAdministrativa({
+    repositorio: criarContasEmExclusaoRepository({
+      db,
+      trilha: criarTrilhaTransacional({ ids, clock: systemClock, ipHmacKey: config.ipHmacKey }),
+      contagem: criarContagemNaTrilha(),
+      execucoes: criarRegistroDeExecucoesDoExpurgo(db, ids),
+    }),
+    clock: systemClock,
+    expurgoLigado: optionalEnv('ACCOUNT_PURGE_ENABLED') === 'true',
+    registrarOcorrencia: (dados, mensagem) => app.log.error(dados, mensagem),
+  });
+
   const redeAdministrativa = new RedeAdministrativa({
     repositorio: criarRedeAdministrativaRepository({
       db,
@@ -401,6 +427,7 @@ export async function main(): Promise<void> {
     }),
     clock: systemClock,
     conferencias: { errosDeTextoDeUsuario },
+    urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
   });
 
   const sessaoAdministrativa = criarSessaoAdministrativaService({
@@ -787,6 +814,24 @@ export async function main(): Promise<void> {
     escrita: escritaAuditada,
     clock: systemClock,
   });
+  const casosNoPainel = new CasosNoPainel({
+    repositorio: criarCasosNoPainelRepository(db),
+    escrita: escritaAuditada,
+    clock: systemClock,
+    conferencias: { errosDeTextoDeUsuario },
+  });
+  const achadosNoPainel = new AchadosNoPainel({
+    repositorio: criarAchadosNoPainelRepository(db),
+    escrita: escritaAuditada,
+    conferencias: { errosDeTextoDeUsuario },
+  });
+  const gravacaoDaPlaquinha = new EnderecoParaGravarAPlaquinha({
+    pedidos: repositorioDePedidosDePlaquinha,
+    tags: criarLeitorDaTagParaGravar(),
+    cifra: criarSecretCipher(config.tagCodeKey),
+    baseDaTag: config.tagBaseUrl,
+    escrita: escritaAuditada,
+  });
 
   const conferirIdempotencia = vigiarIdempotenciaDasRotas(app, contrato, PREFIXO_DA_API);
   const conferirParametros = vigiarParametrosDasRotas(app, contrato, PREFIXO_DA_API);
@@ -1043,12 +1088,19 @@ export async function main(): Promise<void> {
           });
 
           registrarRotaDeBuscaDeCep(administrativo, { cep: criarBuscaDeCep() });
-          registrarRotasDaFilaDePlaquinhas(administrativo, { fila: filaDePlaquinhas, contrato });
+          registrarRotasDaFilaDePlaquinhas(administrativo, {
+            fila: filaDePlaquinhas,
+            gravacao: gravacaoDaPlaquinha,
+            contrato,
+          });
           registrarRotasDaFilaDeModeracao(administrativo, { fila: filaDeModeracao, contrato });
+          registrarRotasDosCasosNoPainel(administrativo, { casos: casosNoPainel, contrato });
+          registrarRotasDosAchadosNoPainel(administrativo, { achados: achadosNoPainel, contrato });
           registrarRotasDeComunicado(administrativo, {
             comunicados: comunicadosAdministrativos,
             contrato,
           });
+          registrarRotasDasContasEmExclusao(administrativo, { contas: contasEmExclusao });
         },
       );
     } else {

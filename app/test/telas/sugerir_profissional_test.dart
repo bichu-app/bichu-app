@@ -221,7 +221,7 @@ Future<void> preencherOMinimo(WidgetTester tester) async {
 /// uma vez. Com a porta num lugar só, a próxima custa uma edição.
 ///
 /// **O glifo é procurado DENTRO de `AcaoDeCriarFlutuante`**, e não solto na
-/// árvore: um `find.byIcon` largo acharia um `group_add` de outra tela e
+/// árvore: um `find.byIcon` largo acharia um `add_business` de outra tela e
 /// ficaria verde com a porta ausente -- **ou acharia um ícone de volta NA
 /// BARRA**, que é exatamente o que o cliente mandou tirar.
 Future<void> abrirAPorta(WidgetTester tester) async {
@@ -229,7 +229,7 @@ Future<void> abrirAPorta(WidgetTester tester) async {
     tester,
     find.descendant(
       of: find.byType(AcaoDeCriarFlutuante),
-      matching: find.byIcon(Icons.group_add),
+      matching: find.byIcon(Icons.add_business),
     ),
   );
 }
@@ -279,7 +279,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.byIcon(Icons.group_add),
+          matching: find.byIcon(Icons.add_business),
         ),
         findsNothing,
         reason: 'REPROVA: o ícone de indicar continua na barra de topo do '
@@ -290,7 +290,7 @@ void main() {
 
       final porta = find.descendant(
         of: find.byType(AcaoDeCriarFlutuante),
-        matching: find.byIcon(Icons.group_add),
+        matching: find.byIcon(Icons.add_business),
       );
       expect(
         porta,
@@ -351,7 +351,7 @@ void main() {
             .ancestor(
               of: find.descendant(
                 of: find.byType(AcaoDeCriarFlutuante),
-                matching: find.byIcon(Icons.group_add),
+                matching: find.byIcon(Icons.add_business),
               ),
               matching: find.byType(FloatingActionButton),
             )
@@ -387,7 +387,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AcaoDeCriarFlutuante),
-          matching: find.byIcon(Icons.group_add),
+          matching: find.byIcon(Icons.add_business),
         ),
         findsNothing,
         reason: 'REPROVA: deslogado, o Perto ainda oferece indicar. A porta '

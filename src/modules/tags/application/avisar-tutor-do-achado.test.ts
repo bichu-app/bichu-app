@@ -147,8 +147,8 @@ void describe('ISCA — o texto do e-mail de rede de seguranca', () => {
     }, BASE);
 
     assert.equal(m.para, 'tutor@exemplo.invalido');
-    assert.equal(m.assunto, 'Alguem esta com Thor');
-    assert.match(m.corpo, /escanear a plaquinha de Thor/u);
+    assert.equal(m.assunto, 'Alguém está com Thor');
+    assert.match(m.corpo, /encostar o celular na plaquinha de Thor/u);
     assert.match(m.corpo, /dentro do aplicativo/u);
     assert.ok(m.corpo.includes(BASE));
   });
@@ -159,13 +159,13 @@ void describe('ISCA — o texto do e-mail de rede de seguranca', () => {
       casoAberto: false,
     }, BASE);
 
-    assert.equal(m.assunto, 'Alguem escaneou a plaquinha de Nina');
-    assert.match(m.corpo, /deveria estar com voce/u);
+    assert.equal(m.assunto, 'Alguém encostou o celular na plaquinha de Nina');
+    assert.match(m.corpo, /deveria estar com você/u);
     assert.equal(
-      /esta com o animal/u.test(m.corpo),
+      /est[aá] com o animal/u.test(m.corpo),
       false,
       'REPROVA: o texto do pet sem caso aberto passou a afirmar um fato que ' +
-        'o produto nao sabe. A plaquinha foi escaneada; nao ha aviso de posse.',
+        'o produto nao sabe. A plaquinha foi lida; nao ha aviso de posse.',
     );
   });
 
@@ -199,5 +199,83 @@ void describe('ISCA — o texto do e-mail de rede de seguranca', () => {
     const comBarra = montarAvisoDoAchadoParaTutor('t@e.invalido', { nomeDoPet: 'Thor', casoAberto: true }, `${BASE}/`);
     assert.equal(/\/\/$|invalido\/\//u.test(comBarra.corpo), false);
     assert.ok(comBarra.corpo.includes(BASE));
+  });
+});
+
+void describe('o e-mail de rede de segurança no modelo do Bichu (19/12/2026)', () => {
+  function montar(casoAberto: boolean, nomeDoPet = 'Thor', base = `${BASE}/`) {
+    const m = montarAvisoDoAchadoParaTutor('tutor@exemplo.invalido', { nomeDoPet, casoAberto }, base);
+    assert.ok(m.corpoHtml, 'o aviso do achado sempre leva HTML');
+    return { ...m, corpoHtml: m.corpoHtml };
+  }
+
+  for (const casoAberto of [true, false]) {
+    const modo = casoAberto ? 'caso aberto' : 'sem caso aberto';
+
+    void it(`${modo}: o HTML diz o mesmo que o texto puro, e o botão abre o Bichu`, () => {
+      const m = montar(casoAberto);
+      const frases = m.corpoHtml
+        .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, ' ')
+        .replace(/<title>[\s\S]*?<\/title>/, ' ')
+        .replace(/<div style="display:none[\s\S]*?<\/div>/, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&#847;|&zwnj;|&nbsp;|&middot;/g, ' ')
+        .split(/\s{2,}|\n/)
+        .map((f) => f.trim())
+        .filter((f) => f !== '');
+      assert.ok(frases.length >= 5);
+      const texto = `${m.corpo}\nAbrir o Bichu\nTermos de uso\nPrivacidade\nInstagram @bichu.app`;
+      for (const frase of frases) assert.ok(texto.includes(frase), `o HTML diz "${frase}" e o texto puro não`);
+      assert.ok(m.corpoHtml.includes(`href="${BASE}"`));
+    });
+
+    void it(`${modo}: NEGATIVO no HTML também: nada do achador, do lugar nem link de conversa`, () => {
+      const m = montar(casoAberto);
+      const visivel = m.corpoHtml.replace(/<[^>]*>/g, ' ');
+      for (const regex of [
+        /\b(?:rua|avenida|alameda|travessa|rodovia|estrada)\b/iu,
+        /\b\d{5}-?\d{3}\b/u,
+        /-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/u,
+        /\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/u,
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu,
+      ]) {
+        assert.equal(regex.test(visivel), false, String(regex));
+      }
+      const destinos = [...m.corpoHtml.matchAll(/(?:href|src)="([^"]*)"/g)].map((a) => a[1] ?? '');
+      for (const destino of destinos) {
+        assert.match(destino, /^https:\/\//);
+        assert.ok(!destino.includes('/c/'), `o HTML levou link de conversa: ${destino}`);
+        assert.ok(!destino.includes('token'), `o HTML levou token: ${destino}`);
+        assert.ok(!destino.replace('https://', '').includes('//'), destino);
+      }
+    });
+
+    void it(`${modo}: sem travessão nem meia-risca, e cabe no Gmail`, () => {
+      const m = montar(casoAberto);
+      for (const corpo of [m.assunto, m.corpo, m.corpoHtml]) assert.ok(!/[\u2014\u2013]/.test(corpo));
+      assert.ok(m.corpo.endsWith('\nBichu · a rede dos pets'));
+      assert.ok(Buffer.byteLength(m.corpoHtml, 'utf8') < 30_000);
+    });
+  }
+
+  void it('texto acentuado e sem escanear, QR nem código: a plaquinha é só NFC', () => {
+    for (const casoAberto of [true, false]) {
+      const m = montar(casoAberto);
+      const visivel = m.corpoHtml.replace(/<[^>]*>/g, ' ');
+      for (const corpo of [m.assunto, m.corpo, visivel]) {
+        assert.doesNotMatch(corpo, /escane|\bQR\b|c[oó]digo/iu);
+        assert.doesNotMatch(corpo, /\b(?:Alguem|voce|Voce|endereco|tambem|notificacao|nao)\b/u);
+        assert.doesNotMatch(corpo, /\besta com\b/u);
+      }
+      assert.match(m.corpo, /encostar o celular na plaquinha/u);
+      assert.ok(m.corpo.includes('não pode depender de uma notificação sozinha.'));
+    }
+  });
+
+  void it('o nome do pet é texto de fora: escapado no HTML, no título e no corpo', () => {
+    const m = montar(true, '<img src=x onerror=alert(1)>');
+    assert.ok(!m.corpoHtml.includes('<img src=x'));
+    assert.ok(m.corpoHtml.includes('&lt;img src=x onerror=alert(1)&gt;'));
+    assert.ok(m.corpoHtml.includes('<title>Alguém está com &lt;img'));
   });
 });

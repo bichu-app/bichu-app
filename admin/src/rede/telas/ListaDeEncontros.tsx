@@ -10,9 +10,23 @@ import { MenuDeAcoes, type ItemDoMenu } from '../../componentes/MenuDeAcoes.tsx'
 import { mensagemDaFalha } from '../api/mensagens.ts';
 import { precisaReler } from '../api/redeApi.ts';
 import { DialogoComMotivo, type ResultadoDaAcao } from '../componentes/DialogoComMotivo.tsx';
+import { SeloDaOrigem } from '../componentes/SeloDaOrigem.tsx';
 import { SeloDoEncontro } from '../componentes/SeloDoEncontro.tsx';
 import { dataCurta, faixaDeHorario } from '../dominio/horario.ts';
-import { acoesDoEncontro, consultaDaLista, textosDoCancelamento, ehFiltro, ehOrdem, FILTROS, textoDaContagem, textoSemResultado, type Filtro } from '../dominio/lista.ts';
+import {
+  acoesDoEncontro,
+  consultaDaLista,
+  textosDoCancelamento,
+  ehFiltro,
+  ehOrdem,
+  ehOrigem,
+  FILTROS,
+  ORIGENS,
+  textoDaContagem,
+  textoSemResultado,
+  type Filtro,
+  type Origem,
+} from '../dominio/lista.ts';
 import { ORDENS } from '../dominio/rotulos.ts';
 import type { Encontro, OrdemDaLista } from '../dominio/tipos.ts';
 import { valorComoOAppMostra } from '../dominio/valor.ts';
@@ -20,7 +34,7 @@ import estilos from '../rede.module.css';
 import { etagDe, useRede } from '../usarRede.ts';
 
 const POR_PAGINA = 20;
-const PADROES = { q: '', filtro: 'todos', ordem: 'agenda' };
+const PADROES = { q: '', filtro: 'todos', ordem: 'agenda', origem: '' };
 
 function textoDoAcesso(e: Encontro): string {
   const preco = e.admission.price;
@@ -39,12 +53,13 @@ export default function ListaDeEncontros() {
 
   const filtro: Filtro = ehFiltro(p.filtro) ? p.filtro : 'todos';
   const ordem: OrdemDaLista = ehOrdem(p.ordem) ? p.ordem : 'agenda';
+  const origem: Origem | '' = ehOrigem(p.origem) ? p.origem : '';
   const q = p.q.trim().length >= 2 ? p.q.trim() : '';
-  const chave = JSON.stringify([q, filtro, ordem]);
+  const chave = JSON.stringify([q, filtro, ordem, origem]);
 
   const buscar = useCallback(
     async (pagina: number) => {
-      const r = await rede.listar(consultaDaLista(filtro, q, ordem, pagina, POR_PAGINA));
+      const r = await rede.listar(consultaDaLista(filtro, q, ordem, pagina, POR_PAGINA, origem));
       return r.ok ? { itens: r.dados.items, total: r.dados.total } : undefined;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,7 +67,7 @@ export default function ListaDeEncontros() {
   );
   const { estado, carregarMais, recarregar, substituir } = useListaPaginada<Encontro>(chave, buscar);
 
-  const temFiltro = filtro !== 'todos';
+  const temFiltro = filtro !== 'todos' || origem !== '';
   const temBusca = p.q.trim() !== '';
   const semNada = estado.fase === 'pronto' && estado.total === 0 && !temFiltro && !q;
 
@@ -183,9 +198,9 @@ export default function ListaDeEncontros() {
     );
   }
 
-  const semResultado = textoSemResultado(filtro, p.q);
+  const semResultado = textoSemResultado(filtro, p.q, origem);
   const limpar = temBusca && temFiltro ? 'Limpar busca e filtro' : temBusca ? 'Limpar busca' : temFiltro ? 'Limpar filtro' : undefined;
-  const limparTudo = () => mudar({ q: '', filtro: 'todos' });
+  const limparTudo = () => mudar({ q: '', filtro: 'todos', origem: '' });
 
   return (
     <>
@@ -210,6 +225,17 @@ export default function ListaDeEncontros() {
         aoBuscar={(v) => mudar({ q: v })}
         seletores={[
           {
+            id: 'origem-do-evento',
+            rotuloAcessivel: 'Origem do evento',
+            prefixoVisivel: 'Origem',
+            valor: origem,
+            opcoes: [
+              { valor: '', rotulo: 'Todas as origens' },
+              ...Object.entries(ORIGENS).map(([valor, rotulo]) => ({ valor, rotulo })),
+            ],
+            aoMudar: (v) => mudar({ origem: v }),
+          },
+          {
             id: 'ordem',
             rotuloAcessivel: 'Ordenar',
             prefixoVisivel: 'Ordenar:',
@@ -231,7 +257,7 @@ export default function ListaDeEncontros() {
       )}
       {estado.fase === 'pronto' && estado.total > 0 && (
         <p className="t-body-sm c-sec" aria-live="polite">
-          {textoDaContagem(estado.itens.length, estado.total, filtro, q)}
+          {textoDaContagem(estado.itens.length, estado.total, filtro, q, origem)}
         </p>
       )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
@@ -255,6 +281,9 @@ export default function ListaDeEncontros() {
                   <th scope="col" className={estilos.colStatus}>
                     Status
                   </th>
+                  <th scope="col" className={estilos.colOrigem}>
+                    Origem
+                  </th>
                   <th scope="col" className="w-upd col-upd">
                     Atualizado
                   </th>
@@ -265,7 +294,10 @@ export default function ListaDeEncontros() {
               </thead>
               <tbody>
                 {estado.fase === 'carregando' ? (
-                  <LinhasCarregando linhas={6} colunas={[estilos.colData ?? '', estilos.colStatus ?? '', 'w-upd col-upd', 'w-acts']} />
+                  <LinhasCarregando
+                    linhas={6}
+                    colunas={[estilos.colData ?? '', estilos.colStatus ?? '', estilos.colOrigem ?? '', 'w-upd col-upd', 'w-acts']}
+                  />
                 ) : (
                   estado.itens.map((e) => <LinhaDoEncontro key={e.slug} encontro={e} itens={itensDoMenu(e)} />)
                 )}
@@ -327,6 +359,9 @@ function LinhaDoEncontro({ encontro: e, itens }: { encontro: Encontro; itens: It
       </td>
       <td className={estilos.colStatus}>
         <SeloDoEncontro encontro={e} />
+      </td>
+      <td className={estilos.colOrigem}>
+        <SeloDaOrigem origem={e.origin} />
       </td>
       <td className="w-upd col-upd t-body-sm c-sec">{dataCurta(e.updated_at, fuso).slice(5)}</td>
       <td className="w-acts">

@@ -31,6 +31,11 @@
 //    pegar, porque asset e peso fixo no binario e porque arte nova neste
 //    projeto passa por desenho antes do codigo.
 //
+//    **NO `Perfil` DESLOGADO ISSO MUDOU EM 19/12/2026**, com desenho aprovado
+//    antes do codigo: o cliente escolheu a foto da plaquinha no lugar do
+//    logotipo. A peca e um asset que o app ja embarcava, entao o caso agora
+//    cobra ESSE asset e a ausencia do lockup chapado.
+//
 // 2. **As duas sao DECORATIVAS, e o leitor de tela nao as anuncia.** O caso le
 //    a arvore de SEMANTICA, e nao a arvore de widgets: `ExcludeSemantics` e
 //    uma linha facil de apagar numa refatoracao, e sem ela quem usa TalkBack
@@ -70,37 +75,44 @@ final Finder _anunciaAMarca = find.bySemanticsLabel('Bichu');
 
 void main() {
   group('Perfil deslogado: a marca abre a porta de entrada', () {
-    testWidgets('o lockup da marca esta na tela, em vetor', (tester) async {
-      final semantica = tester.ensureSemantics();
+    testWidgets('a plaquinha da marca esta no palco (19/12/2026)',
+        (tester) async {
       await abrirOApp(tester, rede: _semServidor);
       // A PORTA MUDOU DE LUGAR EM 19/10: `Perfil` saiu da barra de baixo e
       // a porta da tela da conta virou a foto da barra de topo. O destino nao
       // mudou, e e isso que estes casos continuam provando.
       await irParaAConta(tester);
 
+      // O LOGOTIPO EM VETOR SAIU EM 19/12/2026, por decisao do cliente. O
+      // pedido daquele dia: *"esta com o logo simples, nao esta centralizado,
+      // nao tem nenhuma imagem mais bonita?"*. Entre tres propostas retratadas
+      // ele escolheu a C, a da "tagzinha": a barra carmim desce e vira um
+      // palco com a FOTO DA PLAQUINHA, a peca de verdade.
+      //
+      // O motivo antigo para proibir `Image` aqui era peso no APK. Ele nao
+      // vale para esta peca: e a MESMA que o app ja embarca para o
+      // acompanhamento do pedido (`plaquinha-da-coleira.webp`), entao o APK
+      // nao cresce um byte. O que este caso passa a guardar e que a imagem e
+      // ESSA, e nao outra que entraria com peso novo.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/ilustracoes/plaquinha-da-coleira.webp',
+        ),
+        findsOne,
+        reason: 'REPROVA: o `Perfil` deslogado perdeu a foto da plaquinha. Ela '
+            'e o que o cliente aprovou em 19/12/2026 (proposta C).',
+      );
       expect(
         find.byType(MarcaLockup),
-        findsOne,
-        reason: 'REPROVA: o `Perfil` deslogado perdeu o logotipo. Ele e o que '
-            'o cliente pediu em 17/10 e e o vetor de '
-            '`design/marca/vetor/lockup-sem-descritor.svg`, que o app ja '
-            'carrega: se ele sumiu, ou a tela voltou a ser tres botoes num '
-            'fundo vazio, ou alguem o trocou por um asset -- e asset de marca '
-            'nesta tela e peso fixo no binario para uma imagem que o app ja '
-            'sabe desenhar.',
-      );
-
-      // A PROVA NEGATIVA do peso: nenhuma imagem de arquivo entrou junto.
-      expect(
-        find.byType(Image),
         findsNothing,
-        reason: 'REPROVA: apareceu um `Image` no `Perfil` deslogado. A marca '
-            'nesta tela e vetor desenhado (`MarcaLockup`), e nao PNG '
-            'empacotado: o APK nao cresce e a tinta sai do tema, entao a mesma '
-            'imagem serve o tema claro e o escuro sem um segundo arquivo.',
+        reason: 'REPROVA: o logotipo chapado voltou ao `Perfil` deslogado. Ele '
+            'saiu em 19/12/2026, quando o cliente escolheu a plaquinha.',
       );
 
-      semantica.dispose();
     });
 
     testWidgets('a marca e DECORATIVA: o leitor de tela nao a anuncia',

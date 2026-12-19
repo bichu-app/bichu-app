@@ -1,6 +1,27 @@
 import { dataEHora, hora } from './horario.ts';
 import type { Encontro, FiltrosDaLista, OrdemDaLista } from './tipos.ts';
 
+/**
+ * QUEM CADASTROU (decisao do cliente de 19/12/2026): o evento proposto no app
+ * aparecia misturado aos da equipe. `''` e "as duas", o padrao, e nao vai para
+ * a consulta: o contrato nao da padrao ao filtro de proposito.
+ */
+export type Origem = NonNullable<Encontro['origin']>;
+
+export const ORIGENS: Record<Origem, string> = {
+  admin: 'Equipe',
+  community: 'Comunidade',
+};
+
+export function ehOrigem(v: string | null): v is Origem {
+  return v === 'admin' || v === 'community';
+}
+
+/** O complemento da frase de contagem: "da equipe", "da comunidade" ou nada. */
+function daOrigem(origem: Origem | ''): string {
+  return origem === '' ? '' : ` da ${ORIGENS[origem].toLowerCase()}`;
+}
+
 export type Filtro = 'todos' | 'rascunhos' | 'agendados' | 'agora' | 'encerrados' | 'cancelados';
 
 /**
@@ -25,10 +46,18 @@ export function ehOrdem(v: string | null): v is OrdemDaLista {
   return v === 'agenda' || v === 'atualizado';
 }
 
-export function consultaDaLista(filtro: Filtro, q: string, ordem: OrdemDaLista, page: number, limit: number): FiltrosDaLista {
+export function consultaDaLista(
+  filtro: Filtro,
+  q: string,
+  ordem: OrdemDaLista,
+  page: number,
+  limit: number,
+  origem: Origem | '' = '',
+): FiltrosDaLista {
   const base: FiltrosDaLista = { sort: ordem, page, limit };
   const busca = q.trim();
   if (busca.length >= 2) base.q = busca.slice(0, 80);
+  if (origem !== '') base.origin = origem;
   switch (filtro) {
     case 'rascunhos':
       // Sem `timing`: o rascunho vencido (data ja passada) e justamente o que
@@ -70,20 +99,22 @@ export function seloDoEncontro(e: Pick<Encontro, 'publication_status' | 'timing'
 
 const plural = (n: number) => (n === 1 ? 'evento' : 'eventos');
 
-export function textoDaContagem(carregados: number, total: number, filtro: Filtro, q: string): string {
+export function textoDaContagem(carregados: number, total: number, filtro: Filtro, q: string, origem: Origem | '' = ''): string {
   if (carregados < total) return `Mostrando ${carregados} de ${total} ${plural(total)}`;
-  let t = `${total} ${plural(total)}`;
+  let t = `${total} ${plural(total)}${daOrigem(origem)}`;
   if (q.trim()) t += ` com “${q.trim()}”`;
   if (filtro !== 'todos') t += ` em ${FILTROS[filtro]}`;
   return t;
 }
 
-export function textoSemResultado(filtro: Filtro, q: string): { frase: string; limpar: string } {
+export function textoSemResultado(filtro: Filtro, q: string, origem: Origem | '' = ''): { frase: string; limpar: string } {
   const busca = q.trim();
-  const temF = filtro !== 'todos';
-  if (busca && temF) return { frase: `Nenhum evento com “${busca}” em ${FILTROS[filtro]}.`, limpar: 'Limpar busca e filtro' };
-  if (temF) return { frase: `Nenhum evento em ${FILTROS[filtro]}.`, limpar: 'Limpar filtro' };
-  return { frase: `Nenhum evento com “${busca}”.`, limpar: 'Limpar busca' };
+  const temF = filtro !== 'todos' || origem !== '';
+  const evento = `Nenhum evento${daOrigem(origem)}`;
+  const emStatus = filtro !== 'todos' ? ` em ${FILTROS[filtro]}` : '';
+  if (busca && temF) return { frase: `${evento} com “${busca}”${emStatus}.`, limpar: 'Limpar busca e filtro' };
+  if (temF) return { frase: `${evento}${emStatus}.`, limpar: 'Limpar filtro' };
+  return { frase: `${evento} com “${busca}”.`, limpar: 'Limpar busca' };
 }
 
 /** O que o menu da linha oferece, pelo estado do encontro (25.5.2). */
