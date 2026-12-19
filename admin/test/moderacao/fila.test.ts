@@ -28,9 +28,10 @@ import {
   LIMITE_DO_MOTIVO,
   MINIMO_DO_MOTIVO,
   ROTULO_DA_ORIGEM,
-  ORIGENS_DECIDIVEIS,
+  ARTEFATOS,
+  ROTULO_DO_ARTEFATO,
+  artefatoDisponivel,
   conteudoDo,
-  eDecidivel,
   eInsistente,
   erroDoMotivo,
   notaDe,
@@ -53,6 +54,7 @@ function item(parcial: Partial<Item> = {}): Item {
     repeat_total: 1,
     first_reported_at: '2026-10-17T12:00:00.000Z',
     last_reported_at: '2026-10-17T12:00:00.000Z',
+    photo_url: null,
     content_removed: false,
     resolution: null,
     resolution_reason: null,
@@ -185,13 +187,33 @@ describe('as tres origens que o app passou a enviar (perfil, foto e publicacao)'
     expect(rotuloDoMotivo('false_lost_pet_info')).toBe('Informação falsa sobre um pet perdido');
   });
 
-  it('10. so avaliacao e conversa sao decididas no painel, como no servidor', () => {
-    expect([...ORIGENS_DECIDIVEIS].sort()).toEqual(['conversation', 'review']);
-    expect(eDecidivel('review')).toBe(true);
-    expect(eDecidivel('conversation')).toBe(true);
-    for (const origem of ['profile', 'photo', 'publication'] as const) {
-      expect(eDecidivel(origem), origem).toBe(false);
-    }
+  it('10. o perfil oferece os TRES artefatos do contrato, com rotulo em portugues', () => {
+    expect([...ARTEFATOS].sort()).toEqual(['display_name', 'handle', 'photo']);
+    for (const a of ARTEFATOS) expect(ROTULO_DO_ARTEFATO[a], a).not.toBe(a);
+  });
+
+  it('10. a foto do perfil so e escolhivel quando ha foto (contrapeso: nome e apelido sempre)', () => {
+    const semFoto = item({ origin: 'profile', photo_url: null });
+    expect(artefatoDisponivel(semFoto, 'photo')).toBe(false);
+    expect(artefatoDisponivel(semFoto, 'display_name')).toBe(true);
+    expect(artefatoDisponivel(semFoto, 'handle')).toBe(true);
+    expect(
+      artefatoDisponivel(item({ origin: 'profile', photo_url: 'https://m.invalid/u/card/a.webp' }), 'photo'),
+    ).toBe(true);
+  });
+
+  it('11. na foto com `photo_url`, o texto convida a abrir a foto, e nunca cita a chave', () => {
+    const { texto, ausente } = conteudoDo(
+      item({
+        origin: 'photo',
+        content: 'img/abc123',
+        rating: null,
+        photo_url: 'https://m.invalid/img/abc123',
+      }),
+    );
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('img/abc123');
+    expect(texto).toContain('Abra');
   });
 
   it('11. na foto, a CHAVE da imagem nao aparece como se fosse texto publicado', () => {

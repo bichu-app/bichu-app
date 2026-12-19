@@ -403,6 +403,7 @@ export async function main(): Promise<void> {
     }),
     clock: systemClock,
     conferencias: { errosDeTextoDeUsuario },
+    urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
   });
 
   const sessaoAdministrativa = criarSessaoAdministrativaService({

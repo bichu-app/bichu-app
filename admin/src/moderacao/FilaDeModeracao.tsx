@@ -16,21 +16,24 @@ import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts'
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   ABAS,
+  AJUDA_DO_ARTEFATO,
   AJUDA_DO_MOTIVO,
+  ARTEFATOS,
   LIMITE_DO_MOTIVO,
   ROTULO_DA_ABA,
   ROTULO_DA_DECISAO,
   ROTULO_DA_ORIGEM,
+  ROTULO_DO_ARTEFATO,
   SELO_DA_DECISAO,
-  SEM_DECISAO_NO_PAINEL,
   VAZIO_DA_ABA,
+  artefatoDisponivel,
   conteudoDo,
-  eDecidivel,
   eInsistente,
   erroDoMotivo,
   notaDe,
   repeticaoDe,
   rotuloDoMotivo,
+  type Artefato,
   type EstadoDaFila,
   type Item,
   type Origem,
@@ -65,6 +68,23 @@ const CORPO_DA_ACAO = {
 
 type Resultado = { ok: true } | { ok: false; mensagem: string };
 
+/**
+ * A FOTO, do tamanho em que se julga. Mesmo bloco das imagens da fila de
+ * indicacoes (`ind-fotos`): a miniatura da linha nao serve para decidir.
+ */
+function FotoParaJulgar({ item }: { item: Item }) {
+  if (!item.photo_url) return null;
+  const rotulo =
+    item.origin === 'photo' ? `Foto denunciada de ${item.subject}` : `Foto do perfil de ${item.subject}`;
+  return (
+    <ul className="ind-fotos" data-cy="foto-da-denuncia">
+      <li className="ind-foto">
+        <img src={item.photo_url} alt={rotulo} />
+      </li>
+    </ul>
+  );
+}
+
 function mensagemDaFalha(status: number | undefined): string {
   if (status === 400) return 'Esta denúncia já foi decidida. Recarregue a fila.';
   if (status === 404) return 'Esta denúncia não está mais na fila: alguém decidiu antes.';
@@ -80,11 +100,15 @@ function DialogoDaDecisao({
 }: {
   item: Item;
   acao: Acao;
-  aoConfirmar: (motivo: string) => Promise<Resultado>;
+  aoConfirmar: (motivo: string, artefato: Artefato | undefined) => Promise<Resultado>;
   aoFechar: () => void;
 }) {
   const [motivo, setMotivo] = useState('');
   const [erro, setErro] = useState<string>();
+  const pedeArtefato = acao === 'remover' && item.origin === 'profile';
+  const [artefato, setArtefato] = useState<Artefato>();
+  const [erroDoArtefato, setErroDoArtefato] = useState<string>();
+  const idDoArtefato = useId();
   const [falha, setFalha] = useState<string>();
   const [carregando, setCarregando] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -94,6 +118,11 @@ function DialogoDaDecisao({
   async function confirmar() {
     if (carregando) return;
     setFalha(undefined);
+    if (pedeArtefato && artefato === undefined) {
+      setErroDoArtefato('Escolha o que sai do ar.');
+      return;
+    }
+    setErroDoArtefato(undefined);
     const problema = erroDoMotivo(motivo);
     if (problema !== undefined) {
       setErro(problema);
@@ -103,7 +132,7 @@ function DialogoDaDecisao({
     setErro(undefined);
     setCarregando(true);
     try {
-      const resultado = await aoConfirmar(motivo.trim());
+      const resultado = await aoConfirmar(motivo.trim(), pedeArtefato ? artefato : undefined);
       if (resultado.ok) aoFechar();
       else setFalha(resultado.mensagem);
     } finally {
@@ -128,6 +157,7 @@ function DialogoDaDecisao({
           </p>
         ))}
       </div>
+      <FotoParaJulgar item={item} />
       {falha && <Banner tipo="erro">{falha}</Banner>}
       <form
         className="form"
@@ -137,6 +167,42 @@ function DialogoDaDecisao({
           void confirmar();
         }}
       >
+        {pedeArtefato && (
+          <fieldset
+            className={erroDoArtefato ? 'field err' : 'field'}
+            aria-describedby={`${idDoArtefato}-ajuda`}
+            data-cy="artefato-do-perfil"
+          >
+            <legend className="lab">O que sai do ar *</legend>
+            <div className="checks">
+              {ARTEFATOS.map((a) => (
+                <label key={a} className="check">
+                  <input
+                    type="radio"
+                    name={idDoArtefato}
+                    value={a}
+                    checked={artefato === a}
+                    disabled={carregando || !artefatoDisponivel(item, a)}
+                    onChange={() => setArtefato(a)}
+                  />
+                  <span>{ROTULO_DO_ARTEFATO[a]}</span>
+                </label>
+              ))}
+            </div>
+            {erroDoArtefato ? (
+              <span className="help err" id={`${idDoArtefato}-ajuda`} aria-live="polite">
+                <Icone nome="error" tamanho="s20" />
+                {erroDoArtefato}
+              </span>
+            ) : (
+              <span className="help" id={`${idDoArtefato}-ajuda`}>
+                {artefato === undefined
+                  ? 'Um de cada vez. A conta da pessoa continua: só esta parte do perfil sai do ar.'
+                  : AJUDA_DO_ARTEFATO[artefato]}
+              </span>
+            )}
+          </fieldset>
+        )}
         <div className={erro ? 'field err' : 'field'}>
           <label htmlFor={idDoMotivo}>Motivo da decisão *</label>
           <textarea
@@ -229,22 +295,32 @@ export default function FilaDeModeracao() {
             (i.content ?? '').toLowerCase().includes(busca),
         );
 
-  async function decidir(item: Item, acao: Acao, motivo: string): Promise<Resultado> {
+  async function decidir(
+    item: Item,
+    acao: Acao,
+    motivo: string,
+    artefato: Artefato | undefined,
+  ): Promise<Resultado> {
     setFalhaDaLinha(undefined);
-    const caminho =
+    const path = { origin: item.origin, targetRef: item.target_ref };
+    const { data, response } =
       acao === 'remover'
-        ? ('/admin/moderation/reports/{origin}/{targetRef}/removal' as const)
-        : ('/admin/moderation/reports/{origin}/{targetRef}/dismissal' as const);
-    const { data, response } = await api.POST(caminho, {
-      params: { path: { origin: item.origin, targetRef: item.target_ref } },
-      body: { reason: motivo },
-    });
+        ? await api.POST('/admin/moderation/reports/{origin}/{targetRef}/removal', {
+            params: { path },
+            body: artefato === undefined ? { reason: motivo } : { reason: motivo, artifact: artefato },
+          })
+        : await api.POST('/admin/moderation/reports/{origin}/{targetRef}/dismissal', {
+            params: { path },
+            body: { reason: motivo },
+          });
     if (data === undefined) return { ok: false, mensagem: mensagemDaFalha(response.status) };
     recarregar();
     setAviso(
-      acao === 'remover'
-        ? `Conteúdo de ${item.subject} removido do ar, com o motivo registrado.`
-        : `Denúncia sobre ${item.subject} descartada, com o motivo registrado.`,
+      acao === 'descartar'
+        ? `Denúncia sobre ${item.subject} descartada, com o motivo registrado.`
+        : artefato === undefined
+          ? `Conteúdo de ${item.subject} removido do ar, com o motivo registrado.`
+          : `${ROTULO_DO_ARTEFATO[artefato]} de ${item.subject} removido do ar, com o motivo registrado.`,
     );
     return { ok: true };
   }
@@ -313,6 +389,27 @@ export default function FilaDeModeracao() {
                 )}
               </td>
               <td>
+                {item.photo_url && (
+                  <a
+                    className="thumb"
+                    href={item.photo_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-cy="miniatura-da-foto"
+                  >
+                    <img
+                      src={item.photo_url}
+                      alt={
+                        item.origin === 'photo'
+                          ? `Foto denunciada de ${item.subject}`
+                          : `Foto do perfil de ${item.subject}`
+                      }
+                      loading="lazy"
+                      width={48}
+                      height={48}
+                    />
+                  </a>
+                )}
                 <span className={conteudo.ausente ? 't-body c-sec' : 't-body'}>
                   {conteudo.ausente ? conteudo.texto : `“${conteudo.texto}”`}
                 </span>
@@ -359,10 +456,6 @@ export default function FilaDeModeracao() {
                       <span className="t-body c-sec bloco">“{item.resolution_reason}”</span>
                     )}
                   </>
-                ) : !eDecidivel(item.origin) ? (
-                  <span className="t-body c-sec" data-cy="sem-decisao-no-painel">
-                    {SEM_DECISAO_NO_PAINEL}
-                  </span>
                 ) : (
                   <>
                     {!item.content_removed && (
@@ -410,7 +503,9 @@ export default function FilaDeModeracao() {
         <DialogoDaDecisao
           item={emDecisao.item}
           acao={emDecisao.acao}
-          aoConfirmar={(motivo) => decidir(emDecisao.item, emDecisao.acao, motivo)}
+          aoConfirmar={(motivo, artefato) =>
+            decidir(emDecisao.item, emDecisao.acao, motivo, artefato)
+          }
           aoFechar={() => setEmDecisao(undefined)}
         />
       )}

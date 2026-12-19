@@ -4,17 +4,12 @@ import { defineRoute, type RateLimitEntry } from '../../../../shared/http/route-
 import { corpoDe, type Contrato } from '../../../../shared/http/contract.js';
 import { registrarRota, type RegistradorDeRotas } from '../../../../shared/http/registrar-rota.js';
 import { atorAdministrativoDe } from '../../../../shared/http/superficie-administrativa.js';
-import { problemas } from '../../../../shared/http/errors.js';
-import { ehOrigemDecidivel, ORIGENS_DECIDIVEIS } from '../../domain/fila-de-moderacao.js';
 import type {
+  CorpoDaRemocao,
   FilaDeModeracao,
   MotivoDaDecisao,
 } from '../../application/fila-de-moderacao.js';
-import type {
-  EstadoDaFila,
-  OrigemDaDenuncia,
-  OrigemDecidivel,
-} from '../../domain/fila-de-moderacao.js';
+import type { EstadoDaFila, OrigemDaDenuncia } from '../../domain/fila-de-moderacao.js';
 
 const BALDE_DE_ESCRITA = {
   bucket: 'admin_write',
@@ -44,7 +39,10 @@ export const rotaDeLerDenuncia = defineRoute({
   rateLimit: [{ dimension: ['account'], limit: 300, window: '1h', onExceed: 'deny_429' }],
 });
 
-/** REMOVER O CONTEUDO: exclusao logica, com motivo obrigatorio. */
+/**
+ * REMOVER O CONTEUDO: exclusao logica, com motivo obrigatorio, nas cinco
+ * origens. No perfil, o corpo diz QUAL artefato sai (`artifact`).
+ */
 export const rotaDeRemoverConteudo = defineRoute({
   operationId: 'removeAdminModerationContent',
   method: 'post',
@@ -87,25 +85,13 @@ function parametro(request: FastifyRequest, nome: string): string {
   return (request.params as Record<string, string>)[nome] ?? '';
 }
 
+/**
+ * A origem do caminho. O schema de `params` do contrato ja recusou o que nao
+ * esta em `ModerationOrigin` (`validacao-de-parametros.ts`), e as cinco origens
+ * que ele aceita sao decididas desde 19/12/2026.
+ */
 function origemDe(request: FastifyRequest): OrigemDaDenuncia {
   return parametro(request, 'origin') as OrigemDaDenuncia;
-}
-
-function origemDecidivelDe(request: FastifyRequest): OrigemDecidivel {
-  const bruto = parametro(request, 'origin');
-  if (ehOrigemDecidivel(bruto)) return bruto;
-  throw problemas.validacao(
-    [
-      {
-        field: 'origin',
-        code: 'origin_not_supported',
-        message:
-          `A fila ainda não decide a origem \`${bruto}\`. As decisões valem para ` +
-          `\`${ORIGENS_DECIDIVEIS.join('` e `')}\`.`,
-      },
-    ],
-    'Esta origem aparece na fila para leitura, e a decisão dela não está construída.',
-  );
 }
 
 interface QueryDaFila {
@@ -155,9 +141,9 @@ export function registrarRotasDaFilaDeModeracao(
     async (request: FastifyRequest, reply: FastifyReply) => {
       const item = await fila.remover(
         atorAdministrativoDe(request),
-        origemDecidivelDe(request),
+        origemDe(request),
         parametro(request, 'targetRef'),
-        request.body as MotivoDaDecisao,
+        request.body as CorpoDaRemocao,
       );
       return reply.send(item);
     },
@@ -170,7 +156,7 @@ export function registrarRotasDaFilaDeModeracao(
     async (request: FastifyRequest, reply: FastifyReply) => {
       const item = await fila.descartar(
         atorAdministrativoDe(request),
-        origemDecidivelDe(request),
+        origemDe(request),
         parametro(request, 'targetRef'),
         request.body as MotivoDaDecisao,
       );

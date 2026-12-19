@@ -1,6 +1,7 @@
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
 import type { Instant } from '../../../shared/types/brands.js';
 import type {
+  ArtefatoDoPerfil,
   DecisaoDaModeracao,
   EstadoDaFila,
   ItemDaFila,
@@ -33,10 +34,9 @@ export interface AlvoRemovido {
 }
 
 /**
- * A transacao da DECISAO. Toda assinatura aqui pede `OrigemDecidivel`, e nao
- * `OrigemDaDenuncia`: as tres origens que o contrato declara e `src/` nao
- * decide (`profile`, `photo`, `publication`) nao chegam a este ponto, e e o
- * compilador que garante -- nao um comentario.
+ * A transacao da DECISAO, para as cinco origens (decisao do cliente de
+ * 19/12/2026). Cada passo tem um ramo por origem no adaptador, num `switch`
+ * exaustivo: uma origem nova que esquecesse um ramo nao compila.
  */
 export interface TransacaoDaModeracao {
   /**
@@ -46,12 +46,17 @@ export interface TransacaoDaModeracao {
    */
   itemPorAlvo(origem: OrigemDecidivel, targetRef: string): Promise<ItemDaFila | null>;
 
-  /** Esconde o conteudo: **exclusao logica, nunca `DELETE`**. */
+  /**
+   * Esconde o conteudo: **exclusao logica, nunca `DELETE`**. `artefato` so
+   * existe na origem `profile`, e diz QUAL parte do perfil sai do ar. `null`
+   * quando o alvo nao existe ou ja esta fora do ar.
+   */
   removerConteudo(
     origem: OrigemDecidivel,
     targetRef: string,
     motivo: string,
     agora: Instant,
+    artefato: ArtefatoDoPerfil | undefined,
   ): Promise<AlvoRemovido | null>;
 
   /**
