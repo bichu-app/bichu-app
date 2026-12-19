@@ -12575,8 +12575,11 @@ export interface components {
             target_ref: string;
             /**
              * @description O que identifica o alvo para quem decide: o NOME DO LOCAL na origem
-             *     `review`, o NOME DO PET na origem `conversation`. Nao e nome de
-             *     pessoa em nenhuma das duas.
+             *     `review`, o NOME DO PET na origem `conversation` (ou um rotulo fixo
+             *     na conversa entre conexoes, que nao tem pet). Nas origens
+             *     `profile`, `photo` e `publication` e o nome da conta dona do
+             *     conteudo, e vem como `Conta excluída` quando essa conta ja foi
+             *     expurgada: nunca nulo.
              */
             subject: string;
             /**

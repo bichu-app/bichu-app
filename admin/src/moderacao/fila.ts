@@ -41,6 +41,17 @@ export const SELO_DA_DECISAO = {
   dismissed: 'inativo',
 } as const satisfies Record<Decisao, TipoDeSelo>;
 
+/**
+ * Os motivos das CINCO origens. O contrato entrega `reason` como cadeia livre
+ * (cada origem tem a sua lista fechada no banco), entao nada aqui e conferido
+ * pelo compilador: faltar um motivo faz a tela mostrar o codigo em ingles.
+ * Faltavam os dez das origens `profile`, `photo` e `publication`
+ * (`profile_reports`, `photo_reports` e `publication_reports`, migracao
+ * `20261018000032`), que o app passou a enviar. Os rotulos novos sao os que a
+ * pessoa escolheu no app (`app/lib/api/modelos_seguranca.dart`), para quem
+ * modera ler o mesmo que quem denunciou leu; so `i_am_in_it`, que no app esta
+ * na primeira pessoa, passa para a terceira.
+ */
 const MOTIVOS: Record<string, string> = {
   spam: 'Spam',
   offensive: 'Ofensivo',
@@ -49,8 +60,34 @@ const MOTIVOS: Record<string, string> = {
   extortion: 'Extorsão',
   harassment: 'Assédio',
   impersonation: 'Falsa identidade',
+  pet_ransom_scam: 'Golpe ou cobrança para devolver um pet',
+  minor_suspected: 'Parece ser menor de 16 anos',
+  nudity_or_sexual: 'Nudez ou conteúdo sexual',
+  child_at_risk: 'Criança em situação de risco',
+  animal_violence: 'Violência ou maus-tratos a animal',
+  i_am_in_it: 'Aparece na foto e não autorizou',
+  offensive_or_discriminatory: 'Ofensa ou discriminação',
+  scam_or_animal_sale: 'Golpe, cobrança ou venda de animal',
+  false_lost_pet_info: 'Informação falsa sobre um pet perdido',
+  spam_or_repetition: 'Propaganda ou repetição',
   other: 'Outro',
 };
+
+/**
+ * As origens que o servidor DECIDE hoje. As outras tres aparecem na fila para
+ * leitura, e remover ou descartar responde `400` com `origin_not_supported`
+ * (`ORIGENS_DECIDIVEIS` em `src/modules/moderation/domain/fila-de-moderacao.ts`).
+ * O painel mostrava os dois botoes em todas, e o clique terminava em "Esta
+ * denuncia ja foi decidida", que nao era verdade.
+ */
+export const ORIGENS_DECIDIVEIS: readonly Origem[] = ['review', 'conversation'];
+
+export function eDecidivel(origem: Origem): boolean {
+  return ORIGENS_DECIDIVEIS.includes(origem);
+}
+
+export const SEM_DECISAO_NO_PAINEL =
+  'O painel ainda não decide denúncias desta origem. Ela fica aqui para leitura.';
 
 export function rotuloDoMotivo(valor: string): string {
   return MOTIVOS[valor] ?? valor;
@@ -94,7 +131,19 @@ export function eInsistente(item: Item): boolean {
  * nao esta ali.
  */
 export function conteudoDo(item: Item): { texto: string; ausente: boolean } {
+  // Na origem `photo` o `content` e a CHAVE da imagem no armazenamento, e nao
+  // texto publicado: citada entre aspas, ela parecia o que a pessoa escreveu.
+  if (item.origin === 'photo') {
+    return {
+      texto:
+        'O painel ainda não mostra a foto denunciada. Leia o motivo e o relato de quem denunciou.',
+      ausente: true,
+    };
+  }
   if (item.content) return { texto: item.content, ausente: false };
+  if (item.origin === 'profile' || item.origin === 'publication') {
+    return { texto: 'O conteúdo denunciado não está mais disponível.', ausente: true };
+  }
   if (item.origin === 'conversation') {
     return {
       texto:

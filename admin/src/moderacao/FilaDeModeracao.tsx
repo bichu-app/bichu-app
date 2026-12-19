@@ -22,8 +22,10 @@ import {
   ROTULO_DA_DECISAO,
   ROTULO_DA_ORIGEM,
   SELO_DA_DECISAO,
+  SEM_DECISAO_NO_PAINEL,
   VAZIO_DA_ABA,
   conteudoDo,
+  eDecidivel,
   eInsistente,
   erroDoMotivo,
   notaDe,
@@ -357,6 +359,10 @@ export default function FilaDeModeracao() {
                       <span className="t-body c-sec bloco">“{item.resolution_reason}”</span>
                     )}
                   </>
+                ) : !eDecidivel(item.origin) ? (
+                  <span className="t-body c-sec" data-cy="sem-decisao-no-painel">
+                    {SEM_DECISAO_NO_PAINEL}
+                  </span>
                 ) : (
                   <>
                     {!item.content_removed && (

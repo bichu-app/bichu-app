@@ -4,7 +4,11 @@ import { describe, it } from 'node:test';
 import { comoData } from '../../../shared/time/clock.js';
 import type { AdminAccountId, Instant } from '../../../shared/types/brands.js';
 import type { AuditEvent } from '../../audit/ports/audit-log.js';
-import type { ItemDaFila, OrigemDaDenuncia } from '../domain/fila-de-moderacao.js';
+import {
+  ASSUNTO_DE_CONTA_EXPURGADA,
+  type ItemDaFila,
+  type OrigemDaDenuncia,
+} from '../domain/fila-de-moderacao.js';
 import type {
   AlvoRemovido,
   FilaDeModeracaoRepository,
@@ -305,5 +309,23 @@ void describe('nenhuma acao sobre a conta da pessoa', () => {
       'apareceu metodo de conta na fila de moderacao. Desabilitar conta e OUTRO poder, com outro ' +
         `evento de trilha, e nao entra nesta fila: ${suspeitos.join(', ')}`,
     );
+  });
+});
+
+void describe('o assunto de conta expurgada', () => {
+  // O expurgo de 30 dias anula a conta nas tres tabelas de denuncia de pessoa, e
+  // a visao le o nome por `LEFT JOIN users`: o assunto chega nulo. O contrato
+  // declara `subject` como texto obrigatorio, e o painel o usa na busca.
+  void it('8. assunto nulo sai como "Conta excluída", e nunca nulo', async () => {
+    const { fila } = bancada({ origem: 'profile', assunto: null, conteudo: null, nota: null });
+    const pagina = await fila.listar({ page: 1, limit: 50 });
+    assert.equal(pagina.items[0]?.subject, ASSUNTO_DE_CONTA_EXPURGADA);
+    assert.equal(ASSUNTO_DE_CONTA_EXPURGADA, 'Conta excluída');
+  });
+
+  void it('8. CONTRAPESO: o assunto presente sai como veio', async () => {
+    const { fila } = bancada({ origem: 'profile', assunto: 'Marina', conteudo: 'Marina', nota: null });
+    const pagina = await fila.listar({ page: 1, limit: 50 });
+    assert.equal(pagina.items[0]?.subject, 'Marina');
   });
 });
