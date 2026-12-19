@@ -7670,10 +7670,16 @@ export interface paths {
          *     nem UUID, nem identificador estavel. A unica leitura de conta do
          *     backoffice v1 segue sendo a fila de pedidos de encontro (D53 a D57).
          *
-         *     **Nao traz o codigo da plaquinha.** O codigo e credencial ao portador
-         *     (ADR-0004) e hoje sai em duas superficies, as duas do tutor; uma
-         *     terceira, no painel, e decisao que o cliente ainda nao tomou. O que
-         *     identifica o pedido para quem atende e `ref` e o nome do pet.
+         *     **Nao traz o codigo da plaquinha, e isso continua assim depois de
+         *     19/12/2026.** O codigo e credencial ao portador (ADR-0004). Naquele dia
+         *     o cliente decidiu que o painel passa a entregar o codigo para gravar a
+         *     plaquinha, que e NFC pura desde 16/12 e precisa receber no chip o
+         *     endereco `{TAG_BASE_URL}/t/{codigo}`. A decisao abriu UMA terceira
+         *     superficie, e ela nao e esta: e `discloseAdminCollarTagUrl`, uma acao
+         *     explicita por pedido, com trilha, teto proprio e `no-store`. Uma
+         *     listagem devolveria cinquenta credenciais a cada recarga da fila,
+         *     inclusive de pedidos que ninguem vai gravar. O que identifica o pedido
+         *     para quem atende segue sendo `ref` e o nome do pet.
          */
         get: operations["listAdminCollarTagRequests"];
         put?: never;
@@ -7705,7 +7711,8 @@ export interface paths {
          *     regras: **devolve o ENDERECO DE ENTREGA** (dado pessoal, so nesta
          *     superficie, nunca na trilha, nunca geocodificado -- ADR-0006); **nenhum
          *     PERFIL do solicitante**; e **nao traz o codigo da plaquinha**, que e
-         *     credencial ao portador (ADR-0004).
+         *     credencial ao portador (ADR-0004) e so sai por
+         *     `discloseAdminCollarTagUrl` (decisao do cliente, 19/12/2026).
          *
          *     **Pedido de conta desabilitada responde `404`**, e nao uma leitura
          *     parcial: decisao do cliente de 17/10 -- conta desabilitada nao e mais
@@ -7770,6 +7777,80 @@ export interface paths {
          *     da leitura.
          */
         post: operations["updateAdminCollarTagRequestDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tag-requests/{requestRef}/tag-url-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O identificador opaco do pedido da plaquinha (`AdminCollarTagRequest.ref`). Nao e UUID. */
+                requestRef: components["parameters"]["CollarTagRequestRef"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mostra o endereco para gravar no chip da plaquinha
+         * @description **Decisao do cliente, 19/12/2026: o painel passa a entregar o codigo
+         *     para gravar a plaquinha.** Desde 16/12 a plaquinha e NFC pura: quem
+         *     despacha grava no chip o endereco publico do pet,
+         *     `{TAG_BASE_URL}/t/{codigo}`, e sem ele nao ha o que gravar. Esta e a
+         *     terceira superficie que revela o codigo (as outras duas sao do tutor:
+         *     a resposta de `issuePetTag` e a imagem de `getPetTagQrImage`), e ela
+         *     foi desenhada para expor o minimo (ADR-0004, emenda de 19/12/2026).
+         *
+         *     ## As regras, e por que cada uma existe
+         *
+         *     - **Uma acao explicita por pedido, e nunca a listagem.** O codigo nao
+         *       entra em `AdminCollarTagRequest`: a fila devolveria ate cinquenta
+         *       credenciais a cada recarga, de pedidos que ninguem vai gravar.
+         *     - **`POST`, e nao `GET`**, porque grava trilha e exige `adminCsrf`: um
+         *       `GET` seria pre-carregado por navegador, guardado em historico e
+         *       disparado por link de outra origem.
+         *     - **So `status = fulfilled` com `delivery_state = requested`**, que e
+         *       a plaquinha aceita e ainda nao despachada: o unico momento em que
+         *       gravar faz sentido. Pedido `pending` (nao aceito), `declined`
+         *       (recusado) ou ja `in_transit`/`arrived` responde `400` com
+         *       `code: request_not_ready_for_engraving`.
+         *     - **A plaquinha e a tag ATIVA mais recente do pet**, emitida pelo
+         *       tutor. O painel **nao emite codigo** (`issuePetTag` segue sendo do
+         *       tutor). Pet sem tag ativa, ou cujas tags foram revogadas, responde
+         *       `400` com `code: no_active_tag`: a revogacao apaga o cifrado e nao ha
+         *       o que revelar.
+         *     - **So enquanto o pet e de quem pediu.** Pet transferido depois do
+         *       pedido tem as tags revogadas, e as do tutor novo nao saem para o
+         *       endereco do antigo: o dono do pet esta na mesma clausula `WHERE`, e
+         *       o resultado e `no_active_tag`.
+         *     - **Conta desabilitada, pet excluido ou `ref` desconhecido: `404`**,
+         *       pela mesma clausula da leitura (ADR-0021).
+         *
+         *     ## O que fica na trilha, e o que nunca fica
+         *
+         *     Cada revelacao grava `admin.collar_tag_request.tag_url_disclosed` na
+         *     mesma transacao: QUEM (a conta do painel e a sessao), QUANDO, para
+         *     QUAL pedido (`id` interno e `ref`), qual tag (`tag_id`) e o estado do
+         *     pedido naquele instante (`before`: `status` e `delivery_state`; nenhuma
+         *     coluna muda, entao nao ha `after`). **O codigo
+         *     nao entra na trilha nem em log, nem inteiro nem em parte**, e o
+         *     endereco de entrega tambem nao. Falha da trilha desfaz a resposta: sem
+         *     linha gravada, o codigo nao sai (D49).
+         *
+         *     ## A resposta
+         *
+         *     O endereco completo, pronto para gravar, e os quatro ultimos
+         *     caracteres do codigo, que sao o que o tutor ve no app para saber qual
+         *     plaquinha e qual. O host vem de `TAG_BASE_URL` na configuracao do
+         *     ambiente, e nao de texto fixo. **Sem imagem de QR**: a plaquinha e NFC.
+         *     `Cache-Control: no-store`, como toda a superficie administrativa, e
+         *     declarado aqui porque e uma credencial.
+         */
+        post: operations["discloseAdminCollarTagUrl"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17542,7 +17623,8 @@ export interface components {
          *     segue sendo a outra fila (D53 a D57).
          *
          *     Tambem **nao traz o codigo da plaquinha**, que e credencial ao portador
-         *     (ADR-0004).
+         *     (ADR-0004). Desde 19/12/2026 o painel o obtem, pedido a pedido, por
+         *     `discloseAdminCollarTagUrl`, e nunca por esta projecao.
          */
         AdminCollarTagRequest: {
             /** @description Identificador opaco do pedido, 128 bits aleatorios. Nao e o UUID. */
@@ -17648,6 +17730,26 @@ export interface components {
              *     cliente.
              */
             tracking_code?: string | null;
+        };
+        /**
+         * @description O endereco para gravar no chip NFC da plaquinha (decisao do cliente,
+         *     19/12/2026). E credencial ao portador (ADR-0004): quem tem este
+         *     endereco abre a pagina do pet em modo achado. Sai so por
+         *     `discloseAdminCollarTagUrl`, com trilha e `no-store`, e nunca na
+         *     listagem.
+         */
+        AdminCollarTagUrlDisclosure: {
+            /**
+             * Format: uri
+             * @description `{TAG_BASE_URL}/t/{codigo}`, o mesmo endereco que a emissao devolve
+             *     ao tutor. O host sai da configuracao do ambiente.
+             */
+            url: string;
+            /**
+             * @description Os quatro ultimos caracteres do codigo: o que o tutor ve no app
+             *     para saber qual plaquinha e qual (`PetTag.code_suffix`).
+             */
+            code_suffix: string;
         };
         AdminCollarTagRequestPage: {
             items: components["schemas"]["AdminCollarTagRequest"][];
@@ -27082,6 +27184,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCollarTagRequest"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discloseAdminCollarTagUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O identificador opaco do pedido da plaquinha (`AdminCollarTagRequest.ref`). Nao e UUID. */
+                requestRef: components["parameters"]["CollarTagRequestRef"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O endereco para gravar no chip. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCollarTagUrlDisclosure"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
