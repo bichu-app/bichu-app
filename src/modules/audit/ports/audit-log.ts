@@ -192,8 +192,17 @@ export const ACOES_ADMINISTRATIVAS = [
   'admin.collar_tag_request.fulfilled',
   'admin.collar_tag_request.declined',
   'admin.collar_tag_request.delivery_updated',
+  /**
+   * 19/12/2026, decisao do cliente: o painel revelou o endereco para gravar no chip
+   * da plaquinha. Quem, quando, qual pedido e qual tag; NUNCA o codigo.
+   */
+  'admin.collar_tag_request.tag_url_disclosed',
   'admin.moderation_report.content_removed',
   'admin.moderation_report.dismissed',
+  /** 19/12/2026: a equipe encerrou um caso de pet perdido (`closeAdminLostCase`). */
+  'admin.lost_case.closed',
+  /** 19/12/2026: a equipe encerrou um aviso de achado (`closeAdminFoundReport`). */
+  'admin.found_report.closed',
   'admin.broadcast.dispatched',
   'admin.catalog_image.intent_created',
   /** D62: alguem com a caixa de entrada do administrador respondeu "nao fui eu". */

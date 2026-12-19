@@ -12926,16 +12926,13 @@ paths:
         alvo de uma vez. Nao existe "esta denuncia sim, aquela nao" sobre o
         mesmo conteudo -- ele ou sai do ar ou fica.
 
-        ## AS ORIGENS: duas construidas
+        ## AS ORIGENS: cinco, e as cinco se decidem
 
-        `review` (denuncia de avaliacao do `Perto`) e `conversation` (denuncia
-        de conversa mediada). **Denuncia de PERFIL e de FOTO vem na frente de
-        comunidade e NAO existe**: nao ha tabela de nenhuma das duas neste
-        repositorio, e `ModerationOrigin` nao as declara de proposito -- um
-        valor de `enum` sem tabela por tras faria o contrato prometer o que
-        nenhuma consulta devolve. O que esta pronto para elas e o caminho: a
-        visao `fila_de_moderacao` (migracao `20261018000009`) recebe cada
-        origem como uma perna de `UNION ALL`, e nenhuma consulta de `src/` muda.
+        `review` (denuncia de avaliacao do `Perto`), `conversation` (denuncia
+        de conversa), `profile`, `photo` e `publication` (as tres da frente de
+        comunidade, `20261018000032`). A visao `fila_de_moderacao` junta as
+        cinco por `UNION ALL`. Desde 19/12/2026 (decisao do cliente) o painel
+        DECIDE as cinco; ate ali as tres de comunidade eram so leitura.
 
         ## `pending_total` E A CONTAGEM DO AVISO DO MENU
 
@@ -13044,10 +13041,22 @@ paths:
 
         O que acontece, numa transacao, com a trilha como ultimo passo:
 
-        1. o conteudo sai do ar -- `professional_reviews.status = 'removed'` na
-           origem `review`, `conversations.moderation_removed_at` na origem
-           `conversation` --, com o motivo gravado na propria linha do
-           conteudo, por `CHECK` cruzado que nao deixa um sem o outro;
+        1. o conteudo sai do ar, pelo MESMO caminho que o produto ja usa para
+           tira-lo e que as leituras ja filtram:
+           - `review`: `professional_reviews.status = 'removed'`, com o motivo
+             em `moderation_reason`;
+           - `conversation`: `conversations.moderation_removed_at`, com o
+             motivo em `moderation_reason`;
+           - `publication`: `user_publications.deleted_at`, a mesma exclusao
+             logica do autor, com o motivo em `moderation_reason`;
+           - `photo`: `catalog_images.status = 'rejected'`, o estado que a
+             esteira de imagem grava ao recusar um envio. Toda leitura serve
+             so imagem `ready`, entao a foto sai de todas as superficies. O
+             dono ve em `rejection_reason` um texto fixo ("Esta foto foi
+             retirada do ar pela moderacao."), e nunca o motivo de quem
+             moderou;
+           - `profile`: sai UM artefato, o que o corpo nomeia em `artifact`
+             (ver `AdminModerationRemoval`);
         2. **todas** as denuncias abertas daquele alvo recebem
            `resolution: content_removed` e o motivo. A linha da denuncia FICA.
 
@@ -13070,16 +13079,20 @@ paths:
 
         ## NENHUMA ACAO SOBRE A CONTA DA PESSOA
 
-        Esta operacao nao desabilita, nao suspende e nao marca conta nenhuma.
-        Desabilitar conta e outro poder, com outro evento de trilha, e nao
-        entra nesta fila.
+        Esta operacao nao desabilita, nao suspende e nao marca conta nenhuma,
+        nem na origem `profile`: ali sai um ARTEFATO do perfil, e a conta
+        continua. Desabilitar conta e outro poder, com outro evento de
+        trilha, e nao entra nesta fila.
 
         ## O que responde o que
 
         - conteudo JA fora do ar: `404`. Nao `409`: o motivo da primeira
           remocao e de quem auditar, e sobrescreve-lo apagaria a decisao que
-          valeu. Mesma escolha de `removeAdminDirectoryReview`;
+          valeu. Mesma escolha de `removeAdminDirectoryReview`. No perfil,
+          vale para o artefato: remover o nome de quem ja nao tem nome e `404`;
         - denuncia ja resolvida: `400`, `code: report_already_resolved`;
+        - perfil sem `artifact`: `400`, `code: artifact_required`; `artifact`
+          em outra origem: `400`, `code: artifact_not_applicable`;
         - alvo inexistente, ou denuncia de conta desabilitada: `404` (ADR-0021).
       security:
         - adminSession: []
@@ -13096,12 +13109,17 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/AdminModerationDecision' }
+            schema: { $ref: '#/components/schemas/AdminModerationRemoval' }
             examples:
               ofensiva:
                 summary: O motivo que quem auditar vai ler
                 value:
                   reason: Avaliacao com ataque pessoal ao dono do local; nao descreve servico nenhum.
+              apelido:
+                summary: Na denuncia de perfil, o artefato que sai do ar
+                value:
+                  reason: Apelido que imita o perfil oficial de uma clinica.
+                  artifact: handle
       responses:
         '200':
           description: O item, com o conteudo fora do ar e a decisao gravada.
@@ -13211,10 +13229,16 @@ paths:
         19/12/2026, a lista de contas em exclusao (`listAdminAccountDeletions`),
         so com o apelido.
 
-        **Nao traz o codigo da plaquinha.** O codigo e credencial ao portador
-        (ADR-0004) e hoje sai em duas superficies, as duas do tutor; uma
-        terceira, no painel, e decisao que o cliente ainda nao tomou. O que
-        identifica o pedido para quem atende e `ref` e o nome do pet.
+        **Nao traz o codigo da plaquinha, e isso continua assim depois de
+        19/12/2026.** O codigo e credencial ao portador (ADR-0004). Naquele dia
+        o cliente decidiu que o painel passa a entregar o codigo para gravar a
+        plaquinha, que e NFC pura desde 16/12 e precisa receber no chip o
+        endereco `{TAG_BASE_URL}/t/{codigo}`. A decisao abriu UMA terceira
+        superficie, e ela nao e esta: e `discloseAdminCollarTagUrl`, uma acao
+        explicita por pedido, com trilha, teto proprio e `no-store`. Uma
+        listagem devolveria cinquenta credenciais a cada recarga da fila,
+        inclusive de pedidos que ninguem vai gravar. O que identifica o pedido
+        para quem atende segue sendo `ref` e o nome do pet.
       security:
         - adminSession: []
       x-admin-roles: [admin]
@@ -13270,7 +13294,8 @@ paths:
         regras: **devolve o ENDERECO DE ENTREGA** (dado pessoal, so nesta
         superficie, nunca na trilha, nunca geocodificado -- ADR-0006); **nenhum
         PERFIL do solicitante**; e **nao traz o codigo da plaquinha**, que e
-        credencial ao portador (ADR-0004).
+        credencial ao portador (ADR-0004) e so sai por
+        `discloseAdminCollarTagUrl` (decisao do cliente, 19/12/2026).
 
         **Pedido de conta desabilitada responde `404`**, e nao uma leitura
         parcial: decisao do cliente de 17/10 -- conta desabilitada nao e mais
@@ -13372,6 +13397,95 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/tag-requests/{requestRef}/tag-url-disclosure:
+    parameters:
+      - $ref: '#/components/parameters/CollarTagRequestRef'
+    post:
+      operationId: discloseAdminCollarTagUrl
+      tags: [admin]
+      x-effects: [reveals_credential]
+      summary: Mostra o endereco para gravar no chip da plaquinha
+      description: |
+        **Decisao do cliente, 19/12/2026: o painel passa a entregar o codigo
+        para gravar a plaquinha.** Desde 16/12 a plaquinha e NFC pura: quem
+        despacha grava no chip o endereco publico do pet,
+        `{TAG_BASE_URL}/t/{codigo}`, e sem ele nao ha o que gravar. Esta e a
+        terceira superficie que revela o codigo (as outras duas sao do tutor:
+        a resposta de `issuePetTag` e a imagem de `getPetTagQrImage`), e ela
+        foi desenhada para expor o minimo (ADR-0004, emenda de 19/12/2026).
+
+        ## As regras, e por que cada uma existe
+
+        - **Uma acao explicita por pedido, e nunca a listagem.** O codigo nao
+          entra em `AdminCollarTagRequest`: a fila devolveria ate cinquenta
+          credenciais a cada recarga, de pedidos que ninguem vai gravar.
+        - **`POST`, e nao `GET`**, porque grava trilha e exige `adminCsrf`: um
+          `GET` seria pre-carregado por navegador, guardado em historico e
+          disparado por link de outra origem.
+        - **So `status = fulfilled` com `delivery_state = requested`**, que e
+          a plaquinha aceita e ainda nao despachada: o unico momento em que
+          gravar faz sentido. Pedido `pending` (nao aceito), `declined`
+          (recusado) ou ja `in_transit`/`arrived` responde `400` com
+          `code: request_not_ready_for_engraving`.
+        - **A plaquinha e a tag ATIVA mais recente do pet**, emitida pelo
+          tutor. O painel **nao emite codigo** (`issuePetTag` segue sendo do
+          tutor). Pet sem tag ativa, ou cujas tags foram revogadas, responde
+          `400` com `code: no_active_tag`: a revogacao apaga o cifrado e nao ha
+          o que revelar.
+        - **So enquanto o pet e de quem pediu.** Pet transferido depois do
+          pedido tem as tags revogadas, e as do tutor novo nao saem para o
+          endereco do antigo: o dono do pet esta na mesma clausula `WHERE`, e
+          o resultado e `no_active_tag`.
+        - **Conta desabilitada, pet excluido ou `ref` desconhecido: `404`**,
+          pela mesma clausula da leitura (ADR-0021).
+
+        ## O que fica na trilha, e o que nunca fica
+
+        Cada revelacao grava `admin.collar_tag_request.tag_url_disclosed` na
+        mesma transacao: QUEM (a conta do painel e a sessao), QUANDO, para
+        QUAL pedido (`id` interno e `ref`), qual tag (`tag_id`) e o estado do
+        pedido naquele instante (`before`: `status` e `delivery_state`; nenhuma
+        coluna muda, entao nao ha `after`). **O codigo
+        nao entra na trilha nem em log, nem inteiro nem em parte**, e o
+        endereco de entrega tambem nao. Falha da trilha desfaz a resposta: sem
+        linha gravada, o codigo nao sai (D49).
+
+        ## A resposta
+
+        O endereco completo, pronto para gravar, e os quatro ultimos
+        caracteres do codigo, que sao o que o tutor ve no app para saber qual
+        plaquinha e qual. O host vem de `TAG_BASE_URL` na configuracao do
+        ambiente, e nao de texto fixo. **Sem imagem de QR**: a plaquinha e NFC.
+        `Cache-Control: no-store`, como toda a superficie administrativa, e
+        declarado aqui porque e uma credencial.
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit:
+        action: admin.collar_tag_request.tag_url_disclosed
+        resource_kind: collar_tag_request
+      x-rate-limit:
+        - dimension: [account]
+          limit: 30
+          window: 1h
+          on_exceed: deny_429
+          note: "teto proprio, e nao o balde admin_write: cada chamada revela uma credencial ao portador (ADR-0004). Trinta por hora cobre uma bancada gravando plaquinha a plaquinha e impede que uma sessao roubada esvazie a fila de codigos"
+      responses:
+        '200':
+          description: O endereco para gravar no chip.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ['no-store'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCollarTagUrlDisclosure' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/tag-requests/{requestRef}/fulfillment:
     parameters:
       - $ref: '#/components/parameters/CollarTagRequestRef'
@@ -13446,6 +13560,284 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminCollarTagRequest' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ------------------------------------------------------------------
+  # Perdidos e achados no painel (cliente, 19/12/2026): a equipe ENCERRA
+  # um caso de pet perdido ou um aviso de achado. Nao havia caminho, e o
+  # cliente precisou tirar avisos de teste de producao.
+  # ------------------------------------------------------------------
+  /admin/lost-cases:
+    get:
+      operationId: listAdminLostCases
+      tags: [admin]
+      x-effects: []
+      summary: Os casos de pet perdido, para a equipe
+      description: |
+        So existe no painel. Sem filtro, vem `state=open`, do caso mais novo
+        para o mais antigo.
+
+        `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET, na
+        CIDADE em que ele foi visto e no APELIDO (`@`) do tutor.
+
+        **Nenhum dado de contato sai aqui**: nem e-mail, nem telefone, nem o
+        UUID da conta. O tutor aparece pelo apelido, que ja e publico. **Nem
+        a coordenada**: o lugar sai como `area_label` (bairro e cidade) e
+        `has_location` diz so se existe ponto (ADR-0006).
+
+        Caso de conta desabilitada ou de pet excluido nao aparece (decisao do
+        cliente de 17/10: conta desabilitada nao e mais encontrada em nenhuma
+        pagina nem funcionalidade).
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda. Nao e `rows_returned`: o tutor aparece pelo apelido publico, sem contato"
+      parameters:
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/AdminLostAndFoundState' }
+        - name: q
+          in: query
+          description: Nome do pet, cidade ou apelido do tutor.
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - $ref: '#/components/parameters/AdminPage'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+      responses:
+        '200':
+          description: Pagina dos casos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCasePage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/lost-cases/{caseId}:
+    parameters:
+      - $ref: '#/components/parameters/CaseId'
+    get:
+      operationId: getAdminLostCase
+      tags: [admin]
+      x-effects: []
+      summary: Um caso de pet perdido, para a equipe
+      description: |
+        A mesma projecao da listagem (`AdminLostCase`), com as mesmas regras:
+        sem contato, sem coordenada. `404` para caso que nao existe, de conta
+        desabilitada ou de pet excluido.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda"
+      responses:
+        '200':
+          description: O caso.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCase' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/lost-cases/{caseId}/closure:
+    parameters:
+      - $ref: '#/components/parameters/CaseId'
+    post:
+      operationId: closeAdminLostCase
+      tags: [admin]
+      x-effects: []
+      summary: A equipe encerra o caso de pet perdido
+      description: |
+        **ESPELHA o encerramento do tutor** (`closeLostCase`): a mesma
+        escrita em `lost_cases`, com `status = closed_<desfecho>`,
+        `closed_at`, `closure_outcome` e o mesmo prazo de reabertura de 7
+        dias. O que muda e quem agiu:
+
+        - `closure_note` grava a frase fixa "Encerrado pela equipe do
+          bichu.", e e ela que o tutor le em `resolution.note`;
+        - `closure_channel` fica nulo: o canal do reencontro e atribuicao
+          que so o tutor sabe fazer, e o banco so o aceita com `reunited`;
+        - a trilha grava `admin.lost_case.closed` com a conta do painel e o
+          motivo escrito.
+
+        O desfecho padrao e `false_alarm`, o caso que nao devia estar no ar
+        (o aviso de teste, por exemplo). **Nao apaga nada**: nem o caso, nem
+        o pet. **Ninguem e avisado**: o encerramento do tutor tambem nao
+        avisa, e nao existe aviso ao usuario quando a equipe tira conteudo
+        dele do ar.
+
+        **Idempotente.** Caso ja encerrado, pelo tutor ou pela equipe,
+        responde `200` com o estado atual, SEM mudar o desfecho gravado e
+        sem nova linha na trilha.
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.lost_case.closed, resource_kind: lost_case }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminLostCaseClosureInput' }
+      responses:
+        '200':
+          description: O caso, encerrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCase' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports:
+    get:
+      operationId: listAdminFoundReports
+      tags: [admin]
+      x-effects: []
+      summary: Os avisos de achado, para a equipe
+      description: |
+        So existe no painel. Sem filtro, vem `state=open` (`open` e
+        `matched`), do aviso mais novo para o mais antigo. Os dois caminhos:
+        o aviso da plaquinha (`tag_scan`) e o achado avulso (`stray_report`).
+
+        `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET
+        (aviso da plaquinha), na CIDADE em que o animal foi achado e no
+        APELIDO (`@`) de quem registrou ou do tutor do pet.
+
+        **Nada do achador sai aqui**: nem nome, nem e-mail, nem o recado que
+        ele escreveu ao tutor, nem a foto. **Nem a coordenada**: o lugar sai
+        como `area_label` (ADR-0006 e ADR-0010).
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda. Nao e `rows_returned`: nenhum dado do achador sai"
+      parameters:
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/AdminLostAndFoundState' }
+        - name: q
+          in: query
+          description: Nome do pet, cidade ou apelido.
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - $ref: '#/components/parameters/AdminPage'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+      responses:
+        '200':
+          description: Pagina dos avisos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReportPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports/{foundReportId}:
+    parameters:
+      - $ref: '#/components/parameters/FoundReportId'
+    get:
+      operationId: getAdminFoundReport
+      tags: [admin]
+      x-effects: []
+      summary: Um aviso de achado, para a equipe
+      description: |
+        A mesma projecao da listagem (`AdminFoundReport`), com as mesmas
+        regras. `404` para aviso que nao existe ou de conta desabilitada.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda"
+      responses:
+        '200':
+          description: O aviso.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports/{foundReportId}/closure:
+    parameters:
+      - $ref: '#/components/parameters/FoundReportId'
+    post:
+      operationId: closeAdminFoundReport
+      tags: [admin]
+      x-effects: []
+      summary: A equipe encerra o aviso de achado
+      description: |
+        `found_reports.status` vira `closed`, que e o estado que as rotas de
+        quem registrou ja tratam como encerrado (`conversation-closed`): o
+        aviso deixa de aceitar complemento e foto. A trilha grava
+        `admin.found_report.closed` com a conta do painel e o motivo escrito.
+
+        **Nao apaga nada**, e **ninguem e avisado**: nao existe aviso ao
+        usuario quando a equipe tira conteudo dele do ar.
+
+        **Idempotente.** Aviso ja encerrado responde `200` com o estado
+        atual, sem nova linha na trilha.
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.found_report.closed, resource_kind: found_report }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminFoundReportClosureInput' }
+      responses:
+        '200':
+          description: O aviso, encerrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReport' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/AdminUnauthorized' }
         '403': { $ref: '#/components/responses/AdminForbidden' }
@@ -15463,9 +15855,8 @@ components:
       in: path
       required: true
       description: |
-        De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-        na frente de comunidade e nao existem ainda -- ver
-        `ModerationOrigin`.
+        De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+        cinco se decidem desde 19/12/2026.
       schema: { $ref: '#/components/schemas/ModerationOrigin' }
     ModerationTargetRef:
       name: targetRef
@@ -15483,8 +15874,17 @@ components:
           Inventar um segundo identificador para a mesma linha seria exposicao
           nova, e nao menos.
 
+        - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+        - `publication`: `user_publications.public_ref` (22 simbolos);
+        - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+          a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+          com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+          cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+          aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+          chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
+
         Cadeia opaca para o painel, que nunca tenta interpreta-la.
-      schema: { type: string, minLength: 20, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$' }
+      schema: { type: string, minLength: 20, maxLength: 500, pattern: '^[A-Za-z0-9_./-]+$' }
     NotificationRef:
       name: notificationRef
       in: path
@@ -20307,11 +20707,10 @@ components:
         -- a fila le a VISAO e nao as tabelas, que era exatamente a aposta do
         desenho de `20261018000009`.
 
-        **`publication` responde, e a tabela dela aceita linha orfa.** A
-        chave estrangeira para `user_publications` NAO entrou, porque a tabela
-        de publicacoes nao existe nesta arvore (a timeline nao foi construida).
-        A perna da visao sobrevive a isso porque o texto denunciado fica
-        CONGELADO em `publication_reports.publication_body`, e nao no alvo.
+        **AS CINCO SE DECIDEM desde 19/12/2026** (decisao do cliente): ate ali
+        as tres de comunidade apareciam na fila so para leitura, e remover ou
+        descartar respondia `400 origin_not_supported`. Ver
+        `removeAdminModerationContent` para o que "remover" faz em cada uma.
 
     ModerationQueueState:
       type: string
@@ -20360,7 +20759,7 @@ components:
         `(origin, target_ref)`.
       required:
         [origin, target_ref, subject, reason, reasons, report_count, repeat_total,
-         first_reported_at, last_reported_at, content_removed]
+         first_reported_at, last_reported_at, photo_url, content_removed]
       additionalProperties: false
       properties:
         origin: { $ref: '#/components/schemas/ModerationOrigin' }
@@ -20374,7 +20773,8 @@ components:
             `review`, o NOME DO PET na origem `conversation` (ou um rotulo fixo
             na conversa entre conexoes, que nao tem pet). Nas origens
             `profile`, `photo` e `publication` e o nome da conta dona do
-            conteudo, e vem como `Conta excluída` quando essa conta ja foi
+            conteudo (ou o `@`, ou `Sem nome de exibição`, quando a conta viva
+            nao tem nome), e vem como `Conta excluída` quando essa conta ja foi
             expurgada: nunca nulo.
         content:
           type: [string, 'null']
@@ -20438,6 +20838,20 @@ components:
           format: date-time
           description: QUANDO a denuncia mais antiga deste alvo chegou. E a ordem da fila.
         last_reported_at: { type: string, format: date-time }
+        photo_url:
+          type: [string, 'null']
+          format: uri
+          description: |
+            **A FOTO, para quem modera ver o que decide** (decisao do cliente
+            de 19/12/2026). Na origem `photo`, a derivada da foto denunciada (a
+            copia que a denuncia guardou: a imagem que quem denunciou viu); na
+            origem `profile`, a foto PRONTA do perfil, que e um dos artefatos
+            que a remocao pode tirar. Nula nas outras tres.
+
+            Montada como toda imagem do painel, `MEDIA_PUBLIC_BASE_URL` + a
+            chave da derivada: a derivada ja e publica (ADR-0007) e ja foi
+            servida a quem a viu, e nenhum balde muda de visibilidade. Ate
+            19/12 o painel so tinha a chave, e nao mostrava a foto.
         content_removed:
           type: boolean
           description: |
@@ -20511,6 +20925,45 @@ components:
             motivo e um rotulo curto para o proximo revisor, e aqui ele e a
             justificativa de ter tirado conteudo de pessoa do ar, que e o que
             alguem vai ler numa contestacao.
+
+    AdminModerationRemoval:
+      type: object
+      description: |
+        O corpo da REMOCAO: o motivo escrito, como em
+        `AdminModerationDecision`, e na origem `profile` o ARTEFATO que sai do
+        ar.
+
+        **O artefato e exigido no perfil e recusado nas outras origens.** No
+        perfil, "remover" sem dizer o que deixaria a escolha para o servidor, e
+        a escolha e de quem modera. Nas outras o alvo ja e um conteudo so.
+
+        **Nao ha campo de conta aqui**, pela mesma razao de
+        `AdminModerationDecision`: a fila nao tem acao sobre a pessoa.
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: O mesmo motivo de `AdminModerationDecision.reason`, com o mesmo par 3 a 500.
+        artifact: { $ref: '#/components/schemas/ModerationProfileArtifact' }
+
+    ModerationProfileArtifact:
+      type: string
+      enum: [display_name, handle, photo]
+      description: |
+        **O artefato do perfil que sai do ar**, um de cada vez. E o que
+        `reportUserProfile` promete desde 18/10/2026: "remove o artefato
+        ofensivo, um de cada vez, com motivo obrigatorio, nunca a conta". O
+        produto nao tem suspensao de conta, e nenhum valor aqui a inventa.
+
+        - `display_name`: o nome de exibicao vira nulo, o estado que o app ja
+          trata como campo pendente do perfil;
+        - `handle`: o apelido vira `reservado` (o mesmo passo da troca de
+          apelido: o nome nao volta ao pool) e o perfil publico desliga, porque
+          perfil publico exige apelido. A pessoa escolhe outro apelido pelo app;
+        - `photo`: a foto do perfil sai do ar pelo caminho da origem `photo`.
 
     AdminDirectorySuggestion:
       type: object
@@ -26678,7 +27131,8 @@ components:
         contas em exclusao, so com o apelido.
 
         Tambem **nao traz o codigo da plaquinha**, que e credencial ao portador
-        (ADR-0004).
+        (ADR-0004). Desde 19/12/2026 o painel o obtem, pedido a pedido, por
+        `discloseAdminCollarTagUrl`, e nunca por esta projecao.
       required: [ref, pet, delivery_address, status, requested_at]
       additionalProperties: false
       properties:
@@ -26802,6 +27256,31 @@ components:
             Correios nem ninguem: seria custo recorrente, e a decisao e do
             cliente.
 
+    AdminCollarTagUrlDisclosure:
+      type: object
+      description: |
+        O endereco para gravar no chip NFC da plaquinha (decisao do cliente,
+        19/12/2026). E credencial ao portador (ADR-0004): quem tem este
+        endereco abre a pagina do pet em modo achado. Sai so por
+        `discloseAdminCollarTagUrl`, com trilha e `no-store`, e nunca na
+        listagem.
+      required: [url, code_suffix]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+          description: |
+            `{TAG_BASE_URL}/t/{codigo}`, o mesmo endereco que a emissao devolve
+            ao tutor. O host sai da configuracao do ambiente.
+        code_suffix:
+          type: string
+          minLength: 4
+          maxLength: 4
+          description: |
+            Os quatro ultimos caracteres do codigo: o que o tutor ve no app
+            para saber qual plaquinha e qual (`PetTag.code_suffix`).
+
     AdminCollarTagRequestPage:
       type: object
       required: [items, page, limit, total]
@@ -26812,6 +27291,167 @@ components:
         page: { type: integer }
         limit: { type: integer }
         total: { type: integer }
+
+    # ------------------------------------------------------------------
+    # Perdidos e achados no painel (cliente, 19/12/2026)
+    # ------------------------------------------------------------------
+
+    AdminLostAndFoundState:
+      type: string
+      enum: [open, closed]
+      description: |
+        O recorte das duas listas do painel. No caso de perdido, `closed` e
+        qualquer `closed_*`; no aviso de achado, `open` inclui `matched`.
+
+    AdminLostAndFoundPet:
+      type: object
+      required: [name, species]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        species: { $ref: '#/components/schemas/Species' }
+
+    AdminLostCase:
+      type: object
+      description: |
+        O caso de pet perdido como a equipe o le. **Sem contato e sem
+        coordenada**: o tutor sai pelo apelido publico, e o lugar pelo
+        rotulo de bairro e cidade.
+      required:
+        - id
+        - status
+        - pet
+        - owner_handle
+        - area_label
+        - has_location
+        - description
+        - share_to_public_list
+        - last_seen_at
+        - opened_at
+        - closed_at
+        - reopen_deadline
+        - resolution
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [open, closed_reunited, closed_not_found, closed_false_alarm]
+        pet: { $ref: '#/components/schemas/AdminLostAndFoundPet' }
+        owner_handle:
+          type: string
+          nullable: true
+          description: O apelido (`@`) do tutor. Nulo quando a conta ainda nao escolheu um.
+        area_label: { type: string, nullable: true }
+        has_location: { type: boolean }
+        description: { type: string, nullable: true }
+        share_to_public_list: { type: boolean }
+        last_seen_at: { type: string, format: date-time }
+        opened_at: { type: string, format: date-time }
+        closed_at: { type: string, format: date-time, nullable: true }
+        reopen_deadline: { type: string, format: date-time, nullable: true }
+        resolution: { $ref: '#/components/schemas/LostCaseClosure' }
+
+    AdminLostCasePage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminLostCase' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    AdminLostCaseClosureInput:
+      type: object
+      description: |
+        O encerramento pela equipe. O motivo e obrigatorio e vai SO para a
+        trilha: o tutor le a frase fixa de `closure_note`, e nao o motivo.
+      required: [reason]
+      additionalProperties: false
+      properties:
+        outcome:
+          type: string
+          enum: [false_alarm, not_found, reunited]
+          default: false_alarm
+          description: Os mesmos tres desfechos do tutor. Ausente, `false_alarm`.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    AdminFoundReport:
+      type: object
+      description: |
+        O aviso de achado como a equipe o le. **Nada do achador**: nem nome,
+        nem e-mail, nem o recado, nem a foto; e nenhuma coordenada.
+      required:
+        - id
+        - origin
+        - status
+        - pet
+        - species
+        - size
+        - area_label
+        - has_location
+        - has_photo
+        - reporter_handle
+        - owner_handle
+        - found_at
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        origin: { type: string, enum: [tag_scan, stray_report] }
+        status: { type: string, enum: [open, matched, closed] }
+        pet:
+          allOf:
+            - $ref: '#/components/schemas/AdminLostAndFoundPet'
+          nullable: true
+          description: O pet da plaquinha lida. Nulo no achado avulso.
+        species:
+          type: string
+          enum: [dog, cat, other]
+          nullable: true
+          description: O que quem achou declarou. Nulo no aviso da plaquinha.
+        size:
+          type: string
+          enum: [P, M, G, GG]
+          nullable: true
+        area_label: { type: string, nullable: true }
+        has_location: { type: boolean }
+        has_photo: { type: boolean }
+        reporter_handle:
+          type: string
+          nullable: true
+          description: O apelido de quem registrou. Nulo no achador sem conta ou sem apelido.
+        owner_handle:
+          type: string
+          nullable: true
+          description: O apelido do tutor do pet da plaquinha. Nulo no achado avulso.
+        found_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+
+    AdminFoundReportPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminFoundReport' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    AdminFoundReportClosureInput:
+      type: object
+      description: O encerramento pela equipe. O motivo vai so para a trilha.
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
 
     # ------------------------------------------------------------------
     # Ajuda: a fila das duvidas, lida pelo painel (29/10/2026)

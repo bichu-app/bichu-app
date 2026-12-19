@@ -168,6 +168,39 @@ function aGravar(autor: UserId, logoUploadId: string | null): SugestaoAGravar {
   };
 }
 
+/**
+ * **O WORKER DA PILHA PODE CHEGAR PRIMEIRO.** A escrita comita a imagem
+ * `processing` e o trabalho `media.process_catalog_image` juntos, e na esteira o
+ * `worker` esta de pe sobre o MESMO banco: ele pega o trabalho, nao acha o
+ * original (este arquivo nunca envia bytes) e marca a imagem `rejected`. Lido
+ * depois do commit, `processing` dependia de quem chegava primeiro (o mesmo
+ * defeito que reprovou `escrita-administrativa-da-rede` na esteira de 19/12).
+ *
+ * O que o produto garante, e o que este caso afirma: a imagem NASCE
+ * `processing`, e so sai dali pelo worker. Entao `processing`, ou `rejected` com
+ * o trabalho ja tomado (`attempts > 0`). `ready` reprova sempre. A imagem e lida
+ * ANTES do trabalho: `attempts` so cresce, e a recusa do worker vem depois de
+ * ele tomar o trabalho, entao uma recusa vista aqui ja tem `attempts > 0` quando
+ * o trabalho e lido.
+ */
+async function exigirNascidaProcessando(imagemId: string): Promise<void> {
+  const imagem = await sql<{ status: string }>`
+    select status from catalog_images where id = ${imagemId}::uuid
+  `.execute(banco.db);
+  const status = imagem.rows[0]?.status;
+  if (status === 'processing') return;
+  const trabalho = await sql<{ attempts: number }>`
+    select attempts from jobs
+     where kind = ${TRABALHO_DE_IMAGEM_DE_CATALOGO}
+       and payload->>'catalog_image_id' = ${imagemId}
+  `.execute(banco.db);
+  assert.equal(status, 'rejected', `a imagem ${imagemId} nao nasceu \`processing\`: esta \`${String(status)}\``);
+  assert.ok(
+    (trabalho.rows[0]?.attempts ?? 0) > 0,
+    `a imagem ${imagemId} esta \`rejected\` sem que o worker tenha tomado o trabalho`,
+  );
+}
+
 /** A linha gravada, lida pelo `ref` -- que é o que o recibo devolve. */
 async function linhaDoRef(ref: string) {
   const r = await sql<{
@@ -230,8 +263,8 @@ void describe('o logotipo da indicação, contra Postgres', () => {
     // argumentos.
     assert.equal(linha?.entity_kind, 'organization');
 
-    const imagem = await sql<{ purpose: string; status: string }>`
-      select purpose, status from catalog_images where id = ${linha?.logo_image_id}::uuid
+    const imagem = await sql<{ purpose: string }>`
+      select purpose from catalog_images where id = ${linha?.logo_image_id}::uuid
     `.execute(banco.db);
     assert.equal(
       imagem.rows[0]?.purpose,
@@ -239,8 +272,9 @@ void describe('o logotipo da indicação, contra Postgres', () => {
       'a imagem precisa nascer com o propósito da indicação, e não com o do painel',
     );
     // `processing`, e não `ready`: quem a torna servível é o worker, e a leitura
-    // pública filtra por `ready`. Nascer `ready` publicaria bytes com EXIF.
-    assert.equal(imagem.rows[0]?.status, 'processing');
+    // pública filtra por `ready`. Nascer `ready` publicaria bytes com EXIF. Sem
+    // depender de o worker da pilha não ter chegado: ver `exigirNascidaProcessando`.
+    await exigirNascidaProcessando(linha.logo_image_id);
 
     const envioLido = await sql<{ confirmed_at: Date | null }>`
       select confirmed_at from catalog_upload_intents where id = ${envio}::uuid

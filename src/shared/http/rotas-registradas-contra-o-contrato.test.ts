@@ -50,6 +50,8 @@ import * as plaquinhasAdministrativas from '../../modules/tags/adapters/http/adm
 import * as enderecoGuardado from '../../modules/tags/adapters/http/endereco-guardado-routes.js';
 import * as enderecoDoPet from '../../modules/tags/adapters/http/endereco-do-pet-routes.js';
 import * as moderacaoAdministrativa from '../../modules/moderation/adapters/http/admin-moderation-routes.js';
+import * as perdidosNoPainel from '../../modules/lostfound/adapters/http/admin-lost-case-routes.js';
+import * as achadosNoPainel from '../../modules/found/adapters/http/admin-found-report-routes.js';
 import * as caixaDeNotificacoes from '../../modules/notifications/adapters/http/caixa-de-notificacoes-routes.js';
 import * as contadoresDeSecao from '../../modules/sections/adapters/http/section-counter-routes.js';
 import * as ajuda from '../../modules/support/adapters/http/help-request-routes.js';
@@ -104,6 +106,8 @@ const MODULOS: readonly Record<string, unknown>[] = [
   enderecoGuardado,
   enderecoDoPet,
   moderacaoAdministrativa,
+  perdidosNoPainel,
+  achadosNoPainel,
   seguranca,
   saude,
   caixaDeNotificacoes,

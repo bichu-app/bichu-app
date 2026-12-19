@@ -19,6 +19,11 @@ sobre tamanho, entropia e armazenamento do resumo; todo o resto da secao
 "Decisao" (CSPRNG puro, ausencia de estrutura, alfabeto, ciclo de vida, 410,
 tetos) continua valendo sem alteracao.
 
+**Emenda de 19/12/2026 (decisão do cliente):** o painel passa a entregar o
+código, pedido a pedido, para gravar o chip NFC da plaquinha. É a terceira
+superfície que revela o código, e a primeira fora do tutor. As regras estão na
+seção 15, no fim deste documento.
+
 ## Contexto
 
 **Este é o ponto irreversível do produto.** Tudo o mais neste projeto se corrige
@@ -1037,3 +1042,65 @@ disparar.
 **O que continua verdadeiro sem nenhuma dependência:** a seção 3 (o ataque
 offline e a exigência do HMAC) não toca em limite de chamada. A condição
 inseparável da aprovação continua exatamente como está.
+
+---
+
+## 15. Emenda de 19/12/2026: o painel revela o endereço para gravar a plaquinha
+
+**Status desta emenda:** decisão do cliente em 19/12/2026, nas palavras do
+pedido: o painel passa a entregar o código para gravar a plaquinha.
+
+### O que mudou antes, e por que esta emenda existe
+
+Em 16/12/2026 a plaquinha virou NFC pura: sai o QR do achador e sai o código
+digitado. O chip guarda o endereço `{TAG_BASE_URL}/t/{código}`, e o sistema
+operacional de quem aproxima o celular o abre no navegador. Quem despacha a
+plaquinha precisa, portanto, GRAVAR esse endereço no chip, e até aqui o painel
+não tinha como saber o código: ele saía em duas superfícies, as duas do tutor (a
+resposta de `issuePetTag` e a imagem de `getPetTagQrImage`). A listagem da fila
+de pedidos dizia, em texto, que uma terceira superfície no painel era decisão
+que o cliente ainda não tomara. Ele tomou.
+
+### A decisão, e as regras que vêm com ela
+
+O código continua sendo credencial ao portador (seção "Contexto"). Abrir uma
+superfície nova não muda isso; muda quem pode ler, e por isso a superfície nasce
+com o mínimo de exposição:
+
+1. **Uma ação explícita por pedido, e nunca a listagem.** A operação é
+   `discloseAdminCollarTagUrl` (`POST /admin/tag-requests/{ref}/tag-url-disclosure`).
+   `AdminCollarTagRequest`, a projeção da fila, continua sem o código.
+2. **`POST` com `adminCsrf`, e não `GET`.** A chamada grava trilha, e um `GET`
+   seria pré-carregado, guardado em histórico e disparável por link de outra
+   origem.
+3. **Só papel `admin`** (`x-admin-roles`).
+4. **Só no momento de gravar:** pedido `fulfilled` com entrega `requested`, isto
+   é, aceito e ainda não despachado. Os outros estados respondem `400`
+   (`request_not_ready_for_engraving`).
+5. **A tag é a ativa mais recente do pet, emitida pelo tutor.** O painel não
+   emite código: emitir continua sendo do tutor, pelo motivo de sempre (código é
+   irreversível). Tag revogada não tem cifrado e não sai; pet sem tag ativa
+   responde `400` (`no_active_tag`).
+6. **Só enquanto o pet é de quem pediu.** O dono do pet e o autor do pedido
+   estão na mesma cláusula `WHERE`: pet transferido depois do pedido não entrega
+   as tags do tutor novo ao endereço do antigo.
+7. **Teto próprio de 30 por hora por conta**, fora do balde `admin_write`, com
+   `x-effects: [reveals_credential]`.
+8. **`Cache-Control: no-store`** na resposta.
+9. **A trilha grava QUEM revelou, QUANDO, para QUAL pedido e QUAL tag**
+   (`admin.collar_tag_request.tag_url_disclosed`, com o `id` interno e o `ref`
+   do pedido, o `tag_id` e o estado do pedido em `before`), na mesma transação da
+   resposta: sem linha gravada, o código não sai (D49). **O código não entra na
+   trilha nem em log, nem inteiro nem em parte**, e o endereço de entrega também
+   não.
+10. **Sem QR.** A resposta é o endereço em texto, para colar no aplicativo de
+    gravação, e os quatro últimos caracteres que o tutor vê no app para saber
+    qual plaquinha é qual. O host sai de `TAG_BASE_URL`, na configuração do
+    ambiente.
+
+### O que não muda
+
+Tamanho, alfabeto, HMAC do índice, cifrado para reimpressão, ciclo de vida, 410
+para tag revogada e os tetos da emissão continuam exatamente como estão. Nenhuma
+coluna nova, nenhuma migração.
+

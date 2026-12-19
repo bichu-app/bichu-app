@@ -625,6 +625,7 @@ void describe('a lista e a fila do painel enxergam a conversa de conexão', () =
       [id],
     );
     assert.equal(fila.rows.length, 1, 'a denúncia sumiu da fila: a junção com `pets` voltou a ser interna');
-    assert.equal(fila.rows[0]?.target_subject, 'Conversa entre conexoes');
+    // Com acento desde a 20261220000101 (item 7 da revisao de 19/12/2026).
+    assert.equal(fila.rows[0]?.target_subject, 'Conversa entre conexões');
   });
 });

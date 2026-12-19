@@ -1,16 +1,19 @@
 /**
  * A tela da fila de moderacao, montada com as rotas de verdade, com as tres
- * origens que o app passou a enviar (perfil, foto e publicacao).
+ * origens da comunidade (perfil, foto e publicacao), que o painel passou a
+ * DECIDIR em 19/12/2026 (decisao do cliente, itens 3 e 4).
  *
  * | mexa em | reprova |
  * |---|---|
- * | mostrar Remover/Descartar em toda origem | `perfil, foto e publicacao nao oferecem decisao` |
- * | tirar `eDecidivel` da linha | `perfil, foto e publicacao nao oferecem decisao` |
- * | esconder os botoes tambem da avaliacao | `a avaliacao continua com as duas acoes` |
+ * | voltar a esconder Remover/Descartar de alguma origem | `as cinco origens oferecem as duas acoes` |
+ * | tirar a foto da linha | `quem modera ve a foto` |
+ * | mandar a remocao do perfil sem artefato | `o perfil pede o artefato` |
+ * | mandar `artifact` fora do perfil | `a foto e removida sem artefato` |
+ * | nao codificar a barra da chave da foto | `a foto e removida sem artefato` |
  * | tirar um motivo de `MOTIVOS` | `o motivo sai em portugues` |
- * | citar o `content` da foto | `a chave da foto nao aparece` |
  */
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +38,7 @@ function denuncia(extra: Partial<Item> = {}): Item {
     repeat_total: 1,
     first_reported_at: '2026-12-18T12:00:00.000Z',
     last_reported_at: '2026-12-18T12:00:00.000Z',
+    photo_url: null,
     content_removed: false,
     resolution: null,
     resolution_reason: null,
@@ -54,30 +58,35 @@ function montar(rotas: Record<string, Rota | Resposta>) {
     { initialEntries: ['/moderacao'] },
   );
   render(<RouterProvider router={router} />);
-  return { servidor };
+  return { servidor, usuario: userEvent.setup() };
 }
+
+const URL_DA_FOTO = 'https://midia.exemplo.invalid/user-photo/card/abc123.webp';
+const URL_DA_FOTO_DO_PERFIL = 'https://midia.exemplo.invalid/user-photo/card/perfil1.webp';
 
 const PERFIL = denuncia({
   origin: 'profile',
-  target_ref: 'perfil-ref-1',
+  target_ref: 'perfil-ref-0000000000001',
   subject: 'Marina',
-  content: 'Marina',
+  content: 'Marina · @marina-pet',
   rating: null,
   reason: 'pet_ransom_scam',
   reasons: ['pet_ransom_scam'],
+  photo_url: URL_DA_FOTO_DO_PERFIL,
 });
 const FOTO = denuncia({
   origin: 'photo',
-  target_ref: 'img/abc123',
+  target_ref: 'user-photo/card/abc123.webp',
   subject: 'Joana',
-  content: 'img/abc123',
+  content: 'user-photo/card/abc123.webp',
   rating: null,
   reason: 'i_am_in_it',
   reasons: ['i_am_in_it'],
+  photo_url: URL_DA_FOTO,
 });
 const PUBLICACAO = denuncia({
   origin: 'publication',
-  target_ref: 'pub-ref-1',
+  target_ref: 'pub-ref-00000000000000001',
   subject: 'Carlos',
   content: 'vendo filhotes',
   rating: null,
@@ -90,35 +99,112 @@ async function linhas(): Promise<HTMLElement[]> {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-cy="linha-da-denuncia"]'));
 }
 
-describe('`Moderação` com as denúncias de perfil, foto e publicação', () => {
-  it('perfil, foto e publicacao nao oferecem decisao, e a tela diz por que', async () => {
+describe('`Moderação` decide perfil, foto e publicação', () => {
+  it('as cinco origens oferecem as duas acoes', async () => {
     montar({
       'GET /admin/moderation/reports': json(
         200,
         paginaDaFila([PERFIL, FOTO, PUBLICACAO, denuncia()]),
       ),
     });
-    const [perfil, foto, publicacao] = await linhas();
-    for (const linha of [perfil!, foto!, publicacao!]) {
+    for (const linha of await linhas()) {
       const dentro = within(linha);
-      expect(
-        dentro.queryByRole('button', { name: /Remover conteúdo|Descartar denúncia/ }),
-        'REPROVA: o servidor responde 400 `origin_not_supported` a estas origens, e o ' +
-          'clique terminava em "Esta denúncia já foi decidida".',
-      ).toBeNull();
-      expect(linha.querySelector('[data-cy="sem-decisao-no-painel"]')).not.toBeNull();
+      expect(dentro.getByRole('button', { name: 'Remover conteúdo' })).toBeInTheDocument();
+      expect(dentro.getByRole('button', { name: 'Descartar denúncia' })).toBeInTheDocument();
     }
   });
 
-  it('a avaliacao continua com as duas acoes (contrapeso)', async () => {
-    montar({
-      'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, denuncia()])),
+  it('quem modera ve a foto, e a chave nunca aparece como texto denunciado', async () => {
+    montar({ 'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, FOTO])) });
+    const [perfil, foto] = await linhas();
+    const imagem = within(foto!).getByRole('img', { name: 'Foto denunciada de Joana' });
+    expect(imagem).toHaveAttribute('src', URL_DA_FOTO);
+    expect(foto!.textContent).not.toContain('“user-photo/card/abc123.webp”');
+    expect(within(perfil!).getByRole('img', { name: 'Foto do perfil de Marina' })).toHaveAttribute(
+      'src',
+      URL_DA_FOTO_DO_PERFIL,
+    );
+  });
+
+  it('CONTRAPESO: a publicacao, que nao tem foto, nao ganha imagem', async () => {
+    montar({ 'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, PUBLICACAO])) });
+    const [, publicacao] = await linhas();
+    expect(within(publicacao!).queryByRole('img')).toBeNull();
+  });
+
+  it('o perfil pede o artefato, e manda o escolhido junto com o motivo', async () => {
+    const { servidor, usuario } = montar({
+      'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL])),
+      'POST /admin/moderation/reports/{origin}/{targetRef}/removal': json(200, {
+        ...PERFIL,
+        content_removed: true,
+        resolution: 'content_removed',
+      }),
     });
-    const todas = await linhas();
-    const avaliacao = within(todas[1]!);
-    expect(avaliacao.getByRole('button', { name: 'Remover conteúdo' })).toBeInTheDocument();
-    expect(avaliacao.getByRole('button', { name: 'Descartar denúncia' })).toBeInTheDocument();
-    expect(todas[1]!.querySelector('[data-cy="sem-decisao-no-painel"]')).toBeNull();
+    const [perfil] = await linhas();
+    await usuario.click(within(perfil!).getByRole('button', { name: 'Remover conteúdo' }));
+
+    const dialogo = await screen.findByRole('alertdialog');
+    await usuario.type(within(dialogo).getByLabelText('Motivo da decisão *'), 'Golpe de resgate.');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Remover conteúdo' }));
+    expect(within(dialogo).getByText('Escolha o que sai do ar.')).toBeInTheDocument();
+    expect(
+      servidor.requisicoes.filter((r) => r.metodo === 'POST'),
+      'REPROVA: a remocao do perfil saiu sem artefato, e o servidor responderia 400.',
+    ).toEqual([]);
+
+    await usuario.click(within(dialogo).getByRole('radio', { name: 'Apelido (@)' }));
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Remover conteúdo' }));
+
+    await screen.findByText(/Apelido \(@\) de Marina removido do ar/);
+    const post = servidor.requisicoes.find((r) => r.metodo === 'POST');
+    expect(post?.caminho).toBe('/admin/moderation/reports/profile/perfil-ref-0000000000001/removal');
+    expect(post?.corpo).toEqual({ reason: 'Golpe de resgate.', artifact: 'handle' });
+  });
+
+  it('a foto e removida sem artefato, com a barra da chave codificada no caminho', async () => {
+    const { servidor, usuario } = montar({
+      'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, FOTO])),
+      'POST /admin/moderation/reports/{origin}/{targetRef}/removal': json(200, {
+        ...FOTO,
+        content_removed: true,
+        resolution: 'content_removed',
+      }),
+    });
+    const [, foto] = await linhas();
+    await usuario.click(within(foto!).getByRole('button', { name: 'Remover conteúdo' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    expect(within(dialogo).queryByRole('radio')).toBeNull();
+    expect(within(dialogo).getByRole('img', { name: 'Foto denunciada de Joana' })).toBeInTheDocument();
+    await usuario.type(within(dialogo).getByLabelText('Motivo da decisão *'), 'Pessoa na foto sem autorizar.');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Remover conteúdo' }));
+
+    await screen.findByText(/Conteúdo de Joana removido do ar/);
+    const post = servidor.requisicoes.find((r) => r.metodo === 'POST');
+    expect(post?.caminho).toBe(
+      '/admin/moderation/reports/photo/user-photo%2Fcard%2Fabc123.webp/removal',
+    );
+    expect(post?.corpo).toEqual({ reason: 'Pessoa na foto sem autorizar.' });
+  });
+
+  it('descartar a publicacao manda so o motivo, e para a rota de descarte', async () => {
+    const { servidor, usuario } = montar({
+      'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, PUBLICACAO])),
+      'POST /admin/moderation/reports/{origin}/{targetRef}/dismissal': json(200, {
+        ...PUBLICACAO,
+        resolution: 'dismissed',
+      }),
+    });
+    const [, publicacao] = await linhas();
+    await usuario.click(within(publicacao!).getByRole('button', { name: 'Descartar denúncia' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await usuario.type(within(dialogo).getByLabelText('Motivo da decisão *'), 'Anuncio de adocao, sem venda.');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Descartar denúncia' }));
+
+    await screen.findByText(/Denúncia sobre Carlos descartada/);
+    const post = servidor.requisicoes.find((r) => r.metodo === 'POST');
+    expect(post?.caminho).toBe('/admin/moderation/reports/publication/pub-ref-00000000000000001/dismissal');
+    expect(post?.corpo).toEqual({ reason: 'Anuncio de adocao, sem venda.' });
   });
 
   it('o motivo sai em portugues, e nao como o codigo do banco', async () => {
@@ -132,12 +218,5 @@ describe('`Moderação` com as denúncias de perfil, foto e publicação', () =>
     }
     expect(screen.getByText('Golpe ou cobrança para devolver um pet')).toBeInTheDocument();
     expect(screen.getByText('Golpe, cobrança ou venda de animal')).toBeInTheDocument();
-  });
-
-  it('a chave da foto nao aparece como texto denunciado', async () => {
-    montar({ 'GET /admin/moderation/reports': json(200, paginaDaFila([PERFIL, FOTO])) });
-    const [, foto] = await linhas();
-    expect(foto!.textContent).not.toContain('“img/abc123”');
-    expect(foto!.textContent).toContain('O painel ainda não mostra a foto denunciada');
   });
 });

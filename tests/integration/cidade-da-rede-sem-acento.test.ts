@@ -22,7 +22,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pg from 'pg';
@@ -50,13 +50,15 @@ import { registroDeImagemDeCatalogo } from '../../src/modules/media/adapters/per
 import { criarDiretorioAdministrativoRepository } from '../../src/modules/professionals/adapters/persistence/kysely-diretorio-administrativo.js';
 import { DiretorioAdministrativo } from '../../src/modules/professionals/application/diretorio-administrativo.js';
 import type { AbsoluteUrl, AdminAccountId, Instant, UserId } from '../../src/shared/types/brands.js';
+import { sufixoDeTeste } from '../../src/shared/texto/sufixo-de-teste.js';
 
 const CONEXAO = process.env['DATABASE_URL'] ?? process.env['TEST_DATABASE_URL'];
 const MIGRACAO = 'migrations/20261218000071_lugar-em-nfc.sql';
 
 /** Prefixo proprio: a limpeza apaga so o que este arquivo criou. */
 const PREFIXO = 'isca-cidade-';
-const SUFIXO = randomBytes(4).toString('hex');
+/** Sem digito: o titulo passa pelo detector de D59 (`src/shared/texto/sufixo-de-teste.ts`). */
+const SUFIXO = sufixoDeTeste();
 /** O titulo unico desta execucao: `q` estreita a agenda ao que e daqui. */
 const TITULO = `Isca cidade sem acento ${SUFIXO}`;
 

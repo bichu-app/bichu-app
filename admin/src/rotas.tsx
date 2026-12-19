@@ -7,6 +7,7 @@ import { rotasDaRede } from './rede/rotas.tsx';
 import { rotasDoDiretorio } from './diretorio/rotas.tsx';
 import { rotasDasPlaquinhas } from './plaquinhas/rotas.tsx';
 import { rotasDaModeracao } from './moderacao/rotas.tsx';
+import { rotasDosPerdidos } from './perdidos/rotas.tsx';
 import { rotasDaAjuda } from './ajuda/rotas.tsx';
 import { rotasDosRecados } from './recados/rotas.tsx';
 import { rotasDasContas } from './contas/rotas.tsx';
@@ -35,6 +36,7 @@ export function criarRotas(opcoes: OpcoesDasRotas = {}): RouteObject[] {
         ...rotasDoDiretorio,
         ...rotasDasPlaquinhas,
         ...rotasDaModeracao,
+        ...rotasDosPerdidos,
         ...rotasDaAjuda,
         ...rotasDosRecados,
         ...rotasDasContas,

@@ -36,6 +36,7 @@ import { createDb, type Db } from '../../src/shared/db/pool.js';
 import { criarIdGenerator } from '../../src/shared/id/uuidv7.js';
 import type { AdminAccountId, Instant } from '../../src/shared/types/brands.js';
 import type { Clock } from '../../src/shared/time/clock.js';
+import { sufixoDeTeste } from '../../src/shared/texto/sufixo-de-teste.js';
 import { AppError } from '../../src/shared/http/errors.js';
 import {
   criarContagemNaTrilha,
@@ -67,8 +68,9 @@ const contas: string[] = [];
 const contasDoPainel: string[] = [];
 const slugs: string[] = [];
 
+/** Sem digito: o titulo passa pelo detector de D59 (`src/shared/texto/sufixo-de-teste.ts`). */
 function sufixo(): string {
-  return randomUUID().slice(0, 8);
+  return sufixoDeTeste();
 }
 
 function rede(trilha: TrilhaTransacional): RedeAdministrativa {
@@ -680,17 +682,31 @@ void describe('a escrita administrativa da Rede, contra Postgres', () => {
 void describe('a galeria do encontro e a conta do administrador', () => {
   void it('galeria em network_event_images; a leitura publica so mostra imagem pronta, e a capa e a posicao 0', async () => {
     const upload = await envio('network_event', autor.adminAccountId);
-    const criado = await criar({ images: [{ upload_id: upload, alt_text: 'Caes correndo no gramado' }] });
+    // O ESTADO `processing` E LIDO NO RASCUNHO, e nao na publicacao. A criacao
+    // comita a imagem e o trabalho `media.process_catalog_image` juntos; na
+    // esteira o `worker` da pilha esta de pe sobre o MESMO banco, pega o
+    // trabalho entre a criacao e a publicacao, nao acha o original (este caso
+    // nunca envia bytes) e marca a imagem `rejected` (`imagem_ilegivel`). Lido
+    // na publicacao, o estado dependia de quem chegava primeiro (esteira de
+    // 19/12: `rejected` no lugar de `processing`). Lido no rascunho, ele sai de
+    // dentro da propria transacao da criacao, antes de o trabalho existir para
+    // alguem.
+    const rascunho = await criarRascunho({ images: [{ upload_id: upload, alt_text: 'Caes correndo no gramado' }] });
+    assert.equal(rascunho.recurso.images[0]?.status, 'processing');
+    const criado = await r.publicarEncontro(autor, rascunho.recurso.slug, rascunho.etag);
     const id = await idDoEncontro(criado.recurso.slug);
     const galeria = await banco.db.selectFrom('network_event_images').selectAll().where('event_id', '=', id).execute();
     assert.equal(galeria.length, 1);
-    assert.equal(criado.recurso.images[0]?.status, 'processing');
 
+    // `processing` ou, se o worker ja passou, `rejected`: nenhum dos dois sai.
     const publica = criarNetworkRepository(banco.db, ids, (c) => `https://midia.exemplo.invalid/${c}`);
-    assert.deepEqual((await publica.buscarEncontro(criado.recurso.slug))?.imagens, [], 'imagem em processamento saiu');
+    assert.deepEqual((await publica.buscarEncontro(criado.recurso.slug))?.imagens, [], 'imagem que nao esta pronta saiu');
 
+    // `rejection_reason = null` junto: se o worker recusou antes, `ready` com
+    // motivo de recusa seria uma linha que o produto nunca grava. Depois deste
+    // `UPDATE` o worker nao a toca mais: ele so escreve sobre `processing`.
     const imagemId = galeria[0]?.image_id ?? '';
-    await sql`update catalog_images set status = 'ready', public_key = 'card/capa-1.webp' where id = ${imagemId}::uuid`.execute(banco.db);
+    await sql`update catalog_images set status = 'ready', public_key = 'card/capa-1.webp', rejection_reason = null where id = ${imagemId}::uuid`.execute(banco.db);
     const pronta = await publica.buscarEncontro(criado.recurso.slug);
     // AS TRES DERIVADAS, E AS DUAS NOVAS SAO NULAS AQUI DE PROPOSITO.
     //

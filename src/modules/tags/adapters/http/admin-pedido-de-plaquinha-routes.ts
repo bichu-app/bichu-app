@@ -13,6 +13,7 @@ import type {
 } from '../../ports/pedido-de-plaquinha.js';
 import { comoDeliveryAddress } from './endereco-de-entrega-no-contrato.js';
 import type { FilaDePlaquinhasAdministrativa } from '../../application/pedido-de-plaquinha-service.js';
+import type { EnderecoParaGravarAPlaquinha } from '../../application/endereco-para-gravar-a-plaquinha.js';
 
 const BALDE_DE_ESCRITA = {
   bucket: 'admin_write',
@@ -77,8 +78,31 @@ export const rotaDeAtualizarEntregaDaPlaquinha = defineRoute({
   rateLimit: [BALDE_DE_ESCRITA],
 });
 
+/**
+ * **O ENDERECO PARA GRAVAR O CHIP DA PLAQUINHA** (decisao do cliente, 19/12/2026).
+ *
+ * `reveals_credential`: a resposta traz o codigo, credencial ao portador
+ * (ADR-0004). Por isso `POST` com `adminCsrf` e trilha, e um teto PROPRIO de 30 por
+ * hora por conta, fora do balde `admin_write`: dividir o balde com as escritas
+ * comuns deixaria uma sessao roubada revelar 120 codigos em dez minutos.
+ */
+export const rotaDeRevelarEnderecoParaGravar = defineRoute({
+  operationId: 'discloseAdminCollarTagUrl',
+  method: 'post',
+  path: '/admin/tag-requests/:requestRef/tag-url-disclosure',
+  effects: ['reveals_credential'],
+  adminRoles: ADMIN,
+  audit: {
+    action: 'admin.collar_tag_request.tag_url_disclosed',
+    resourceKind: 'collar_tag_request',
+  },
+  rateLimit: [{ dimension: ['account'], limit: 30, window: '1h', onExceed: 'deny_429' }],
+});
+
 export interface DependenciasDaFilaDePlaquinhas {
   readonly fila: FilaDePlaquinhasAdministrativa;
+  /** A revelacao do endereco para gravar, pedido a pedido. */
+  readonly gravacao: EnderecoParaGravarAPlaquinha;
   /** De onde sai o schema do corpo da atualizacao de entrega. */
   readonly contrato: Contrato;
 }
@@ -140,7 +164,7 @@ export function registrarRotasDaFilaDePlaquinhas(
   app: RegistradorDeRotas,
   deps: DependenciasDaFilaDePlaquinhas,
 ): void {
-  const { fila, contrato } = deps;
+  const { fila, contrato, gravacao } = deps;
   const resolvedores = { account: contaDoTeto };
 
   registrarRota(
@@ -188,6 +212,23 @@ export function registrarRotasDaFilaDePlaquinhas(
         corpo.tracking_code,
       );
       return reply.send(comoAdminCollarTagRequest(atualizado));
+    },
+  );
+
+  registrarRota(
+    app,
+    rotaDeRevelarEnderecoParaGravar,
+    { resolvedores },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const endereco = await gravacao.revelar(
+        rotaDeRevelarEnderecoParaGravar.audit,
+        atorAdministrativoDe(request),
+        parametro(request, 'requestRef'),
+      );
+      // A superficie inteira ja responde `no-store`; aqui ele e dito de novo porque a
+      // resposta e uma credencial, e o teste desta rota o cobra pela propria rota.
+      void reply.header('Cache-Control', 'no-store');
+      return reply.send({ url: endereco.url, code_suffix: endereco.sufixo });
     },
   );
 
