@@ -167,7 +167,8 @@ export function construtorDaLinhaDoTempo(
     )
     .select(
       sql<string>`(SELECT count(*) FROM publication_comments pc
-                    WHERE pc.publication_id = p.id AND pc.deleted_at IS NULL)`.as('comment_count'),
+                    WHERE pc.publication_id = p.id AND pc.deleted_at IS NULL
+                      AND conta_habilitada(pc.author_user_id))`.as('comment_count'),
     )
     .select(
       sql<boolean>`EXISTS (SELECT 1 FROM publication_likes pl
@@ -255,6 +256,9 @@ export function construtorDosComentarios(
     .select(sql<boolean>`k.author_user_id = ${quemOlha}::uuid`.as('minha'))
     .where('k.publication_id', '=', publicacaoId)
     .where('k.deleted_at', 'is', null)
+    // Comentario de conta excluida some, como a publicacao dela some na linha do
+    // tempo (`audienciaDaPublicacao`): sem isto o nome e o apelido continuavam na folha.
+    .where(sql<boolean>`conta_habilitada(k.author_user_id)`)
     .where(sql<boolean>`NOT bloqueio_entre(k.author_user_id, ${quemOlha}::uuid)`)
     .orderBy('k.created_at', 'asc')
     .orderBy('k.public_ref', 'asc')
@@ -496,6 +500,7 @@ async function contarComentarios(executor: DbExecutor, publicacaoId: string): Pr
       FROM publication_comments pc
      WHERE pc.publication_id = ${publicacaoId}::uuid
        AND pc.deleted_at IS NULL
+       AND conta_habilitada(pc.author_user_id)
   `.execute(executor);
   return Number(rows[0]?.total ?? '0');
 }

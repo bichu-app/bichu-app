@@ -39,9 +39,12 @@ import {
 import { TRABALHO_DE_HIGIENE_DA_FOTO_DO_ACHADO } from '../modules/media/ports/fotos-do-achado.js';
 import { TRABALHO_DE_IMAGEM_DE_CATALOGO } from '../modules/media/ports/imagem-de-catalogo.js';
 import { varrerEnviosVencidos } from '../modules/media/application/varrer-envios-vencidos.js';
-import { expurgarContasExcluidas } from '../modules/identity/application/expurgar-contas-excluidas.js';
-import { criarApagadorDeObjetosDaConta } from '../modules/media/application/apagar-objetos-da-conta.js';
-import { criarIdentityRepository } from '../modules/identity/adapters/persistence/kysely-identity-repository.js';
+import {
+  expurgarContasExcluidas,
+  type ModoDoExpurgo,
+} from '../modules/identity/application/expurgar-contas-excluidas.js';
+import { criarExpurgoDeConta } from '../modules/identity/adapters/persistence/kysely-expurgo-de-conta.js';
+import { comoObjectKey } from '../modules/media/domain/chave-de-objeto.js';
 import { criarLocalizacaoDeReferenciaRepository } from '../modules/identity/adapters/persistence/kysely-localizacao-de-referencia.js';
 import {
   expurgarContatosDoSiteVencidos,
@@ -482,7 +485,6 @@ export async function main(): Promise<void> {
     }
   };
 
-  const contas = criarIdentityRepository(banco.db, ids);
   const trilhaDoExpurgo = criarTrilhaDeAuditoria({
     db: banco.db,
     ids,
@@ -495,17 +497,29 @@ export async function main(): Promise<void> {
     },
   });
 
-  const apagarObjetosDaConta = criarApagadorDeObjetosDaConta({
-    repositorio: dependenciasDaFoto.repositorio,
-    armazenamento: dependenciasDaFoto.armazenamento,
-  });
+  // O expurgo de conta em 30 dias (decisao do cliente de 28/11/2026) apaga dado
+  // de verdade. Ele nasce em SIMULACAO: so conta e registra o que faria. Apaga
+  // so com `ACCOUNT_PURGE_ENABLED=true`, e ligar e decisao do cliente depois de
+  // ler a simulacao em producao. Qualquer outro valor fica em simulacao.
+  const modoDoExpurgo: ModoDoExpurgo =
+    optionalEnv('ACCOUNT_PURGE_ENABLED') === 'true' ? 'ligado' : 'simulacao';
+  console.info(JSON.stringify({ evento: 'privacy.account_purge_mode', modo: modoDoExpurgo }));
+
+  const expurgoDeConta = criarExpurgoDeConta(banco.db);
 
   const rodarExpurgoDeContas = async (): Promise<void> => {
     const r = await expurgarContasExcluidas({
-      repositorio: contas,
+      modo: modoDoExpurgo,
+      expurgo: expurgoDeConta,
+      apagarObjeto: (objeto) =>
+        dependenciasDaFoto.armazenamento.delete(objeto.classe, comoObjectKey(objeto.chave)),
       trilha: trilhaDoExpurgo,
       clock: systemClock,
-      apagarObjetosDaConta,
+      registrarFalha: (conta, erro) => {
+        console.error(
+          JSON.stringify({ evento: 'privacy.account_purge_failed', conta, erro: String(erro) }),
+        );
+      },
     });
     if (r.examinadas > 0 || r.falhas > 0) {
       console.info(JSON.stringify({ evento: 'privacy.account_purge', ...r }));

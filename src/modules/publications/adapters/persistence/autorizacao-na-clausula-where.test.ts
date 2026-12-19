@@ -674,7 +674,7 @@ void describe('CURTIR E COMENTAR -- o recorte e UM, e a contagem sai das LINHAS'
     assert.match(sql, /\(select count\(\*\) from publication_likes pl\s+where pl\.publication_id = p\.id\)/i);
     assert.match(
       sql,
-      /\(select count\(\*\) from publication_comments pc\s+where pc\.publication_id = p\.id and pc\.deleted_at is null\)/i,
+      /\(select count\(\*\) from publication_comments pc\s+where pc\.publication_id = p\.id and pc\.deleted_at is null\s+and conta_habilitada\(pc\.author_user_id\)\)/i,
       'a contagem de comentarios deixou de filtrar os apagados, ou virou juncao',
     );
     assert.ok(
@@ -704,6 +704,39 @@ void describe('CURTIR E COMENTAR -- o recorte e UM, e a contagem sai das LINHAS'
       conferirApagados,
       sqlDo('linha').replace('AND pc.deleted_at IS NULL', ''),
       'a conferencia nao enxerga a contagem incluindo comentario apagado',
+    );
+  });
+
+  void it('ISCA -- a contagem de comentarios exclui o comentario de CONTA EXCLUIDA', () => {
+    const conferir = (texto: string): void => {
+      assert.match(
+        texto,
+        /pc\.deleted_at is null\s+and conta_habilitada\(pc\.author_user_id\)/i,
+        'a contagem voltou a contar comentario de conta excluida: o cartao diria 3 e a folha mostraria 2',
+      );
+    };
+    conferir(sqlDo('linha'));
+    aMutacaoTemDeReprovar(
+      conferir,
+      sqlDo('linha').replace('AND conta_habilitada(pc.author_user_id)', ''),
+      'a conferencia nao enxerga a contagem incluindo comentario de conta excluida',
+    );
+  });
+
+  void it('ISCA -- a leitura de comentario esconde o comentario de CONTA EXCLUIDA', () => {
+    const conferir = (texto: string): void => {
+      const clausula = texto.slice(texto.indexOf(' where '));
+      assert.match(
+        clausula,
+        /conta_habilitada\(k\.author_user_id\)/,
+        'o comentario de conta excluida voltou a aparecer, com nome e apelido de quem saiu',
+      );
+    };
+    conferir(sqlDo('comentarios'));
+    aMutacaoTemDeReprovar(
+      conferir,
+      sqlDo('comentarios').replace('conta_habilitada(k.author_user_id)', 'true'),
+      'a conferencia nao enxerga o filtro de conta habilitada removido',
     );
   });
 

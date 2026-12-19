@@ -1724,33 +1724,27 @@ paths:
           on_exceed: deny_429
       summary: Pede a exclusao da conta (LGPD, art. 18)
       description: |
-        **Exclusao logica imediata, e NAO HA EXPURGO POR PRAZO.**
+        **Exclusao logica imediata, e expurgo definitivo em 30 dias quando o
+        expurgo esta LIGADO.**
 
         No `202`, e numa transacao so: as sessoes caem em todos os aparelhos
-        (`account_deleted`), os tokens pendentes sao invalidados, a conta vai a
-        `status = 'deletion_requested'` com `deleted_at` preenchido, e as
-        plaquinhas ativas dos pets dela sao revogadas (`owner_request`, com o
-        texto cifrado do codigo apagado). Um aviso vai para o e-mail da conta.
+        (`account_deleted`), os aparelhos saem do cadastro de push, as chaves
+        de acesso sao revogadas (`account_deleted`), os tokens pendentes sao
+        invalidados, a conta vai a `status = 'deletion_requested'` com
+        `deleted_at` preenchido, e as plaquinhas ativas dos pets dela sao
+        revogadas (`owner_request`, com o texto cifrado do codigo apagado). Um
+        aviso vai para o e-mail da conta.
 
-        **O dado NAO e apagado**, nem agora nem depois. Por decisao do cliente
-        de 26/10/2026 (`adr/ADR-0010-privacidade-e-lgpd.md`, emenda 6, *"nao
-        apague nada, mantenha e corrija a politica"*), nenhum dado do produto e
-        apagado por decurso de prazo: a guarda e amarrada a finalidade. A conta
-        fica DESABILITADA, e e a desabilitacao -- e nao a ausencia do registro
-        -- que faz a pessoa desaparecer do produto. `expurgarContasExcluidas`
-        (`src/modules/identity/application/expurgar-contas-excluidas.ts`)
-        devolve tres zeros sem tocar banco nem balde.
-
-        A eliminacao de fato (art. 18, VI, da LGPD) continua sendo direito do
-        titular e **nao tem implementacao em codigo**: ela e pedida pelo
-        privacidade@bichu.app e conduzida por uma pessoa, uma a uma. A politica
-        publicada (`web/src/conteudo/juridico/privacidade.md`) diz isso nestes
-        termos.
-
-        Esta descricao dizia *"expurgo definitivo em 30 dias"* ate 23/11/2026, e
-        a frase deixou de ser verdade em 17/10/2026. A trilha ainda grava
-        `purge_after` (`PRAZO_DE_EXPURGO_EM_MS`, 30 dias) no evento
-        `privacy.account_deletion_requested`, e **nada consome esse carimbo**.
+        **O expurgo de 30 dias** (decisao do cliente de 28/11/2026) e do
+        worker (`expurgarContasExcluidas`), e nasce em SIMULACAO: com
+        `ACCOUNT_PURGE_ENABLED` diferente de `true` ele so conta o que faria, e
+        nada e apagado. Ligado, a conta com o pedido ha mais de 30 dias tem os
+        dados pessoais apagados e os arquivos tirados do armazenamento, e a
+        linha de `users` fica como lapide sem dado pessoal. Ficam as conversas e
+        o que as sustenta, o aceite dos termos e a trilha de auditoria. O
+        criterio, passo a passo, esta em
+        `src/modules/identity/adapters/persistence/kysely-expurgo-de-conta.ts`.
+        O e-mail diz o que vale no modo em que o servidor esta.
       security:
         - bearerAuth: []
           reauth: []
@@ -27636,9 +27630,11 @@ components:
           minimum: 0
           description: |
             Quantos comentarios VIVOS a publicacao tem, lido das linhas de
-            `publication_comments` com `deleted_at IS NULL`. Comentario apagado
-            nao conta -- e e por isso que `deleteMyComment` devolve a contagem
-            nova em vez de `204`.
+            `publication_comments` com `deleted_at IS NULL` e autor com conta
+            habilitada. Comentario apagado nao conta -- e e por isso que
+            `deleteMyComment` devolve a contagem nova em vez de `204` --, e o
+            comentario de conta excluida tambem nao, porque ele nao sai em
+            `listPublicationComments`.
         liked_by_me:
           type: boolean
           description: |

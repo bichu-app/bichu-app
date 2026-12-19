@@ -980,7 +980,18 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
           .returning('id')
           .execute();
 
-        return { tagsRevogadas: tags.length };
+        // A chave de acesso da conta excluida nao abre mais sessao: o motivo
+        // `account_deleted` existe no esquema desde a migracao das passkeys e
+        // nao tinha quem o gravasse.
+        const chaves = await trx
+          .updateTable('passkey_credentials')
+          .set({ revoked_at: new Date(agora), revoked_reason: 'account_deleted' })
+          .where('user_id', '=', userId)
+          .where('revoked_at', 'is', null)
+          .returning('id')
+          .execute();
+
+        return { tagsRevogadas: tags.length, chavesDeAcessoRevogadas: chaves.length };
       });
     },
 

@@ -139,8 +139,15 @@ sealed class ResultadoDaCidade {
 
 /// Deu certo: o nome da cidade, **ja aparado e com espaco colapsado**.
 class CidadeResolvida extends ResultadoDaCidade {
-  CidadeResolvida(String cidade) : cidade = cidade.trim().replaceAll(RegExp(r'\s+'), ' ');
+  CidadeResolvida(String cidade, {this.ponto})
+      : cidade = cidade.trim().replaceAll(RegExp(r'\s+'), ' ');
   final String cidade;
+
+  /// O ponto que o aparelho mediu para chegar a esta cidade, quando houve
+  /// medicao. Ele so sai do aparelho como localizacao de referencia
+  /// (`PUT /v1/me/location`), arredondado; ver
+  /// `sessao/envio_da_localizacao_de_referencia.dart`.
+  final PontoCapturado? ponto;
 }
 
 /// Nao deu, e o motivo decide a frase: a tela trata os nove em DOIS grupos.
@@ -376,7 +383,7 @@ class LocalizacaoPorGeolocator implements Localizacao {
         );
       case CapturaComPonto(ponto: final ponto):
         final guardada = _cidadeGuardadaPara(ponto);
-        if (guardada != null) return CidadeResolvida(guardada);
+        if (guardada != null) return CidadeResolvida(guardada, ponto: ponto);
         return _resolver(ponto);
     }
   }
@@ -431,7 +438,7 @@ class LocalizacaoPorGeolocator implements Localizacao {
       if (nome != null) {
         _ultimoPonto = ponto;
         _ultimaCidade = nome;
-        return CidadeResolvida(nome);
+        return CidadeResolvida(nome, ponto: ponto);
       }
     }
     return CidadeNaoResolvida(

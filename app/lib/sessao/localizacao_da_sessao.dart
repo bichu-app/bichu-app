@@ -14,9 +14,14 @@ const Duration tetoDaEsperaDaCidade = Duration(seconds: 24);
 
 /// A localizacao que vale para TODAS as secoes nesta sessao de uso do app.
 class LocalizacaoDaSessao {
-  LocalizacaoDaSessao(this._porta);
+  LocalizacaoDaSessao(this._porta, {this.aoObterPonto});
 
   final Localizacao _porta;
+
+  /// Chamado com o ponto MEDIDO quando a cidade e resolvida, e so entao.
+  /// `app.dart` liga aqui o envio da localizacao de referencia
+  /// (`envio_da_localizacao_de_referencia.dart`); nada daqui vai para disco.
+  final Future<void> Function(double lat, double lon)? aoObterPonto;
 
   String? _cidadeDoAparelho;
 
@@ -66,7 +71,16 @@ class LocalizacaoDaSessao {
           ),
         )
         .then((resultado) {
-      if (resultado is CidadeResolvida) _cidadeDoAparelho = resultado.cidade;
+      if (resultado is CidadeResolvida) {
+        _cidadeDoAparelho = resultado.cidade;
+        final ponto = resultado.ponto;
+        final avisar = aoObterPonto;
+        if (ponto != null && avisar != null) {
+          unawaited(
+            avisar(ponto.lat, ponto.lon).catchError((Object _) {}),
+          );
+        }
+      }
       return resultado;
     });
     _emVoo = tentativa;
