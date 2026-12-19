@@ -1,21 +1,14 @@
-// F1.6 — Pet cadastrado / QR gerado.
+// F1.6 — Pet cadastrado.
 //
-// A ISCA central: **esta e a unica tela do produto em que o codigo da tag
-// aparece por extenso.** `POST /v1/pets/{petId}/tags` devolve `code` uma vez,
-// na emissao; `GET /v1/pets/{petId}/tags` nunca mais devolve o codigo em
-// claro, nem para o dono, so os quatro ultimos caracteres. A tela e obrigada a
-// dizer isso **enquanto o codigo ainda esta nela**, com `Copiar o código` ao
-// lado.
+// Ate 18/12/2026 esta era "a unica tela em que o codigo da tag aparece por
+// extenso", com `Copiar o código` ao lado e a linha do codigo impresso. A
+// plaquinha virou NFC pura em 16/12/2026 e o cliente pediu para rever o fim do
+// cadastro (*"no final fala do QR CODE e do codigo que fica impresso na tag"*):
+// o codigo, o `Copiar` e a linha sairam, e os casos abaixo cobram que nao
+// voltem.
 //
-// Se alguem remover essa linha achando que e ruido, ou empurra-la para depois
-// dos botoes, os casos abaixo reprovam. O estrago que eles guardam nao aparece
-// em teste manual: aparece semanas depois, quando o tutor volta a esta tela
-// para reler o codigo e descobre que ele nao existe mais em lugar nenhum
-// alcancavel pelo app.
-//
-// A segunda isca e o QR de enfeite. Quando a emissao falha, a tela **nao
-// mostra QR nenhum**: um QR falso aqui vira uma plaquinha impressa que nao
-// resolve, e quem a imprimiu so descobre no dia em que precisar dela.
+// A isca que fica e a do QR de enfeite: quando a emissao falha, a tela **nao
+// mostra QR nem codigo nenhum**.
 
 import 'package:bichu/api/modelos_pet.dart';
 import 'package:bichu/roteamento/rotas.dart';
@@ -90,92 +83,72 @@ void main() {
       );
     });
 
-    testWidgets('o codigo aparece POR EXTENSO', (tester) async {
+    // A PLAQUINHA E NFC PURA DESDE 16/12/2026, e o fim do cadastro deixou de
+    // mostrar o codigo em 18/12/2026 (Trello, CONTA | APP: *"no final fala do
+    // QR CODE e do codigo que fica impresso na tag, precisamos rever o
+    // fluxo"*). Ninguem digita, copia nem imprime codigo: quem encontra o pet
+    // encosta o celular na plaquinha. A emissao continua, porque e ela que liga
+    // a plaquinha ao pet.
+    testWidgets('o codigo NAO aparece, e nao ha `Copiar`', (tester) async {
       await abrir(tester);
 
       expect(
         find.text(codigo),
-        findsOne,
-        reason: 'REPROVA: o codigo nao esta inteiro na tela. Esta e a UNICA '
-            'tela do produto em que ele existe por extenso; depois dela, nem '
-            'o dono consegue le-lo de novo.',
+        findsNothing,
+        reason: 'REPROVA: o codigo da tag voltou a aparecer. Com a plaquinha '
+            'so NFC ninguem o digita nem o imprime.',
       );
+      expect(find.textContaining('Copiar'), findsNothing);
+      expect(find.byIcon(Icons.copy), findsNothing);
     });
 
-    testWidgets('a linha do "unico lugar" esta na tela, junto do codigo',
+    testWidgets('nenhum texto fala de QR, de escanear ou de codigo impresso',
         (tester) async {
       await abrir(tester);
 
-      expect(
-        find.textContaining('único lugar onde o código aparece inteiro'),
-        findsOne,
-        reason: 'REPROVA: a linha que so esta tela diz sumiu. Sem ela a '
-            'pessoa sai achando que pode voltar aqui depois, e o codigo nao '
-            'esta em lugar nenhum alcancavel pelo app.',
-      );
-      // A linha fica ABAIXO do codigo, na mesma regiao, e nao depois dos
-      // botoes: quem usa leitor de tela e exatamente quem mais perde com o
-      // codigo sumindo.
-      final linhaDoCodigo = tester.getTopLeft(find.text(codigo));
-      final linhaDoAviso = tester.getTopLeft(
-        find.textContaining('único lugar onde o código aparece inteiro'),
-      );
-      expect(
-        linhaDoAviso.dy,
-        greaterThan(linhaDoCodigo.dy),
-        reason: 'REPROVA: o aviso ficou acima do codigo. Ele e informativo e '
-            'vem depois do que explica.',
-      );
+      final textos = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => (t.data ?? t.textSpan?.toPlainText() ?? '').toLowerCase())
+          .join(' | ');
+      for (final proibido in <String>['qr', 'escane', 'impress', 'código']) {
+        expect(
+          textos.contains(proibido),
+          isFalse,
+          reason: 'REPROVA: a tela ainda diz "$proibido". O fluxo e NFC: quem '
+              'encontra encosta o celular na plaquinha. Textos: $textos',
+        );
+      }
     });
 
-    testWidgets('a linha menciona os quatro ultimos, que e o que sobra',
+    testWidgets('o texto diz que quem encontra encosta o celular na plaquinha',
         (tester) async {
       await abrir(tester);
-      expect(find.textContaining('quatro últimos'), findsOne);
-    });
-
-    testWidgets('Copiar o codigo tem 48 dp e rotulo acessivel com o nome da '
-        'tag', (tester) async {
-      await abrir(tester);
-
-      final copiar = find.widgetWithText(
-        TextButton,
-        TextosDoCadastro.copiarOCodigo,
-      );
-      expect(copiar, findsOne);
       expect(
-        tamanhoDoAlvo(tester, copiar).height,
-        greaterThanOrEqualTo(pisoMinimo),
-        reason: 'REPROVA: `Copiar o código` abaixo de $pisoMinimo dp.',
-      );
-
-      exigirRotuloAnunciavel(
-        tester,
-        '${TextosDoCadastro.copiarOCodigo} da tag de Nina',
-        na: 'F1.6',
-      );
-    });
-
-    testWidgets('copiar devolve confirmacao, e nao silencio', (tester) async {
-      await abrir(tester);
-      final copiado = atenderAAreaDeTransferencia(tester);
-
-      await tocar(
-        tester,
-        find.widgetWithText(TextButton, TextosDoCadastro.copiarOCodigo),
-      );
-
-      expect(
-        copiado,
-        <String>[codigo],
-        reason: 'REPROVA: o que foi para a area de transferencia nao e o '
-            'codigo por extenso. Copiar o sufixo, ou a URL, nao serve: o que '
-            'vai impresso na plaquinha e o codigo.',
-      );
-      expect(
-        find.text(TextosDoCadastro.codigoCopiado),
+        find.text(TextosDoCadastro.corpoPetCadastrado),
         findsOne,
-        reason: 'REPROVA: copiar sem retorno e copiar sem saber se copiou.',
+      );
+      expect(
+        TextosDoCadastro.corpoPetCadastrado,
+        contains('encostar o celular na plaquinha'),
+      );
+    });
+
+    testWidgets('a emissao da tag continua saindo', (tester) async {
+      final pedidos = <http.Request>[];
+      await abrirF16(
+        tester,
+        rede: (req) async {
+          pedidos.add(req);
+          return tagEmitida();
+        },
+      );
+      expect(
+        pedidos.where(
+          (p) => p.method == 'POST' && p.url.path.endsWith('/tags'),
+        ),
+        hasLength(1),
+        reason: 'REPROVA: a tela deixou de emitir a tag. Sem a emissao a '
+            'plaquinha nao fica ligada ao pet.',
       );
     });
 
