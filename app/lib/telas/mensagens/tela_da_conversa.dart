@@ -24,6 +24,7 @@ import 'area_de_mensagens.dart';
 import 'foto_na_barra_de_escrever.dart';
 import 'textos_da_foto_na_conversa.dart';
 import 'titulo_da_conversa.dart';
+import '../../widgets/folha_por_cima.dart';
 
 class TelaDaConversa extends StatefulWidget {
   const TelaDaConversa({
@@ -217,7 +218,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     if (_foto != null || !_podeAnexarFoto) return;
 
     final cores = BichuColors.of(context).cores;
-    final origem = await showModalBottomSheet<_OrigemDaFoto>(
+    final origem = await abrirFolha<_OrigemDaFoto>(
       context: context,
       backgroundColor: cores.surface,
       barrierColor: cores.scrim,

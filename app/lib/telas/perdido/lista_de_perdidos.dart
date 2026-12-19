@@ -80,10 +80,11 @@ class ListaDePerdidos extends StatefulWidget {
           ? '$frase · cód. $codigo'
           : '$frase · cód. $codigo ($detalhe)';
 
-  /// 4. A localização FUNCIONOU, e a cidade não tem pet perdido.
-  static String avisoSemPetsNaCidade(String cidade) =>
-      'A localização funcionou: você está em $cidade. Não há nenhum pet '
-      'perdido cadastrado aí agora.';
+  // O AVISO DE SUCESSO SAIU (cliente, 18/12/2026): "A localização
+  // funcionou: você está em ..." não aparece nunca, nem na primeira
+  // autorização. Nas palavras dele, isso tem de ser transparente: a cidade já
+  // está na linha do recorte (`Pets perdidos em <cidade>`). Ficam só as
+  // faixas de falha e de permissão, que pedem uma ação da pessoa.
 
   /// O que a pessoa lê ENQUANTO o aparelho mede.
   static const String avisoProcurando = 'Procurando sua localização…';
@@ -141,9 +142,6 @@ enum _AvisoDaLocalizacao {
 
   /// Veio coordenada e não veio nome de cidade.
   cidadeSemNome,
-
-  /// Deu certo, e a cidade não tem caso aberto.
-  semPetsNaCidade,
 }
 
 class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
@@ -194,8 +192,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
   PermissaoDeLocalizacao? _permissao;
 
   _AvisoDaLocalizacao? _aviso;
-
-  String? _cidadeDoAviso;
 
   String? _codigoDoAviso;
   String? _detalheDoAviso;
@@ -387,13 +383,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
           _detalheDoAviso = null;
         });
         await _carregar();
-        if (!mounted || !porToque) return;
-        if (_fase == _Fase.lista && _itens.isEmpty) {
-          setState(() {
-            _cidadeDoAviso = cidade;
-            _aviso = _AvisoDaLocalizacao.semPetsNaCidade;
-          });
-        }
     }
   }
   RegiaoDeReferencia? get _regiao =>
@@ -573,7 +562,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
     _pessoaMexeu = true;
     _cidadeDigitada = escolha.filtros['city'];
     _aviso = null;
-    _cidadeDoAviso = null;
     _codigoDoAviso = null;
     _detalheDoAviso = null;
     _trocarRecorte(
@@ -601,7 +589,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
         _AvisoDaLocalizacao.cidadeNaoDescoberta ||
         _AvisoDaLocalizacao.cidadeSemNome =>
           true,
-        _AvisoDaLocalizacao.semPetsNaCidade => false,
       };
 
   bool get _podeOferecerLocalizacao {
@@ -619,8 +606,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
           ListaDePerdidos.avisoCidadeNaoDescoberta,
         _AvisoDaLocalizacao.cidadeSemNome =>
           ListaDePerdidos.avisoCidadeSemNome,
-        _AvisoDaLocalizacao.semPetsNaCidade =>
-          ListaDePerdidos.avisoSemPetsNaCidade(_cidadeDoAviso ?? ''),
       };
 
   String? get _textoDaFaixa {
@@ -638,7 +623,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
           ListaDePerdidos.rotuloDeTentarALocalizacao,
         _AvisoDaLocalizacao.cidadeSemNome ||
         _AvisoDaLocalizacao.procurando ||
-        _AvisoDaLocalizacao.semPetsNaCidade ||
         null =>
           null,
       };
@@ -652,7 +636,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
         _AvisoDaLocalizacao.cidadeNaoDescoberta => _pedirEResolver,
         _AvisoDaLocalizacao.cidadeSemNome ||
         _AvisoDaLocalizacao.procurando ||
-        _AvisoDaLocalizacao.semPetsNaCidade ||
         null =>
           null,
       };
@@ -661,7 +644,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
     _pessoaMexeu = true;
     _cidadeDigitada = null;
     _aviso = null;
-    _cidadeDoAviso = null;
     _codigoDoAviso = null;
     _detalheDoAviso = null;
     final base = _recorte ?? _recorteDeAbertura;

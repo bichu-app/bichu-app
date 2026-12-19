@@ -31,6 +31,7 @@ import '../../widgets/saida_da_tela.dart';
 import '../rede/pecas_da_rede.dart';
 import '../perdido/tela_de_quem_e_o_caso.dart';
 import 'textos_do_detalhe.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// T.1 — Detalhe do pet (UX, secao 7.6.3).
 class TelaDetalheDoPet extends StatefulWidget {
@@ -269,7 +270,7 @@ class _TelaDetalheDoPetState extends State<TelaDetalheDoPet> {
   /// central do produto: `reunion_channel` nunca chegava ao banco, e a razao
   /// de `reunited` existir e ser atribuivel a um canal.
   Future<EscolhaDoEncerramento?> _confirmarEncerramento(Pet pet) async {
-    return showModalBottomSheet<EscolhaDoEncerramento>(
+    return abrirFolha<EscolhaDoEncerramento>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,

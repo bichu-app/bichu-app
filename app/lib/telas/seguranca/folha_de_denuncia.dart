@@ -9,6 +9,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/grupo_de_opcoes.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// A FOLHA DE DENÚNCIA — a mesma para os três alvos, com a lista do alvo.
 class FolhaDeDenuncia extends StatefulWidget {
@@ -137,7 +138,7 @@ Future<bool> mostrarFolhaDeDenuncia(
   required Future<void> Function(String motivo, String? relato) aoEnviar,
 }) async {
   final cores = BichuColors.of(context).cores;
-  final enviou = await showModalBottomSheet<bool>(
+  final enviou = await abrirFolha<bool>(
     context: context,
     backgroundColor: cores.surface,
     barrierColor: cores.scrim,

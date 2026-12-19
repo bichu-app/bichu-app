@@ -29,6 +29,7 @@ import '../../widgets/rodape_da_paginacao.dart';
 import '../../widgets/visualizador_de_imagem.dart';
 import '../casca_com_abas.dart';
 import 'lista_do_diretorio.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// A pagina de um local do `Perto`: `GET /v1/directory/entries/{slug}`
 /// (`getDirectoryEntry`), com as avaliacoes de `listDirectoryEntryReviews`.
@@ -580,7 +581,7 @@ class _PaginaDoLocalState extends State<PaginaDoLocal> {
 
   Future<void> _denunciar(AvaliacaoDoLocal avaliacao) async {
     final escopo = Escopo.of(context);
-    final enviou = await showModalBottomSheet<bool>(
+    final enviou = await abrirFolha<bool>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,

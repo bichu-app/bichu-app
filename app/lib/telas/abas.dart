@@ -36,6 +36,7 @@ import 'perfil/vitrine_de_fotos.dart';
 import 'perto/tela_de_minhas_indicacoes.dart';
 import 'rede/secao_da_rede.dart';
 import 'loja/vitrine_da_loja.dart';
+import '../widgets/folha_por_cima.dart';
 
 /// Quem pode ver uma acao de CRIAR da comunidade.
 bool podeCriarNaComunidade(ControladorDeSessao sessao) {
@@ -405,7 +406,7 @@ class _ItemDeSair extends StatelessWidget {
       rotulo: 'Sair da conta',
       critico: true,
       aoTocar: () async {
-        final confirmou = await showModalBottomSheet<bool>(
+        final confirmou = await abrirFolha<bool>(
           context: context,
           showDragHandle: true,
           builder: (context) => const _FolhaDeSair(),
@@ -427,30 +428,34 @@ class _FolhaDeSair extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
+    // ROLA QUANDO NAO CABE (18/12/2026): em 360 x 780 com a fonte em 1,3 o
+    // `Sair` ficava abaixo da tela e nao recebia o toque.
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(BichuEspaco.e6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text('Sair da sua conta?', style: textos.titleLarge),
-            const SizedBox(height: BichuEspaco.e2),
-            Text(
-              'Você vai parar de receber alertas de pets perdidos por perto.',
-              style: textos.bodyLarge,
-            ),
-            const SizedBox(height: BichuEspaco.e6),
-            BotaoPrimario(
-              rotulo: 'Sair',
-              aoTocar: () => Navigator.of(context).pop(true),
-            ),
-            const SizedBox(height: BichuEspaco.e3),
-            BotaoSecundario(
-              rotulo: 'Agora não',
-              aoTocar: () => Navigator.of(context).pop(false),
-            ),
-          ],
+      child: ConteudoDaFolha(
+        child: Padding(
+          padding: const EdgeInsets.all(BichuEspaco.e6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Sair da sua conta?', style: textos.titleLarge),
+              const SizedBox(height: BichuEspaco.e2),
+              Text(
+                'Você vai parar de receber alertas de pets perdidos por perto.',
+                style: textos.bodyLarge,
+              ),
+              const SizedBox(height: BichuEspaco.e6),
+              BotaoPrimario(
+                rotulo: 'Sair',
+                aoTocar: () => Navigator.of(context).pop(true),
+              ),
+              const SizedBox(height: BichuEspaco.e3),
+              BotaoSecundario(
+                rotulo: 'Agora não',
+                aoTocar: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -700,7 +705,7 @@ class _ItemDeExcluirAConta extends StatelessWidget {
       critico: true,
       aoTocar: () async {
         bool servidorConfirmou = false;
-        await showModalBottomSheet<void>(
+        await abrirFolha<void>(
           context: context,
           showDragHandle: true,
           isScrollControlled: true,

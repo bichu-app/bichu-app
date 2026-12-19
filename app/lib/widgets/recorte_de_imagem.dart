@@ -15,6 +15,7 @@ import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'alca_de_arraste.dart';
 import 'botao_primario.dart';
+import 'folha_por_cima.dart';
 
 /// A forma da janela de recorte, por destino.
 @immutable
@@ -262,7 +263,7 @@ Future<FotoLocal?> ajustarAFoto(
     return foto;
   }
 
-  final RecorteDaFoto? escolhido = await showModalBottomSheet<RecorteDaFoto>(
+  final RecorteDaFoto? escolhido = await abrirFolha<RecorteDaFoto>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

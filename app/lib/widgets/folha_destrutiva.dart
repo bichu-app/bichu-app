@@ -5,6 +5,7 @@ import '../api/mensagens_de_erro.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'faixa_de_aviso.dart';
+import 'folha_por_cima.dart';
 
 /// A folha inferior destrutiva do paragrafo 11.9.1 do design system.
 class FolhaDestrutiva extends StatefulWidget {
@@ -170,7 +171,7 @@ Future<bool> mostrarFolhaDestrutiva(
   String rotuloDeCancelar = 'Cancelar',
 }) async {
   final cores = BichuColors.of(context).cores;
-  final confirmou = await showModalBottomSheet<bool>(
+  final confirmou = await abrirFolha<bool>(
     context: context,
     backgroundColor: cores.surface,
     barrierColor: cores.scrim,

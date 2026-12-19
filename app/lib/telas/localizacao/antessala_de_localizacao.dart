@@ -4,6 +4,7 @@ import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/botao_primario.dart';
 import 'textos_da_localizacao.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// Os dois pontos do app em que a localizacao e pedida, e nao ha um terceiro.
 enum PontoDeUsoDaLocalizacao {
@@ -39,7 +40,7 @@ class AntessalaDeLocalizacao extends StatelessWidget {
     BuildContext context, {
     required PontoDeUsoDaLocalizacao pontoDeUso,
   }) async {
-    final resposta = await showModalBottomSheet<RespostaDaAntessala>(
+    final resposta = await abrirFolha<RespostaDaAntessala>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
