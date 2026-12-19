@@ -79,6 +79,12 @@ class _CameraComFoto implements CameraEGaleria {
   Future<FotoLocal?> escolherDaGaleria() async => _foto;
 
   @override
+  Future<List<FotoLocal>> escolherVariasDaGaleria({required int limite}) async {
+    final unica = await escolherDaGaleria();
+    return unica == null ? const <FotoLocal>[] : <FotoLocal>[unica];
+  }
+
+  @override
   Future<Uint8List> bytesDaFoto(FotoLocal foto) async {
     vezesQueLeuOsBytes += 1;
     if (arquivoSumiu) {

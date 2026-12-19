@@ -287,13 +287,25 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
     await _escolheuACapa(ajustada);
   }
 
+  /// A GALERIA ABRE EM MODO DE VARIAS FOTOS (Trello, 18/12/2026: *"ele nao
+  /// consegue subir mais de uma foto"*). Ate aqui ela abria em modo de UMA
+  /// foto, e quem marcava varias no seletor saia com uma so. Agora ela pede o
+  /// que ainda cabe ate as quatro, e cada foto passa pelo mesmo ajuste e pelo
+  /// mesmo envio de antes, uma depois da outra, na ordem do seletor. A primeira
+  /// do evento continua sendo a capa e cortando em 16:9.
   Future<void> _escolherACapaDaGaleria() async {
     final camera = Escopo.of(context).camera;
-    final foto = await camera.escolherDaGaleria();
-    if (!mounted || foto == null) return;
-    final ajustada = await _ajustarACapa(camera, foto);
-    if (!mounted || ajustada == null) return;
-    await _escolheuACapa(ajustada);
+    final cabem = FaixaDeImagens.maximoDoContrato - _imagens.length;
+    if (cabem < 1) return;
+    final fotos = await camera.escolherVariasDaGaleria(limite: cabem);
+    for (final foto in fotos) {
+      if (!mounted) return;
+      if (_imagens.length >= FaixaDeImagens.maximoDoContrato) return;
+      final ajustada = await _ajustarACapa(camera, foto);
+      if (!mounted) return;
+      if (ajustada == null) continue;
+      await _escolheuACapa(ajustada);
+    }
   }
 
   /// Ajusta a imagem que vai entrar na posição `_imagens.length`.
