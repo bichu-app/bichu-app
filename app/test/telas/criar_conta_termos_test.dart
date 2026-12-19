@@ -112,6 +112,11 @@ void main() {
     // 22/09 este caso entrava pelo `Cadastrar meu pet` da secao de
     // aterrissagem, que saiu de la por misturar cadastro com a vizinhanca.
     await irParaAConta(tester);
+    // DESDE 19/12/2026 os botoes do `Perfil` deslogado moram NO FIM da porta
+    // do visitante, embaixo do palco carmim: em tela baixa eles ficam abaixo
+    // da dobra, e a pessoa rola ate eles.
+    await tester.ensureVisible(find.text('Criar conta'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Criar conta'));
     await tester.pumpAndSettle();
   }

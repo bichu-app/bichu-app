@@ -19,7 +19,6 @@ import '../widgets/carimbo_do_build.dart';
 import '../widgets/faixa_de_aviso.dart';
 import '../widgets/folha_de_senha.dart';
 import '../widgets/item_de_menu.dart';
-import '../widgets/marca.dart';
 import 'ajuda/tela_de_duvida.dart';
 import 'avisos/aviso_de_cadastro_incompleto.dart';
 import 'avisos/antessala_de_aviso.dart';
@@ -32,6 +31,7 @@ import 'perdido/lista_de_perdidos.dart';
 import 'perfil/meus_achados.dart';
 import 'perfil/meus_eventos.dart';
 import 'perfil/meus_pets.dart';
+import 'perfil/porta_do_visitante.dart';
 import 'perfil/vitrine_de_fotos.dart';
 import 'perto/tela_de_minhas_indicacoes.dart';
 import 'rede/secao_da_rede.dart';
@@ -188,27 +188,24 @@ class AbaPerfil extends StatelessWidget {
       animation: sessao,
       builder: (context, _) {
         if (sessao.estado != EstadoDaSessao.logado) {
+          // A PORTA DO VISITANTE, aprovada pelo cliente em 19/12/2026 (a
+          // proposta C). Ocupa o corpo inteiro e traz a propria onda no fim do
+          // palco carmim, por isso a barra vem sem onda.
+          //
+          // O TERCEIRO BOTAO SAIU EM 16/12/2026. Era `Escanear uma tag`, e ele
+          // existia porque ler a plaquinha de um bicho na rua nao exigia
+          // conta. O leitor que sobrou resolve CONVITE DE CONEXAO, e convite
+          // so resolve com sessao: o botao aqui prometeria a quem nao entrou
+          // uma tela que recusa na primeira chamada.
           return TelaDeAba(
             raizDeSecao: true,
             titulo: destino.rotulo,
-            reforco: destino.reforcoDaPagina,
-            filhos: <Widget>[
-              const _MarcaDoPerfilDeslogado(),
-              BotaoPrimario(
-                rotulo: 'Entrar',
-                aoTocar: () => context.push(Rotas.entrar),
-              ),
-              const SizedBox(height: BichuEspaco.e4),
-              BotaoSecundario(
-                rotulo: 'Criar conta',
-                aoTocar: () => context.push(Rotas.criarConta),
-              ),
-              // O TERCEIRO BOTAO SAIU EM 16/12/2026. Era `Escanear uma tag`, e
-              // ele existia porque ler a plaquinha de um bicho na rua nao
-              // exigia conta. O leitor que sobrou resolve CONVITE DE CONEXAO, e
-              // convite so resolve com sessao: deixar o botao aqui prometeria a
-              // quem nao entrou uma tela que recusa na primeira chamada.
-            ],
+            ondaNaBarra: false,
+            filhos: const <Widget>[],
+            corpoProprio: PortaDoVisitante(
+              aoEntrar: () => context.push(Rotas.entrar),
+              aoCriarConta: () => context.push(Rotas.criarConta),
+            ),
           );
         }
 
@@ -281,21 +278,6 @@ class AbaPerfil extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// O logotipo no alto do `Perfil` deslogado.
-class _MarcaDoPerfilDeslogado extends StatelessWidget {
-  const _MarcaDoPerfilDeslogado();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: BichuEspaco.e8),
-        child: Center(child: MarcaLockup(largura: 180)),
-      ),
     );
   }
 }
