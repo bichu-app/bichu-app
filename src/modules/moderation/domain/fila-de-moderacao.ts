@@ -97,10 +97,13 @@ export interface ItemDaFila {
   /** O identificador PUBLICO do alvo. */
   readonly targetRef: string;
   /**
-   * O nome do local (avaliacao) ou o nome do pet (conversa): o que identifica o
-   * alvo.
+   * O nome do local (avaliacao), o nome do pet (conversa) ou o nome da conta
+   * (perfil, foto e publicacao): o que identifica o alvo. **Nulo** quando a
+   * conta denunciada foi expurgada: o expurgo de 30 dias anula
+   * `subject_user_id`, `owner_user_id` e `author_user_id` das tres tabelas, e
+   * a visao `fila_de_moderacao` le o nome por `LEFT JOIN users`.
    */
-  readonly assunto: string;
+  readonly assunto: string | null;
   /** O conteudo denunciado, quando ele e **publicado**. */
   readonly conteudo: string | null;
   /** A nota da avaliacao. Nula na conversa, que nao tem nota. */
@@ -145,12 +148,19 @@ export interface ItemProjetado {
   readonly resolved_at: string | null;
 }
 
+/**
+ * O assunto de um alvo cuja conta foi expurgada. O contrato declara `subject`
+ * como texto obrigatorio, e o painel o usa na linha, no dialogo e na busca: o
+ * nulo saia cru e quebrava a busca da fila.
+ */
+export const ASSUNTO_DE_CONTA_EXPURGADA = 'Conta excluída';
+
 /** O item como o contrato o declara. */
 export function projetarItem(i: ItemDaFila): ItemProjetado {
   return {
     origin: i.origem,
     target_ref: i.targetRef,
-    subject: i.assunto,
+    subject: i.assunto ?? ASSUNTO_DE_CONTA_EXPURGADA,
     content: i.conteudo,
     rating: i.nota,
     reason: i.motivo,

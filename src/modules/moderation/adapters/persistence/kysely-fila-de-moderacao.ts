@@ -46,7 +46,8 @@ const COLUNAS = sql`
 interface LinhaDoItem {
   origin: string;
   target_ref: string;
-  subject: string;
+  /** Nulo quando a conta denunciada foi expurgada (`LEFT JOIN users` na visao). */
+  subject: string | null;
   content: string | null;
   rating: number | null;
   reason: string;
