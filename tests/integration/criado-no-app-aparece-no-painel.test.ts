@@ -70,6 +70,12 @@ const CONEXAO = process.env['DATABASE_URL'] ?? process.env['TEST_DATABASE_URL'];
 /** Prefixo proprio: a limpeza apaga so o que este arquivo criou. */
 const PREFIXO = 'isca-do-app-no-painel-';
 const SUFIXO = randomBytes(4).toString('hex');
+/**
+ * O slug tem outro prefixo, curto: `network_events_slug_formato` limita o
+ * endereco a 30 caracteres, e `isca-do-app-no-painel-encerrado-75-<sufixo>`
+ * passava disso e derrubava o `before` (esteira de 19/12, run 50497103290).
+ */
+const PREFIXO_DO_SLUG = 'iap-';
 /** O titulo comum desta execucao: `q` estreita a lista do painel ao que e daqui. */
 const TITULO = `Isca do app no painel ${SUFIXO}`;
 const DIA = 24 * 3600 * 1000;
@@ -104,7 +110,7 @@ async function inserirEncerrado(dias: number): Promise<void> {
      VALUES ($1, $2, $3, 'Um encontro que ja aconteceu.', 'Praca da Isca', 'Centro', 'Campinas', 'SP',
              now() - make_interval(days => $4::int), now() - make_interval(days => $4::int) + interval '2 hours',
              'America/Sao_Paulo', 'admin', 'published', now() - make_interval(days => $4::int + 10))`,
-    [randomUUID(), `${PREFIXO}encerrado-${String(dias)}-${SUFIXO}`, TITULO, dias],
+    [randomUUID(), `${PREFIXO_DO_SLUG}${SUFIXO}-e${String(dias)}`, TITULO, dias],
   );
 }
 
@@ -113,7 +119,7 @@ async function limpar(): Promise<void> {
     `DELETE FROM network_events
       WHERE slug LIKE $1
          OR created_by_user_id IN (SELECT id FROM users WHERE email LIKE $2)`,
-    [`${PREFIXO}%`, `${PREFIXO}%@exemplo-de-teste.invalid`],
+    [`${PREFIXO_DO_SLUG}%`, `${PREFIXO}%@exemplo-de-teste.invalid`],
   );
   await cliente.query(
     `DELETE FROM directory_suggestions
