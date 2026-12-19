@@ -171,6 +171,11 @@ export const ACOES_ADMINISTRATIVAS = [
   'admin.network_event.removed',
   'admin.network_event.access_changed',
   'admin.network_join_request.listed',
+  /**
+   * 19/12/2026: a lista de contas em exclusao do painel, a segunda leitura de
+   * pessoa do backoffice, com o mesmo desenho da fila de pedidos (D55/D56).
+   */
+  'admin.account_deletion.listed',
   'admin.network_join_request.approved',
   'admin.network_join_request.declined',
   'admin.help_request.attended',

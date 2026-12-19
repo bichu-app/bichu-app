@@ -705,6 +705,55 @@ void describe('rotas da escrita administrativa da Rede, dentro da guarda', () =>
     assert.deepEqual(privados.corpo['applied_filters'], { visibility: 'private' });
   });
 
+  void it('origem (19/12/2026): sem filtro vem equipe E comunidade; origin recorta e cada item diz a sua', async () => {
+    const daEquipe = await chamar(b, 'POST', '/admin/network/events', { corpo: PRACA });
+    const daComunidade = await chamar(b, 'POST', '/admin/network/events', { corpo: PRIVADO });
+    const slugDaComunidade = String(daComunidade.corpo['slug']);
+    b.semear((e) => {
+      for (const [id, g] of e.encontros) {
+        if (g.slug === slugDaComunidade) e.encontros.set(id, { ...g, origem: 'community' });
+      }
+    });
+
+    const tudo = await chamar(b, 'GET', '/admin/network/events');
+    assert.equal(tudo.corpo['total'], 2, 'sem filtro, a lista do painel tem de trazer as duas origens');
+    const origens = (tudo.corpo['items'] as { slug: string; origin: string }[]).map((i) => [i.slug, i.origin]).sort();
+    assert.deepEqual(
+      origens,
+      [
+        [String(daEquipe.corpo['slug']), 'admin'],
+        [slugDaComunidade, 'community'],
+      ].sort(),
+      'REPROVA: o item nao diz a origem dele, e o painel nao tem como pintar o selo',
+    );
+
+    const comunidade = await chamar(b, 'GET', '/admin/network/events?origin=community');
+    assert.equal(comunidade.status, 200, comunidade.bruto);
+    assert.equal(comunidade.corpo['total'], 1, 'REPROVA: o filtro origin=community nao recortou');
+    assert.equal((comunidade.corpo['items'] as { slug: string }[])[0]?.slug, slugDaComunidade);
+    assert.deepEqual(comunidade.corpo['applied_filters'], { origin: 'community' });
+
+    const equipe = await chamar(b, 'GET', '/admin/network/events?origin=admin');
+    assert.equal(equipe.corpo['total'], 1, 'REPROVA: o filtro origin=admin nao recortou');
+    assert.equal((equipe.corpo['items'] as { slug: string }[])[0]?.slug, String(daEquipe.corpo['slug']));
+  });
+
+  void it('origem (19/12/2026): o filtro origin de listAdminNetworkEvents NAO tem default no contrato', () => {
+    const spec = parseYaml(readFileSync(resolve(process.cwd(), 'api/openapi.yaml'), 'utf8')) as {
+      paths: Record<string, Record<string, { parameters?: unknown[] }>>;
+      components: { schemas: Record<string, Record<string, unknown>> };
+    };
+    const parametro = (spec.paths['/admin/network/events']?.['get']?.parameters ?? []).find(
+      (p): p is { name: string; schema: Record<string, unknown> } =>
+        typeof p === 'object' && p !== null && (p as { name?: unknown }).name === 'origin',
+    );
+    assert.ok(parametro !== undefined, 'o contrato perdeu o filtro origin');
+    const ref = parametro.schema['$ref'];
+    const esquema =
+      typeof ref === 'string' ? spec.components.schemas[ref.replace('#/components/schemas/', '')] : parametro.schema;
+    assert.equal(esquema?.['default'], undefined, 'o filtro origin ganhou default: a lista passaria a ter uma origem so');
+  });
+
   void it('ISCA do QA (bug 1): o filtro visibility de listAdminNetworkEvents NAO tem default no contrato', () => {
     const texto = readFileSync(resolve(process.cwd(), 'api/openapi.yaml'), 'utf8');
     const spec = parseYaml(texto) as {

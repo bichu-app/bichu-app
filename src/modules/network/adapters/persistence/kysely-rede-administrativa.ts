@@ -535,6 +535,7 @@ export function criarRedeAdministrativaRepository(
           : sql<SqlBool>`e.publication_status = ${recorte.publicacao}`,
       );
       if (recorte.visibilidade !== undefined) condicoes.push(sql<SqlBool>`e.visibility = ${recorte.visibilidade}`);
+      if (recorte.origem !== undefined) condicoes.push(sql<SqlBool>`e.origin = ${recorte.origem}`);
       // A mesma regra de cidade da agenda publica: sem acento, sem caixa, NFC.
       const cidade = textoDeLugarOpcional(recorte.city);
       if (cidade !== undefined && cidade !== '') {

@@ -59,6 +59,7 @@ import * as filaDeAjuda from '../../modules/support/adapters/http/admin-help-req
 import * as formulariosPublicos from '../../modules/public-forms/adapters/http/rotas-publicas-do-site.js';
 import * as filaDoSite from '../../modules/public-forms/adapters/http/admin-rotas-do-site.js';
 import * as comunicadosAdministrativos from '../../modules/notifications/adapters/http/admin-comunicado-routes.js';
+import * as contasEmExclusao from '../../modules/identity/adapters/http/admin-account-deletion-routes.js';
 import * as seguranca from '../../modules/safety/adapters/http/safety-routes.js';
 import * as vereditoDeVersao from '../../modules/app-release/adapters/http/version-status-routes.js';
 
@@ -116,6 +117,7 @@ const MODULOS: readonly Record<string, unknown>[] = [
   formulariosPublicos,
   filaDoSite,
   comunicadosAdministrativos,
+  contasEmExclusao,
   vereditoDeVersao,
 ];
 

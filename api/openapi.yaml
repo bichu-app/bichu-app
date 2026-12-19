@@ -11376,6 +11376,18 @@ paths:
             default vira "so publicos" para o cliente gerado do contrato, que
             tirava o encontro privado da lista do painel (QA, 28/09).
           schema: { type: string, enum: [public, private] }
+        - name: origin
+          in: query
+          description: |
+            Sem ele, **as duas origens**: o que a equipe cadastrou no painel
+            (`admin`) e o que uma conta do app propos (`community`). Decisao do
+            cliente de 19/12/2026: o evento criado no app aparecia misturado aos
+            da equipe, e a lista do painel passou a ter o filtro e o selo de
+            origem. E o MESMO `NetworkEventOrigin` da resposta, sem `default`
+            de proposito: um padrao aqui viraria "so uma origem" para o
+            cliente gerado do contrato, o mesmo defeito que `visibility` teve
+            em 28/09.
+          schema: { $ref: '#/components/schemas/NetworkEventOrigin' }
         - name: city
           in: query
           schema: { type: string, minLength: 2, maxLength: 60 }
@@ -11926,13 +11938,15 @@ paths:
         de ninguem, nem como contagem (ADR-0010 item 7). Sem filtro, vem a fila
         de pendentes, do pedido mais antigo para o mais novo.
 
-        **E a unica leitura de pessoa do backoffice, coberta pelo RA-01 com
-        D53 a D57** (decisao do cliente, 23/09). Por isso tres coisas que as
-        outras leituras nao tem:
+        **E uma das duas leituras de pessoa do backoffice, coberta pelo RA-01
+        com D53 a D57** (decisao do cliente, 23/09). A outra, desde 19/12/2026,
+        e `listAdminAccountDeletions`, que projeta so o apelido e segue as
+        mesmas tres regras. Por isso tres coisas que as outras leituras nao tem:
 
         - **toda chamada grava na trilha** (D55), com os filtros e a
-          quantidade devolvida, nunca os nomes. E a unica operacao `GET`
-          administrativa com `x-audit`, e a excecao e deliberada;
+          quantidade devolvida, nunca os nomes. Com `listAdminAccountDeletions`,
+          e uma das duas operacoes `GET` administrativas com `x-audit`, e a
+          excecao e deliberada;
         - **teto por linhas devolvidas** (D56): 300 por hora por conta,
           paginas de no maximo 50;
         - **nenhum filtro por solicitante** e nenhum identificador estavel da
@@ -13210,8 +13224,10 @@ paths:
         trilha de auditoria e nunca geocodificado (ADR-0006).
 
         **Nenhum PERFIL do solicitante sai aqui**: nem e-mail, nem telefone,
-        nem UUID, nem identificador estavel. A unica leitura de conta do
-        backoffice v1 segue sendo a fila de pedidos de encontro (D53 a D57).
+        nem UUID, nem identificador estavel. As leituras de conta do
+        backoffice sao duas: a fila de pedidos de encontro (D53 a D57) e, desde
+        19/12/2026, a lista de contas em exclusao (`listAdminAccountDeletions`),
+        so com o apelido.
 
         **Nao traz o codigo da plaquinha, e isso continua assim depois de
         19/12/2026.** O codigo e credencial ao portador (ADR-0004). Naquele dia
@@ -13894,30 +13910,33 @@ paths:
 
         ## NADA DO AUTOR SAI AQUI, e a ausencia e a regra e nao um recorte meu
 
-        Este contrato afirma em TRES lugares que `listAdminNetworkJoinRequests`
-        e **"a unica leitura de pessoa do backoffice v1"**, coberta pelo RA-01
-        com as decisoes D53 a D57 do cliente (23/09, ADR-0027 item 17). A fila
+        Este contrato afirmava em TRES lugares que `listAdminNetworkJoinRequests`
+        era **"a unica leitura de pessoa do backoffice v1"**, coberta pelo RA-01
+        com as decisoes D53 a D57 do cliente (23/09, ADR-0027 item 17). Desde
+        19/12/2026 sao duas: a lista de contas em exclusao
+        (`listAdminAccountDeletions`), por decisao do cliente, projeta so o
+        apelido, no mesmo desenho. A fila
         de plaquinhas repete a afirmacao e se abstem de ler perfil -- o nome
         que ela projeta e o de quem RECEBE a encomenda, destinatario de
         entrega e nao leitura de conta.
 
         Entao daqui sai a DUVIDA e nada do tutor: sem nome, sem e-mail, sem
         telefone, sem UUID, sem identificador estavel e sem historico.
-        Projetar qualquer um deles criaria a SEGUNDA leitura de pessoa do
-        backoffice e tornaria aquela frase falsa nos tres lugares -- e isso e
-        decisao do cliente, do tamanho da D53, nao de quem escreve a rota.
+        Projetar qualquer um deles criaria mais uma leitura de pessoa no
+        backoffice, e cada uma delas e decisao do cliente, do tamanho da D53,
+        nao de quem escreve a rota.
 
         **Consequencia que precisa estar escrita:** com esta operacao o
         administrador LE a duvida e **nao tem por onde responder**. O caminho
-        de resposta -- seja o e-mail do tutor no painel (uma segunda leitura de
+        de resposta -- seja o e-mail do tutor no painel (mais uma leitura de
         pessoa) ou uma resposta dentro do app (uma funcionalidade) -- e decisao
         aberta do cliente, e esta nomeada no PR em vez de resolvida aqui.
 
         ## SEM `x-audit`, e a ausencia tambem e por regra
 
-        `listAdminNetworkJoinRequests` e, pelo proprio texto dela, **a unica
-        operacao `GET` administrativa com `x-audit`, e a excecao e
-        deliberada** -- ela existe porque aquela operacao le PESSOA (D55).
+        `listAdminNetworkJoinRequests` e `listAdminAccountDeletions` sao **as
+        unicas operacoes `GET` administrativas com `x-audit`, e a excecao e
+        deliberada**: elas leem PESSOA (D55).
         Esta nao le, entao nao ha leitura de pessoa para registrar, e o par
         `x-audit` + `counts: rows_returned` nao se aplica: o teto conta
         REQUISICOES, como nas outras filas do painel.
@@ -15232,6 +15251,118 @@ paths:
         '401': { $ref: '#/components/responses/AdminUnauthorized' }
         '403': { $ref: '#/components/responses/AdminForbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/account-deletions:
+    get:
+      operationId: listAdminAccountDeletions
+      tags: [admin]
+      x-effects: []
+      summary: As contas em exclusao, para acompanhar o expurgo de 30 dias
+      description: |
+        As contas que pediram a exclusao (`users.status =
+        'deletion_requested'`), da mais recente para a mais antiga, com a data
+        do pedido, a data prevista do expurgo (o pedido mais 30 dias, decisao
+        do cliente de 28/11/2026) e, quando ja aconteceu, a data em que o
+        expurgo a esvaziou. Decisao do cliente de 19/12/2026: ate aqui isso
+        so aparecia no log do worker.
+
+        **SO LEITURA.** O painel nao reativa conta, nao adianta nem adia o
+        expurgo, e nao ha operacao que o faca: quem desiste da exclusao usa o
+        link do proprio e-mail ("nao fui eu"), e ligar o expurgo e
+        `ACCOUNT_PURGE_ENABLED`, fora do painel.
+
+        **E LEITURA DE PESSOA, e segue o desenho de
+        `listAdminNetworkJoinRequests` (D53 a D57)**, que era a unica do
+        backoffice ate esta data:
+
+        - da conta sai **so o apelido** (sem `@`), que e o que o cliente
+          pediu para reconhecer a linha. Sem e-mail, telefone, nome, cidade,
+          endereco, UUID, identificador estavel nem historico. Nem o `ref`
+          opaco das outras filas: nao ha acao sobre a linha, entao nao ha o
+          que enderecar;
+        - **toda chamada grava na trilha** (D55), com o filtro e a
+          quantidade devolvida, nunca os apelidos;
+        - **teto por linhas devolvidas** (D56): 300 por hora por conta,
+          paginas de no maximo 50;
+        - **nenhum filtro por pessoa** (D53): nao ha busca por apelido.
+
+        O apelido e `null` na conta que nunca escolheu um e na conta ja
+        expurgada: a lapide solta o apelido para novo registro (decisao de
+        28/11), e o painel escreve "Conta excluída" no lugar.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.account_deletion.listed, resource_kind: account_deletion }
+      x-rate-limit:
+        - dimension: [account]
+          counts: rows_returned
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "D56, como listAdminNetworkJoinRequests: conta LINHAS devolvidas"
+      parameters:
+        - name: state
+          in: query
+          description: |
+            Sem ele, **as duas**: as que esperam o expurgo e as ja expurgadas.
+            `pending` e "pediu e ainda nao foi expurgada" (inclusive a que ja
+            passou dos 30 dias e espera a proxima rodada, ou o expurgo ser
+            ligado); `purged` e a lapide.
+          schema: { $ref: '#/components/schemas/AdminAccountDeletionState' }
+        - $ref: '#/components/parameters/AdminPage'
+        - name: limit
+          in: query
+          description: D56. Teto de 50 por pagina, como na fila de pedidos de encontro.
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+      responses:
+        '200':
+          description: Pagina das contas em exclusao.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAccountDeletionPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/account-purge:
+    get:
+      operationId: getAdminAccountPurgeStatus
+      tags: [admin]
+      x-effects: []
+      summary: O estado do expurgo de conta e o resultado da ultima rodada
+      description: |
+        Se o expurgo esta LIGADO (`ACCOUNT_PURGE_ENABLED` igual a `true` no
+        processo que responde) ou so SIMULANDO, quantas contas estao em cada
+        situacao, e o que a ultima rodada do worker fez -- ou, em simulacao,
+        o que ela faria. Decisao do cliente de 19/12/2026: ligar o expurgo e
+        decisao dele, depois de ler a simulacao, e ate aqui a simulacao so
+        existia no log do worker.
+
+        **Nenhum dado de pessoa**: so contagens, datas e o modo. A rodada e
+        lida de `account_purge_runs` (migracao `20261220000401`), que o worker
+        grava a cada 15 minutos, inclusive quando nao ha conta a expurgar;
+        `last_run` e `null` so antes da primeira rodada depois da migracao.
+        Por isso esta operacao nao grava trilha e conta requisicoes, como as
+        outras leituras do painel que nao leem pessoa.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de REQUISICOES, como `listAdminHelpRequests`: so numeros, nenhuma pessoa"
+      responses:
+        '200':
+          description: O estado do expurgo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAccountPurgeStatus' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
 components:
@@ -26483,8 +26614,10 @@ components:
         nunca do pet** (ADR-0010 item 7). Do solicitante sai **so** o nome de
         exibicao, o mes em que a conta foi criada e se o e-mail foi
         confirmado: sem e-mail, telefone, pets, UUID, identificador estavel nem
-        historico (D53). E a unica leitura de pessoa no backoffice v1, coberta
-        pelo RA-01 por decisao do cliente de 23/09 (ADR-0027 item 17). O pedido
+        historico (D53). E uma das duas leituras de pessoa do backoffice,
+        coberta pelo RA-01 por decisao do cliente de 23/09 (ADR-0027 item 17);
+        a outra, desde 19/12/2026, e a lista de contas em exclusao, so com o
+        apelido. O pedido
         some 30 dias depois do fim do encontro (D54).
       required: [ref, event, requester, status, requested_at]
       additionalProperties: false
@@ -26538,6 +26671,138 @@ components:
         page: { type: integer }
         limit: { type: integer }
         total: { type: integer }
+
+    AdminAccountDeletionState:
+      type: string
+      enum: [pending, purged]
+      description: |
+        `pending`: pediu a exclusao e o expurgo ainda nao a esvaziou.
+        `purged`: o expurgo ja a esvaziou (`users.purged_at`), e a linha e
+        lapide.
+
+    AdminAccountDeletion:
+      type: object
+      description: |
+        Uma conta em exclusao, na projecao minima e fechada de
+        `listAdminAccountDeletions` (D53): o apelido e tres datas, e nada
+        alem disso.
+      required: [handle, requested_at, purge_due_at, purged_at]
+      additionalProperties: false
+      properties:
+        handle:
+          type: [string, 'null']
+          description: |
+            O apelido, sem `@`, ou `null` quando a conta nunca escolheu um ou
+            ja foi expurgada (a lapide solta o apelido). O servidor **nunca**
+            preenche o nulo com e-mail, nome nem parte deles.
+        requested_at:
+          type: string
+          format: date-time
+          description: Quando a conta pediu a exclusao (`users.deletion_requested_at`).
+        purge_due_at:
+          type: string
+          format: date-time
+          description: |
+            A partir de quando o expurgo a esvazia: o pedido mais 30 dias.
+            Com o expurgo ligado, a conta sai na primeira rodada (a cada 15
+            minutos) depois desta data; com o expurgo em simulacao, ela passa
+            da data e continua como esta.
+        purged_at:
+          type: [string, 'null']
+          format: date-time
+          description: Quando o expurgo a esvaziou, ou `null` enquanto nao esvaziou.
+
+    AdminAccountDeletionPage:
+      type: object
+      required: [items, page, limit, total]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminAccountDeletion' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    AdminAccountPurgeMode:
+      type: string
+      enum: [dry_run, live]
+      description: |
+        `dry_run`: a rodada so contou o que faria (`ACCOUNT_PURGE_ENABLED`
+        diferente de `true`, o padrao). `live`: apagou de verdade.
+
+    AdminAccountPurgeStatus:
+      type: object
+      required: [enabled, counts, last_run]
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+          description: |
+            Se o expurgo esta LIGADO agora: `ACCOUNT_PURGE_ENABLED` igual a
+            `true` no processo que respondeu. Desligado, o worker so simula.
+            `last_run.mode` diz como a ULTIMA rodada rodou; os dois so
+            discordam entre uma troca da configuracao e a rodada seguinte.
+        counts:
+          type: object
+          required: [waiting, due, purged]
+          additionalProperties: false
+          properties:
+            waiting:
+              type: integer
+              description: Pediram a exclusao ha menos de 30 dias.
+            due:
+              type: integer
+              description: |
+                Passaram dos 30 dias e ainda nao foram expurgadas: saem na
+                proxima rodada com o expurgo ligado; em simulacao, ficam.
+            purged:
+              type: integer
+              description: Ja expurgadas (lapides).
+        last_run:
+          oneOf:
+            - $ref: '#/components/schemas/AdminAccountPurgeRun'
+            - type: 'null'
+          description: A rodada mais recente do worker, ou `null` antes da primeira.
+
+    AdminAccountPurgeRun:
+      type: object
+      description: |
+        Uma rodada do expurgo, real ou simulada. So numeros: nenhuma conta e
+        identificada aqui.
+      required: [mode, started_at, finished_at, examined, purged, failed, objects, steps]
+      additionalProperties: false
+      properties:
+        mode: { $ref: '#/components/schemas/AdminAccountPurgeMode' }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        examined:
+          type: integer
+          description: Contas candidatas examinadas na rodada (no maximo 50; o resto fica para a seguinte).
+        purged:
+          type: integer
+          description: Contas expurgadas; em `dry_run`, as que SERIAM.
+        failed:
+          type: integer
+          description: Contas em que a rodada falhou. Ficam para a seguinte.
+        objects:
+          type: integer
+          description: Arquivos do armazenamento apagados; em `dry_run`, os que SERIAM.
+        steps:
+          type: array
+          description: |
+            O que cada passo do plano apagou ou anulou, somado entre as
+            contas da rodada, na ordem do plano; em `dry_run`, o que faria.
+            `step` e o rotulo estavel `tabela.coluna:acao` (ou `tabela:acao`)
+            de `PLANO_DO_EXPURGO`, e a lista e aberta: passo novo no plano
+            aparece aqui sem mudar o contrato.
+          items:
+            type: object
+            required: [step, rows]
+            additionalProperties: false
+            properties:
+              step: { type: string }
+              rows: { type: integer, minimum: 0 }
 
     CollarTagRequestInput:
       type: object
@@ -26861,8 +27126,9 @@ components:
         **Nenhum PERFIL do solicitante sai aqui**: nem e-mail, nem telefone,
         nem UUID, nem identificador estavel, nem historico. O nome que aparece
         e `delivery_address.recipient_name`, que e quem recebe a encomenda e
-        nao uma leitura de conta -- a unica leitura de pessoa do backoffice v1
-        segue sendo a outra fila (D53 a D57).
+        nao uma leitura de conta. As leituras de pessoa do backoffice sao a
+        fila de pedidos de encontro (D53 a D57) e, desde 19/12/2026, a lista de
+        contas em exclusao, so com o apelido.
 
         Tambem **nao traz o codigo da plaquinha**, que e credencial ao portador
         (ADR-0004). Desde 19/12/2026 o painel o obtem, pedido a pedido, por
@@ -27211,9 +27477,10 @@ components:
       type: object
       description: |
         Uma duvida na fila. **Nada do autor sai aqui** -- sem nome, e-mail,
-        telefone, UUID, identificador estavel nem historico. A unica leitura de
-        pessoa do backoffice v1 segue sendo `listAdminNetworkJoinRequests`
-        (D53 a D57); ver a descricao da operacao.
+        telefone, UUID, identificador estavel nem historico. As leituras de
+        pessoa do backoffice sao `listAdminNetworkJoinRequests` (D53 a D57) e,
+        desde 19/12/2026, `listAdminAccountDeletions`, so com o apelido; ver a
+        descricao da operacao.
 
         `attended_by` **e a conta do PAINEL** que marcou, e nao o tutor: ela
         vem de `admin_accounts`, e o painel ja mostra o nome de quem esta

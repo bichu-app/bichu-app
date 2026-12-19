@@ -91,6 +91,14 @@ const LISTAS_FECHADAS: Readonly<Record<string, ListaFechada>> = {
   // Espelha o tipo da coluna em `src/shared/db/schema.ts`
   // (`TermsAcceptancesTable.source`) e o valor que
   // `kysely-identity-repository.ts` grava nos dois caminhos.
+  // 20261220000401 (decisao do cliente de 19/12/2026). O MODO da rodada do
+  // expurgo de conta: `dry_run` quando ACCOUNT_PURGE_ENABLED nao e `true`,
+  // `live` quando apaga. Espelha `AccountPurgeRunsTable.mode` em
+  // `src/shared/db/schema.ts` e `AdminAccountPurgeMode` no contrato.
+  'public.account_purge_runs.account_purge_runs_modo': {
+    coluna: 'mode',
+    valores: ['dry_run', 'live'],
+  },
   'public.terms_acceptances.terms_acceptances_origem_conhecida': {
     coluna: 'source',
     valores: ['signup', 'recollection'],
@@ -1595,6 +1603,10 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   // `recipients_total` para `unavailable`, e é este CHECK que impede o inverso.
   'public.alert_dispatches.alert_dispatches_total_so_quando_calculado':
     "CHECK (((reach_status = 'computed'::text) = (recipients_total IS NOT NULL)))",
+  // 20261220000401: os passos da rodada do expurgo sao uma lista de
+  // `{step, rows}`, e o painel percorre a lista.
+  'public.account_purge_runs.account_purge_runs_passos_sao_lista':
+    "CHECK ((jsonb_typeof(steps) = 'array'::text))",
   'public.conversation_messages.conversation_messages_redactions_array':
     "CHECK ((jsonb_typeof(redactions) = 'array'::text))",
   // Mensagem de sistema não tem remetente humano: um `sender_user_id` numa

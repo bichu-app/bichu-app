@@ -102,8 +102,9 @@ export default function FilaDeAjuda() {
         </p>
         {}
         <p className="t-body c-sec" data-cy="aviso-sem-resposta">
-          O painel não mostra quem escreveu nem tem como responder: só uma tela deste
-          backoffice lê dados de pessoa, e não é esta.
+          O painel não mostra quem escreveu nem tem como responder: só duas telas deste
+          backoffice listam contas de pessoas (os pedidos para participar de encontro e as
+          contas em exclusão), e esta não é uma delas.
         </p>
       </CabecalhoDaFila>
 

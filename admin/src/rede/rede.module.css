@@ -33,6 +33,10 @@
 .colStatus {
   width: 11.5rem;
 }
+/* A origem (19/12/2026): "Equipe" ou "Comunidade", o selo mais largo das duas. */
+.colOrigem {
+  width: 9.5rem;
+}
 .linhaVis {
   display: flex;
   flex-wrap: wrap;
