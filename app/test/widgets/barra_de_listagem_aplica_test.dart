@@ -376,6 +376,75 @@ void main() {
     });
   });
 
+  group('grupo dependente com as opcoes de CADA pai (Loja, 18/12/2026)', () {
+    // Trello do cliente: *"a subcategoria so aparece depois que eu aplico a
+    // categoria, fecho e abro novamente o filtro"*. Com `opcoesPorPai`, a
+    // folha segue o pai PENDENTE, e nao o aplicado.
+    //
+    // DESLIGAR PARA VER REPROVAR: em `_EstadoDaFolhaDeFiltros._opcoesDe`,
+    // devolva sempre `grupo.opcoes`. O grupo filho fica vazio e escondido.
+    testWidgets('ISCA -- escolher o pai mostra as opcoes dele na hora',
+        (tester) async {
+      final aplicadas = <Map<String, String?>>[];
+      await montar(
+        tester,
+        total: 3,
+        filtro: const ControleDeFiltro(
+          grupos: <GrupoDeFiltro>[
+            GrupoDeFiltro(
+              chave: 'category',
+              titulo: 'Categoria',
+              selecionado: null,
+              opcoes: <OpcaoDeRecorte>[
+                OpcaoDeRecorte(codigo: 'food', rotulo: 'Rações'),
+                OpcaoDeRecorte(codigo: 'bed', rotulo: 'Camas'),
+              ],
+            ),
+            GrupoDeFiltro(
+              chave: 'subcategory',
+              titulo: 'Subcategoria',
+              dependeDe: 'category',
+              selecionado: null,
+              opcoes: <OpcaoDeRecorte>[],
+              opcoesPorPai: <String, List<OpcaoDeRecorte>>{
+                'food': <OpcaoDeRecorte>[
+                  OpcaoDeRecorte(codigo: 'racao_seca', rotulo: 'Seca'),
+                ],
+              },
+            ),
+          ],
+        ),
+        aoAplicar: (e) => aplicadas.add(e.filtros),
+      );
+
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+      expect(find.text('Subcategoria'), findsNothing);
+
+      await tester.tap(find.text('Rações'));
+      await tester.pumpAndSettle();
+      expect(find.text('Subcategoria'), findsOneWidget);
+      expect(find.text('Seca'), findsOneWidget);
+
+      // Pai sem entrada no mapa esconde o grupo.
+      await tester.tap(find.text('Camas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Subcategoria'), findsNothing);
+
+      await tester.tap(find.text('Rações'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seca'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aplicar'));
+      await tester.pumpAndSettle();
+
+      expect(aplicadas.single, <String, String?>{
+        'category': 'food',
+        'subcategory': 'racao_seca',
+      });
+    });
+  });
+
   group('a ordenacao mora DENTRO da folha de filtros', () {
     ControleDeOrdenacao ordem({String efetiva = 'curadoria', String? nota}) {
       return ControleDeOrdenacao(

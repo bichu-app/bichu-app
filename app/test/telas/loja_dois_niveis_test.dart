@@ -59,6 +59,17 @@ Future<http.Response> Function(http.Request) redeComVocabulario(
   };
 }
 
+/// Toca numa pastilha da folha de filtros DEPOIS de traze-la a vista.
+///
+/// A folha ganhou o grupo `Espécie` em 18/12/2026, e com ele o conteudo passou
+/// da altura da folha na janela de teste (800 x 600): a pastilha do fim fica
+/// debaixo do `Aplicar` ate a rolagem da folha chegar nela, como no aparelho.
+Future<void> _tocarNaPastilha(WidgetTester tester, String texto) async {
+  await tester.ensureVisible(find.text(texto));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(texto));
+}
+
 /// Abre o DETALHE de um produto com a classificacao pedida.
 ///
 /// ## Por que o detalhe, e nao o cartao
@@ -225,7 +236,7 @@ void main() {
       // (`lib/widgets/barra_de_listagem.dart`, linhas 86-87). O caso irmao de
       // `Perto` afirma os dois lados (`perto_com_dados_test.dart`, linhas
       // 869-877).
-      await tester.tap(find.text('Rações'));
+      await _tocarNaPastilha(tester, 'Rações');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
@@ -242,7 +253,7 @@ void main() {
       // pessoa ao problema que os dois niveis existem para resolver.
       expect(find.text('Vermífugos'), findsNothing);
 
-      await tester.tap(find.text('Ração seca'));
+      await _tocarNaPastilha(tester, 'Ração seca');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
@@ -271,7 +282,7 @@ void main() {
       // (`lib/widgets/barra_de_listagem.dart`, linhas 86-87). O caso irmao de
       // `Perto` afirma os dois lados (`perto_com_dados_test.dart`, linhas
       // 869-877).
-      await tester.tap(find.text('Camas e casinhas'));
+      await _tocarNaPastilha(tester, 'Camas e casinhas');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
@@ -304,14 +315,14 @@ void main() {
       // (`lib/widgets/barra_de_listagem.dart`, linhas 86-87). O caso irmao de
       // `Perto` afirma os dois lados (`perto_com_dados_test.dart`, linhas
       // 869-877).
-      await tester.tap(find.text('Rações'));
+      await _tocarNaPastilha(tester, 'Rações');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.tune));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ração seca'));
+      await _tocarNaPastilha(tester, 'Ração seca');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
@@ -320,7 +331,7 @@ void main() {
       // Troca de categoria: a subcategoria some do recorte.
       await tester.tap(find.byIcon(Icons.tune));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Medicamentos'));
+      await _tocarNaPastilha(tester, 'Medicamentos');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
