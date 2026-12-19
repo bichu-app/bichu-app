@@ -116,51 +116,6 @@ void main() {
     // ESTE CASO MEDE O MANIFESTO `main`, NAO O MERGED, e isso e o ponto: medir
     // o merged daria verde hoje, porque hoje a permissao chega la. O que este
     // portao cobra e que ela nao DEPENDA do merge.
-    // O IDENTIFICADOR DE PUBLICIDADE (19/12/2026). O Bichu nao usa anuncios,
-    // e a politica de privacidade, secao 4.32, diz que o app nao le esse
-    // identificador no Android. As permissoes chegam pelo merge do
-    // `play-services-measurement-api`, que o `firebase_analytics` traz; so o
-    // `tools:node="remove"` no manifesto `main` as tira do APK, e so a
-    // `meta-data` desliga a coleta antes do Android 13, onde a permissao nao
-    // e exigida.
-    test('o identificador de publicidade e REMOVIDO e a coleta desligada', () {
-      expect(
-        manifesto,
-        contains('xmlns:tools="http://schemas.android.com/tools"'),
-        reason: 'REPROVA: sem o namespace `tools` o `tools:node` nao vale.',
-      );
-      for (final nome in <String>[
-        'com.google.android.gms.permission.AD_ID',
-        'android.permission.ACCESS_ADSERVICES_AD_ID',
-        'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
-      ]) {
-        expect(
-          manifesto,
-          matches(
-            RegExp(
-              '<uses-permission\\s+android:name="${RegExp.escape(nome)}"'
-              '\\s+tools:node="remove"\\s*/>',
-            ),
-          ),
-          reason: 'REPROVA: `$nome` nao esta removida com '
-              '`tools:node="remove"`. Ela volta ao APK pelo merge do Firebase '
-              'Analytics, e a politica 4.32 passa a mentir.',
-        );
-      }
-      expect(
-        manifesto,
-        matches(
-          RegExp(
-            r'<meta-data\s+android:name="google_analytics_adid_collection_enabled"'
-            r'\s+android:value="false"\s*/>',
-          ),
-        ),
-        reason: 'REPROVA: a coleta do identificador de publicidade nao esta '
-            'desligada no Firebase Analytics. Antes do Android 13 a permissao '
-            'removida nao impede a leitura.',
-      );
-    });
-
     test('INTERNET esta declarada no manifesto main, nao herdada de plugin',
         () {
       expect(
@@ -182,6 +137,44 @@ void main() {
             'O app chama a API em `API_BASE_URL` em cada tela. Sem esta linha o '
             'build sai 0, o APK instala, o app abre e toda chamada de rede '
             'falha em producao mostrando "sem conexao".',
+      );
+    });
+
+    // O IDENTIFICADOR DE PUBLICIDADE FICA (decisao do cliente de 19/12/2026).
+    // O Firebase Analytics precisa dele no Android, e a politica de
+    // privacidade, secao 4.32, diz que ele pode ser lido. As permissoes chegam
+    // pelo merge do `play-services-measurement-api`, que o
+    // `firebase_analytics` traz. Um `tools:node="remove"` sobre elas, ou a
+    // `meta-data` `google_analytics_adid_collection_enabled` em `false`, zera
+    // o identificador e faz a Play Console reprovar a declaracao de ID de
+    // publicidade.
+    test('o identificador de publicidade NAO e removido nem desligado', () {
+      for (final nome in <String>[
+        'com.google.android.gms.permission.AD_ID',
+        'android.permission.ACCESS_ADSERVICES_AD_ID',
+        'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      ]) {
+        expect(
+          manifesto,
+          isNot(
+            matches(
+              RegExp(
+                '<uses-permission[^>]*${RegExp.escape(nome)}"[^>]*'
+                'tools:node="remove"',
+              ),
+            ),
+          ),
+          reason: 'REPROVA: `$nome` esta removida com `tools:node="remove"`. '
+              'O Firebase Analytics fica sem o identificador de publicidade e '
+              'a declaracao da Play Console passa a mentir.',
+        );
+      }
+      expect(
+        manifesto,
+        isNot(contains('google_analytics_adid_collection_enabled')),
+        reason: 'REPROVA: a `meta-data` '
+            '`google_analytics_adid_collection_enabled` desliga a coleta do '
+            'identificador de publicidade no Firebase Analytics.',
       );
     });
 
