@@ -4,6 +4,19 @@ import type { Mailer, Mensagem } from '../ports/mailer.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
 import { hashDeToken } from '../../../shared/crypto/digest.js';
 import type { AbsoluteUrl, Instant, TokenHash, UserId } from '../../../shared/types/brands.js';
+import {
+  RODAPE_DO_EMAIL,
+  apoioDoEmail,
+  avisoDoEmail,
+  botaoDoEmail,
+  divisorDoEmail,
+  enderecoPorExtensoDoEmail,
+  juntar,
+  montarEmailBase,
+  nomeParaSaudacao,
+  paragrafoDoEmail,
+  tituloDoEmail,
+} from '../../../shared/email/modelo-base.js';
 
 /** O que esta função precisa de um registrador de log. */
 export type { RegistrarOcorrencia } from './dependencies.js';
@@ -20,22 +33,84 @@ export interface DependenciasDoAvisoDeReuso {
   readonly baseDaWeb: AbsoluteUrl;
 }
 
-/** O texto do aviso. */
-export function montarAvisoDeReuso(paraOEnderecoDaConta: string, linkDoNaoFuiEu: string): Mensagem {
-  return {
-    para: paraOEnderecoDaConta,
-    assunto: 'Encerramos as sessões da sua conta no Bichu',
-    corpo:
-      'Detectamos um sinal de que alguém pode ter copiado o acesso da sua conta, ' +
-      'e encerramos por precaução a sessão que apresentou esse acesso.\n\n' +
-      'Entre de novo no aplicativo. Se você não reconhece nenhuma atividade estranha, ' +
-      'não precisa fazer mais nada.\n\n' +
-      'Se não foi você, abra este link. Ele encerra TODAS as sessões da sua conta, ' +
-      'em todos os aparelhos, e não pede senha nem login:\n\n' +
-      `${linkDoNaoFuiEu}\n\n` +
-      'O link vale por 7 dias e só pode ser usado uma vez. Depois de usá-lo, peça uma ' +
-      'senha nova em "Esqueci minha senha".',
-  };
+export const ASSUNTO_DO_AVISO_DE_REUSO = 'Encerramos as sessões da sua conta no Bichu';
+
+export interface AvisoDeReuso {
+  readonly para: string;
+  /** O nome de exibição da conta, como está gravado. Pode não existir. */
+  readonly nomeDeExibicao?: string | null | undefined;
+  /** O endereço público do site deste ambiente, sem barra no fim. */
+  readonly baseDoSite: string;
+  /** O link de uso único do "Não fui eu", com o token em claro. */
+  readonly linkDoNaoFuiEu: string;
+}
+
+/**
+ * O aviso, em texto puro e em HTML, os dois das MESMAS frases. O botão leva ao
+ * mesmo link que o texto puro escreve por extenso, e o aviso destacado diz o
+ * que ele faz antes de a pessoa apertar.
+ */
+export function montarAvisoDeReuso(aviso: AvisoDeReuso): Mensagem {
+  const base = aviso.baseDoSite.replace(/\/+$/, '');
+  const nome = nomeParaSaudacao(aviso.nomeDeExibicao);
+  const link = aviso.linkDoNaoFuiEu;
+
+  const saudacao = nome === null ? 'Oi.' : `Oi, ${nome}.`;
+  const oQueAconteceu =
+    'Detectamos um sinal de que alguém pode ter copiado o acesso da sua conta, ' +
+    'e encerramos por precaução a sessão que apresentou esse acesso.';
+  const oQueFazer =
+    'Entre de novo no aplicativo. Se você não reconhece nenhuma atividade estranha, ' +
+    'não precisa fazer mais nada.';
+  const naoFoiVoceTitulo = 'Se não foi você, abra este link.';
+  const naoFoiVoceTexto =
+    'Ele encerra TODAS as sessões da sua conta, em todos os aparelhos, e não pede senha nem login.';
+  const rotuloDoBotao = 'Encerrar todas as sessões';
+  const prazo =
+    'O link vale por 7 dias e só pode ser usado uma vez. Depois de usá-lo, peça uma ' +
+    'senha nova em "Esqueci minha senha".';
+  const seOBotaoNaoAbrir = 'Se o botão não abrir, copie este endereço e cole no navegador:';
+  const porQueRecebeu =
+    'Você recebeu este e-mail porque encerramos uma sessão da conta do Bichu ligada a este endereço.';
+  const assinatura = RODAPE_DO_EMAIL.assinatura;
+
+  const corpo = [
+    saudacao,
+    '',
+    oQueAconteceu,
+    '',
+    oQueFazer,
+    '',
+    `${naoFoiVoceTitulo} ${naoFoiVoceTexto}`,
+    '',
+    link,
+    '',
+    prazo,
+    '',
+    porQueRecebeu,
+    assinatura,
+  ].join('\n');
+
+  const corpoHtml = montarEmailBase({
+    baseDoSite: base,
+    assunto: ASSUNTO_DO_AVISO_DE_REUSO,
+    preheader: oQueAconteceu,
+    miolo: juntar([
+      tituloDoEmail(saudacao),
+      paragrafoDoEmail(oQueAconteceu),
+      paragrafoDoEmail(oQueFazer),
+      divisorDoEmail(),
+      avisoDoEmail(naoFoiVoceTitulo, naoFoiVoceTexto),
+      botaoDoEmail(rotuloDoBotao, link),
+      apoioDoEmail(prazo, 'center'),
+      divisorDoEmail(),
+      apoioDoEmail(seOBotaoNaoAbrir),
+      enderecoPorExtensoDoEmail(link),
+    ]),
+    rodape: [porQueRecebeu],
+  });
+
+  return { para: aviso.para, assunto: ASSUNTO_DO_AVISO_DE_REUSO, corpo, corpoHtml };
 }
 
 /**
@@ -71,7 +146,12 @@ export function criarAvisoDeReusoAoTitular(
     // por um 500: a falha do envio fica no log, sem o endereço e sem o link.
     try {
       await deps.mailer.enviar(
-        montarAvisoDeReuso(conta.email, `${base}/nao-fui-eu?token=${tokenBruto}`),
+        montarAvisoDeReuso({
+          para: conta.email,
+          nomeDeExibicao: conta.displayName,
+          baseDoSite: base,
+          linkDoNaoFuiEu: `${base}/nao-fui-eu?token=${tokenBruto}`,
+        }),
       );
     } catch (erro) {
       deps.registrarOcorrencia(
