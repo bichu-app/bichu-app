@@ -60,6 +60,13 @@ Mudou um token ou o contrato? Rode o `generate:*` e versione o resultado junto.
 Cor só vem de `tokens.g.css`: `test/sem-cor-a-mao.test.ts` reprova qualquer
 cor literal em `src/`.
 
+## Componentes e visual
+
+O visual de 19/12/2026 (handoff do backoffice) e as peças que as telas usam
+estão em [`COMPONENTES.md`](COMPONENTES.md): menu em grupos, cabeçalho de
+página, barra de filtros, tabela, selo, botões, cartão de seção, campo,
+cartão Situação, aviso, upload, vazio e Carregar mais.
+
 ## Sessão e login
 
 - **Login** é outro documento, `/entrar/` (`entrar/index.html`), o único que carrega
