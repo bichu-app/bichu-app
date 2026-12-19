@@ -949,3 +949,65 @@ describe('Rede: fila de pedidos', () => {
     expect(await screen.findByText('Este evento é público.')).toBeInTheDocument();
   });
 });
+
+describe('Rede: selo e filtro de origem (19/12/2026)', () => {
+  /**
+   * O evento criado no app aparecia misturado aos da equipe, sem nada que os
+   * distinguisse (decisao do cliente de 19/12/2026).
+   *
+   * | mexa em | reprova |
+   * |---|---|
+   * | tirar `SeloDaOrigem` da linha | `cada linha diz quem cadastrou` |
+   * | trocar o rotulo | `cada linha diz quem cadastrou` |
+   * | nao mandar `origin` na consulta | `o filtro de origem vira origin no contrato` |
+   * | mandar `origin` com "Todas as origens" | `o filtro de origem vira origin no contrato` |
+   */
+  const comAsDuasOrigens = () =>
+    criarDuble({
+      encontros: [
+        encontroDeExemplo({ slug: 'da-equipe', title: 'Encontro da equipe', origin: 'admin' }),
+        encontroDeExemplo({ slug: 'da-comunidade', title: 'Encontro proposto no app', origin: 'community' }),
+      ],
+      pedidos: [],
+    });
+
+  it('cada linha diz quem cadastrou: Equipe ou Comunidade', async () => {
+    montar('/rede', comAsDuasOrigens());
+    expect(await screen.findByText('2 eventos')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Origem' })).toBeInTheDocument();
+    const daEquipe = screen.getByRole('link', { name: 'Encontro da equipe' }).closest('tr');
+    const daComunidade = screen.getByRole('link', { name: 'Encontro proposto no app' }).closest('tr');
+    if (!daEquipe || !daComunidade) throw new Error('linha nao encontrada');
+    expect(within(daEquipe).getByText('Equipe', { selector: '.selo' })).toBeInTheDocument();
+    expect(within(daComunidade).getByText('Comunidade', { selector: '.selo' })).toBeInTheDocument();
+    expect(within(daEquipe).queryByText('Comunidade')).toBeNull();
+  });
+
+  it('o filtro de origem vira origin no contrato, e "Todas as origens" não manda nada', async () => {
+    const { duble, usuario } = montar('/rede', comAsDuasOrigens());
+    await screen.findByText('2 eventos');
+    const listagens = () => duble.registro.filter((r) => r.metodo === 'GET' && r.caminho.endsWith('/admin/network/events'));
+    expect(listagens().at(-1)?.consulta.has('origin')).toBe(false);
+
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Comunidade');
+    expect(await screen.findByText('1 evento da comunidade')).toBeInTheDocument();
+    expect(listagens().at(-1)?.consulta.get('origin')).toBe('community');
+    expect(screen.queryByRole('link', { name: 'Encontro da equipe' })).toBeNull();
+
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Todas as origens');
+    expect(await screen.findByText('2 eventos')).toBeInTheDocument();
+    expect(listagens().at(-1)?.consulta.has('origin')).toBe(false);
+  });
+
+  it('origem sem resultado diz o que limpar, e limpar volta para as duas', async () => {
+    const { usuario } = montar(
+      '/rede',
+      criarDuble({ encontros: [encontroDeExemplo({ slug: 'so-equipe', title: 'So da equipe', origin: 'admin' })], pedidos: [] }),
+    );
+    await screen.findByText('1 evento');
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Comunidade');
+    expect(await screen.findByText('Nenhum evento da comunidade.')).toBeInTheDocument();
+    await usuario.click(screen.getAllByRole('button', { name: 'Limpar filtro' }).at(-1) as HTMLElement);
+    expect(await screen.findByText('1 evento')).toBeInTheDocument();
+  });
+});

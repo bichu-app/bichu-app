@@ -8842,6 +8842,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/account-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * As contas em exclusao, para acompanhar o expurgo de 30 dias
+         * @description As contas que pediram a exclusao (`users.status =
+         *     'deletion_requested'`), da mais recente para a mais antiga, com a data
+         *     do pedido, a data prevista do expurgo (o pedido mais 30 dias, decisao
+         *     do cliente de 28/11/2026) e, quando ja aconteceu, a data em que o
+         *     expurgo a esvaziou. Decisao do cliente de 19/12/2026: ate aqui isso
+         *     so aparecia no log do worker.
+         *
+         *     **SO LEITURA.** O painel nao reativa conta, nao adianta nem adia o
+         *     expurgo, e nao ha operacao que o faca: quem desiste da exclusao usa o
+         *     link do proprio e-mail ("nao fui eu"), e ligar o expurgo e
+         *     `ACCOUNT_PURGE_ENABLED`, fora do painel.
+         *
+         *     **E LEITURA DE PESSOA, e segue o desenho de
+         *     `listAdminNetworkJoinRequests` (D53 a D57)**, que era a unica do
+         *     backoffice ate esta data:
+         *
+         *     - da conta sai **so o apelido** (sem `@`), que e o que o cliente
+         *       pediu para reconhecer a linha. Sem e-mail, telefone, nome, cidade,
+         *       endereco, UUID, identificador estavel nem historico. Nem o `ref`
+         *       opaco das outras filas: nao ha acao sobre a linha, entao nao ha o
+         *       que enderecar;
+         *     - **toda chamada grava na trilha** (D55), com o filtro e a
+         *       quantidade devolvida, nunca os apelidos;
+         *     - **teto por linhas devolvidas** (D56): 300 por hora por conta,
+         *       paginas de no maximo 50;
+         *     - **nenhum filtro por pessoa** (D53): nao ha busca por apelido.
+         *
+         *     O apelido e `null` na conta que nunca escolheu um e na conta ja
+         *     expurgada: a lapide solta o apelido para novo registro (decisao de
+         *     28/11), e o painel escreve "Conta excluída" no lugar.
+         */
+        get: operations["listAdminAccountDeletions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/account-purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O estado do expurgo de conta e o resultado da ultima rodada
+         * @description Se o expurgo esta LIGADO (`ACCOUNT_PURGE_ENABLED` igual a `true` no
+         *     processo que responde) ou so SIMULANDO, quantas contas estao em cada
+         *     situacao, e o que a ultima rodada do worker fez -- ou, em simulacao,
+         *     o que ela faria. Decisao do cliente de 19/12/2026: ligar o expurgo e
+         *     decisao dele, depois de ler a simulacao, e ate aqui a simulacao so
+         *     existia no log do worker.
+         *
+         *     **Nenhum dado de pessoa**: so contagens, datas e o modo. A rodada e
+         *     lida de `account_purge_runs` (migracao `20261220000401`), que o worker
+         *     grava a cada 15 minutos, inclusive quando nao ha conta a expurgar;
+         *     `last_run` e `null` so antes da primeira rodada depois da migracao.
+         *     Por isso esta operacao nao grava trilha e conta requisicoes, como as
+         *     outras leituras do painel que nao leem pessoa.
+         */
+        get: operations["getAdminAccountPurgeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17265,6 +17346,108 @@ export interface components {
             page: number;
             limit: number;
             total: number;
+        };
+        /**
+         * @description `pending`: pediu a exclusao e o expurgo ainda nao a esvaziou.
+         *     `purged`: o expurgo ja a esvaziou (`users.purged_at`), e a linha e
+         *     lapide.
+         * @enum {string}
+         */
+        AdminAccountDeletionState: "pending" | "purged";
+        /**
+         * @description Uma conta em exclusao, na projecao minima e fechada de
+         *     `listAdminAccountDeletions` (D53): o apelido e tres datas, e nada
+         *     alem disso.
+         */
+        AdminAccountDeletion: {
+            /**
+             * @description O apelido, sem `@`, ou `null` quando a conta nunca escolheu um ou
+             *     ja foi expurgada (a lapide solta o apelido). O servidor **nunca**
+             *     preenche o nulo com e-mail, nome nem parte deles.
+             */
+            handle: string | null;
+            /**
+             * Format: date-time
+             * @description Quando a conta pediu a exclusao (`users.deletion_requested_at`).
+             */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description A partir de quando o expurgo a esvazia: o pedido mais 30 dias.
+             *     Com o expurgo ligado, a conta sai na primeira rodada (a cada 15
+             *     minutos) depois desta data; com o expurgo em simulacao, ela passa
+             *     da data e continua como esta.
+             */
+            purge_due_at: string;
+            /**
+             * Format: date-time
+             * @description Quando o expurgo a esvaziou, ou `null` enquanto nao esvaziou.
+             */
+            purged_at: string | null;
+        };
+        AdminAccountDeletionPage: {
+            items: components["schemas"]["AdminAccountDeletion"][];
+            page: number;
+            limit: number;
+            total: number;
+        };
+        /**
+         * @description `dry_run`: a rodada so contou o que faria (`ACCOUNT_PURGE_ENABLED`
+         *     diferente de `true`, o padrao). `live`: apagou de verdade.
+         * @enum {string}
+         */
+        AdminAccountPurgeMode: "dry_run" | "live";
+        AdminAccountPurgeStatus: {
+            /**
+             * @description Se o expurgo esta LIGADO agora: `ACCOUNT_PURGE_ENABLED` igual a
+             *     `true` no processo que respondeu. Desligado, o worker so simula.
+             *     `last_run.mode` diz como a ULTIMA rodada rodou; os dois so
+             *     discordam entre uma troca da configuracao e a rodada seguinte.
+             */
+            enabled: boolean;
+            counts: {
+                /** @description Pediram a exclusao ha menos de 30 dias. */
+                waiting: number;
+                /**
+                 * @description Passaram dos 30 dias e ainda nao foram expurgadas: saem na
+                 *     proxima rodada com o expurgo ligado; em simulacao, ficam.
+                 */
+                due: number;
+                /** @description Ja expurgadas (lapides). */
+                purged: number;
+            };
+            /** @description A rodada mais recente do worker, ou `null` antes da primeira. */
+            last_run: components["schemas"]["AdminAccountPurgeRun"] | null;
+        };
+        /**
+         * @description Uma rodada do expurgo, real ou simulada. So numeros: nenhuma conta e
+         *     identificada aqui.
+         */
+        AdminAccountPurgeRun: {
+            mode: components["schemas"]["AdminAccountPurgeMode"];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            /** @description Contas candidatas examinadas na rodada (no maximo 50; o resto fica para a seguinte). */
+            examined: number;
+            /** @description Contas expurgadas; em `dry_run`, as que SERIAM. */
+            purged: number;
+            /** @description Contas em que a rodada falhou. Ficam para a seguinte. */
+            failed: number;
+            /** @description Arquivos do armazenamento apagados; em `dry_run`, os que SERIAM. */
+            objects: number;
+            /**
+             * @description O que cada passo do plano apagou ou anulou, somado entre as
+             *     contas da rodada, na ordem do plano; em `dry_run`, o que faria.
+             *     `step` e o rotulo estavel `tabela.coluna:acao` (ou `tabela:acao`)
+             *     de `PLANO_DO_EXPURGO`, e a lista e aberta: passo novo no plano
+             *     aparece aqui sem mudar o contrato.
+             */
+            steps: {
+                step: string;
+                rows: number;
+            }[];
         };
         /**
          * @description O corpo do pedido da plaquinha. O **endereco de entrega e
@@ -26021,6 +26204,17 @@ export interface operations {
                  *     tirava o encontro privado da lista do painel (QA, 28/09).
                  */
                 visibility?: "public" | "private";
+                /**
+                 * @description Sem ele, **as duas origens**: o que a equipe cadastrou no painel
+                 *     (`admin`) e o que uma conta do app propos (`community`). Decisao do
+                 *     cliente de 19/12/2026: o evento criado no app aparecia misturado aos
+                 *     da equipe, e a lista do painel passou a ter o filtro e o selo de
+                 *     origem. E o MESMO `NetworkEventOrigin` da resposta, sem `default`
+                 *     de proposito: um padrao aqui viraria "so uma origem" para o
+                 *     cliente gerado do contrato, o mesmo defeito que `visibility` teve
+                 *     em 28/09.
+                 */
+                origin?: components["schemas"]["NetworkEventOrigin"];
                 city?: string;
                 /** @description `agenda` e por inicio, do mais proximo; `atualizado` poe o que mudou por ultimo primeiro. */
                 sort?: "agenda" | "atualizado";
@@ -27908,6 +28102,64 @@ export interface operations {
             401: components["responses"]["AdminUnauthorized"];
             403: components["responses"]["AdminForbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAdminAccountDeletions: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Sem ele, **as duas**: as que esperam o expurgo e as ja expurgadas.
+                 *     `pending` e "pediu e ainda nao foi expurgada" (inclusive a que ja
+                 *     passou dos 30 dias e espera a proxima rodada, ou o expurgo ser
+                 *     ligado); `purged` e a lapide.
+                 */
+                state?: components["schemas"]["AdminAccountDeletionState"];
+                page?: components["parameters"]["AdminPage"];
+                /** @description D56. Teto de 50 por pagina, como na fila de pedidos de encontro. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina das contas em exclusao. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountDeletionPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminAccountPurgeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O estado do expurgo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountPurgeStatus"];
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };

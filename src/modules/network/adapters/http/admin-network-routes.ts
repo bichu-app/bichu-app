@@ -5,6 +5,7 @@ import { corpoSemPadroes } from '../../../../shared/http/sem-padroes.js';
 import { defineRoute, type RateLimitEntry } from '../../../../shared/http/route-definition.js';
 import { registrarRota, type RegistradorDeRotas } from '../../../../shared/http/registrar-rota.js';
 import { atorAdministrativoDe } from '../../../../shared/http/superficie-administrativa.js';
+import type { OrigemDoEncontro } from '../../../../shared/db/schema.js';
 import type {
   CorpoDeCancelamento,
   CorpoDeEncontro,
@@ -203,6 +204,7 @@ interface QueryDeEncontros {
   readonly publication_status?: PublicacaoAdministrativa;
   readonly timing?: TempoDoEncontro;
   readonly visibility?: Visibilidade;
+  readonly origin?: OrigemDoEncontro;
   readonly city?: string;
   readonly sort?: 'agenda' | 'atualizado';
   readonly page?: number;
@@ -222,6 +224,7 @@ function filtrosAplicados(query: QueryDeEncontros): Record<string, string> {
   if (query.publication_status !== undefined) aplicados['publication_status'] = query.publication_status;
   if (query.timing !== undefined) aplicados['timing'] = query.timing;
   if (query.visibility !== undefined) aplicados['visibility'] = query.visibility;
+  if (query.origin !== undefined) aplicados['origin'] = query.origin;
   if (query.city !== undefined && query.city.trim() !== '') aplicados['city'] = query.city.trim();
   if (Object.keys(aplicados).length === 0) aplicados['scope'] = 'all';
   return aplicados;
@@ -241,6 +244,7 @@ export function registrarRotasDaRedeAdministrativa(
       publicacao: query.publication_status,
       tempo: query.timing,
       visibilidade: query.visibility,
+      origem: query.origin,
       city: query.city,
       sort: query.sort ?? 'agenda',
       page: query.page ?? PAGINA_INICIAL,

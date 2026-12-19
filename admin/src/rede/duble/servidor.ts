@@ -194,7 +194,7 @@ export function criarDuble(opcoes: OpcoesDoDuble = {}) {
         let itens = [...encontros.values()];
         const busca = q.get('q')?.toLowerCase();
         if (busca) itens = itens.filter((e) => `${e.title} ${e.summary} ${e.place.place_name}`.toLowerCase().includes(busca));
-        for (const [param, campo] of [['publication_status', 'publication_status'], ['timing', 'timing'], ['visibility', 'visibility']] as const) {
+        for (const [param, campo] of [['publication_status', 'publication_status'], ['timing', 'timing'], ['visibility', 'visibility'], ['origin', 'origin']] as const) {
           const v = q.get(param);
           if (v) itens = itens.filter((e) => e[campo] === v);
         }

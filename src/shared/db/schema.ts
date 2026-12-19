@@ -1994,7 +1994,26 @@ export interface SiteEstablishmentInterestTable {
   attended_by_admin_id: string | null;
 }
 
+/**
+ * Uma rodada do expurgo de conta em 30 dias, real ou simulada (migracao
+ * `20261220000401`, decisao do cliente de 19/12/2026). So numeros: nenhuma chave
+ * para `users`.
+ */
+export interface AccountPurgeRunsTable {
+  id: string;
+  mode: 'dry_run' | 'live';
+  started_at: Date;
+  finished_at: Date;
+  examined_count: number;
+  purged_count: number;
+  failed_count: number;
+  objects_count: number;
+  /** Lista de `{ step, rows }`, na ordem do plano. */
+  steps: ColumnType<readonly { step: string; rows: number }[], string, string>;
+}
+
 export interface Database {
+  account_purge_runs: AccountPurgeRunsTable;
   handles: HandlesTable;
   user_connections: UserConnectionsTable;
   connection_invites: ConnectionInvitesTable;

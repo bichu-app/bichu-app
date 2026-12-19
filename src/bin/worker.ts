@@ -44,6 +44,7 @@ import {
   type ModoDoExpurgo,
 } from '../modules/identity/application/expurgar-contas-excluidas.js';
 import { criarExpurgoDeConta } from '../modules/identity/adapters/persistence/kysely-expurgo-de-conta.js';
+import { criarRegistroDeExecucoesDoExpurgo } from '../modules/identity/adapters/persistence/kysely-execucoes-do-expurgo.js';
 import { comoObjectKey } from '../modules/media/domain/chave-de-objeto.js';
 import { criarLocalizacaoDeReferenciaRepository } from '../modules/identity/adapters/persistence/kysely-localizacao-de-referencia.js';
 import {
@@ -506,6 +507,8 @@ export async function main(): Promise<void> {
   console.info(JSON.stringify({ evento: 'privacy.account_purge_mode', modo: modoDoExpurgo }));
 
   const expurgoDeConta = criarExpurgoDeConta(banco.db);
+  // Cada rodada fica registrada para o painel (decisao do cliente de 19/12/2026).
+  const execucoesDoExpurgo = criarRegistroDeExecucoesDoExpurgo(banco.db, ids);
 
   const rodarExpurgoDeContas = async (): Promise<void> => {
     const r = await expurgarContasExcluidas({
@@ -519,6 +522,10 @@ export async function main(): Promise<void> {
         console.error(
           JSON.stringify({ evento: 'privacy.account_purge_failed', conta, erro: String(erro) }),
         );
+      },
+      execucoes: execucoesDoExpurgo,
+      registrarFalhaDoRegistro: (erro) => {
+        console.error(JSON.stringify({ evento: 'privacy.account_purge_run_not_recorded', erro: String(erro) }));
       },
     });
     if (r.examinadas > 0 || r.falhas > 0) {

@@ -15,7 +15,7 @@ import {
   type EstadoDoFormulario,
 } from '../../src/rede/dominio/formulario.ts';
 import { campoDoInstante, dataCurta, faixaDeHorario, instanteDoCampo, mesPorExtenso } from '../../src/rede/dominio/horario.ts';
-import { acoesDoEncontro, consultaDaLista, SELOS, seloDoEncontro, textosDoCancelamento, textoDaContagem, textoSemResultado } from '../../src/rede/dominio/lista.ts';
+import { acoesDoEncontro, consultaDaLista, ehOrigem, SELOS, seloDoEncontro, textosDoCancelamento, textoDaContagem, textoSemResultado } from '../../src/rede/dominio/lista.ts';
 import { achadosNasObservacoes } from '../../src/rede/dominio/observacoes.ts';
 import { centavosDoTexto, valorComoOAppMostra } from '../../src/rede/dominio/valor.ts';
 import { encontroDeExemplo } from '../../src/rede/duble/massa.ts';
@@ -577,5 +577,34 @@ describe('lista', () => {
   it('rascunho: a contagem e o sem resultado nomeiam o filtro', () => {
     expect(textoDaContagem(2, 2, 'rascunhos', '')).toBe('2 eventos em Rascunhos');
     expect(textoSemResultado('rascunhos', '').frase).toBe('Nenhum evento em Rascunhos.');
+  });
+});
+
+describe('origem do evento (19/12/2026)', () => {
+  it('a origem vai para a consulta só quando escolhida', () => {
+    expect(consultaDaLista('todos', '', 'agenda', 1, 20)).not.toHaveProperty('origin');
+    expect(consultaDaLista('todos', '', 'agenda', 1, 20, '')).not.toHaveProperty('origin');
+    expect(consultaDaLista('todos', '', 'agenda', 1, 20, 'community')).toMatchObject({ origin: 'community' });
+    expect(consultaDaLista('rascunhos', '', 'agenda', 1, 20, 'admin')).toMatchObject({ origin: 'admin', publication_status: 'draft' });
+  });
+
+  it('só as duas origens do contrato são aceitas da URL', () => {
+    expect(ehOrigem('admin')).toBe(true);
+    expect(ehOrigem('community')).toBe(true);
+    expect(ehOrigem('')).toBe(false);
+    expect(ehOrigem('equipe')).toBe(false);
+    expect(ehOrigem(null)).toBe(false);
+  });
+
+  it('a contagem e o sem resultado dizem a origem', () => {
+    expect(textoDaContagem(3, 3, 'todos', '', 'community')).toBe('3 eventos da comunidade');
+    expect(textoDaContagem(1, 1, 'encerrados', '', 'admin')).toBe('1 evento da equipe em Encerrados');
+    expect(textoSemResultado('todos', '', 'community')).toEqual({ frase: 'Nenhum evento da comunidade.', limpar: 'Limpar filtro' });
+    expect(textoSemResultado('encerrados', 'parque', 'admin')).toEqual({
+      frase: 'Nenhum evento da equipe com “parque” em Encerrados.',
+      limpar: 'Limpar busca e filtro',
+    });
+    // Sem origem, as frases de antes ficam como estavam.
+    expect(textoSemResultado('encerrados', 'parque')).toEqual({ frase: 'Nenhum evento com “parque” em Encerrados.', limpar: 'Limpar busca e filtro' });
   });
 });

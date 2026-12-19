@@ -35,6 +35,12 @@ const ITENS: ItemDaNavegacao[] = [
   { para: '/ajuda', rotulo: 'Ajuda', icone: 'info', ativo: (c) => c === '/ajuda' || c.startsWith('/ajuda/') },
   { para: '/recados', rotulo: 'Recados do site', icone: 'open', ativo: (c) => c === '/recados' || c.startsWith('/recados/') },
   { para: '/comunicados', rotulo: 'Comunicados', icone: 'info', ativo: (c) => c === '/comunicados' || c.startsWith('/comunicados/') },
+  {
+    para: '/contas-em-exclusao',
+    rotulo: 'Contas em exclusão',
+    icone: 'delete',
+    ativo: (c) => c === '/contas-em-exclusao' || c.startsWith('/contas-em-exclusao/'),
+  },
 ];
 
 function avisoDoItem(

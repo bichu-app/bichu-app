@@ -297,8 +297,10 @@ telas:
           - query:q
           - query:timing
           - query:sort
+          - query:origin
           - resp:items[].slug
           - resp:items[].title
+          - resp:items[].origin
           - resp:items[].place.place_name
           - resp:items[].place.neighborhood
           - resp:items[].place.city
@@ -317,6 +319,8 @@ telas:
           - enum:AdminNetworkEventTiming.ended
           - enum:NetworkEventVisibility.public
           - enum:NetworkEventVisibility.private
+          - enum:NetworkEventOrigin.admin
+          - enum:NetworkEventOrigin.community
         correspondencia_de_ordem:
           data: agenda
           upd: atualizado
@@ -1128,6 +1132,47 @@ telas:
           - resp:attended_at
           - resp:attended_by
     nota: "A tela mostra o CEP do negocio (`postal_code`) e o e-mail de quem pede, porque sem conta a revisao nao tem outro canal. Isso nao contradiz a nota da fila de Ajuda (que NADA do autor projeta): a leitura de pessoa sem conta aqui e a decisao de 28/11/2026, registrada na ADR-0034, e o `portao-contrato-publico` continua proibindo esses mesmos campos em RESPOSTA sem conta."
+
+  # 19/12/2026, decisao do cliente: as contas que pediram exclusao e o
+  # resultado do expurgo, so para o papel `admin` e SO LEITURA (nada de
+  # reativar nem de adiantar o expurgo). A lista e leitura de pessoa no
+  # desenho da fila de pedidos de encontro (D53 a D57): so apelido e datas,
+  # trilha a cada carga e teto de linhas por hora.
+  - tela: "Contas em exclusao e o expurgo (/contas-em-exclusao)"
+    prototipo: nenhum
+    estados: [carregando, dados, vazio, erro, expurgo_ligado, expurgo_em_simulacao, sem_rodada, rodada_simulada, rodada_real]
+    operacoes:
+      - operationId: listAdminAccountDeletions
+        situacao: contrato
+        usa:
+          - query:state
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].handle
+          - resp:items[].requested_at
+          - resp:items[].purge_due_at
+          - resp:items[].purged_at
+          - enum:AdminAccountDeletionState.pending
+          - enum:AdminAccountDeletionState.purged
+      - operationId: getAdminAccountPurgeStatus
+        situacao: contrato
+        usa:
+          - resp:enabled
+          - resp:counts.waiting
+          - resp:counts.due
+          - resp:counts.purged
+          - resp:last_run.mode
+          - resp:last_run.started_at
+          - resp:last_run.examined
+          - resp:last_run.purged
+          - resp:last_run.failed
+          - resp:last_run.objects
+          - resp:last_run.steps
+          - enum:AdminAccountPurgeMode.dry_run
+          - enum:AdminAccountPurgeMode.live
+    nota: "Da conta, so o apelido: nem e-mail, nem telefone, nem endereco, nem identificador. A lapide soltou o apelido e aparece como Conta excluida. O estado do expurgo e so numero, e a rodada registrada nao leva conta nenhuma."
 
 correspondencias:
   # ====================================================================

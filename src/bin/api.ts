@@ -70,6 +70,10 @@ import { PasskeyService } from '../modules/identity/application/passkey-service.
 import { KyselyPasskeyRepository } from '../modules/identity/adapters/persistence/kysely-passkey-repository.js';
 import { criarAuthService } from '../modules/identity/application/auth-service.js';
 import { criarAvisoDeReusoAoTitular } from '../modules/identity/application/aviso-de-reuso.js';
+import { ContasEmExclusaoAdministrativa } from '../modules/identity/application/contas-em-exclusao-administrativa.js';
+import { criarContasEmExclusaoRepository } from '../modules/identity/adapters/persistence/kysely-contas-em-exclusao.js';
+import { criarRegistroDeExecucoesDoExpurgo } from '../modules/identity/adapters/persistence/kysely-execucoes-do-expurgo.js';
+import { registrarRotasDasContasEmExclusao } from '../modules/identity/adapters/http/admin-account-deletion-routes.js';
 import { criarReferenceDataRepository } from '../modules/pets/adapters/persistence/kysely-reference-data-repository.js';
 import { registrarRotasDeReferencia } from '../modules/pets/adapters/http/reference-data-routes.js';
 import { criarPetRepository } from '../modules/pets/adapters/persistence/kysely-pet-repository.js';
@@ -349,6 +353,20 @@ export async function main(): Promise<void> {
     ids,
     clock: systemClock,
     urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
+  });
+
+  // As contas em exclusao e o estado do expurgo, para o painel (decisao do
+  // cliente de 19/12/2026). `expurgoLigado` le a MESMA chave que o worker.
+  const contasEmExclusao = new ContasEmExclusaoAdministrativa({
+    repositorio: criarContasEmExclusaoRepository({
+      db,
+      trilha: criarTrilhaTransacional({ ids, clock: systemClock, ipHmacKey: config.ipHmacKey }),
+      contagem: criarContagemNaTrilha(),
+      execucoes: criarRegistroDeExecucoesDoExpurgo(db, ids),
+    }),
+    clock: systemClock,
+    expurgoLigado: optionalEnv('ACCOUNT_PURGE_ENABLED') === 'true',
+    registrarOcorrencia: (dados, mensagem) => app.log.error(dados, mensagem),
   });
 
   const redeAdministrativa = new RedeAdministrativa({
@@ -1049,6 +1067,7 @@ export async function main(): Promise<void> {
             comunicados: comunicadosAdministrativos,
             contrato,
           });
+          registrarRotasDasContasEmExclusao(administrativo, { contas: contasEmExclusao });
         },
       );
     } else {
