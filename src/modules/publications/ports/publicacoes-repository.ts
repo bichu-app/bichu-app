@@ -47,7 +47,7 @@ export interface PublicacaoNaLinha {
   readonly canalVerificado: boolean;
   /** Quantas pessoas curtiram. */
   readonly curtidas: number;
-  /** Quantos comentarios VIVOS (`deleted_at IS NULL`). */
+  /** Quantos comentarios VIVOS (`deleted_at IS NULL`) de autor com conta habilitada. */
   readonly comentarios: number;
   /** Se quem chama curtiu. `EXISTS` sobre a chave primaria de `publication_likes`. */
   readonly curtiEu: boolean;

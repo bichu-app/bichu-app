@@ -18497,9 +18497,11 @@ export interface components {
             like_count: number;
             /**
              * @description Quantos comentarios VIVOS a publicacao tem, lido das linhas de
-             *     `publication_comments` com `deleted_at IS NULL`. Comentario apagado
-             *     nao conta -- e e por isso que `deleteMyComment` devolve a contagem
-             *     nova em vez de `204`.
+             *     `publication_comments` com `deleted_at IS NULL` e autor com conta
+             *     habilitada. Comentario apagado nao conta -- e e por isso que
+             *     `deleteMyComment` devolve a contagem nova em vez de `204` --, e o
+             *     comentario de conta excluida tambem nao, porque ele nao sai em
+             *     `listPublicationComments`.
              */
             comment_count: number;
             /**

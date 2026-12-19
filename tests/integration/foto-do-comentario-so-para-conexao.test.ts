@@ -490,10 +490,14 @@ void describe('o corpo real de `listPublicationComments`: a foto do autor do com
     })();
   });
 
-  void it('ISCA -- conta DESABILITADA do autor do comentario: perde a foto, sendo conexao', () => {
+  void it('ISCA -- conta EXCLUIDA do autor do comentario: o comentario SOME, com nome e apelido', () => {
     return (async () => {
-      // `conta_habilitada` das duas pontas esta DENTRO do predicado, entao o
-      // lado que saiu perde a foto sem nenhum `if` no dominio.
+      // Ate 19/12/2026 este caso cobrava so a perda da FOTO, e o comentario
+      // continuava na folha com o nome e o apelido de quem excluiu a conta. A
+      // publicacao de uma conta excluida ja sumia (`audienciaDaPublicacao`);
+      // o comentario passou a seguir a mesma regra, `conta_habilitada` do autor
+      // na clausula. O comentario dos OUTROS continua, e a contagem acompanha a
+      // lista.
       const b = await criarConta('Bianca');
       const a = await criarConta('Alice');
       const e = await criarConta('Elisa');
@@ -505,14 +509,30 @@ void describe('o corpo real de `listPublicationComments`: a foto do autor do com
 
       const publicacao = await publicar(b, 'feira de adocao sabado');
       await comentar(publicacao, e, 'vou levar a Lola');
+      await comentar(publicacao, b, 'te espero la');
       await cliente.query('UPDATE users SET deleted_at = now() WHERE id = $1', [e]);
 
       const r = await lerComentarios(a, publicacao);
-      registrar('A lendo comentario de conexao com conta DESABILITADA', r);
-      assert.equal(
-        porCorpo(r.corpo, 'vou levar a Lola').author.photo_icon_url,
-        null,
-        'a foto de uma conta desabilitada saiu',
+      registrar('A lendo a lista com o comentario de conta EXCLUIDA', r);
+      assert.equal(r.status, 200);
+      const corpos = comentarios(r.corpo).map((c) => c.body);
+      assert.deepEqual(
+        corpos,
+        ['te espero la'],
+        'o comentario de conta excluida continuou na lista, com nome e apelido de quem saiu',
+      );
+      assert.ok(
+        !JSON.stringify(r.corpo).includes('Elisa'),
+        'o nome de quem excluiu a conta saiu no corpo',
+      );
+      assert.equal(r.corpo['comment_count'], 1, 'a contagem contou o comentario escondido');
+
+      // O PROPRIO autor da publicacao tambem nao ve: nao ha ramo de dono aqui.
+      const doDono = await lerComentarios(b, publicacao);
+      assert.deepEqual(
+        comentarios(doDono.corpo).map((c) => c.body),
+        ['te espero la'],
+        'o dono da publicacao ainda ve o comentario de conta excluida',
       );
     })();
   });
