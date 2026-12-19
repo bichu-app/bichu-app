@@ -33,7 +33,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 
 import { loadAppConfig } from '../../src/shared/config/app-config.js';
@@ -64,12 +64,14 @@ import { criarFilaDeIndicacoesRepository } from '../../src/modules/professionals
 import { registrarRotaDeSugestaoDoDiretorio } from '../../src/modules/professionals/adapters/http/directory-suggestion-routes.js';
 import { SugestaoDoDiretorio } from '../../src/modules/professionals/application/sugestao-do-diretorio.js';
 import type { AbsoluteUrl, Instant, UserId } from '../../src/shared/types/brands.js';
+import { sufixoDeTeste } from '../../src/shared/texto/sufixo-de-teste.js';
 
 const CONEXAO = process.env['DATABASE_URL'] ?? process.env['TEST_DATABASE_URL'];
 
 /** Prefixo proprio: a limpeza apaga so o que este arquivo criou. */
 const PREFIXO = 'isca-do-app-no-painel-';
-const SUFIXO = randomBytes(4).toString('hex');
+/** Sem digito: o titulo passa pelo detector de D59 (`src/shared/texto/sufixo-de-teste.ts`). */
+const SUFIXO = sufixoDeTeste();
 /**
  * O slug tem outro prefixo, curto: `network_events_slug_formato` limita o
  * endereco a 30 caracteres, e `isca-do-app-no-painel-encerrado-75-<sufixo>`
