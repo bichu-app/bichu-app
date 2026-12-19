@@ -36,7 +36,6 @@ function pedidoDe(extra: Partial<Pedido> = {}): Pedido {
       postal_code: '01311000',
       street: 'Avenida Paulista Ficticia',
       street_number: '1578B',
-      complement: null,
       neighborhood: 'Bela Vista Inventada',
       city: 'Sao Paulo dos Testes',
       state: 'SP',
