@@ -7,7 +7,7 @@ import { dataFixa, INSTANTE_FIXO } from '../../../shared/time/relogio-de-teste.j
 import type { Conta, NovoTokenDeVerificacao } from '../ports/identity-repository.js';
 import type { Mailer, Mensagem } from '../ports/mailer.js';
 import type { AvisoAoTitular } from './dependencies.js';
-import { criarAvisoDeReusoAoTitular } from './aviso-de-reuso.js';
+import { ASSUNTO_DO_AVISO_DE_REUSO, criarAvisoDeReusoAoTitular, montarAvisoDeReuso } from './aviso-de-reuso.js';
 
 const VITIMA = '0192f3a1-7c2b-7e3d-9a10-6b4c8d2e5f01' as UserId;
 const ENDERECO_DA_VITIMA = 'tutora@exemplo.invalid';
@@ -275,5 +275,99 @@ void describe('aviso de reuso: provedor de e-mail fora do ar (15/12/2026)', () =
       bancada.registros.filter((r) => r.dados['evento'] === 'email.send_failed'),
       [],
     );
+  });
+});
+
+void describe('aviso de reuso no modelo do Bichu (19/12/2026)', () => {
+  const LINK = `https://bichu.exemplo.invalid/nao-fui-eu?token=${TOKEN_EM_CLARO}`;
+
+  function html(nomeDeExibicao?: string | null) {
+    const m = montarAvisoDeReuso({
+      para: ENDERECO_DA_VITIMA,
+      nomeDeExibicao,
+      baseDoSite: 'https://bichu.exemplo.invalid/',
+      linkDoNaoFuiEu: LINK,
+    });
+    assert.ok(m.corpoHtml, 'o aviso de reuso sempre leva HTML');
+    return { ...m, corpoHtml: m.corpoHtml };
+  }
+
+  void it('o envio de verdade leva o HTML, com o nome da conta na saudação', async () => {
+    const bancada = montar(contaDaVitima());
+
+    await bancada.avisar(AVISO);
+
+    const mensagem = unicaMensagem(bancada);
+    assert.equal(mensagem.assunto, ASSUNTO_DO_AVISO_DE_REUSO);
+    assert.ok(mensagem.corpoHtml?.includes('>Oi, Marina.</h1>'));
+    assert.match(mensagem.corpo, /^Oi, Marina\.\n/);
+  });
+
+  void it('o aviso destacado diz o que o link faz, e o botão leva ao MESMO link do texto puro', () => {
+    const m = html('Marina');
+    assert.ok(m.corpoHtml.includes('Se não foi você, abra este link.'));
+    assert.ok(m.corpoHtml.includes('não pede senha nem login'));
+    const destinos = [...m.corpoHtml.matchAll(/href="([^"]*)"/g)].map((a) => a[1] ?? '');
+    const comToken = destinos.filter((d) => d.includes('token='));
+    // O botão (VML e `<a>`) e o endereço por extenso.
+    assert.equal(comToken.length, 3, comToken.join(', '));
+    for (const destino of comToken) assert.equal(destino, LINK);
+    assert.ok(m.corpo.includes(`\n${LINK}\n`));
+  });
+
+  void it('links e imagens com endereço absoluto, sem barra dobrada', () => {
+    const m = html('Marina');
+    for (const [, destino] of m.corpoHtml.matchAll(/(?:href|src)="([^"]*)"/g)) {
+      assert.match(destino ?? '', /^https:\/\//);
+      assert.ok(!(destino ?? '').replace('https://', '').includes('//'), destino);
+    }
+  });
+
+  void it('não carrega telefone, endereço nem UUID no HTML também', () => {
+    const conta = contaDaVitima();
+    const m = html(conta.displayName);
+    for (const proibido of [
+      conta.phoneE164,
+      conta.referencePostalCode,
+      conta.referenceNeighborhood,
+      conta.referenceCity,
+      conta.id,
+    ]) {
+      assert.ok(!m.corpoHtml.includes(proibido as string), `o HTML não pode conter ${proibido as string}`);
+    }
+    assert.doesNotMatch(m.corpoHtml, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  });
+
+  void it('o nome é texto de fora: escapado no HTML e sem criar linha no texto puro', () => {
+    const m = html('<script>alert(1)</script>');
+    assert.ok(!/<script/i.test(m.corpoHtml));
+    assert.ok(m.corpoHtml.includes('>Oi, &lt;script&gt;alert(1)&lt;/script&gt;.</h1>'));
+    const comInjecao = html('Ana\r\nBcc: atacante@exemplo.test');
+    assert.match(comInjecao.corpo, /^Oi, Ana\.\n/);
+    assert.ok(!comInjecao.corpo.includes('Bcc:'));
+    for (const vazio of [null, undefined, '']) assert.match(html(vazio).corpo, /^Oi\.\n/);
+  });
+
+  void it('o HTML não diz nada que o texto puro não diga, salvo o que fala do botão', () => {
+    const m = html('Marina');
+    const frases = m.corpoHtml
+      .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, ' ')
+      .replace(/<title>[\s\S]*?<\/title>/, ' ')
+      .replace(/<div style="display:none[\s\S]*?<\/div>/, ' ')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&#847;|&zwnj;|&nbsp;|&middot;|&quot;/g, (e) => (e === '&quot;' ? '"' : ' '))
+      .split(/\s{2,}|\n/)
+      .map((f) => f.trim())
+      .filter((f) => f !== '');
+    assert.ok(frases.length >= 8);
+    const texto = `${m.corpo}\nEncerrar todas as sessões\nSe o botão não abrir, copie este endereço e cole no navegador:\nTermos de uso\nPrivacidade\nInstagram @bichu.app`;
+    for (const frase of frases) assert.ok(texto.includes(frase), `o HTML diz "${frase}" e o texto puro não`);
+  });
+
+  void it('sem travessão nem meia-risca, assina como o site e cabe no Gmail', () => {
+    const m = html('Marina');
+    for (const corpo of [m.assunto, m.corpo, m.corpoHtml]) assert.ok(!/[\u2014\u2013]/.test(corpo));
+    assert.ok(m.corpo.endsWith('\nBichu · a rede dos pets'));
+    assert.ok(Buffer.byteLength(m.corpoHtml, 'utf8') < 30_000);
   });
 });
