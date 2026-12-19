@@ -183,6 +183,13 @@ export function inspecionarFontes(
 const DISPENSADOS: readonly string[][] = [
   ['src', 'tools', 'portao-colunas-que-nao-saem.ts'],
   ['src', 'tools', 'portao-colunas-que-nao-saem.test.ts'],
+  // O expurgo de conta em 30 dias (decisao do cliente de 28/11/2026) precisa
+  // achar o encontro, a indicacao e o estabelecimento que a conta criou para
+  // apagar ou anular, e so estas colunas dizem quem criou. O arquivo roda no
+  // worker, nao monta resposta de rota nenhuma, e o que ele devolve sao
+  // contagens por passo. Dispensado por nome, e nao por pasta: o resto de
+  // `identity/` continua sob o portao.
+  ['src', 'modules', 'identity', 'adapters', 'persistence', 'kysely-expurgo-de-conta.ts'],
 ];
 
 function ehDispensado(caminhoRelativo: string): boolean {
