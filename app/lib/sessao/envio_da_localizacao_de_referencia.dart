@@ -53,13 +53,15 @@ class PontoDeReferencia {
 /// Decide quando enviar, e envia.
 class EnvioDaLocalizacaoDeReferencia {
   EnvioDaLocalizacaoDeReferencia({
-    required InformarLocalizacaoDeReferencia informar,
-    required bool Function() logado,
-  })  : _informar = informar,
-        _logado = logado;
+    required this.informar,
+    required this.logado,
+  });
 
-  final InformarLocalizacaoDeReferencia _informar;
-  final bool Function() _logado;
+  /// Quem chama a rota.
+  final InformarLocalizacaoDeReferencia informar;
+
+  /// Se ha conta neste momento. Sem conta, nada sai.
+  final bool Function() logado;
 
   /// A partir de quanto deslocamento o ponto novo e enviado de novo na mesma
   /// sessao. O raio do alerta e de 5 km; 1 km de mudanca ja muda quem esta
@@ -131,7 +133,7 @@ class EnvioDaLocalizacaoDeReferencia {
   Future<void> _tentar() async {
     if (_enviando) return;
     final ponto = _pendente;
-    if (ponto == null || !_logado()) return;
+    if (ponto == null || !logado()) return;
     final anterior = _ultimoEnviado;
     if (anterior != null &&
         distanciaEmMetros(anterior, ponto) < distanciaRelevanteEmMetros) {
@@ -140,7 +142,7 @@ class EnvioDaLocalizacaoDeReferencia {
     }
     _enviando = true;
     try {
-      await _informar(lat: ponto.lat, lon: ponto.lon);
+      await informar(lat: ponto.lat, lon: ponto.lon);
       _ultimoEnviado = ponto;
       if (_pendente == ponto) _pendente = null;
     } on Object {
