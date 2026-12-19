@@ -355,7 +355,7 @@ O app usa o **Firebase Analytics, do Google**, no Android e no iPhone, para ente
 - **Não enviamos ao Google o seu nome, o seu e-mail, o seu apelido nem o código da sua conta.** Os nomes de tela e de evento não levam dado pessoal.
 - **Não usamos esses dados para publicidade** nem para rastrear você em outros apps ou sites.
 - **No iPhone**, o app não pede permissão para rastrear você, e por isso o identificador de publicidade do iPhone não é lido.
-- **No Android**, o app não lê o identificador de publicidade do aparelho: ele não pede essa permissão, e a coleta desse identificador está desligada no Firebase Analytics. Versões anteriores do app podiam lê-lo, se ele estivesse disponível; atualize o app, ou apague ou desligue o identificador nas configurações de anúncios do Android.
+- **No Android**, o Firebase Analytics pode ler o identificador de publicidade do aparelho, se ele estiver disponível. Você pode apagá-lo ou desligá-lo nas configurações de anúncios do Android.
 - Hoje o app não tem uma opção para desligar essa medição. Você pode se opor a ela pelo privacidade@bichu.app (item 9).
 
 ## 5. O que fica público

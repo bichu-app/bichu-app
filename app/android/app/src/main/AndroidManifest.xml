@@ -1,5 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- REDE. A permissao de que o produto INTEIRO depende, e a unica aqui que
          nao tem dialogo nem pergunta: ela e concedida na instalacao.
@@ -132,29 +131,6 @@
          de revisao perdida por algo que o produto nao faz. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- IDENTIFICADOR DE PUBLICIDADE: REMOVIDO, porque o Bichu nao usa anuncios.
-
-         As tres permissoes abaixo NAO sao pedidas pelo app: elas chegam pelo
-         MERGE do manifesto de `play-services-measurement-api`, que o
-         `firebase_analytics` traz (conferido no cache do Gradle, versao 23.2.0,
-         em 19/12/2026). `tools:node="remove"` as tira do manifesto final.
-
-         A permissao so vale do Android 13 em diante; antes dele o identificador
-         e legivel sem ela. Por isso a `meta-data`
-         `google_analytics_adid_collection_enabled` em `false`, dentro de
-         `application`, desliga a coleta no proprio Firebase Analytics em todas
-         as versoes. As duas juntas sustentam a frase da politica de
-         privacidade, secao 4.32. -->
-    <uses-permission
-        android:name="com.google.android.gms.permission.AD_ID"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
-        tools:node="remove" />
-
     <!-- `required="false"` E OBRIGATORIO AQUI, pelo mesmo motivo da camera.
 
          Declarar permissao de localizacao faz a Play Store INFERIR
@@ -277,12 +253,6 @@
              POST_NOTIFICATIONS, os servicos e o receptor no manifesto dele, e
              o merge do Gradle os traz: nao ha nada a acrescentar aqui alem do
              icone, e o icone depende do vetor da marca.) -->
-
-        <!-- O Firebase Analytics nao coleta o identificador de publicidade.
-             Ver o comentario das permissoes removidas, no topo. -->
-        <meta-data
-            android:name="google_analytics_adid_collection_enabled"
-            android:value="false" />
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
