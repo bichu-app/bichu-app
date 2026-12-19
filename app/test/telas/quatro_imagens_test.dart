@@ -115,6 +115,22 @@ class CameraComFila implements CameraEGaleria {
   @override
   Future<FotoLocal?> escolherDaGaleria() async => _proxima();
 
+  /// O seletor da galeria em MODO MULTIPLO: devolve de uma vez ate [limite]
+  /// fotos da fila, como o seletor do Android quando a pessoa marca varias.
+  int lotesEntregues = 0;
+
+  @override
+  Future<List<FotoLocal>> escolherVariasDaGaleria({required int limite}) async {
+    lotesEntregues += 1;
+    final lote = <FotoLocal>[];
+    while (lote.length < limite) {
+      final foto = _proxima();
+      if (foto == null) break;
+      lote.add(foto);
+    }
+    return lote;
+  }
+
   @override
   Future<Uint8List> bytesDaFoto(FotoLocal foto) async {
     vezesQueLeuOsBytes += 1;
@@ -853,6 +869,82 @@ void main() {
             '`image_upload_ids`. Os dois sao mutuamente exclusivos: '
             '`400 cover_and_images_both_sent`. Duas formas de dizer qual e a '
             'capa, no mesmo corpo, e o defeito -- e nao uma conveniencia.',
+      );
+    });
+
+    testWidgets(
+        'ISCA — VARIAS fotos escolhidas DE UMA VEZ na galeria entram todas, '
+        'na ordem (Trello 18/12/2026)', (tester) async {
+      // Cliente: *"CADASTRO PELO USUARIO: ele nao consegue subir mais de uma
+      // foto"*. O seletor da galeria abria em modo de UMA foto
+      // (`pickImage`): quem marcava tres fotos no seletor do Android saia com
+      // uma so no evento. O toque em `Escolher da galeria` tem de trazer as
+      // tres, na ordem, cada uma com a sua autorizacao.
+      final capturado = CapturadoDasImagens();
+      final camera = CameraComFila(quatroFotos.take(3).toList());
+      await encontro.abrirAgenda(
+        tester,
+        rede: redeDoEncontro(capturado: capturado),
+        camera: camera,
+      );
+      await encontro.abrirAPorta(tester);
+      await encontro.preencherOMinimo(tester);
+      await tester.drag(encontro.corpoDoFormulario, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(TelaCriarEncontro.escolherDaGaleria));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(TelaCriarEncontro.escolherDaGaleria));
+      await tester.pumpAndSettle();
+
+      expect(
+        camera.lotesEntregues,
+        1,
+        reason: 'REPROVA: a galeria nao abriu em modo de varias fotos.',
+      );
+
+      await tester.tap(find.text(TelaCriarEncontro.rotuloDeMarcar));
+      await tester.pumpAndSettle();
+
+      final corpo = capturado.criacoes().single;
+      expect(
+        corpo['image_upload_ids'],
+        <String>[uploadDeOrdem(1), uploadDeOrdem(2), uploadDeOrdem(3)],
+        reason: 'REPROVA: das tres fotos marcadas de uma vez na galeria, o '
+            'evento nao levou as tres na ordem.',
+      );
+    });
+
+    testWidgets(
+        'a galeria nunca pede mais do que cabe: com tres fotos, o lote e de '
+        'uma', (tester) async {
+      final capturado = CapturadoDasImagens();
+      final camera = CameraComFila(quatroFotos.toList());
+      await encontro.abrirAgenda(
+        tester,
+        rede: redeDoEncontro(capturado: capturado),
+        camera: camera,
+      );
+      await encontro.abrirAPorta(tester);
+      await encontro.preencherOMinimo(tester);
+      await tester.drag(encontro.corpoDoFormulario, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      // Tres pela camera, uma a uma; a quarta pela galeria.
+      for (var i = 0; i < 3; i += 1) {
+        await tester.ensureVisible(find.text(TelaCriarEncontro.tirarAFoto));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(TelaCriarEncontro.tirarAFoto));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.text(TelaCriarEncontro.escolherDaGaleria));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(TelaCriarEncontro.escolherDaGaleria));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(TelaCriarEncontro.rotuloDeMarcar));
+      await tester.pumpAndSettle();
+      expect(
+        capturado.criacoes().single['image_upload_ids'],
+        hasLength(4),
       );
     });
 

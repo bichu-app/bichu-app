@@ -12,6 +12,7 @@ import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
+import '../../theme/marca_vetor.g.dart';
 import '../../widgets/botao_primario.dart';
 import '../../widgets/casca_da_pagina_interna.dart';
 import '../../widgets/faixa_de_aviso.dart';
@@ -39,6 +40,10 @@ class TelaDoEncontro extends StatefulWidget {
 
   /// Cadastrado por uma conta do app (`origin: community`).
   static const String cadastradoPelaComunidade = 'Cadastrado pela comunidade';
+
+  /// O selo da comunidade: um icone NEUTRO de grupo, e nunca a marca do Bichu,
+  /// que diria que a equipe publicou (Trello, 18/12/2026).
+  static const IconData iconeDaComunidade = Icons.groups_outlined;
 
   /// O rotulo da origem, ou **nulo quando o servidor nao disse**.
   static String? rotuloDaOrigem(OrigemDoEncontro? origem) {
@@ -407,7 +412,22 @@ class _TelaDoEncontroState extends State<TelaDoEncontro> {
             const SizedBox(height: BichuEspaco.e2),
             Row(
               children: <Widget>[
-                const ExcludeSemantics(child: MarcaSimbolo(altura: BichuEspaco.e6)),
+                // O SELO DA ORIGEM (Trello, 18/12/2026: *"o selo usa a logo
+                // errada"*). A 24 px o `MarcaSimbolo` caia na variante
+                // REDUZIDA, a amputada de proposito, e servia as duas origens.
+                // A equipe leva o simbolo COMPLETO, no piso dele (48 px, secao
+                // 3.10, o mesmo conserto de 81f3f092 no site); a comunidade
+                // leva um icone neutro, porque a marca diria que a equipe
+                // publicou.
+                ExcludeSemantics(
+                  child: conteudo?.origem == OrigemDoEncontro.equipe
+                      ? MarcaSimbolo(altura: MarcaVetor.simbolo.pisoPx)
+                      : Icon(
+                          TelaDoEncontro.iconeDaComunidade,
+                          size: BichuEspaco.e6,
+                          color: cores.textSecondary,
+                        ),
+                ),
                 const SizedBox(width: BichuEspaco.e2),
                 Expanded(
                   child: Text(

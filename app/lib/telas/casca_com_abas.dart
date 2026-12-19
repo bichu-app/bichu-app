@@ -681,8 +681,17 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
       rolagem: _rolagemDaListagem,
       child: SlotDaBarraDeListagem(
       acao: _acaoDaListagem,
+      // A BARRA OUVE A SESSAO POR CONTA PROPRIA (18/12/2026). Antes a foto do
+      // topo so mudava quando a SECAO reconstruia a barra, e `Mural` e `Loja`
+      // nao ouviam a sessao: aberta uma vez, a barra delas ficava na sessao
+      // daquele instante, e a foto cadastrada depois nunca subia (Trello,
+      // *"nao aparece minha foto de usuario em cima, junto com o nome do
+      // Mural"*).
       child: ListenableBuilder(
-        listenable: contadorDeAvisos,
+        listenable: Listenable.merge(<Listenable>[
+          contadorDeAvisos,
+          Escopo.of(context).sessao,
+        ]),
         builder: (context, _) => ValueListenableBuilder<AcaoDeListagem?>(
           valueListenable: _acaoDaListagem,
           child: corpo,
@@ -702,6 +711,8 @@ class _EstadoDaTelaDeAba extends State<TelaDeAba> {
                     ),
               toolbarHeight: BichuAlvoDeToque.critico,
               titleSpacing: 0,
+              // O AVATAR SEGUE A SESSAO: a barra e reconstruida quando a sessao
+              // muda (ver o `Listenable.merge` acima).
               leading: raizDeSecao
                   ? AvatarDaConta(
                       inicial: _inicialDaSessao(context),

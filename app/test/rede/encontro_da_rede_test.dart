@@ -35,6 +35,8 @@ import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/rede/encontro_da_rede.dart';
 import 'package:bichu/telas/rede/local_do_encontro.dart';
 import 'package:bichu/telas/rede/pecas_da_rede.dart';
+import 'package:bichu/theme/marca_vetor.g.dart';
+import 'package:bichu/widgets/marca.dart';
 import 'package:bichu/widgets/visualizador_de_imagem.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -984,6 +986,47 @@ void main() {
         findsNothing,
         reason: 'REPROVA: a ficha atribuiu à equipe do Bichu um evento da comunidade.',
       );
+    });
+
+    // O SELO DA ORIGEM (Trello, 18/12/2026: o selo usa a logo errada). A
+    // linha desenhava o MESMO `MarcaSimbolo` a 24 px para as duas origens, e
+    // abaixo de 48 px ele cai na variante REDUZIDA, a amputada de proposito
+    // (sem o olho que pisca, os bigodes e os brilhos), o mesmo defeito que
+    // 81f3f092 consertou no site. E a comunidade levava a marca do Bichu,
+    // como se a equipe tivesse publicado.
+    testWidgets('o selo da EQUIPE é o símbolo COMPLETO da marca',
+        (tester) async {
+      await abrirEncontro(
+        tester,
+        logado: false,
+        titulo: tituloPublico,
+        rede: redeDoEncontro(encontro: encontroPublico(origin: 'admin')),
+      );
+      final selo = tester.widget<MarcaSimbolo>(find.byType(MarcaSimbolo));
+      expect(
+        MarcaSimbolo.varianteParaAltura(selo.altura),
+        same(MarcaVetor.simbolo),
+        reason: 'REPROVA: o selo da equipe desenha a variante REDUZIDA da '
+            'marca (${selo.altura} px, abaixo do piso de 48 px do símbolo '
+            'completo).',
+      );
+    });
+
+    testWidgets('o selo da COMUNIDADE não usa a marca do Bichu',
+        (tester) async {
+      await abrirEncontro(
+        tester,
+        logado: false,
+        titulo: tituloPublico,
+        rede: redeDoEncontro(encontro: encontroPublico(origin: 'community')),
+      );
+      expect(
+        find.byType(MarcaSimbolo),
+        findsNothing,
+        reason: 'REPROVA: o evento da comunidade leva a marca do Bichu, como '
+            'se a equipe tivesse publicado.',
+      );
+      expect(find.byIcon(TelaDoEncontro.iconeDaComunidade), findsOneWidget);
     });
 
     testWidgets('sem origem a ficha CALA, e não chuta a equipe', (tester) async {

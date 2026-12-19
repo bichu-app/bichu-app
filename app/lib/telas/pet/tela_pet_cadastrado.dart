@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../acessibilidade/anunciar.dart';
 import '../../api/api_client.dart';
 import '../../api/envio_de_foto.dart';
 import '../../api/falhas.dart';
@@ -12,7 +10,6 @@ import '../../dispositivo/oportunidades_de_aviso.dart';
 import '../../escopo.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
-import '../../theme/sistema_visual.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/barra_de_acao_fixa.dart';
 import '../../widgets/botao_primario.dart';
@@ -27,9 +24,12 @@ import 'textos_do_cadastro.dart';
 ///
 /// **A IMAGEM DO QR SAIU EM 16/12/2026**, por decisao do cliente: *"nao tem
 /// mais qrcode e nem codigo para ele digitar, o que tem e NFC para o usuario
-/// aproximar o celular da tag"*. O CODIGO continua na tela e continua copiavel
-/// -- ele e o que liga a plaquinha ao pet e o que o pedido da plaquinha leva --,
-/// e `qr_png_url` continua chegando no contrato, so que o app nao o pede mais.
+/// aproximar o celular da tag"*. `qr_png_url` continua chegando no contrato, so
+/// que o app nao o pede mais.
+///
+/// **O CODIGO SAIU DA TELA EM 18/12/2026**, junto do `Copiar` e da linha que
+/// falava do codigo impresso: ninguem digita, copia nem imprime codigo no
+/// fluxo NFC. A emissao continua; ela e o que liga a plaquinha ao pet.
 class TelaPetCadastrado extends StatefulWidget {
   const TelaPetCadastrado({required this.resultado, super.key});
 
@@ -42,7 +42,6 @@ class TelaPetCadastrado extends StatefulWidget {
 class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
   final String _chaveDeIdempotencia = ApiClient.novaChaveDeIdempotencia();
 
-  TagEmitida? _tag;
   bool _emitindo = true;
   MensagemDeErro? _faixa;
 
@@ -88,15 +87,12 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
       _faixa = null;
     });
     try {
-      final tag = await Escopo.of(context).pets.emitirTag(
+      await Escopo.of(context).pets.emitirTag(
             petId: _pet.id,
             idempotencyKey: _chaveDeIdempotencia,
           );
       if (!mounted) return;
-      setState(() {
-        _tag = tag;
-        _emitindo = false;
-      });
+      setState(() => _emitindo = false);
       if (!mounted) return;
       await _resolverAviso();
     } on FalhaDeChamada catch (falha) {
@@ -178,22 +174,10 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
     }
   }
 
-  Future<void> _copiar() async {
-    final codigo = _tag?.codigo;
-    if (codigo == null) return;
-    await Clipboard.setData(ClipboardData(text: codigo));
-    if (!mounted) return;
-    anunciar(context, TextosDoCadastro.codigoCopiado);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text(TextosDoCadastro.codigoCopiado)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
-    final tag = _tag;
 
     return Scaffold(
       appBar: const BarraDeConta(
@@ -233,14 +217,13 @@ class _TelaPetCadastradoState extends State<TelaPetCadastrado> {
               style: textos.bodyLarge,
             ),
             const SizedBox(height: BichuEspaco.e6),
-            if (_emitindo)
-              const Center(child: CircularProgressIndicator())
-            else if (tag != null)
-              _BlocoDoCodigo(
-                tag: tag,
-                nome: _pet.nome,
-                aoCopiar: _copiar,
-              ),
+            // O BLOCO DO CODIGO SAIU EM 18/12/2026 (Trello, *"no final fala
+            // do QR CODE e do codigo que fica impresso na tag"*). Com a
+            // plaquinha so NFC, o codigo nao e digitado, copiado nem impresso
+            // por ninguem: quem encontra encosta o celular. A emissao continua,
+            // porque e ela que liga a plaquinha ao pet; a tela so nao mostra o
+            // codigo nem o `Copiar`, que serviam ao fluxo antigo.
+            if (_emitindo) const Center(child: CircularProgressIndicator()),
             if (_faixa != null) ...<Widget>[
               const SizedBox(height: BichuEspaco.e6),
               FaixaDeAviso(
@@ -284,83 +267,4 @@ enum _EstadoDaFoto {
 
   /// O servidor ou o armazenamento recusaram.
   recusada,
-}
-
-class _BlocoDoCodigo extends StatelessWidget {
-  const _BlocoDoCodigo({
-    required this.tag,
-    required this.nome,
-    required this.aoCopiar,
-  });
-
-  final TagEmitida tag;
-  final String nome;
-  final VoidCallback aoCopiar;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = BichuColors.of(context).cores;
-    final textos = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(BichuEspaco.e4),
-      // O cartao e o papel do tema, e o texto dele segue o tema. O branco
-      // fixo era do QR, que saiu em 16/12/2026; no escuro, o cartao inteiro
-      // branco deixava o rosa e o cinza claros do tema sobre o branco.
-      decoration: SistemaVisual.de(context).cartaoDe(
-        BoxDecoration(
-          borderRadius: BorderRadius.circular(BichuRaio.lg),
-          border: Border.all(color: cores.outline, width: BichuBorda.hairline),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // `_ImagemDoQr` SAIU EM 16/12/2026. O que o bloco mostra agora e o
-          // CODIGO e nada mais: ele e o que identifica a plaquinha, e a
-          // plaquinha e que vai para a coleira.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Expanded(
-                child: SelectableText(
-                  tag.codigo,
-                  // O codigo segue a tinta do tema: o cartao deixou de ser
-                  // branco nos dois temas.
-                  style: textos.titleLarge?.copyWith(
-                    color: cores.textPrimary,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.slashedZero(),
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: BichuEspaco.e3),
-              Semantics(
-                button: true,
-                container: true,
-                label: '${TextosDoCadastro.copiarOCodigo} da tag de $nome',
-                excludeSemantics: true,
-                onTap: aoCopiar,
-                child: TextButton.icon(
-                  onPressed: aoCopiar,
-                  icon: const Icon(Icons.copy, size: 20),
-                  label: const Text(TextosDoCadastro.copiarOCodigo),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, BichuAlvoDeToque.min),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: BichuEspaco.e3),
-          Text(
-            TextosDoCadastro.soAquiPorExtenso(tag.sufixo),
-            style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
 }

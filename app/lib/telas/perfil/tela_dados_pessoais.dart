@@ -212,6 +212,17 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
 
   bool _enviandoAFoto = false;
 
+  /// A RELEITURA DA FOTO SALVA EM `processing` (Trello, 18/12/2026: *"fica
+  /// aparecendo um simbolo de ampulheta no lugar da foto ... e nada
+  /// acontece"*). O `PATCH /v1/me` devolve a foto em preparo, e a derivada e
+  /// feita pelo worker depois; sem reler `GET /v1/me` a tela ficava na
+  /// ampulheta ate ser reaberta. Enquanto a foto e preparada, a previa local
+  /// continua no lugar.
+  Timer? _releituraDaFoto;
+  int _releiturasDaFotoRestantes = 0;
+  static const Duration _intervaloDaReleituraDaFoto = Duration(seconds: 2);
+  static const int _releiturasDaFotoMaximas = 30;
+
   bool _carregou = false;
 
   @override
@@ -267,6 +278,7 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
       Escopo.of(context).camera.abrirAjustesDoSistema();
 
   Future<void> _escolheu(FotoLocal foto) async {
+    _pararAReleituraDaFoto();
     final recusa = recusaDeTipoDaFoto(foto.tipoDeConteudo, tiposDeFotoAceitos);
     if (recusa != null) {
       setState(() {
@@ -331,6 +343,7 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
       c.dispose();
     }
     _cepBloco.dispose();
+    _releituraDaFoto?.cancel();
     super.dispose();
   }
 
@@ -515,10 +528,15 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
         _confirmacao = _TextosDosDados.salvo;
         _cepBloco.naoBuscarDeNovo(dados.cep ?? '');
         if (fotoParaGravar != null) {
-          _fotoEscolhida = null;
           _uploadDaFoto = null;
+          // A previa local so sai quando a foto do servidor existe. Em
+          // `processing` ela fica, e a tela rele ate a foto ficar pronta.
+          if (!dados.fotoProcessando) _fotoEscolhida = null;
         }
       });
+      if (fotoParaGravar != null && dados.fotoProcessando) {
+        _acompanharAFotoSalva();
+      }
       anunciar(context, _TextosDosDados.salvo);
     } on FalhaDeConexao {
       if (!mounted) return;
@@ -539,6 +557,46 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  void _pararAReleituraDaFoto() {
+    _releituraDaFoto?.cancel();
+    _releituraDaFoto = null;
+  }
+
+  void _acompanharAFotoSalva() {
+    _pararAReleituraDaFoto();
+    _releiturasDaFotoRestantes = _releiturasDaFotoMaximas;
+    _agendarReleituraDaFoto();
+  }
+
+  void _agendarReleituraDaFoto() {
+    if (_releiturasDaFotoRestantes <= 0) return;
+    _releiturasDaFotoRestantes -= 1;
+    _releituraDaFoto = Timer(_intervaloDaReleituraDaFoto, _relerAFoto);
+  }
+
+  Future<void> _relerAFoto() async {
+    if (!mounted) return;
+    final escopo = Escopo.of(context);
+    final DadosPessoais lidos;
+    try {
+      lidos = await escopo.me.meusDados();
+    } on FalhaDeChamada {
+      if (mounted) _agendarReleituraDaFoto();
+      return;
+    }
+    if (!mounted) return;
+    if (lidos.fotoProcessando) {
+      _agendarReleituraDaFoto();
+      return;
+    }
+    await escopo.sessao.atualizarUsuario(lidos.usuario);
+    if (!mounted) return;
+    setState(() {
+      _lido = lidos;
+      _fotoEscolhida = null;
+    });
   }
 
   MensagemDeErro _mensagem(FalhaDeChamada falha) {
