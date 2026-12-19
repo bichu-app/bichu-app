@@ -8,6 +8,7 @@ export type Item = Esquemas['AdminModerationItem'];
 export type Origem = Esquemas['ModerationOrigin'];
 export type EstadoDaFila = Esquemas['ModerationQueueState'];
 export type Decisao = Esquemas['ModerationResolution'];
+export type Artefato = Esquemas['ModerationProfileArtifact'];
 
 /** As abas, na ordem em que o operador trabalha. */
 export const ABAS: readonly EstadoDaFila[] = ['open', 'resolved'];
@@ -74,20 +75,29 @@ const MOTIVOS: Record<string, string> = {
 };
 
 /**
- * As origens que o servidor DECIDE hoje. As outras tres aparecem na fila para
- * leitura, e remover ou descartar responde `400` com `origin_not_supported`
- * (`ORIGENS_DECIDIVEIS` em `src/modules/moderation/domain/fila-de-moderacao.ts`).
- * O painel mostrava os dois botoes em todas, e o clique terminava em "Esta
- * denuncia ja foi decidida", que nao era verdade.
+ * **O ARTEFATO do perfil que sai do ar**, um de cada vez (decisao do cliente
+ * de 19/12/2026). As cinco origens se decidem; so no perfil a remocao pede
+ * QUAL parte sai, e nunca a conta. A ordem e a de quem le o perfil: nome,
+ * apelido, foto.
  */
-export const ORIGENS_DECIDIVEIS: readonly Origem[] = ['review', 'conversation'];
+export const ARTEFATOS: readonly Artefato[] = ['display_name', 'handle', 'photo'];
 
-export function eDecidivel(origem: Origem): boolean {
-  return ORIGENS_DECIDIVEIS.includes(origem);
+export const ROTULO_DO_ARTEFATO = {
+  display_name: 'Nome de exibição',
+  handle: 'Apelido (@)',
+  photo: 'Foto do perfil',
+} as const satisfies Record<Artefato, string>;
+
+export const AJUDA_DO_ARTEFATO = {
+  display_name: 'O nome fica em branco, e o app pede um nome novo à pessoa.',
+  handle: 'O apelido fica reservado e não volta a ser usado. O perfil público sai do ar até a pessoa escolher outro.',
+  photo: 'A foto sai de todas as telas, e a pessoa pode enviar outra.',
+} as const satisfies Record<Artefato, string>;
+
+/** O artefato que a foto do perfil oferece so existe quando ha foto. */
+export function artefatoDisponivel(item: Item, artefato: Artefato): boolean {
+  return artefato !== 'photo' || Boolean(item.photo_url);
 }
-
-export const SEM_DECISAO_NO_PAINEL =
-  'O painel ainda não decide denúncias desta origem. Ela fica aqui para leitura.';
 
 export function rotuloDoMotivo(valor: string): string {
   return MOTIVOS[valor] ?? valor;
@@ -133,12 +143,11 @@ export function eInsistente(item: Item): boolean {
 export function conteudoDo(item: Item): { texto: string; ausente: boolean } {
   // Na origem `photo` o `content` e a CHAVE da imagem no armazenamento, e nao
   // texto publicado: citada entre aspas, ela parecia o que a pessoa escreveu.
+  // A foto em si sai por `photo_url`, desenhada ao lado.
   if (item.origin === 'photo') {
-    return {
-      texto:
-        'O painel ainda não mostra a foto denunciada. Leia o motivo e o relato de quem denunciou.',
-      ausente: true,
-    };
+    return item.photo_url
+      ? { texto: 'Foto denunciada. Abra para ver em tamanho maior.', ausente: true }
+      : { texto: 'A foto denunciada não está mais disponível.', ausente: true };
   }
   if (item.content) return { texto: item.content, ausente: false };
   if (item.origin === 'profile' || item.origin === 'publication') {

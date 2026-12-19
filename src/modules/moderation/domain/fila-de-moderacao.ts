@@ -27,34 +27,44 @@ export function ehOrigem(valor: string): valor is OrigemDaDenuncia {
 }
 
 /**
- * **As origens que `src/` sabe DECIDIR**, que sao duas.
+ * **As origens que `src/` DECIDE: as cinco**, desde a decisao do cliente de
+ * 19/12/2026 (itens 3 e 4 da revisao do backoffice).
  *
- * ===========================================================================
- * POR QUE O TIPO E SEPARADO, E NAO UM `if` NO MEIO DO CAMINHO
- * ===========================================================================
- * Decidir exige tres coisas que a leitura nao exige: travar as denuncias
- * abertas do alvo, esconder o conteudo na tabela DELE, e marcar a resolucao.
- * As tres existem para `professional_reviews` e para `conversations`, e nao
- * existem para `profile_reports`, `photo_reports` nem `publication_reports`.
- *
- * Ate 31/10/2026 isso era um `else`: tudo que nao fosse `review` caia no ramo
- * da conversa, que compara `targetRef` com uma coluna `uuid`. Como
- * `subject_ref`, `image_public_key` e `publication_ref` nao sao UUID, o
- * Postgres lancava `22P02` e as duas decisoes respondiam **500** a um valor que
- * o proprio contrato declara valido -- medido pela rota em 31/10.
- *
- * Com dois tipos, a mesma troca nao compila: `removerConteudo` e
- * `resolverDenuncias` recebem `OrigemDecidivel`, e quem tiver uma
- * `OrigemDaDenuncia` na mao precisa estreita-la na BORDA, onde ha status HTTP
- * para responder. O comentario que pedia cuidado virou erro de compilacao.
+ * Ate ali eram duas, e o tipo era separado de `OrigemDaDenuncia` para a troca
+ * nao compilar: o ramo `else` da conversa comparava `targetRef` com coluna
+ * `uuid` e respondia 500 (medido em 31/10). As tres origens novas tem agora o
+ * proprio ramo em cada passo da transacao (travar, remover, resolver), e o
+ * `switch` exaustivo do adaptador e quem garante que uma sexta origem nao cai
+ * no ramo de outra.
  */
-export type OrigemDecidivel = 'review' | 'conversation';
+export type OrigemDecidivel = OrigemDaDenuncia;
 
-export const ORIGENS_DECIDIVEIS: readonly OrigemDecidivel[] = ['review', 'conversation'];
+/**
+ * **O ARTEFATO do perfil que sai do ar**, um de cada vez.
+ *
+ * `reportUserProfile` declara desde 18/10/2026 o que o administrador faz com
+ * uma denuncia de perfil: "remove o artefato ofensivo -- apelido, nome de
+ * exibicao ou capa, um de cada vez, com motivo obrigatorio --, nunca a
+ * conta". O produto nao tem suspensao de conta, e nada aqui a inventa:
+ *
+ * - `display_name`: o nome de exibicao vira nulo, o estado que o app ja trata
+ *   como campo pendente do perfil;
+ * - `handle`: o apelido vira `reservado`, o mesmo passo da troca de apelido
+ *   (nao volta ao pool), e o perfil publico desliga porque o `CHECK`
+ *   `users_perfil_publico_exige_apelido` o exige;
+ * - `photo`: a foto do perfil sai pelo mesmo caminho da origem `photo`.
+ */
+export type ArtefatoDoPerfil = 'display_name' | 'handle' | 'photo';
 
-export function ehOrigemDecidivel(valor: string): valor is OrigemDecidivel {
-  return (ORIGENS_DECIDIVEIS as readonly string[]).includes(valor);
-}
+export const ARTEFATOS_DO_PERFIL: readonly ArtefatoDoPerfil[] = ['display_name', 'handle', 'photo'];
+
+/**
+ * O texto que o DONO da foto le na propria tela, em `rejection_reason`, quando
+ * a moderacao a tira do ar. O contrato declara esse campo como "texto pronto
+ * para a tela"; o motivo de quem moderou fica na denuncia e na trilha, e nao
+ * chega ao dono.
+ */
+export const TEXTO_DA_FOTO_REMOVIDA = 'Esta foto foi retirada do ar pela moderação.';
 
 const FORMA_DE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -120,6 +130,11 @@ export interface ItemDaFila {
   readonly repeatTotal: number;
   readonly primeiraEm: Date;
   readonly ultimaEm: Date;
+  /**
+   * A chave da derivada publica da foto que quem modera precisa ver: a
+   * denunciada (origem `photo`) ou a do perfil (origem `profile`).
+   */
+  readonly chaveDaFoto: string | null;
   /** O conteudo ja esta fora do ar? */
   readonly conteudoRemovido: boolean;
   /** Nula enquanto na fila. */
@@ -142,6 +157,7 @@ export interface ItemProjetado {
   readonly repeat_total: number;
   readonly first_reported_at: string;
   readonly last_reported_at: string;
+  readonly photo_url: string | null;
   readonly content_removed: boolean;
   readonly resolution: DecisaoDaModeracao | null;
   readonly resolution_reason: string | null;
@@ -155,8 +171,12 @@ export interface ItemProjetado {
  */
 export const ASSUNTO_DE_CONTA_EXPURGADA = 'Conta excluída';
 
-/** O item como o contrato o declara. */
-export function projetarItem(i: ItemDaFila): ItemProjetado {
+/**
+ * O item como o contrato o declara. `urlDeMidia` e a MESMA montagem de toda
+ * imagem do painel (`MEDIA_PUBLIC_BASE_URL` + chave), recebida pronta de
+ * `src/bin/api.ts`.
+ */
+export function projetarItem(i: ItemDaFila, urlDeMidia: (chave: string) => string): ItemProjetado {
   return {
     origin: i.origem,
     target_ref: i.targetRef,
@@ -170,6 +190,7 @@ export function projetarItem(i: ItemDaFila): ItemProjetado {
     repeat_total: i.repeatTotal,
     first_reported_at: i.primeiraEm.toISOString(),
     last_reported_at: i.ultimaEm.toISOString(),
+    photo_url: i.chaveDaFoto === null ? null : urlDeMidia(i.chaveDaFoto),
     content_removed: i.conteudoRemovido,
     resolution: i.decisao,
     resolution_reason: i.motivoDaDecisao,
@@ -200,4 +221,33 @@ export function retratoDoItem(i: ItemDaFila): Record<string, unknown> {
     repeat_total: i.repeatTotal,
     reasons: i.motivos,
   };
+}
+
+/**
+ * **O artefato e exigido no perfil, e recusado nas outras quatro origens.**
+ *
+ * No perfil, "remover" sem dizer o que deixaria a escolha para o servidor, e
+ * a escolha e de quem modera. Nas outras origens o alvo ja e um conteudo so, e
+ * um artefato ali seria um campo que nada le: aceita-lo calado ensinaria ao
+ * painel que ele significa alguma coisa.
+ */
+export function erroDoArtefato(
+  origem: OrigemDaDenuncia,
+  artefato: ArtefatoDoPerfil | undefined,
+): ProblemFieldError | null {
+  if (origem === 'profile' && artefato === undefined) {
+    return {
+      field: 'artifact',
+      code: 'artifact_required',
+      message: 'Diga o que sai do ar neste perfil: o nome de exibição, o apelido ou a foto.',
+    };
+  }
+  if (origem !== 'profile' && artefato !== undefined) {
+    return {
+      field: 'artifact',
+      code: 'artifact_not_applicable',
+      message: 'O artefato só existe na denúncia de perfil.',
+    };
+  }
+  return null;
 }

@@ -123,6 +123,8 @@ import { KyselyEnderecoGuardado } from '../modules/tags/adapters/persistence/kys
 import { registrarRotasDoEnderecoDoPet } from '../modules/tags/adapters/http/endereco-do-pet-routes.js';
 import { criarEnderecoDoPetRepository } from '../modules/tags/adapters/persistence/kysely-endereco-do-pet.js';
 import { registrarRotasDaFilaDePlaquinhas } from '../modules/tags/adapters/http/admin-pedido-de-plaquinha-routes.js';
+import { EnderecoParaGravarAPlaquinha } from '../modules/tags/application/endereco-para-gravar-a-plaquinha.js';
+import { criarLeitorDaTagParaGravar } from '../modules/tags/adapters/persistence/kysely-tag-para-gravar.js';
 import { criarConversationRepository } from '../modules/messaging/adapters/persistence/kysely-conversation-repository.js';
 import { criarFotoDaConversa } from '../modules/messaging/adapters/persistence/kysely-foto-da-conversa.js';
 import { VALIDADE_DA_URL_DA_FOTO_EM_SEGUNDOS } from '../modules/messaging/domain/leitura-da-foto.js';
@@ -407,6 +409,7 @@ export async function main(): Promise<void> {
     }),
     clock: systemClock,
     conferencias: { errosDeTextoDeUsuario },
+    urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
   });
 
   const sessaoAdministrativa = criarSessaoAdministrativaService({
@@ -804,6 +807,13 @@ export async function main(): Promise<void> {
     escrita: escritaAuditada,
     conferencias: { errosDeTextoDeUsuario },
   });
+  const gravacaoDaPlaquinha = new EnderecoParaGravarAPlaquinha({
+    pedidos: repositorioDePedidosDePlaquinha,
+    tags: criarLeitorDaTagParaGravar(),
+    cifra: criarSecretCipher(config.tagCodeKey),
+    baseDaTag: config.tagBaseUrl,
+    escrita: escritaAuditada,
+  });
 
   const conferirIdempotencia = vigiarIdempotenciaDasRotas(app, contrato, PREFIXO_DA_API);
   const conferirParametros = vigiarParametrosDasRotas(app, contrato, PREFIXO_DA_API);
@@ -1060,7 +1070,11 @@ export async function main(): Promise<void> {
           });
 
           registrarRotaDeBuscaDeCep(administrativo, { cep: criarBuscaDeCep() });
-          registrarRotasDaFilaDePlaquinhas(administrativo, { fila: filaDePlaquinhas, contrato });
+          registrarRotasDaFilaDePlaquinhas(administrativo, {
+            fila: filaDePlaquinhas,
+            gravacao: gravacaoDaPlaquinha,
+            contrato,
+          });
           registrarRotasDaFilaDeModeracao(administrativo, { fila: filaDeModeracao, contrato });
           registrarRotasDosCasosNoPainel(administrativo, { casos: casosNoPainel, contrato });
           registrarRotasDosAchadosNoPainel(administrativo, { achados: achadosNoPainel, contrato });

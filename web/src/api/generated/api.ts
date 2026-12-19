@@ -7409,16 +7409,13 @@ export interface paths {
          *     alvo de uma vez. Nao existe "esta denuncia sim, aquela nao" sobre o
          *     mesmo conteudo -- ele ou sai do ar ou fica.
          *
-         *     ## AS ORIGENS: duas construidas
+         *     ## AS ORIGENS: cinco, e as cinco se decidem
          *
-         *     `review` (denuncia de avaliacao do `Perto`) e `conversation` (denuncia
-         *     de conversa mediada). **Denuncia de PERFIL e de FOTO vem na frente de
-         *     comunidade e NAO existe**: nao ha tabela de nenhuma das duas neste
-         *     repositorio, e `ModerationOrigin` nao as declara de proposito -- um
-         *     valor de `enum` sem tabela por tras faria o contrato prometer o que
-         *     nenhuma consulta devolve. O que esta pronto para elas e o caminho: a
-         *     visao `fila_de_moderacao` (migracao `20261018000009`) recebe cada
-         *     origem como uma perna de `UNION ALL`, e nenhuma consulta de `src/` muda.
+         *     `review` (denuncia de avaliacao do `Perto`), `conversation` (denuncia
+         *     de conversa), `profile`, `photo` e `publication` (as tres da frente de
+         *     comunidade, `20261018000032`). A visao `fila_de_moderacao` junta as
+         *     cinco por `UNION ALL`. Desde 19/12/2026 (decisao do cliente) o painel
+         *     DECIDE as cinco; ate ali as tres de comunidade eram so leitura.
          *
          *     ## `pending_total` E A CONTAGEM DO AVISO DO MENU
          *
@@ -7450,9 +7447,8 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -7466,6 +7462,15 @@ export interface paths {
                  *       por `getConversation`, `blockConversation` e `reportConversation`).
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
+                 *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
                  *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
@@ -7504,9 +7509,8 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -7520,6 +7524,15 @@ export interface paths {
                  *       por `getConversation`, `blockConversation` e `reportConversation`).
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
+                 *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
                  *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
@@ -7537,10 +7550,22 @@ export interface paths {
          *
          *     O que acontece, numa transacao, com a trilha como ultimo passo:
          *
-         *     1. o conteudo sai do ar -- `professional_reviews.status = 'removed'` na
-         *        origem `review`, `conversations.moderation_removed_at` na origem
-         *        `conversation` --, com o motivo gravado na propria linha do
-         *        conteudo, por `CHECK` cruzado que nao deixa um sem o outro;
+         *     1. o conteudo sai do ar, pelo MESMO caminho que o produto ja usa para
+         *        tira-lo e que as leituras ja filtram:
+         *        - `review`: `professional_reviews.status = 'removed'`, com o motivo
+         *          em `moderation_reason`;
+         *        - `conversation`: `conversations.moderation_removed_at`, com o
+         *          motivo em `moderation_reason`;
+         *        - `publication`: `user_publications.deleted_at`, a mesma exclusao
+         *          logica do autor, com o motivo em `moderation_reason`;
+         *        - `photo`: `catalog_images.status = 'rejected'`, o estado que a
+         *          esteira de imagem grava ao recusar um envio. Toda leitura serve
+         *          so imagem `ready`, entao a foto sai de todas as superficies. O
+         *          dono ve em `rejection_reason` um texto fixo ("Esta foto foi
+         *          retirada do ar pela moderacao."), e nunca o motivo de quem
+         *          moderou;
+         *        - `profile`: sai UM artefato, o que o corpo nomeia em `artifact`
+         *          (ver `AdminModerationRemoval`);
          *     2. **todas** as denuncias abertas daquele alvo recebem
          *        `resolution: content_removed` e o motivo. A linha da denuncia FICA.
          *
@@ -7563,16 +7588,20 @@ export interface paths {
          *
          *     ## NENHUMA ACAO SOBRE A CONTA DA PESSOA
          *
-         *     Esta operacao nao desabilita, nao suspende e nao marca conta nenhuma.
-         *     Desabilitar conta e outro poder, com outro evento de trilha, e nao
-         *     entra nesta fila.
+         *     Esta operacao nao desabilita, nao suspende e nao marca conta nenhuma,
+         *     nem na origem `profile`: ali sai um ARTEFATO do perfil, e a conta
+         *     continua. Desabilitar conta e outro poder, com outro evento de
+         *     trilha, e nao entra nesta fila.
          *
          *     ## O que responde o que
          *
          *     - conteudo JA fora do ar: `404`. Nao `409`: o motivo da primeira
          *       remocao e de quem auditar, e sobrescreve-lo apagaria a decisao que
-         *       valeu. Mesma escolha de `removeAdminDirectoryReview`;
+         *       valeu. Mesma escolha de `removeAdminDirectoryReview`. No perfil,
+         *       vale para o artefato: remover o nome de quem ja nao tem nome e `404`;
          *     - denuncia ja resolvida: `400`, `code: report_already_resolved`;
+         *     - perfil sem `artifact`: `400`, `code: artifact_required`; `artifact`
+         *       em outra origem: `400`, `code: artifact_not_applicable`;
          *     - alvo inexistente, ou denuncia de conta desabilitada: `404` (ADR-0021).
          */
         post: operations["removeAdminModerationContent"];
@@ -7588,9 +7617,8 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -7604,6 +7632,15 @@ export interface paths {
                  *       por `getConversation`, `blockConversation` e `reportConversation`).
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
+                 *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
                  *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
@@ -7670,10 +7707,16 @@ export interface paths {
          *     nem UUID, nem identificador estavel. A unica leitura de conta do
          *     backoffice v1 segue sendo a fila de pedidos de encontro (D53 a D57).
          *
-         *     **Nao traz o codigo da plaquinha.** O codigo e credencial ao portador
-         *     (ADR-0004) e hoje sai em duas superficies, as duas do tutor; uma
-         *     terceira, no painel, e decisao que o cliente ainda nao tomou. O que
-         *     identifica o pedido para quem atende e `ref` e o nome do pet.
+         *     **Nao traz o codigo da plaquinha, e isso continua assim depois de
+         *     19/12/2026.** O codigo e credencial ao portador (ADR-0004). Naquele dia
+         *     o cliente decidiu que o painel passa a entregar o codigo para gravar a
+         *     plaquinha, que e NFC pura desde 16/12 e precisa receber no chip o
+         *     endereco `{TAG_BASE_URL}/t/{codigo}`. A decisao abriu UMA terceira
+         *     superficie, e ela nao e esta: e `discloseAdminCollarTagUrl`, uma acao
+         *     explicita por pedido, com trilha, teto proprio e `no-store`. Uma
+         *     listagem devolveria cinquenta credenciais a cada recarga da fila,
+         *     inclusive de pedidos que ninguem vai gravar. O que identifica o pedido
+         *     para quem atende segue sendo `ref` e o nome do pet.
          */
         get: operations["listAdminCollarTagRequests"];
         put?: never;
@@ -7705,7 +7748,8 @@ export interface paths {
          *     regras: **devolve o ENDERECO DE ENTREGA** (dado pessoal, so nesta
          *     superficie, nunca na trilha, nunca geocodificado -- ADR-0006); **nenhum
          *     PERFIL do solicitante**; e **nao traz o codigo da plaquinha**, que e
-         *     credencial ao portador (ADR-0004).
+         *     credencial ao portador (ADR-0004) e so sai por
+         *     `discloseAdminCollarTagUrl` (decisao do cliente, 19/12/2026).
          *
          *     **Pedido de conta desabilitada responde `404`**, e nao uma leitura
          *     parcial: decisao do cliente de 17/10 -- conta desabilitada nao e mais
@@ -7770,6 +7814,80 @@ export interface paths {
          *     da leitura.
          */
         post: operations["updateAdminCollarTagRequestDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tag-requests/{requestRef}/tag-url-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O identificador opaco do pedido da plaquinha (`AdminCollarTagRequest.ref`). Nao e UUID. */
+                requestRef: components["parameters"]["CollarTagRequestRef"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mostra o endereco para gravar no chip da plaquinha
+         * @description **Decisao do cliente, 19/12/2026: o painel passa a entregar o codigo
+         *     para gravar a plaquinha.** Desde 16/12 a plaquinha e NFC pura: quem
+         *     despacha grava no chip o endereco publico do pet,
+         *     `{TAG_BASE_URL}/t/{codigo}`, e sem ele nao ha o que gravar. Esta e a
+         *     terceira superficie que revela o codigo (as outras duas sao do tutor:
+         *     a resposta de `issuePetTag` e a imagem de `getPetTagQrImage`), e ela
+         *     foi desenhada para expor o minimo (ADR-0004, emenda de 19/12/2026).
+         *
+         *     ## As regras, e por que cada uma existe
+         *
+         *     - **Uma acao explicita por pedido, e nunca a listagem.** O codigo nao
+         *       entra em `AdminCollarTagRequest`: a fila devolveria ate cinquenta
+         *       credenciais a cada recarga, de pedidos que ninguem vai gravar.
+         *     - **`POST`, e nao `GET`**, porque grava trilha e exige `adminCsrf`: um
+         *       `GET` seria pre-carregado por navegador, guardado em historico e
+         *       disparado por link de outra origem.
+         *     - **So `status = fulfilled` com `delivery_state = requested`**, que e
+         *       a plaquinha aceita e ainda nao despachada: o unico momento em que
+         *       gravar faz sentido. Pedido `pending` (nao aceito), `declined`
+         *       (recusado) ou ja `in_transit`/`arrived` responde `400` com
+         *       `code: request_not_ready_for_engraving`.
+         *     - **A plaquinha e a tag ATIVA mais recente do pet**, emitida pelo
+         *       tutor. O painel **nao emite codigo** (`issuePetTag` segue sendo do
+         *       tutor). Pet sem tag ativa, ou cujas tags foram revogadas, responde
+         *       `400` com `code: no_active_tag`: a revogacao apaga o cifrado e nao ha
+         *       o que revelar.
+         *     - **So enquanto o pet e de quem pediu.** Pet transferido depois do
+         *       pedido tem as tags revogadas, e as do tutor novo nao saem para o
+         *       endereco do antigo: o dono do pet esta na mesma clausula `WHERE`, e
+         *       o resultado e `no_active_tag`.
+         *     - **Conta desabilitada, pet excluido ou `ref` desconhecido: `404`**,
+         *       pela mesma clausula da leitura (ADR-0021).
+         *
+         *     ## O que fica na trilha, e o que nunca fica
+         *
+         *     Cada revelacao grava `admin.collar_tag_request.tag_url_disclosed` na
+         *     mesma transacao: QUEM (a conta do painel e a sessao), QUANDO, para
+         *     QUAL pedido (`id` interno e `ref`), qual tag (`tag_id`) e o estado do
+         *     pedido naquele instante (`before`: `status` e `delivery_state`; nenhuma
+         *     coluna muda, entao nao ha `after`). **O codigo
+         *     nao entra na trilha nem em log, nem inteiro nem em parte**, e o
+         *     endereco de entrega tambem nao. Falha da trilha desfaz a resposta: sem
+         *     linha gravada, o codigo nao sai (D49).
+         *
+         *     ## A resposta
+         *
+         *     O endereco completo, pronto para gravar, e os quatro ultimos
+         *     caracteres do codigo, que sao o que o tutor ve no app para saber qual
+         *     plaquinha e qual. O host vem de `TAG_BASE_URL` na configuracao do
+         *     ambiente, e nao de texto fixo. **Sem imagem de QR**: a plaquinha e NFC.
+         *     `Cache-Control: no-store`, como toda a superficie administrativa, e
+         *     declarado aqui porque e uma credencial.
+         */
+        post: operations["discloseAdminCollarTagUrl"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12702,11 +12820,10 @@ export interface components {
          *     -- a fila le a VISAO e nao as tabelas, que era exatamente a aposta do
          *     desenho de `20261018000009`.
          *
-         *     **`publication` responde, e a tabela dela aceita linha orfa.** A
-         *     chave estrangeira para `user_publications` NAO entrou, porque a tabela
-         *     de publicacoes nao existe nesta arvore (a timeline nao foi construida).
-         *     A perna da visao sobrevive a isso porque o texto denunciado fica
-         *     CONGELADO em `publication_reports.publication_body`, e nao no alvo.
+         *     **AS CINCO SE DECIDEM desde 19/12/2026** (decisao do cliente): ate ali
+         *     as tres de comunidade apareciam na fila so para leitura, e remover ou
+         *     descartar respondia `400 origin_not_supported`. Ver
+         *     `removeAdminModerationContent` para o que "remover" faz em cada uma.
          * @enum {string}
          */
         ModerationOrigin: "review" | "conversation" | "profile" | "photo" | "publication";
@@ -12761,7 +12878,8 @@ export interface components {
              *     `review`, o NOME DO PET na origem `conversation` (ou um rotulo fixo
              *     na conversa entre conexoes, que nao tem pet). Nas origens
              *     `profile`, `photo` e `publication` e o nome da conta dona do
-             *     conteudo, e vem como `Conta excluída` quando essa conta ja foi
+             *     conteudo (ou o `@`, ou `Sem nome de exibição`, quando a conta viva
+             *     nao tem nome), e vem como `Conta excluída` quando essa conta ja foi
              *     expurgada: nunca nulo.
              */
             subject: string;
@@ -12822,6 +12940,20 @@ export interface components {
             first_reported_at: string;
             /** Format: date-time */
             last_reported_at: string;
+            /**
+             * Format: uri
+             * @description **A FOTO, para quem modera ver o que decide** (decisao do cliente
+             *     de 19/12/2026). Na origem `photo`, a derivada da foto denunciada (a
+             *     copia que a denuncia guardou: a imagem que quem denunciou viu); na
+             *     origem `profile`, a foto PRONTA do perfil, que e um dos artefatos
+             *     que a remocao pode tirar. Nula nas outras tres.
+             *
+             *     Montada como toda imagem do painel, `MEDIA_PUBLIC_BASE_URL` + a
+             *     chave da derivada: a derivada ja e publica (ADR-0007) e ja foi
+             *     servida a quem a viu, e nenhum balde muda de visibilidade. Ate
+             *     19/12 o painel so tinha a chave, e nao mostrava a foto.
+             */
+            photo_url: string | null;
             /**
              * @description O conteudo esta fora do ar? Verdadeiro depois de
              *     `removeAdminModerationContent` -- e tambem quando a avaliacao foi
@@ -12885,6 +13017,38 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * @description O corpo da REMOCAO: o motivo escrito, como em
+         *     `AdminModerationDecision`, e na origem `profile` o ARTEFATO que sai do
+         *     ar.
+         *
+         *     **O artefato e exigido no perfil e recusado nas outras origens.** No
+         *     perfil, "remover" sem dizer o que deixaria a escolha para o servidor, e
+         *     a escolha e de quem modera. Nas outras o alvo ja e um conteudo so.
+         *
+         *     **Nao ha campo de conta aqui**, pela mesma razao de
+         *     `AdminModerationDecision`: a fila nao tem acao sobre a pessoa.
+         */
+        AdminModerationRemoval: {
+            /** @description O mesmo motivo de `AdminModerationDecision.reason`, com o mesmo par 3 a 500. */
+            reason: string;
+            artifact?: components["schemas"]["ModerationProfileArtifact"];
+        };
+        /**
+         * @description **O artefato do perfil que sai do ar**, um de cada vez. E o que
+         *     `reportUserProfile` promete desde 18/10/2026: "remove o artefato
+         *     ofensivo, um de cada vez, com motivo obrigatorio, nunca a conta". O
+         *     produto nao tem suspensao de conta, e nenhum valor aqui a inventa.
+         *
+         *     - `display_name`: o nome de exibicao vira nulo, o estado que o app ja
+         *       trata como campo pendente do perfil;
+         *     - `handle`: o apelido vira `reservado` (o mesmo passo da troca de
+         *       apelido: o nome nao volta ao pool) e o perfil publico desliga, porque
+         *       perfil publico exige apelido. A pessoa escolhe outro apelido pelo app;
+         *     - `photo`: a foto do perfil sai do ar pelo caminho da origem `photo`.
+         * @enum {string}
+         */
+        ModerationProfileArtifact: "display_name" | "handle" | "photo";
         /**
          * @description Uma indicacao da comunidade, como a FILA DO PAINEL a ve.
          *
@@ -17725,7 +17889,8 @@ export interface components {
          *     segue sendo a outra fila (D53 a D57).
          *
          *     Tambem **nao traz o codigo da plaquinha**, que e credencial ao portador
-         *     (ADR-0004).
+         *     (ADR-0004). Desde 19/12/2026 o painel o obtem, pedido a pedido, por
+         *     `discloseAdminCollarTagUrl`, e nunca por esta projecao.
          */
         AdminCollarTagRequest: {
             /** @description Identificador opaco do pedido, 128 bits aleatorios. Nao e o UUID. */
@@ -17831,6 +17996,26 @@ export interface components {
              *     cliente.
              */
             tracking_code?: string | null;
+        };
+        /**
+         * @description O endereco para gravar no chip NFC da plaquinha (decisao do cliente,
+         *     19/12/2026). E credencial ao portador (ADR-0004): quem tem este
+         *     endereco abre a pagina do pet em modo achado. Sai so por
+         *     `discloseAdminCollarTagUrl`, com trilha e `no-store`, e nunca na
+         *     listagem.
+         */
+        AdminCollarTagUrlDisclosure: {
+            /**
+             * Format: uri
+             * @description `{TAG_BASE_URL}/t/{codigo}`, o mesmo endereco que a emissao devolve
+             *     ao tutor. O host sai da configuracao do ambiente.
+             */
+            url: string;
+            /**
+             * @description Os quatro ultimos caracteres do codigo: o que o tutor ve no app
+             *     para saber qual plaquinha e qual (`PetTag.code_suffix`).
+             */
+            code_suffix: string;
         };
         AdminCollarTagRequestPage: {
             items: components["schemas"]["AdminCollarTagRequest"][];
@@ -19693,9 +19878,8 @@ export interface components {
          */
         IfMatch: string;
         /**
-         * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-         *     na frente de comunidade e nao existem ainda -- ver
-         *     `ModerationOrigin`.
+         * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+         *     cinco se decidem desde 19/12/2026.
          */
         ModerationOriginPath: components["schemas"]["ModerationOrigin"];
         /**
@@ -19709,6 +19893,15 @@ export interface components {
          *       por `getConversation`, `blockConversation` e `reportConversation`).
          *       Inventar um segundo identificador para a mesma linha seria exposicao
          *       nova, e nao menos.
+         *
+         *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+         *     - `publication`: `user_publications.public_ref` (22 simbolos);
+         *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+         *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+         *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+         *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+         *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+         *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
          *
          *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
          */
@@ -27134,9 +27327,8 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -27150,6 +27342,15 @@ export interface operations {
                  *       por `getConversation`, `blockConversation` e `reportConversation`).
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
+                 *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
                  *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
@@ -27180,9 +27381,8 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -27197,6 +27397,15 @@ export interface operations {
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
                  *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
+                 *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
                 targetRef: components["parameters"]["ModerationTargetRef"];
@@ -27205,7 +27414,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminModerationDecision"];
+                "application/json": components["schemas"]["AdminModerationRemoval"];
             };
         };
         responses: {
@@ -27231,9 +27440,8 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description De onde a denuncia veio. **Duas origens construidas**; perfil e foto vem
-                 *     na frente de comunidade e nao existem ainda -- ver
-                 *     `ModerationOrigin`.
+                 * @description De onde a denuncia veio: as cinco origens de `ModerationOrigin`, e as
+                 *     cinco se decidem desde 19/12/2026.
                  */
                 origin: components["parameters"]["ModerationOriginPath"];
                 /**
@@ -27247,6 +27455,15 @@ export interface operations {
                  *       por `getConversation`, `blockConversation` e `reportConversation`).
                  *       Inventar um segundo identificador para a mesma linha seria exposicao
                  *       nova, e nao menos.
+                 *
+                 *     - `profile`: `users.public_ref` da pessoa denunciada (22 simbolos);
+                 *     - `publication`: `user_publications.public_ref` (22 simbolos);
+                 *     - `photo`: a chave da derivada publica (`catalog_images.public_key`),
+                 *       a mesma de `parameters/PhotoPublicRef`. E caminho de armazenamento,
+                 *       com `/` e `.`, e por isso o teto e o alfabeto deste parametro
+                 *       cresceram em 19/12/2026: com `maxLength: 64` e sem `/`, a foto
+                 *       aparecia na fila e nenhuma rota conseguia enderecar o item. Quem
+                 *       chama codifica a barra (`%2F`), como em qualquer segmento de caminho.
                  *
                  *     Cadeia opaca para o painel, que nunca tenta interpreta-la.
                  */
@@ -27363,6 +27580,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCollarTagRequest"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discloseAdminCollarTagUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O identificador opaco do pedido da plaquinha (`AdminCollarTagRequest.ref`). Nao e UUID. */
+                requestRef: components["parameters"]["CollarTagRequestRef"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O endereco para gravar no chip. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCollarTagUrlDisclosure"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

@@ -31,6 +31,18 @@ export function entregaPodeAndar(status: DecisaoDoPedidoDePlaquinha): boolean {
   return status === 'fulfilled';
 }
 
+/**
+ * O pedido esta no momento de GRAVAR o chip da plaquinha? (decisao do cliente,
+ * 19/12/2026). Aceito e ainda nao despachado: antes disso ninguem decidiu enviar,
+ * e depois disso o objeto ja saiu. Recusado nunca.
+ */
+export function plaquinhaPodeSerGravada(
+  status: DecisaoDoPedidoDePlaquinha,
+  passo: PassoDaEntrega,
+): boolean {
+  return status === 'fulfilled' && passo === 'requested';
+}
+
 /** O codigo de rastreio como ele vai para o banco. */
 export type RastreioPedido =
   | { readonly tipo: 'manter' }

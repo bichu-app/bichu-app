@@ -70,6 +70,28 @@ export const ROTULO_DA_ACAO = {
   confirmar: 'Marcar que chegou',
 } as const satisfies Record<'atender' | 'despachar' | 'confirmar', string>;
 
+/**
+ * A plaquinha deste pedido esta no momento de ser GRAVADA? (decisao do cliente,
+ * 19/12/2026). Aceito e ainda nao despachado: a mesma regra do servidor, que
+ * responde `400` fora dela. O botao so aparece onde a rota aceita.
+ */
+export function podeGravarPlaquinha(pedido: Pedido): boolean {
+  return pedido.status === 'fulfilled' && pedido.delivery_state === 'requested';
+}
+
+export const ROTULO_DE_GRAVAR = 'Mostrar endereço para gravar';
+
+/** A falha da revelacao, pelo `code` que o servidor devolve no `400`. */
+export function mensagemDaFalhaDaGravacao(status: number | undefined, codigo: string | undefined): string {
+  if (status === 400 && codigo === 'no_active_tag') {
+    return 'O tutor não tem plaquinha ativa para este pet. Sem ela não há endereço para gravar: peça a ele que emita uma no aplicativo.';
+  }
+  if (status === 400) return 'Este pedido não está mais no momento de gravar. Recarregue a fila.';
+  if (status === 404) return 'Este pedido não existe mais.';
+  if (status === 429) return 'Muitos endereços mostrados em pouco tempo. Tente de novo mais tarde.';
+  return 'Não conseguimos falar com o servidor. Confira a internet e tente de novo.';
+}
+
 /** O rastreio pode ser corrigido nesta linha? */
 export function podeCorrigirRastreio(pedido: Pedido): boolean {
   return pedido.status === 'fulfilled' && pedido.delivery_state !== 'requested';
