@@ -42,6 +42,16 @@ export const rotaDoContato = defineRoute({
   ],
 });
 
+/**
+ * O `X-Captcha-Token` como a rota o recebe. Repetido (duas linhas do mesmo
+ * cabecalho) vira lista no Node, e lista nao e token: vai como ausente, e o
+ * servico recusa.
+ */
+function tokenDoDesafio(request: FastifyRequest): string | undefined {
+  const valor = request.headers['x-captcha-token'];
+  return typeof valor === 'string' ? valor : undefined;
+}
+
 export interface DependenciasDasRotasPublicasDoSite {
   readonly recados: RecadosDoSiteService;
   /** De onde sai o esquema do corpo: a declaracao e a do contrato. */
@@ -76,7 +86,7 @@ export function registrarRotasPublicasDoSite(
       ],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const recibo = await deps.recados.registrarInteresse(request.body as CorpoDoInteresse);
+      const recibo = await deps.recados.registrarInteresse(request.body as CorpoDoInteresse, tokenDoDesafio(request));
       return reply.status(202).send(comoRecibo(recibo));
     },
   );
@@ -94,7 +104,7 @@ export function registrarRotasPublicasDoSite(
       ],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const recibo = await deps.recados.registrarContato(request.body as CorpoDoContato);
+      const recibo = await deps.recados.registrarContato(request.body as CorpoDoContato, tokenDoDesafio(request));
       return reply.status(202).send(comoRecibo(recibo));
     },
   );

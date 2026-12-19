@@ -220,8 +220,9 @@ void describe('a condição é o VERIFICADOR, e não o cabeçalho', () => {
    * tem onde ser cobrado e o pedido é atendido (camada 1 do ADR-0020) — sem
    * reescrever a condição no dia em que o captcha do app entrar.
    *
-   * Hoje nenhuma superfície liga o predicado, e o único leitor de
-   * `x-captcha-token` em `src/` é o login do painel.
+   * Hoje nenhuma superfície liga o predicado. Os leitores de
+   * `x-captcha-token` em `src/` são o login do painel e os dois formulários
+   * públicos do site, e nenhum dos dois declara `challenge`.
    */
   async function statusComVerificador(
     verifica: boolean,

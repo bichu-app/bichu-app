@@ -3,6 +3,10 @@ import type { ProblemFieldError } from '../../../shared/http/problem.js';
 import { errosDeModeracao } from '../../../shared/texto/moderacao.js';
 import { errosDoEnderecoCompleto } from '../../../shared/url/endereco-completo.js';
 import type { Clock } from '../../../shared/time/clock.js';
+import {
+  NOTA_MINIMA_DO_CAPTCHA_ADMINISTRATIVO,
+  type VerificadorDeCaptcha,
+} from '../../admin-access/ports/verificador-de-captcha.js';
 import type { AvisoDeRecado } from '../ports/aviso-de-recado.js';
 import type {
   MotivoDoContato,
@@ -75,9 +79,35 @@ export interface CorpoDoInteresse {
   note?: string;
 }
 
+/**
+ * As acoes do reCAPTCHA, uma por formulario. A MESMA string que a pagina do
+ * site declara ao colher o token (`web/src/dominio/desafio-do-site.ts`): token
+ * colhido para uma nao vale na outra, nem no login do painel (`admin_login`).
+ */
+export const ACAO_DO_CAPTCHA_DO_CONTATO = 'site_contact';
+export const ACAO_DO_CAPTCHA_DO_INTERESSE = 'site_establishment_interest';
+
+/**
+ * O desafio anti-robo dos dois formularios (cliente, 19/12/2026, ADR-0034
+ * emenda 1): o MESMO verificador do login do painel, o mesmo limiar, e o host
+ * do site (`WEB_BASE_URL`) como o unico em que o token vale.
+ */
+export interface DesafioDoSite {
+  readonly verificador: VerificadorDeCaptcha;
+  /** O host da pagina do formulario, sem esquema e sem porta. Ex.: `bichu.app`. */
+  readonly hostDoSite: string;
+  /** Recusa registrada no log, sem dado da pessoa: so o formulario e a nota. */
+  readonly registrarRecusa?: (dados: { formulario: string; nota: number | null }) => void;
+}
+
 export interface RecadosDoSiteService {
-  registrarContato(corpo: CorpoDoContato): Promise<ReciboDoRecado>;
-  registrarInteresse(corpo: CorpoDoInteresse): Promise<ReciboDoRecado>;
+  /**
+   * `tokenDoDesafio` e o `X-Captcha-Token` da requisicao. Ausente, a recusa e
+   * a mesma de token invalido: esquecer de repassa-lo fecha a porta, e nunca a
+   * abre.
+   */
+  registrarContato(corpo: CorpoDoContato, tokenDoDesafio?: string): Promise<ReciboDoRecado>;
+  registrarInteresse(corpo: CorpoDoInteresse, tokenDoDesafio?: string): Promise<ReciboDoRecado>;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -160,9 +190,24 @@ export function criarRecadosDoSiteService(
   conferencias: ConferenciasDeTextoDoSite,
   relogio: Clock,
   aviso: AvisoDeRecado,
+  desafio: DesafioDoSite,
 ): RecadosDoSiteService {
+  /**
+   * PRIMEIRO o desafio, antes de conferir campo e muito antes de gravar: e a
+   * ordem do login do painel. Robo nao recebe a lista dos campos que errou, e
+   * recado sem pessoa confirmada nao chega ao banco nem a caixa da equipe.
+   */
+  async function exigirPessoa(token: string | undefined, acao: string, formulario: string): Promise<void> {
+    const nota = await desafio.verificador.avaliar(token, acao, desafio.hostDoSite);
+    if (nota === undefined || nota < NOTA_MINIMA_DO_CAPTCHA_ADMINISTRATIVO) {
+      desafio.registrarRecusa?.({ formulario, nota: nota ?? null });
+      throw problemas.envioDoSiteNaoConfirmado();
+    }
+  }
+
   return {
-    async registrarContato(corpo: CorpoDoContato): Promise<ReciboDoRecado> {
+    async registrarContato(corpo: CorpoDoContato, tokenDoDesafio?: string): Promise<ReciboDoRecado> {
+      await exigirPessoa(tokenDoDesafio, ACAO_DO_CAPTCHA_DO_CONTATO, 'contato');
       const nome = corpo.name.trim();
       const email = corpo.email.trim().toLowerCase();
       const mensagem = corpo.message.trim();
@@ -196,7 +241,8 @@ export function criarRecadosDoSiteService(
       return recibo;
     },
 
-    async registrarInteresse(corpo: CorpoDoInteresse): Promise<ReciboDoRecado> {
+    async registrarInteresse(corpo: CorpoDoInteresse, tokenDoDesafio?: string): Promise<ReciboDoRecado> {
+      await exigirPessoa(tokenDoDesafio, ACAO_DO_CAPTCHA_DO_INTERESSE, 'interesse');
       const nome = corpo.display_name.trim();
       const cidade = corpo.city.trim();
       const uf = corpo.state.trim();

@@ -163,6 +163,17 @@ export const problemas = {
     }),
 
   /**
+   * ADR-0034 emenda 1: um dos dois formularios publicos do site chegou sem
+   * token do reCAPTCHA, com token invalido, de outra acao, de outro host ou com
+   * nota abaixo de 0,5. O MESMO tipo do login do painel, com a frase de quem
+   * esta no site: a saida e tentar de novo ou escrever para o e-mail da pagina.
+   */
+  envioDoSiteNaoConfirmado: (): AppError =>
+    new AppError('captcha-rejected', 'Não conseguimos confirmar este envio', {
+      detail: 'Tente de novo em instantes. Se continuar, escreva para o e-mail de contato do site.',
+    }),
+
+  /**
    * O texto **não normaliza para um código**: tamanho diferente de 26 depois da
    * normalização, ou caractere fora do alfabeto de Crockford.
    */

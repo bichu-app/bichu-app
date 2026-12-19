@@ -19697,6 +19697,22 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /**
+         * @description `captcha-rejected`: o servidor nao confirmou que o envio veio de uma
+         *     pessoa na pagina do site (token ausente, invalido, de outra acao, de
+         *     outro host ou com nota abaixo de 0,5). **Nada foi gravado e ninguem
+         *     foi avisado.** A pagina mostra a saida: tentar de novo com o
+         *     JavaScript ligado e sem bloqueador, ou escrever para o e-mail de
+         *     contato.
+         */
+        SiteFormCaptchaRejected: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Teto de 20 pets por conta. */
         PetLimitReached: {
             headers: {
@@ -19999,6 +20015,27 @@ export interface components {
          *     produto, e e exatamente o que o ADR-0020 recusa.
          */
         CaptchaToken: string;
+        /**
+         * @description Token do reCAPTCHA Enterprise colhido pela pagina do formulario do
+         *     site, na modalidade invisivel (nota, sem caixinha), e verificado **no
+         *     servidor** pelo MESMO verificador do login do painel (ADR-0034 emenda
+         *     1, cliente em 19/12/2026). Cada formulario declara a sua acao:
+         *     `site_contact` em `submitContactMessage` e
+         *     `site_establishment_interest` em `submitEstablishmentInterest`.
+         *
+         *     **Aqui e obrigatorio, ao contrario de `CaptchaToken`.** Ausente,
+         *     invalido, colhido para outra acao, colhido em outro host que nao o do
+         *     site (`WEB_BASE_URL`) ou com nota abaixo de 0,5: `403
+         *     captcha-rejected`, e **nada e gravado nem avisado**. O ADR-0020 recusa
+         *     essa parede nas portas de entrada do produto, onde quem esta do lado de
+         *     fora fica trancado sem saida; estes dois formularios tem saida
+         *     escrita na propria recusa (o e-mail de contato da pagina) e chegaram a
+         *     producao recados de robo, que e o motivo do pedido do cliente.
+         *
+         *     A pagina so carrega o script do provedor nestas duas rotas, e manda o
+         *     token pelo servidor web do site, nunca direto do navegador para a API.
+         */
+        SiteFormCaptchaToken: string;
         /** @description Repetir a mesma chave em 24 h devolve a resposta original. */
         IdempotencyKey: string;
         /**
@@ -28639,7 +28676,29 @@ export interface operations {
     submitEstablishmentInterest: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description Token do reCAPTCHA Enterprise colhido pela pagina do formulario do
+                 *     site, na modalidade invisivel (nota, sem caixinha), e verificado **no
+                 *     servidor** pelo MESMO verificador do login do painel (ADR-0034 emenda
+                 *     1, cliente em 19/12/2026). Cada formulario declara a sua acao:
+                 *     `site_contact` em `submitContactMessage` e
+                 *     `site_establishment_interest` em `submitEstablishmentInterest`.
+                 *
+                 *     **Aqui e obrigatorio, ao contrario de `CaptchaToken`.** Ausente,
+                 *     invalido, colhido para outra acao, colhido em outro host que nao o do
+                 *     site (`WEB_BASE_URL`) ou com nota abaixo de 0,5: `403
+                 *     captcha-rejected`, e **nada e gravado nem avisado**. O ADR-0020 recusa
+                 *     essa parede nas portas de entrada do produto, onde quem esta do lado de
+                 *     fora fica trancado sem saida; estes dois formularios tem saida
+                 *     escrita na propria recusa (o e-mail de contato da pagina) e chegaram a
+                 *     producao recados de robo, que e o motivo do pedido do cliente.
+                 *
+                 *     A pagina so carrega o script do provedor nestas duas rotas, e manda o
+                 *     token pelo servidor web do site, nunca direto do navegador para a API.
+                 */
+                "X-Captcha-Token": components["parameters"]["SiteFormCaptchaToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -28662,13 +28721,36 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["SiteFormCaptchaRejected"];
             429: components["responses"]["TooManyRequests"];
         };
     };
     submitContactMessage: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description Token do reCAPTCHA Enterprise colhido pela pagina do formulario do
+                 *     site, na modalidade invisivel (nota, sem caixinha), e verificado **no
+                 *     servidor** pelo MESMO verificador do login do painel (ADR-0034 emenda
+                 *     1, cliente em 19/12/2026). Cada formulario declara a sua acao:
+                 *     `site_contact` em `submitContactMessage` e
+                 *     `site_establishment_interest` em `submitEstablishmentInterest`.
+                 *
+                 *     **Aqui e obrigatorio, ao contrario de `CaptchaToken`.** Ausente,
+                 *     invalido, colhido para outra acao, colhido em outro host que nao o do
+                 *     site (`WEB_BASE_URL`) ou com nota abaixo de 0,5: `403
+                 *     captcha-rejected`, e **nada e gravado nem avisado**. O ADR-0020 recusa
+                 *     essa parede nas portas de entrada do produto, onde quem esta do lado de
+                 *     fora fica trancado sem saida; estes dois formularios tem saida
+                 *     escrita na propria recusa (o e-mail de contato da pagina) e chegaram a
+                 *     producao recados de robo, que e o motivo do pedido do cliente.
+                 *
+                 *     A pagina so carrega o script do provedor nestas duas rotas, e manda o
+                 *     token pelo servidor web do site, nunca direto do navegador para a API.
+                 */
+                "X-Captcha-Token": components["parameters"]["SiteFormCaptchaToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -28691,6 +28773,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["SiteFormCaptchaRejected"];
             429: components["responses"]["TooManyRequests"];
         };
     };
