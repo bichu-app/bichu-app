@@ -108,6 +108,12 @@ final List<_Tela> _telas = <_Tela>[
   const _Tela('04-aba-loja', null, aba: 'Loja'),
   const _Tela('05-aba-auau', null, aba: 'AuAu'),
   const _Tela('06-rede-usuarios', null, aba: 'Rede', abaInterna: 'Usuários'),
+  const _Tela(
+    '08-rede-comunidade',
+    null,
+    aba: 'Rede',
+    abaInterna: 'Comunidade',
+  ),
   const _Tela('07-perfil', Rotas.perfil),
   // Rede.
   const _Tela('10-encontro-da-rede', '/rede/encontros/encontro-na-praca'),

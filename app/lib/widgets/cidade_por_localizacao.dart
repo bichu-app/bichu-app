@@ -31,8 +31,17 @@ enum AvisoDaCidadeDoAparelho {
 }
 
 /// A cidade que o APARELHO diz, e o estado da tentativa de descobri-la.
+///
+/// ## A CIDADE APLICADA, e por que ela nao e a da sessao (cliente, 19/12/2026)
+///
+/// A permissao e a cidade sao do APP ([LocalizacaoDaSessao]), mas cada lista
+/// carregou com a cidade que tinha quando carregou. [cidade] e a que ESTA tela
+/// aplicou, e [resolverNaAbertura] devolve `true` quando a da sessao ficou
+/// diferente dela, inclusive quando quem resolveu foi OUTRA aba. Antes, a
+/// comparacao era com a da propria sessao antes de resolver, e a aba que
+/// voltava depois de a pessoa autorizar em outra nunca recarregava.
 class CidadeDoAparelho extends ChangeNotifier {
-  CidadeDoAparelho(this._sessao);
+  CidadeDoAparelho(this._sessao) : _cidadeAplicada = _sessao.cidadeDoAparelho;
 
   /// A porta vem do [Escopo], e **e esta peca que a pega -- nao a tela**.
   factory CidadeDoAparelho.doEscopo(BuildContext context) =>
@@ -40,8 +49,10 @@ class CidadeDoAparelho extends ChangeNotifier {
 
   final LocalizacaoDaSessao _sessao;
 
-  /// A cidade resolvida pelo aparelho, ou nulo.
-  String? get cidade => _sessao.cidadeDoAparelho;
+  String? _cidadeAplicada;
+
+  /// A cidade resolvida pelo aparelho que esta tela aplicou, ou nulo.
+  String? get cidade => _cidadeAplicada;
 
   AvisoDaCidadeDoAparelho? _aviso;
 
@@ -70,6 +81,10 @@ class CidadeDoAparelho extends ChangeNotifier {
   }
 
   /// A ABERTURA: resolve **so com a permissao JA concedida**, e em silencio.
+  ///
+  /// A tela chama a cada vez que volta a aparecer, e nao so na primeira: a
+  /// permissao pode ter sido dada em outra aba, nos ajustes ou num fluxo por
+  /// cima, e quem ja tem a permissao nao e convidado a pedir de novo.
   Future<bool> resolverNaAbertura() async {
     if (procurando) return false;
     final permissao = await _sessao.estado();
@@ -114,7 +129,6 @@ class CidadeDoAparelho extends ChangeNotifier {
   }
 
   Future<bool> _resolver({required bool porToque}) async {
-    final anterior = _sessao.cidadeDoAparelho;
     final resultado = await _sessao.cidade(forcar: porToque);
     if (_descartado) return false;
     switch (resultado) {
@@ -137,7 +151,8 @@ class CidadeDoAparelho extends ChangeNotifier {
         _anunciar();
         return false;
       case CidadeResolvida(cidade: final cidade):
-        final trocou = cidade != anterior;
+        final trocou = cidade != _cidadeAplicada;
+        _cidadeAplicada = cidade;
         _aviso = null;
         _anunciar();
         return trocou;

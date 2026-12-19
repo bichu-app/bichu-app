@@ -309,11 +309,12 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
       appBar: AppBar(title: const Text(TextosDasMensagens.titulo)),
       // O `+` (pedido do cliente, 18/12/2026): abre a escolha de uma conexao
       // para mandar mensagem. Sem conta ele nao existe, porque a escolha seria
-      // um convite para entrar repetido.
+      // um convite para entrar repetido. O glifo e o balao de conversa com
+      // `+` (cliente, 19/12/2026), e nao um `+` solto.
       floatingActionButton: _faltaConta
           ? null
           : AcaoDeCriarFlutuante(
-              icone: Icons.add,
+              icone: Icons.add_comment,
               rotulo: TextosDasMensagens.novaMensagem,
               aoTocar: _abrirNovaMensagem,
             ),

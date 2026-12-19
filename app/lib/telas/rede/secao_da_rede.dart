@@ -223,8 +223,11 @@ class _SecaoDaRedeState extends State<SecaoDaRede>
           aoTocar: () => context.push(Rotas.criarEncontroDaRede),
         );
       case AbaDaSecaoRede.comunidade:
+        // Indicar e RECOMENDAR um estabelecimento ou profissional, nao
+        // adicionar gente (cliente, 19/12/2026): o glifo e o de comercio com
+        // `+`, sem figura de pessoa.
         return AcaoDeCriarFlutuante(
-          icone: Icons.group_add,
+          icone: Icons.add_business,
           rotulo: ListaDoDiretorio.rotuloDeIndicar,
           aoTocar: () => context.push(Rotas.sugerirProfissional),
         );
