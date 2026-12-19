@@ -32,6 +32,7 @@ const ITENS: ItemDaNavegacao[] = [
   { para: '/perto/indicacoes', rotulo: 'Indicações', icone: 'add', sub: true, ativo: (c) => c.startsWith('/perto/indicacoes') },
   { para: '/plaquinhas', rotulo: 'Plaquinhas', icone: 'tick', ativo: (c) => c === '/plaquinhas' || c.startsWith('/plaquinhas/') },
   { para: '/moderacao', rotulo: 'Moderação', icone: 'error', ativo: (c) => c === '/moderacao' || c.startsWith('/moderacao/') },
+  { para: '/perdidos', rotulo: 'Perdidos e achados', icone: 'search', ativo: (c) => c === '/perdidos' || c.startsWith('/perdidos/') },
   { para: '/ajuda', rotulo: 'Ajuda', icone: 'info', ativo: (c) => c === '/ajuda' || c.startsWith('/ajuda/') },
   { para: '/recados', rotulo: 'Recados do site', icone: 'open', ativo: (c) => c === '/recados' || c.startsWith('/recados/') },
   { para: '/comunicados', rotulo: 'Comunicados', icone: 'info', ativo: (c) => c === '/comunicados' || c.startsWith('/comunicados/') },

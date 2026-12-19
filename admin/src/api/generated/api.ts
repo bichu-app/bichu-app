@@ -7836,6 +7836,189 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/lost-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Os casos de pet perdido, para a equipe
+         * @description So existe no painel. Sem filtro, vem `state=open`, do caso mais novo
+         *     para o mais antigo.
+         *
+         *     `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET, na
+         *     CIDADE em que ele foi visto e no APELIDO (`@`) do tutor.
+         *
+         *     **Nenhum dado de contato sai aqui**: nem e-mail, nem telefone, nem o
+         *     UUID da conta. O tutor aparece pelo apelido, que ja e publico. **Nem
+         *     a coordenada**: o lugar sai como `area_label` (bairro e cidade) e
+         *     `has_location` diz so se existe ponto (ADR-0006).
+         *
+         *     Caso de conta desabilitada ou de pet excluido nao aparece (decisao do
+         *     cliente de 17/10: conta desabilitada nao e mais encontrada em nenhuma
+         *     pagina nem funcionalidade).
+         */
+        get: operations["listAdminLostCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lost-cases/{caseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Um caso de pet perdido, para a equipe
+         * @description A mesma projecao da listagem (`AdminLostCase`), com as mesmas regras:
+         *     sem contato, sem coordenada. `404` para caso que nao existe, de conta
+         *     desabilitada ou de pet excluido.
+         */
+        get: operations["getAdminLostCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lost-cases/{caseId}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A equipe encerra o caso de pet perdido
+         * @description **ESPELHA o encerramento do tutor** (`closeLostCase`): a mesma
+         *     escrita em `lost_cases`, com `status = closed_<desfecho>`,
+         *     `closed_at`, `closure_outcome` e o mesmo prazo de reabertura de 7
+         *     dias. O que muda e quem agiu:
+         *
+         *     - `closure_note` grava a frase fixa "Encerrado pela equipe do
+         *       bichu.", e e ela que o tutor le em `resolution.note`;
+         *     - `closure_channel` fica nulo: o canal do reencontro e atribuicao
+         *       que so o tutor sabe fazer, e o banco so o aceita com `reunited`;
+         *     - a trilha grava `admin.lost_case.closed` com a conta do painel e o
+         *       motivo escrito.
+         *
+         *     O desfecho padrao e `false_alarm`, o caso que nao devia estar no ar
+         *     (o aviso de teste, por exemplo). **Nao apaga nada**: nem o caso, nem
+         *     o pet. **Ninguem e avisado**: o encerramento do tutor tambem nao
+         *     avisa, e nao existe aviso ao usuario quando a equipe tira conteudo
+         *     dele do ar.
+         *
+         *     **Idempotente.** Caso ja encerrado, pelo tutor ou pela equipe,
+         *     responde `200` com o estado atual, SEM mudar o desfecho gravado e
+         *     sem nova linha na trilha.
+         */
+        post: operations["closeAdminLostCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/found-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Os avisos de achado, para a equipe
+         * @description So existe no painel. Sem filtro, vem `state=open` (`open` e
+         *     `matched`), do aviso mais novo para o mais antigo. Os dois caminhos:
+         *     o aviso da plaquinha (`tag_scan`) e o achado avulso (`stray_report`).
+         *
+         *     `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET
+         *     (aviso da plaquinha), na CIDADE em que o animal foi achado e no
+         *     APELIDO (`@`) de quem registrou ou do tutor do pet.
+         *
+         *     **Nada do achador sai aqui**: nem nome, nem e-mail, nem o recado que
+         *     ele escreveu ao tutor, nem a foto. **Nem a coordenada**: o lugar sai
+         *     como `area_label` (ADR-0006 e ADR-0010).
+         */
+        get: operations["listAdminFoundReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/found-reports/{foundReportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foundReportId: components["parameters"]["FoundReportId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Um aviso de achado, para a equipe
+         * @description A mesma projecao da listagem (`AdminFoundReport`), com as mesmas
+         *     regras. `404` para aviso que nao existe ou de conta desabilitada.
+         */
+        get: operations["getAdminFoundReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/found-reports/{foundReportId}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foundReportId: components["parameters"]["FoundReportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A equipe encerra o aviso de achado
+         * @description `found_reports.status` vira `closed`, que e o estado que as rotas de
+         *     quem registrou ja tratam como encerrado (`conversation-closed`): o
+         *     aviso deixa de aceitar complemento e foto. A trilha grava
+         *     `admin.found_report.closed` com a conta do painel e o motivo escrito.
+         *
+         *     **Nao apaga nada**, e **ninguem e avisado**: nao existe aviso ao
+         *     usuario quando a equipe tira conteudo dele do ar.
+         *
+         *     **Idempotente.** Aviso ja encerrado responde `200` com o estado
+         *     atual, sem nova linha na trilha.
+         */
+        post: operations["closeAdminFoundReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/media/catalog-image-intents": {
         parameters: {
             query?: never;
@@ -17656,6 +17839,104 @@ export interface components {
             total: number;
         };
         /**
+         * @description O recorte das duas listas do painel. No caso de perdido, `closed` e
+         *     qualquer `closed_*`; no aviso de achado, `open` inclui `matched`.
+         * @enum {string}
+         */
+        AdminLostAndFoundState: "open" | "closed";
+        AdminLostAndFoundPet: {
+            name: string;
+            species: components["schemas"]["Species"];
+        };
+        /**
+         * @description O caso de pet perdido como a equipe o le. **Sem contato e sem
+         *     coordenada**: o tutor sai pelo apelido publico, e o lugar pelo
+         *     rotulo de bairro e cidade.
+         */
+        AdminLostCase: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "open" | "closed_reunited" | "closed_not_found" | "closed_false_alarm";
+            pet: components["schemas"]["AdminLostAndFoundPet"];
+            /** @description O apelido (`@`) do tutor. Nulo quando a conta ainda nao escolheu um. */
+            owner_handle: string | null;
+            area_label: string | null;
+            has_location: boolean;
+            description: string | null;
+            share_to_public_list: boolean;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** Format: date-time */
+            opened_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            reopen_deadline: string | null;
+            resolution: components["schemas"]["LostCaseClosure"];
+        };
+        AdminLostCasePage: {
+            items: components["schemas"]["AdminLostCase"][];
+            page: number;
+            limit: number;
+            total: number;
+        };
+        /**
+         * @description O encerramento pela equipe. O motivo e obrigatorio e vai SO para a
+         *     trilha: o tutor le a frase fixa de `closure_note`, e nao o motivo.
+         */
+        AdminLostCaseClosureInput: {
+            /**
+             * @description Os mesmos tres desfechos do tutor. Ausente, `false_alarm`.
+             * @default false_alarm
+             * @enum {string}
+             */
+            outcome: "false_alarm" | "not_found" | "reunited";
+            reason: string;
+        };
+        /**
+         * @description O aviso de achado como a equipe o le. **Nada do achador**: nem nome,
+         *     nem e-mail, nem o recado, nem a foto; e nenhuma coordenada.
+         */
+        AdminFoundReport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            origin: "tag_scan" | "stray_report";
+            /** @enum {string} */
+            status: "open" | "matched" | "closed";
+            /** @description O pet da plaquinha lida. Nulo no achado avulso. */
+            pet: components["schemas"]["AdminLostAndFoundPet"] | null;
+            /**
+             * @description O que quem achou declarou. Nulo no aviso da plaquinha.
+             * @enum {string|null}
+             */
+            species: "dog" | "cat" | "other" | null;
+            /** @enum {string|null} */
+            size: "P" | "M" | "G" | "GG" | null;
+            area_label: string | null;
+            has_location: boolean;
+            has_photo: boolean;
+            /** @description O apelido de quem registrou. Nulo no achador sem conta ou sem apelido. */
+            reporter_handle: string | null;
+            /** @description O apelido do tutor do pet da plaquinha. Nulo no achado avulso. */
+            owner_handle: string | null;
+            /** Format: date-time */
+            found_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminFoundReportPage: {
+            items: components["schemas"]["AdminFoundReport"][];
+            page: number;
+            limit: number;
+            total: number;
+        };
+        /** @description O encerramento pela equipe. O motivo vai so para a trilha. */
+        AdminFoundReportClosureInput: {
+            reason: string;
+        };
+        /**
          * @description A situacao da duvida na fila (cliente, 30/10/2026).
          *
          *     `open` e o trabalho que espera; `attended` e o que alguem do painel ja
@@ -27138,6 +27419,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCollarTagRequest"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAdminLostCases: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["AdminLostAndFoundState"];
+                /** @description Nome do pet, cidade ou apelido do tutor. */
+                q?: string;
+                page?: components["parameters"]["AdminPage"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina dos casos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLostCasePage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminLostCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O caso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLostCase"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closeAdminLostCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLostCaseClosureInput"];
+            };
+        };
+        responses: {
+            /** @description O caso, encerrado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLostCase"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAdminFoundReports: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["AdminLostAndFoundState"];
+                /** @description Nome do pet, cidade ou apelido. */
+                q?: string;
+                page?: components["parameters"]["AdminPage"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagina dos avisos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFoundReportPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminFoundReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foundReportId: components["parameters"]["FoundReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O aviso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFoundReport"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closeAdminFoundReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foundReportId: components["parameters"]["FoundReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminFoundReportClosureInput"];
+            };
+        };
+        responses: {
+            /** @description O aviso, encerrado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFoundReport"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

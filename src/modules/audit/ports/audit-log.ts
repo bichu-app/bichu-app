@@ -189,6 +189,10 @@ export const ACOES_ADMINISTRATIVAS = [
   'admin.collar_tag_request.delivery_updated',
   'admin.moderation_report.content_removed',
   'admin.moderation_report.dismissed',
+  /** 19/12/2026: a equipe encerrou um caso de pet perdido (`closeAdminLostCase`). */
+  'admin.lost_case.closed',
+  /** 19/12/2026: a equipe encerrou um aviso de achado (`closeAdminFoundReport`). */
+  'admin.found_report.closed',
   'admin.broadcast.dispatched',
   'admin.catalog_image.intent_created',
   /** D62: alguem com a caixa de entrada do administrador respondeu "nao fui eu". */

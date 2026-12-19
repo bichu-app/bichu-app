@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Db, DbExecutor } from '../../../../shared/db/pool.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
 import { rotuloDaArea } from '../../domain/abertura-do-caso.js';
+import { PRAZO_DE_REABERTURA_EM_MS } from '../../domain/encerramento-pela-equipe.js';
 import type {
   AtualizacaoDoCaso,
   CanalDoReencontro,
@@ -253,7 +254,7 @@ export function criarLostCaseRepository(db: Db): LostCaseRepository {
                --
                -- (Sem crase neste bloco de proposito: ele vive dentro de um
                -- template literal, e uma crase aqui fecha a string.)
-               reopen_deadline = ${new Date(Number(entrada.agora) + 7 * 24 * 3600 * 1000)}
+               reopen_deadline = ${new Date(Number(entrada.agora) + PRAZO_DE_REABERTURA_EM_MS)}
          WHERE id = ${entrada.caso}
            AND owner_user_id = ${entrada.dono}
            AND status = 'open'

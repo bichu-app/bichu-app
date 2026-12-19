@@ -740,6 +740,38 @@ async function interesseDeEstabelecimento(): Promise<string> {
 // OS EXERCÍCIOS, UM POR OPERAÇÃO
 // ===========================================================================
 
+/**
+ * Um caso de pet perdido ABERTO, de conta habilitada e pet vivo: o que a lista
+ * do painel enxerga e o encerramento pela equipe aceita (cliente, 19/12/2026).
+ * `lost_cases_um_aberto_por_pet` pede um pet por chamada.
+ */
+async function casoDePerdidoAberto(): Promise<string> {
+  const tutor = await contaDoApp();
+  const pet = idsDeTeste.uuidv7();
+  await banco.db
+    .insertInto('pets')
+    .values({ id: pet, owner_user_id: tutor, name: 'Pet perdido do portão', species_code: 'dog', size_code: 'M' })
+    .execute();
+  const caso = idsDeTeste.uuidv7();
+  await sql`
+    INSERT INTO lost_cases (id, pet_id, owner_user_id, status, last_seen_at, last_seen_city, share_token)
+    VALUES (${caso}::uuid, ${pet}::uuid, ${tutor}::uuid, 'open', now(), 'São Paulo', ${`tok-${caso}`})
+  `.execute(banco.db);
+  return caso;
+}
+
+/** Um aviso de achado avulso ABERTO, registrado por conta habilitada. */
+async function avisoDeAchadoAberto(): Promise<string> {
+  const relator = await contaDoApp();
+  const id = idsDeTeste.uuidv7();
+  await sql`
+    INSERT INTO found_reports (id, origin, reporter_user_id, found_at, species, size, found_city, retention_until)
+    VALUES (${id}::uuid, 'stray_report', ${relator}::uuid, now(), 'cat', 'P', 'São Paulo',
+            now() + interval '30 days')
+  `.execute(banco.db);
+  return id;
+}
+
 const EXERCICIOS: Record<string, Exercicio> = {
   // ---- Loja -------------------------------------------------------------
   createAdminStorePartner: () => {
@@ -948,6 +980,20 @@ const EXERCICIOS: Record<string, Exercicio> = {
     return {
       caminho: `/admin/moderation/reports/${d.origem}/${d.targetRef}/dismissal`,
       corpo: { reason: 'A denúncia não aponta nada que viole as regras.' },
+    };
+  },
+
+  // ---- Perdidos e achados (cliente, 19/12/2026) ---------------------------
+  closeAdminLostCase: async () => {
+    return {
+      caminho: `/admin/lost-cases/${await casoDePerdidoAberto()}/closure`,
+      corpo: { reason: 'Aviso de teste publicado em produção.' },
+    };
+  },
+  closeAdminFoundReport: async () => {
+    return {
+      caminho: `/admin/found-reports/${await avisoDeAchadoAberto()}/closure`,
+      corpo: { reason: 'Aviso de teste publicado em produção.' },
     };
   },
 
