@@ -1,0 +1,134 @@
+/*
+ * O que so a area Perto precisa na skin de 19/12/2026. Tudo o mais vem de
+ * `src/theme/componentes.css`; cor so por token.
+ */
+
+/* Telefone e contato numa linha so: "(11) 90000-0000" nao quebra no hifen. */
+.colContato {
+  width: 11rem;
+  white-space: nowrap;
+}
+
+/* A coluna de acoes da fila de indicacoes leva dois botoes (Recusar e Aprovar). */
+.colDecisao {
+  width: 15rem;
+  text-align: right;
+}
+
+/* As linhas de apoio da indicacao: o recado e o motivo podem quebrar linha. */
+.apoio {
+  color: var(--bichu-painel-cor-suave);
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/* O campo e a linha de estado do CEP ficam juntos na mesma celula da grade. */
+.celula {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+  min-width: 0;
+}
+
+/* As opcoes de situacao no cartao "Situacao", uma por linha. */
+.situacoes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+}
+.situacoes :global(.checks) {
+  flex-direction: column;
+  align-items: stretch;
+}
+.situacoes :global(.check) {
+  min-height: var(--bichu-painel-medida-campo);
+}
+.ajudaDaSituacao {
+  font-size: var(--bichu-painel-tipo-mini);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-suave);
+}
+
+/*
+ * A logo e a foto (`CampoDeImagem`): a miniatura ao lado do seletor de arquivo,
+ * e o botao do seletor com a cara de um botao fantasma do painel.
+ */
+.imagens :global(.campo-img) {
+  display: flex;
+  gap: var(--bichu-space-4);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.imagens :global(.campo-img .tile) {
+  width: 7.5rem;
+  flex: none;
+}
+.imagens :global(.campo-img .tile-img) {
+  border: 1.5px dashed var(--bichu-painel-cor-controle);
+  background: var(--bichu-painel-cor-fundo);
+  border-radius: var(--bichu-painel-raio-campo);
+}
+.imagens :global(.campo-img-acoes) {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+  align-items: flex-start;
+}
+.imagens :global(.campo-img-acoes input[type='file']) {
+  border: 0;
+  padding: 0;
+  height: auto;
+  background: none;
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
+  max-width: 100%;
+}
+.imagens :global(.campo-img-acoes input[type='file'])::file-selector-button {
+  margin-right: var(--bichu-space-3);
+  min-height: var(--bichu-painel-medida-controle);
+  padding: 0 var(--bichu-space-4);
+  border-radius: var(--bichu-radius-full);
+  border: 1.5px solid var(--bichu-painel-cor-borda-forte);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-corpo);
+  font: inherit;
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-interface);
+  cursor: pointer;
+}
+.imagens :global(.campo-img-acoes input[type='file']):hover::file-selector-button {
+  background: var(--bichu-painel-cor-faixa);
+}
+.colDecisao :global(.acts) {
+  justify-content: flex-end;
+}
+
+/*
+ * O rodape compartilhado (`RodapeDoFormulario`: Cancelar e o envio) dentro do
+ * cartao "Situacao": sem a faixa fixa do pe da pagina, os dois lado a lado.
+ */
+.rodapeNoCartao :global(.rodape-form) {
+  position: static;
+  background: none;
+  border-top: 0;
+  padding: 0;
+  justify-content: stretch;
+}
+.rodapeNoCartao :global(.rodape-form .btn) {
+  flex: 1 1 0;
+  width: auto;
+  justify-content: center;
+}
+
+/* O contato publico da indicacao pode ser um endereco longo: quebra onde der. */
+.colContatoPublico {
+  width: 13rem;
+  overflow-wrap: anywhere;
+}

@@ -569,7 +569,7 @@ describe('(3) o que a medicao disse para NAO unificar', () => {
     expect(parceiros).toContain('className="semres"');
 
     // A fila de indicacoes e, estruturalmente, uma lista de cadastro.
-    expect(indicacoes).toContain('className="pghead"');
+    expect(indicacoes).toContain('<CabecalhoDaPagina');
     expect(indicacoes).not.toContain('className="cab"');
 
     // E ela nao usa a BarraDeListagem porque la a busca nao existe.

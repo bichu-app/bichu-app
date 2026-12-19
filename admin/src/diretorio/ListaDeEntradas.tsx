@@ -6,6 +6,7 @@ import { Banner, EstadoVazio, LinhasCarregando, Selo } from '../componentes/basi
 import { Icone } from '../componentes/Icone.tsx';
 import { MenuDeAcoes } from '../componentes/MenuDeAcoes.tsx';
 import { useAvisoDaNavegacao, useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { CabecalhoDaPagina, CarregarMais, iniciais, Tabela, type ColunaDaTabela } from '../componentes/pagina.tsx';
 import { telefoneDoE164 } from '../formato/telefone.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
@@ -17,6 +18,7 @@ import {
   type StatusDaEntrada,
   type TipoDaEntrada,
 } from './dominio.ts';
+import { estilo } from './estilo.ts';
 
 const POR_PAGINA = 50;
 
@@ -38,6 +40,14 @@ const ATIVIDADE_TODAS = [
 const ORDENS = [
   { valor: 'name', rotulo: 'Nome' },
   { valor: 'updated', rotulo: 'Última alteração' },
+];
+
+const COLUNAS: ColunaDaTabela[] = [
+  { rotulo: 'Entrada' },
+  { rotulo: 'Onde atende', classe: 'w-preco' },
+  { rotulo: 'Telefone', classe: estilo.colContato },
+  { rotulo: 'Situação', classe: 'w-status' },
+  { rotulo: 'Ações', classe: 'w-acts', oculto: true },
 ];
 
 function plural(n: number) {
@@ -85,18 +95,22 @@ export default function ListaDeEntradas() {
   const limparTudo = () => mudar({ q: '', atividade: 'todas', situacao: 'todas' });
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Perto</h1>
-        <p className="t-body-sm c-sec">
-          Estabelecimentos, clínicas e profissionais que aparecem na seção Perto do aplicativo.
-        </p>
-      </div>
-      <Link className="btn pri" to="/perto/novo" data-cy="entrada-nova">
-        <Icone nome="add" tamanho="s20" />
-        Nova entrada
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Perto"
+      descricao="Estabelecimentos, clínicas e profissionais que aparecem na seção Perto do aplicativo."
+      acoes={
+        <>
+          <Link className="btn sec" to="/perto/indicacoes">
+            <Icone nome="estrela" tamanho="s20" />
+            Indicações
+          </Link>
+          <Link className="btn pri" to="/perto/novo" data-cy="entrada-nova">
+            <Icone nome="add" tamanho="s20" />
+            Nova entrada
+          </Link>
+        </>
+      }
+    />
   );
   const banner = aviso && (
     <Banner tipo="ok" aoFechar={fecharAviso}>
@@ -178,12 +192,8 @@ export default function ListaDeEntradas() {
         aoEscolherChip={(v) => mudar({ situacao: v })}
         rotuloDosChips="Filtrar por situação"
         limpar={limpar ? { rotulo: limpar, aoLimpar: limparTudo } : undefined}
+        contagem={estado.fase === 'pronto' ? contagem : undefined}
       />
-      {estado.fase === 'pronto' && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {contagem}
-        </p>
-      )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
         <div className="semres">
           <p className="t-title">Nenhuma entrada com esse recorte.</p>
@@ -195,92 +205,69 @@ export default function ListaDeEntradas() {
         </div>
       ) : (
         estado.fase !== 'erro' && (
-          <div className="tabwrap">
-            <table aria-busy={estado.fase === 'carregando' || undefined}>
-              <caption className="sr">Entradas do diretório de Perto</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Entrada</th>
-                  <th scope="col" className="w-preco">
-                    Onde atende
-                  </th>
-                  <th scope="col" className="w-upd">
-                    Telefone
-                  </th>
-                  <th scope="col" className="w-status">
-                    Situação
-                  </th>
-                  <th scope="col" className="w-acts">
-                    <span className="sr">Ações</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {estado.fase === 'carregando' ? (
-                  <LinhasCarregando linhas={5} colunas={['w-preco', 'w-upd', 'w-status', 'w-acts']} />
-                ) : (
-                  estado.itens.map((entrada) => (
-                    <tr key={entrada.slug} data-cy="entrada-linha" data-slug={entrada.slug}>
-                      <td>
-                        <Link className="t-label" to={`/perto/${entrada.slug}`}>
+          <Tabela
+            legenda="Entradas do diretório de Perto"
+            colunas={COLUNAS}
+            ocupada={estado.fase === 'carregando'}
+          >
+            {estado.fase === 'carregando' ? (
+              <LinhasCarregando linhas={5} colunas={['w-preco', estilo.colContato, 'w-status', 'w-acts']} />
+            ) : (
+              estado.itens.map((entrada) => (
+                <tr key={entrada.slug} data-cy="entrada-linha" data-slug={entrada.slug}>
+                  <th scope="row">
+                    <div className="prod">
+                      <span className="thumb iniciais" aria-hidden="true">
+                        {iniciais(entrada.display_name)}
+                      </span>
+                      <span className="tx">
+                        <Link className="nome" to={`/perto/${entrada.slug}`}>
                           {entrada.display_name}
                         </Link>
-                        <br />
-                        {
-}
-                        <span className="t-caption c-sec">
-                          {entrada.kinds.map((k) => ATIVIDADES[k]).join(' · ')}
-                        </span>
-                      </td>
-                      <td className="w-preco t-body-sm">{lugarDa(entrada)}</td>
-                      {}
-                      <td className="w-upd t-body-sm">{telefoneDoE164(entrada.phone_e164) || '—'}</td>
-                      <td className="w-status">
-                        <Selo tipo={SELO_DA_SITUACAO[entrada.status]} />
-                      </td>
-                      <td className="w-acts">
-                        {
-}
-                        <div className="acts">
-                          <Link
-                            className="ibtn"
-                            to={`/perto/${entrada.slug}`}
-                            aria-label={`Editar ${entrada.display_name}`}
-                            title="Editar"
-                          >
-                            <Icone nome="edit" />
-                          </Link>
-                          <MenuDeAcoes
-                            rotuloDoBotao={`Mais ações para ${entrada.display_name}`}
-                            titulo="Mais ações"
-                            itens={[
-                              {
-                                rotulo: 'Duplicar',
-                                icone: 'add',
-                                dataCy: 'entrada-duplicar',
-                                aoEscolher: () =>
-                                  void navigate(
-                                    `/perto/novo?duplicarDe=${encodeURIComponent(entrada.slug)}`,
-                                  ),
-                              },
-                            ]}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        <span className="sub">{entrada.kinds.map((k) => ATIVIDADES[k]).join(' · ')}</span>
+                      </span>
+                    </div>
+                  </th>
+                  <td className="w-preco">{lugarDa(entrada)}</td>
+                  <td className={estilo.colContato}>{telefoneDoE164(entrada.phone_e164) || '—'}</td>
+                  <td className="w-status">
+                    <Selo tipo={SELO_DA_SITUACAO[entrada.status]} />
+                  </td>
+                  <td className="w-acts">
+                    <div className="acts">
+                      <Link
+                        className="ibtn"
+                        to={`/perto/${entrada.slug}`}
+                        aria-label={`Editar ${entrada.display_name}`}
+                        title="Editar"
+                      >
+                        <Icone nome="edit" />
+                      </Link>
+                      <MenuDeAcoes
+                        rotuloDoBotao={`Mais ações para ${entrada.display_name}`}
+                        titulo="Mais ações"
+                        itens={[
+                          {
+                            rotulo: 'Duplicar',
+                            icone: 'add',
+                            dataCy: 'entrada-duplicar',
+                            aoEscolher: () =>
+                              void navigate(
+                                `/perto/novo?duplicarDe=${encodeURIComponent(entrada.slug)}`,
+                              ),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </Tabela>
         )
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <div className="rodape-lista">
-          <button type="button" className="btn sec" onClick={carregarMais}>
-            Carregar mais
-          </button>
-        </div>
+        <CarregarMais aoCarregar={carregarMais} />
       )}
     </>
   );
