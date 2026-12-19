@@ -18,6 +18,7 @@ import 'api/convites_api.dart';
 import 'api/devices_api.dart';
 import 'api/diretorio_api.dart';
 import 'api/loja_api.dart';
+import 'api/localizacao_de_referencia_api.dart';
 import 'api/me_api.dart';
 import 'api/notificacoes_api.dart';
 import 'api/envio_de_foto.dart';
@@ -36,6 +37,7 @@ import 'dispositivo/camera_e_galeria.dart';
 import 'dispositivo/credencial_do_aparelho.dart';
 import 'dispositivo/oportunidades_de_aviso.dart';
 import 'dispositivo/passkey_neste_aparelho.dart';
+import 'sessao/envio_da_localizacao_de_referencia.dart';
 import 'sessao/localizacao_da_sessao.dart';
 import 'sessao/cidade_escolhida.dart';
 import 'sessao/contador_de_avisos.dart';
@@ -199,6 +201,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final Avisos _avisos;
   late final Localizacao _localizacao;
   late final LocalizacaoDaSessao _localizacaoDaSessao;
+  late final EnvioDaLocalizacaoDeReferencia _envioDaLocalizacao;
   late final ControladorDeSessao _sessao;
   late final GuardaDeAcao _guarda;
   late final GoRouter _roteador;
@@ -306,7 +309,16 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       mensagens: widget.mensagensDePush ?? const MensagensDePushNaoEmbarcadas(),
     );
     _localizacao = widget.localizacao ?? LocalizacaoPorGeolocator();
-    _localizacaoDaSessao = LocalizacaoDaSessao(_localizacao);
+    // O ponto que a sessao JA mede para resolver a cidade vira localizacao de
+    // referencia da conta, arredondado (politica de privacidade, 4.7).
+    _envioDaLocalizacao = EnvioDaLocalizacaoDeReferencia(
+      informar: LocalizacaoDeReferenciaApi(_api).informar,
+      logado: () => _sessao.logado,
+    );
+    _localizacaoDaSessao = LocalizacaoDaSessao(
+      _localizacao,
+      aoObterPonto: _envioDaLocalizacao.aoObterPonto,
+    );
     _guarda = GuardaDeAcao(
       deposito: widget.depositoDeIntencao ?? DepositoDeIntencaoEmArquivo(),
       rotaDaTela: Rotas.rotaDaTelaDeUx,
@@ -334,6 +346,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
         _vigiaDeAviso.esquecerEReconciliar,
         _contadores.atualizar,
         _contadorDeAvisos.atualizar,
+        () async => unawaited(_envioDaLocalizacao.aoEntrar()),
       ],
     );
     _releituraDoCadastro = ReleituraDoCadastro(sessao: _sessao, me: _me);
