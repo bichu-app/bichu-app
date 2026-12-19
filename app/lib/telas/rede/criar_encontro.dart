@@ -6,6 +6,8 @@ import '../../formulario/bloco_de_cep.dart';
 import '../../api/estados_brasileiros.dart';
 import '../../api/falhas.dart';
 import '../../api/mensagens_de_erro.dart';
+import '../../api/modelos_pet.dart' show Porte;
+import '../../api/modelos_rede.dart' show ItemParaLevar;
 import '../../api/envio_de_foto.dart';
 import '../../api/problem.dart';
 import '../../api/rede_api.dart';
@@ -38,6 +40,25 @@ class TelaCriarEncontro extends StatefulWidget {
       'O evento entra na agenda na hora, visível para todos.';
 
   static const String rotuloDeMarcar = 'Criar evento';
+
+  /// OS TRES CAMPOS QUE O PAINEL TINHA E O APP NAO (Trello, 18/12/2026: *"nao
+  /// aparece todos os campos que nem no backoffice"*). Os rotulos sao os do
+  /// painel (`FormularioDoEncontro.tsx`), e os padroes sao os do contrato:
+  /// todos os portes, vacinacao exigida, nada a levar. Gratuito ou pago e o
+  /// link de convite ou Instagram esperam decisao do cliente e nao entram.
+  static const String tituloDeQuemPodeIr = 'Para quais cachorros';
+  static const String rotuloDosPortes = 'Portes aceitos';
+  static const String ajudaDosPortes =
+      'Marque pelo menos um. Todos marcados quer dizer todos os portes.';
+  static const String rotuloDaVacinacao = 'Vacinação em dia exigida';
+  static const String ajudaDaVacinacao =
+      'Ligado, a página do evento mostra que os cachorros precisam estar com '
+      'a vacinação em dia.';
+  static const String rotuloDoQueLevar = 'O que levar';
+  static const String ajudaDoQueLevar = 'Opcional. Marque o que quiser lembrar.';
+
+  /// A chave da linha da vacinacao, para o toque nos testes.
+  static const Key chaveDaVacinacao = ValueKey<String>('criar-evento/vacinacao');
 
   /// **A frase mora em `MensagensDeErro`, e esta constante aponta para ela.** O
   /// bloqueio que esta tela sabe de antemao e a recusa do servidor (`409
@@ -165,6 +186,16 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
   DateTime? _termina;
 
   final List<_ImagemDoEncontro> _imagens = <_ImagemDoEncontro>[];
+
+  /// Os portes aceitos: todos por padrao, como no contrato. Nunca fica vazio
+  /// (`minItems: 1`): o ultimo marcado nao desmarca.
+  final Set<Porte> _portes = <Porte>{...Porte.values};
+
+  /// `vaccination_required`, `default: true` no contrato.
+  bool _vacinacaoExigida = true;
+
+  /// `bring_items`, na ordem da lista do contrato.
+  final Set<ItemParaLevar> _oQueLevar = <ItemParaLevar>{};
 
   bool _enviandoACapa = false;
 
@@ -453,6 +484,15 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
       terminaEm: _termina,
       observacoes: _observacoes.text.trim(),
       imagens: _imagens.map((i) => i.uploadId).toList(growable: false),
+      portes: <String>[
+        for (final p in Porte.values)
+          if (_portes.contains(p)) p.valor,
+      ],
+      vacinacaoExigida: _vacinacaoExigida,
+      oQueLevar: <String>[
+        for (final i in ItemParaLevar.values)
+          if (_oQueLevar.contains(i)) i.codigo,
+      ],
     );
     final chave = _chave ??= ApiClient.novaChaveDeIdempotencia();
 
@@ -801,6 +841,25 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                   erro: _errosDeCampo['ends_at'],
                 ),
                 const SizedBox(height: BichuEspaco.e6),
+                _ParaQuaisCachorros(
+                  portes: _portes,
+                  vacinacaoExigida: _vacinacaoExigida,
+                  oQueLevar: _oQueLevar,
+                  habilitado: !enviando,
+                  aoTrocarOPorte: (porte) => setState(() {
+                    if (_portes.contains(porte)) {
+                      if (_portes.length > 1) _portes.remove(porte);
+                    } else {
+                      _portes.add(porte);
+                    }
+                  }),
+                  aoTrocarAVacinacao: (ligada) =>
+                      setState(() => _vacinacaoExigida = ligada),
+                  aoTrocarOItem: (item) => setState(() {
+                    if (!_oQueLevar.remove(item)) _oQueLevar.add(item);
+                  }),
+                ),
+                const SizedBox(height: BichuEspaco.e6),
                 BichuField(
                   key: _ancoras['notes'],
                   foco: _focos['notes'],
@@ -856,6 +915,117 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
 }
 
 @immutable
+/// Portes aceitos, vacinacao exigida e o que levar, na ordem da pagina do
+/// evento (`Para quais cachorros`, depois `O que levar`).
+class _ParaQuaisCachorros extends StatelessWidget {
+  const _ParaQuaisCachorros({
+    required this.portes,
+    required this.vacinacaoExigida,
+    required this.oQueLevar,
+    required this.habilitado,
+    required this.aoTrocarOPorte,
+    required this.aoTrocarAVacinacao,
+    required this.aoTrocarOItem,
+  });
+
+  final Set<Porte> portes;
+  final bool vacinacaoExigida;
+  final Set<ItemParaLevar> oQueLevar;
+  final bool habilitado;
+  final ValueChanged<Porte> aoTrocarOPorte;
+  final ValueChanged<bool> aoTrocarAVacinacao;
+  final ValueChanged<ItemParaLevar> aoTrocarOItem;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    final ajuda = textos.bodySmall?.copyWith(color: cores.textSecondary);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(
+            TelaCriarEncontro.tituloDeQuemPodeIr,
+            style: textos.titleMedium,
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e3),
+        Text(TelaCriarEncontro.rotuloDosPortes, style: textos.labelLarge),
+        const SizedBox(height: BichuEspaco.e1),
+        Text(TelaCriarEncontro.ajudaDosPortes, style: ajuda),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final porte in Porte.values)
+              FilterChip(
+                label: Text(porte.rotulo),
+                selected: portes.contains(porte),
+                onSelected: habilitado ? (_) => aoTrocarOPorte(porte) : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: BichuEspaco.e4),
+        MergeSemantics(
+          child: InkWell(
+            key: TelaCriarEncontro.chaveDaVacinacao,
+            onTap: habilitado
+                ? () => aoTrocarAVacinacao(!vacinacaoExigida)
+                : null,
+            borderRadius: BorderRadius.circular(BichuRaio.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: BichuEspaco.e2),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          TelaCriarEncontro.rotuloDaVacinacao,
+                          style: textos.labelLarge,
+                        ),
+                        const SizedBox(height: BichuEspaco.e1),
+                        Text(TelaCriarEncontro.ajudaDaVacinacao, style: ajuda),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: BichuEspaco.e3),
+                  Switch(
+                    value: vacinacaoExigida,
+                    onChanged: habilitado ? aoTrocarAVacinacao : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e4),
+        Text(TelaCriarEncontro.rotuloDoQueLevar, style: textos.labelLarge),
+        const SizedBox(height: BichuEspaco.e1),
+        Text(TelaCriarEncontro.ajudaDoQueLevar, style: ajuda),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final item in ItemParaLevar.values)
+              FilterChip(
+                label: Text(item.rotulo),
+                selected: oQueLevar.contains(item),
+                onSelected: habilitado ? (_) => aoTrocarOItem(item) : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _ImagemDoEncontro {
   const _ImagemDoEncontro({required this.foto, required this.uploadId});
 
