@@ -28,7 +28,9 @@ import {
   LIMITE_DO_MOTIVO,
   MINIMO_DO_MOTIVO,
   ROTULO_DA_ORIGEM,
+  ORIGENS_DECIDIVEIS,
   conteudoDo,
+  eDecidivel,
   eInsistente,
   erroDoMotivo,
   notaDe,
@@ -153,5 +155,65 @@ describe('os rotulos', () => {
   it('a nota sai em estrela, e a conversa (sem nota) sai como travessao', () => {
     expect(notaDe(item({ rating: 2 }))).toBe('2★');
     expect(notaDe(item({ origin: 'conversation', rating: null }))).toBe('—');
+  });
+});
+
+describe('as tres origens que o app passou a enviar (perfil, foto e publicacao)', () => {
+  // Os motivos de `profile_reports`, `photo_reports` e `publication_reports`
+  // (migracao `20261018000032`). Faltavam todos, e a tela mostrava o codigo em
+  // ingles: `pet_ransom_scam` na coluna Motivo.
+  const MOTIVOS_DAS_TRES = [
+    'impersonation',
+    'harassment',
+    'pet_ransom_scam',
+    'minor_suspected',
+    'nudity_or_sexual',
+    'child_at_risk',
+    'animal_violence',
+    'i_am_in_it',
+    'offensive_or_discriminatory',
+    'scam_or_animal_sale',
+    'false_lost_pet_info',
+    'spam_or_repetition',
+    'other',
+  ];
+
+  it('9. todo motivo das tres origens vira palavra, e nenhum sai cru', () => {
+    const crus = MOTIVOS_DAS_TRES.filter((m) => rotuloDoMotivo(m) === m);
+    expect(crus).toEqual([]);
+    expect(rotuloDoMotivo('pet_ransom_scam')).toBe('Golpe ou cobrança para devolver um pet');
+    expect(rotuloDoMotivo('false_lost_pet_info')).toBe('Informação falsa sobre um pet perdido');
+  });
+
+  it('10. so avaliacao e conversa sao decididas no painel, como no servidor', () => {
+    expect([...ORIGENS_DECIDIVEIS].sort()).toEqual(['conversation', 'review']);
+    expect(eDecidivel('review')).toBe(true);
+    expect(eDecidivel('conversation')).toBe(true);
+    for (const origem of ['profile', 'photo', 'publication'] as const) {
+      expect(eDecidivel(origem), origem).toBe(false);
+    }
+  });
+
+  it('11. na foto, a CHAVE da imagem nao aparece como se fosse texto publicado', () => {
+    const { texto, ausente } = conteudoDo(
+      item({ origin: 'photo', content: 'img/abc123', rating: null, reason: 'i_am_in_it' }),
+    );
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('img/abc123');
+    expect(texto).toContain('foto');
+  });
+
+  it('11. CONTRAPESO: a publicacao mostra o texto denunciado', () => {
+    const { texto, ausente } = conteudoDo(
+      item({ origin: 'publication', content: 'vendo filhotes', rating: null }),
+    );
+    expect(ausente).toBe(false);
+    expect(texto).toBe('vendo filhotes');
+  });
+
+  it('12. perfil sem conteudo nao diz que e "avaliacao sem texto"', () => {
+    const { texto, ausente } = conteudoDo(item({ origin: 'profile', content: null, rating: null }));
+    expect(ausente).toBe(true);
+    expect(texto).not.toContain('Avaliação');
   });
 });
