@@ -7,6 +7,12 @@ import { COM_DESAFIO, limparPedidos, pedidos } from './apoio.ts';
 
 test('sem JS, com chave: 403, o aviso diz o que fazer, e nada do que foi escrito se perde', async ({ page, request }) => {
   await limparPedidos(request);
+  // O botao fica abaixo da dobra no celular, e o site rola com
+  // `scroll-behavior: smooth`. Sem JavaScript, o Playwright nao ve a rolagem
+  // suave assentar e o clique esperava o botao "ficar estavel" ate o tempo
+  // limite (medido: 3 de 6 repeticoes, e 6 de 6 numa sonda). Movimento
+  // reduzido e a preferencia que o proprio site respeita (`auto`).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${COM_DESAFIO}/contato`);
   await page.getByRole('radio', { name: 'Encontrei um pet' }).check();
   await page.getByLabel('Seu nome').fill('Pessoa de Teste');
