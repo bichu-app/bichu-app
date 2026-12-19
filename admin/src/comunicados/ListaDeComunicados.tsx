@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Banner, EstadoVazio, LinhasCarregando } from '../componentes/basicos.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useAvisoDaNavegacao, useListaPaginada } from '../componentes/lista.ts';
+import { CabecalhoDaPagina, CarregarMais, Tabela } from '../componentes/pagina.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import estilos from './comunicados.module.css';
 import { plural, POR_PAGINA, quandoFoi, type Comunicado } from './dominio.ts';
@@ -29,21 +30,16 @@ export default function ListaDeComunicados() {
   const { estado, carregarMais, recarregar } = useListaPaginada<Comunicado>(CHAVE, buscar);
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Comunicados</h1>
-        <p className="t-body-sm c-sec">
-          {
-}
-          A mensagem que vai para a caixa de notificações de todo mundo. Há um teto de comunicados por dia, e um comunicado
-          disparado não pode ser desfeito, editado nem apagado.
-        </p>
-      </div>
-      <Link className="btn pri" to={CAMINHO_DO_NOVO} data-cy="comunicado-novo">
-        <Icone nome="add" tamanho="s20" />
-        Novo comunicado
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Comunicados"
+      descricao="A mensagem que vai para a caixa de notificações de todo mundo. Há um teto de comunicados por dia, e um comunicado disparado não pode ser desfeito, editado nem apagado."
+      acoes={
+        <Link className="btn pri" to={CAMINHO_DO_NOVO} data-cy="comunicado-novo">
+          <Icone nome="add" tamanho="s20" />
+          Novo comunicado
+        </Link>
+      }
+    />
   );
   const banner = aviso && (
     <Banner tipo="ok" aoFechar={fecharAviso}>
@@ -90,65 +86,48 @@ export default function ListaDeComunicados() {
           Não conseguimos carregar os comunicados.
         </Banner>
       )}
-      {estado.fase === 'pronto' && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {contagem}
-        </p>
+      {estado.fase !== 'erro' && (
+        <div className={estilos.cabDaSecao}>
+          <h2 className={estilos.tituloDaSecao}>Histórico</h2>
+          {estado.fase === 'pronto' && (
+            <p className="barra-contagem" aria-live="polite">
+              {contagem}
+            </p>
+          )}
+        </div>
       )}
       {estado.fase !== 'erro' && (
-        <div className="tabwrap">
-          <table aria-busy={estado.fase === 'carregando' || undefined}>
-            <caption className="sr">Comunicados disparados</caption>
-            <thead>
-              <tr>
-                <th scope="col">Comunicado</th>
-                <th scope="col" className={estilos.colQuem}>
-                  Quem mandou
+        <Tabela
+          legenda="Comunicados disparados"
+          ocupada={estado.fase === 'carregando'}
+          colunas={[
+            { rotulo: 'Comunicado' },
+            { rotulo: 'Enviado por', classe: estilos.colQuem ?? '' },
+            { rotulo: 'Alcance', classe: estilos.colCaixas ?? '' },
+            { rotulo: 'Disparado em', classe: estilos.colQuando ?? '' },
+          ]}
+        >
+          {estado.fase === 'carregando' ? (
+            <LinhasCarregando linhas={5} colunas={[estilos.colQuem ?? '', estilos.colCaixas ?? '', estilos.colQuando ?? '']} />
+          ) : (
+            estado.itens.map((c) => (
+              <tr key={c.ref} data-cy="comunicado-linha" data-ref={c.ref}>
+                <th scope="row">
+                  <span className={estilos.tituloDaLinha}>{c.title}</span>
+                  <span className={estilos.trecho}>{c.body}</span>
                 </th>
-                <th scope="col" className={estilos.colCaixas}>
-                  Caixas alcançadas
-                </th>
-                <th scope="col" className={estilos.colQuando}>
-                  Quando
-                </th>
+                <td>{c.dispatched_by}</td>
+                <td>
+                  <span>{c.recipients_total.toLocaleString('pt-BR')}</span> {plural(c.recipients_total, 'caixa', 'caixas')}
+                </td>
+                <td>{quandoFoi(c.dispatched_at)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {estado.fase === 'carregando' ? (
-                <LinhasCarregando
-                  linhas={5}
-                  colunas={[estilos.colQuem ?? '', estilos.colCaixas ?? '', estilos.colQuando ?? '']}
-                />
-              ) : (
-                estado.itens.map((c) => (
-                  <tr key={c.ref} data-cy="comunicado-linha" data-ref={c.ref}>
-                    <td>
-                      <span className="t-label">{c.title}</span>
-                      <br />
-                      {
-}
-                      <span className={`t-caption c-sec ${estilos.trecho ?? ''}`}>{c.body}</span>
-                    </td>
-                    {
-}
-                    <td className={`${estilos.colQuem ?? ''} t-body-sm`}>{c.dispatched_by}</td>
-                    <td className={`${estilos.colCaixas ?? ''} t-body-sm`}>
-                      {c.recipients_total.toLocaleString('pt-BR')}
-                    </td>
-                    <td className={`${estilos.colQuando ?? ''} t-body-sm`}>{quandoFoi(c.dispatched_at)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+            ))
+          )}
+        </Tabela>
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <div className="rodape-lista">
-          <button type="button" className="btn sec" onClick={carregarMais}>
-            Carregar mais
-          </button>
-        </div>
+        <CarregarMais aoCarregar={carregarMais} carregando={estado.carregandoMais} />
       )}
     </>
   );
