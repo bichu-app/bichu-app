@@ -1,4 +1,12 @@
 import type { Mailer, Mensagem } from '../../identity/ports/mailer.js';
+import {
+  RODAPE_DO_EMAIL,
+  botaoDoEmail,
+  juntar,
+  montarEmailBase,
+  paragrafoDoEmail,
+  tituloDoEmail,
+} from '../../../shared/email/modelo-base.js';
 import type {
   AvisoAoTutorParaEntrega,
   EnderecoDeEmailDoTutor,
@@ -21,8 +29,16 @@ export type DesfechoDoAvisoAoTutor =
   | ({ readonly tipo: 'avisado'; readonly email: ResultadoDoEmail } & ResultadoDoAvisoAoTutor);
 
 /**
- * O e-mail, montado por funcao pura ao lado do servico para que um teste possa ler
- * o texto.
+ * O e-mail, montado por função pura ao lado do serviço para que um teste possa ler
+ * o texto. Texto puro e HTML saem das MESMAS frases; o botão leva ao mesmo
+ * endereço que o texto puro escreve por extenso, o do Bichu, e não à conversa:
+ * a conversa com quem avisou só se abre dentro do aplicativo.
+ *
+ * A plaquinha é só NFC desde 16/12/2026: quem acha encosta o celular nela, e o
+ * texto não fala em escanear nem em QR.
+ *
+ * O tutor não tem nome aqui (o porto entrega só o endereço), e a saudação é a
+ * neutra.
  */
 export function montarAvisoDoAchadoParaTutor(
   para: string,
@@ -30,26 +46,52 @@ export function montarAvisoDoAchadoParaTutor(
   baseDaWeb: string,
 ): Mensagem {
   const nome = aviso.nomeDoPet;
-  const base = baseDaWeb.replace(/\/$/, '');
+  const base = baseDaWeb.replace(/\/+$/, '');
   const assunto = aviso.casoAberto
-    ? `Alguem esta com ${nome}`
-    : `Alguem escaneou a plaquinha de ${nome}`;
-  const primeira = aviso.casoAberto
-    ? `Uma pessoa acabou de escanear a plaquinha de ${nome} e avisou que esta com o animal.`
-    : `Uma pessoa acabou de escanear a plaquinha de ${nome}.\n\n` +
-      `Se ${nome} deveria estar com voce agora, vale conferir.`;
-  return {
-    para,
+    ? `Alguém está com ${nome}`
+    : `Alguém encostou o celular na plaquinha de ${nome}`;
+  const oQueAconteceu: readonly string[] = aviso.casoAberto
+    ? [`Uma pessoa acabou de encostar o celular na plaquinha de ${nome} e avisou que está com o animal.`]
+    : [
+        `Uma pessoa acabou de encostar o celular na plaquinha de ${nome}.`,
+        `Se ${nome} deveria estar com você agora, vale conferir.`,
+      ];
+  const saudacao = 'Oi.';
+  const oQueFazer =
+    'Abra o Bichu para falar com quem avisou. A conversa acontece dentro do ' +
+    'aplicativo, sem trocar telefone nem endereço.';
+  const rotuloDoBotao = 'Abrir o Bichu';
+  const porQueRecebeu =
+    'Este aviso foi enviado também para o seu celular. Você está recebendo ' +
+    'por e-mail porque o aviso da plaquinha é o mais importante do Bichu e ' +
+    'não pode depender de uma notificação sozinha.';
+
+  const corpo = [
+    saudacao,
+    '',
+    ...oQueAconteceu.flatMap((frase) => [frase, '']),
+    oQueFazer,
+    '',
+    base,
+    '',
+    porQueRecebeu,
+    RODAPE_DO_EMAIL.assinatura,
+  ].join('\n');
+
+  const corpoHtml = montarEmailBase({
+    baseDoSite: base,
     assunto,
-    corpo:
-      `${primeira}\n\n` +
-      'Abra o Bichu para falar com quem avisou. A conversa acontece dentro do ' +
-      'aplicativo, sem trocar telefone nem endereco.\n\n' +
-      `${base}\n\n` +
-      'Este aviso foi enviado tambem para o seu celular. Voce esta recebendo ' +
-      'por e-mail porque o aviso da plaquinha e o mais importante do Bichu e ' +
-      'nao pode depender de uma notificacao sozinha.',
-  };
+    preheader: oQueAconteceu[0] ?? assunto,
+    miolo: juntar([
+      tituloDoEmail(saudacao),
+      ...oQueAconteceu.map((frase) => paragrafoDoEmail(frase, 'center')),
+      paragrafoDoEmail(oQueFazer, 'center'),
+      botaoDoEmail(rotuloDoBotao, base, 240),
+    ]),
+    rodape: [porQueRecebeu],
+  });
+
+  return { para, assunto, corpo, corpoHtml };
 }
 
 export async function avisarTutorDoAchado(
