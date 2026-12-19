@@ -85,6 +85,12 @@ class _AparelhoDeMentira {
   /// O caminho que o seletor devolve. Nulo significa "a pessoa cancelou".
   String? caminhoEscolhido;
 
+  /// Os caminhos que o seletor em modo de VARIAS fotos devolve.
+  List<String>? caminhosEscolhidos;
+
+  /// Os argumentos da ultima chamada de `pickMultiImage`.
+  Map<Object?, Object?>? argumentosDoLote;
+
   final List<String> chamadas = <String>[];
 
   void instalar() {
@@ -116,6 +122,10 @@ class _AparelhoDeMentira {
 
     mensageiro.setMockMethodCallHandler(_canalDoSeletor, (chamada) async {
       chamadas.add(chamada.method);
+      if (chamada.method == 'pickMultiImage') {
+        argumentosDoLote = chamada.arguments as Map<Object?, Object?>?;
+        return caminhosEscolhidos;
+      }
       return chamada.method == 'pickImage' ? caminhoEscolhido : null;
     });
 
@@ -213,6 +223,43 @@ void main() {
             'que e o que a tela da BICHUS-158 sabe dizer.',
       );
     });
+  });
+
+  testWidgets(
+      'a galeria em modo de VARIAS fotos atravessa o plugin com o limite, e '
+      'cada arquivo vira FotoLocal (Trello, 18/12/2026)', (tester) async {
+    // O evento criado no app so subia uma foto: a galeria abria em modo de
+    // UMA (`pickImage`). Este caso prova a porta nova pelo canal de verdade:
+    // o plugin chama `pickMultiImage` com o limite pedido, e os arquivos
+    // voltam na ordem do seletor.
+    final temporario = Directory.systemTemp.createTempSync('bichu-lote');
+    addTearDown(() => temporario.deleteSync(recursive: true));
+    final arquivos = <File>[
+      for (final nome in <String>['a.jpg', 'b.jpg', 'c.jpg'])
+        File('${temporario.path}/$nome')
+          ..writeAsBytesSync(List<int>.filled(2048, 7)),
+    ];
+    final aparelho = _AparelhoDeMentira(tester)
+      ..caminhosEscolhidos = arquivos.map((a) => a.path).toList()
+      ..instalar();
+
+    final fotos = await tester.runAsync(
+      () => const CameraDoAparelho().escolherVariasDaGaleria(limite: 3),
+    );
+
+    expect(aparelho.chamadas, contains('pickMultiImage'));
+    expect(
+      aparelho.argumentosDoLote?['limit'],
+      3,
+      reason: 'REPROVA: o seletor abriu sem o limite do que ainda cabe.',
+    );
+    expect(
+      fotos?.map((f) => f.caminho).toList(),
+      arquivos.map((a) => a.path).toList(),
+      reason: 'REPROVA: as fotos marcadas de uma vez nao voltaram todas, na '
+          'ordem do seletor.',
+    );
+    expect(fotos?.every((f) => f.tamanhoEmBytes == 2048), isTrue);
   });
 
   testWidgets('a producao monta `CameraDoAparelho`, e nao o padrao antigo',
