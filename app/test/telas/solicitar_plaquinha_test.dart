@@ -346,9 +346,28 @@ void main() {
       await _abrirOFormulario(tester, registro: registro, extra: _idDoPet);
 
       final campo = tester.widget<BichuField>(_campoDoRotulo('Observação'));
-      expect(campo.exemplo, isNot(contains('cor')));
-      // CONTRAPESO: o exemplo nao sumiu inteiro, so a cor saiu dele.
-      expect(campo.exemplo, 'nome gravado');
+      expect(campo.exemplo ?? '', isNot(contains('cor')));
+    });
+
+    testWidgets('9b. nada sugere gravar o nome do pet na plaquinha',
+        (tester) async {
+      // Cliente, Trello 18/12/2026: *"PEDIR PLAQUINHA: tem a opcao de colocar
+      // o nome gravado do pet, precisa retirar"*. A opcao era o exemplo
+      // `nome gravado` do campo Observacao; a plaquinha nao leva nome.
+      final registro = _Registro();
+      await _abrirOFormulario(tester, registro: registro, extra: _idDoPet);
+
+      final campo = tester.widget<BichuField>(_campoDoRotulo('Observação'));
+      expect(
+        (campo.exemplo ?? '').toLowerCase(),
+        isNot(contains('grav')),
+        reason: 'REPROVA: o campo Observacao ainda sugere gravar o nome.',
+      );
+      final textos = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => (t.data ?? t.textSpan?.toPlainText() ?? '').toLowerCase())
+          .join(' | ');
+      expect(textos, isNot(contains('gravad')));
     });
   });
 
