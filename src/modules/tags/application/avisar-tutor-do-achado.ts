@@ -29,12 +29,15 @@ export type DesfechoDoAvisoAoTutor =
   | ({ readonly tipo: 'avisado'; readonly email: ResultadoDoEmail } & ResultadoDoAvisoAoTutor);
 
 /**
- * O e-mail, montado por funcao pura ao lado do servico para que um teste possa ler
- * o texto. Texto puro e HTML saem das MESMAS frases; o botao leva ao mesmo
- * endereco que o texto puro escreve por extenso, o do Bichu, e nao a conversa:
- * a conversa com quem avisou so se abre dentro do aplicativo.
+ * O e-mail, montado por função pura ao lado do serviço para que um teste possa ler
+ * o texto. Texto puro e HTML saem das MESMAS frases; o botão leva ao mesmo
+ * endereço que o texto puro escreve por extenso, o do Bichu, e não à conversa:
+ * a conversa com quem avisou só se abre dentro do aplicativo.
  *
- * O tutor nao tem nome aqui (o porto entrega so o endereco), e a saudacao e a
+ * A plaquinha é só NFC desde 16/12/2026: quem acha encosta o celular nela, e o
+ * texto não fala em escanear nem em QR.
+ *
+ * O tutor não tem nome aqui (o porto entrega só o endereço), e a saudação é a
  * neutra.
  */
 export function montarAvisoDoAchadoParaTutor(
@@ -45,23 +48,23 @@ export function montarAvisoDoAchadoParaTutor(
   const nome = aviso.nomeDoPet;
   const base = baseDaWeb.replace(/\/+$/, '');
   const assunto = aviso.casoAberto
-    ? `Alguem esta com ${nome}`
-    : `Alguem escaneou a plaquinha de ${nome}`;
+    ? `Alguém está com ${nome}`
+    : `Alguém encostou o celular na plaquinha de ${nome}`;
   const oQueAconteceu: readonly string[] = aviso.casoAberto
-    ? [`Uma pessoa acabou de escanear a plaquinha de ${nome} e avisou que esta com o animal.`]
+    ? [`Uma pessoa acabou de encostar o celular na plaquinha de ${nome} e avisou que está com o animal.`]
     : [
-        `Uma pessoa acabou de escanear a plaquinha de ${nome}.`,
-        `Se ${nome} deveria estar com voce agora, vale conferir.`,
+        `Uma pessoa acabou de encostar o celular na plaquinha de ${nome}.`,
+        `Se ${nome} deveria estar com você agora, vale conferir.`,
       ];
   const saudacao = 'Oi.';
   const oQueFazer =
     'Abra o Bichu para falar com quem avisou. A conversa acontece dentro do ' +
-    'aplicativo, sem trocar telefone nem endereco.';
+    'aplicativo, sem trocar telefone nem endereço.';
   const rotuloDoBotao = 'Abrir o Bichu';
   const porQueRecebeu =
-    'Este aviso foi enviado tambem para o seu celular. Voce esta recebendo ' +
-    'por e-mail porque o aviso da plaquinha e o mais importante do Bichu e ' +
-    'nao pode depender de uma notificacao sozinha.';
+    'Este aviso foi enviado também para o seu celular. Você está recebendo ' +
+    'por e-mail porque o aviso da plaquinha é o mais importante do Bichu e ' +
+    'não pode depender de uma notificação sozinha.';
 
   const corpo = [
     saudacao,
