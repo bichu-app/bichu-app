@@ -1,5 +1,4 @@
 import type { Esquemas } from '../api/cliente.ts';
-import type { TipoDeSelo } from '../componentes/basicos.tsx';
 import { cepDosOitoDigitos } from '../formato/cep.ts';
 import { telefoneDoE164 } from '../formato/telefone.ts';
 
@@ -31,12 +30,6 @@ export const ROTULO_DO_PASSO = {
   arrived: 'Chegou',
 } as const satisfies Record<PassoDaEntrega, string>;
 
-/** O selo da linha: o passo da entrega, ou a recusa, que vence o passo. */
-export const SELO_DO_PASSO = {
-  requested: 'rascunho',
-  in_transit: 'ativo',
-  arrived: 'publicado',
-} as const satisfies Record<PassoDaEntrega, TipoDeSelo>;
 
 /** O teto do codigo de rastreio: o MESMO numero do `CHECK` do banco. */
 export const LIMITE_DO_RASTREIO = 64;

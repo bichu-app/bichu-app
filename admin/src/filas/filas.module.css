@@ -1,0 +1,126 @@
+/*
+ * As pecas das FILAS na skin de 19/12/2026 (Plaquinhas, Moderacao, Perdidos e
+ * achados, Ajuda, Recados do site). So tokens do painel: nenhuma cor a mao.
+ * Candidatas a subir para `theme/componentes.css` quando a fase das filas for
+ * mesclada (ver `pecas.tsx`).
+ */
+
+/* A celula que nomeia a linha: o principal em cima, o apoio embaixo. */
+.principal {
+  display: block;
+  color: var(--bichu-painel-cor-tinta);
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-interface);
+  line-height: 1.35;
+}
+
+/* Linha de apoio dentro da celula (endereco, relato, data da ultima). */
+.apoio {
+  display: block;
+  margin-top: 2px;
+  color: var(--bichu-painel-cor-suave);
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Etiqueta de tipo ou origem (Publicacao, Foto, motivo do recado). */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--bichu-space-1) 10px;
+  border-radius: var(--bichu-radius-full);
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  font-size: var(--bichu-painel-tipo-mini);
+  font-weight: var(--bichu-font-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.etiqueta + .apoio {
+  margin-top: var(--bichu-space-1);
+}
+
+/* As acoes da linha: a direita, lado a lado (ou quebrando, com `quebra`). */
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--bichu-space-1);
+}
+.quebra {
+  flex-wrap: wrap;
+}
+
+/* A celula que nomeia a linha e carrega texto longo (endereco): nao espreme. */
+.larga {
+  min-width: 16rem;
+}
+
+/*
+ * ANDAMENTO em passos (Solicitado, Em transporte, Chegou). O texto e o sinal:
+ * o ponto so reforca, e o passo atual leva `aria-current="step"`.
+ */
+.andamento {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--bichu-space-2);
+}
+.passo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--bichu-painel-tipo-mini);
+  font-weight: var(--bichu-font-weight-semibold);
+  line-height: 1.25;
+  color: var(--bichu-painel-cor-suave);
+}
+.passo::before {
+  content: '';
+  width: var(--bichu-space-2);
+  height: var(--bichu-space-2);
+  border-radius: var(--bichu-radius-full);
+  background: var(--bichu-painel-cor-borda-forte);
+  flex: none;
+}
+.feito {
+  color: var(--bichu-painel-cor-tinta);
+}
+.feito::before {
+  background: var(--bichu-painel-cor-ok);
+}
+.andamento + .apoio {
+  margin-top: var(--bichu-space-1);
+}
+
+/* Miniatura clicavel da foto denunciada (abre a foto inteira em nova aba). */
+.miniatura {
+  float: left;
+  margin: 0 var(--bichu-space-3) var(--bichu-space-1) 0;
+}
+.miniatura:focus-visible {
+  border-radius: var(--bichu-painel-raio-campo);
+}
+.conteudo {
+  display: flow-root;
+}
+
+/*
+ * A aba selecionada dos Recados (`role="tab"`, `aria-selected`) no mesmo tom da
+ * pilula marcada da barra (`.chip[aria-checked]` em `componentes.css`, que nao
+ * conhece `aria-selected`).
+ */
+.abas :global(.chip[aria-selected='true']) {
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  border-color: var(--bichu-painel-cor-marca);
+}
+
+/* O corpo do dialogo com mais de um paragrafo: o respiro entre eles. */
+.corpoDoDialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+}

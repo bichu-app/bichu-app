@@ -11,7 +11,10 @@ import {
   TabelaDaFila,
 } from '../componentes/casca-de-fila.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
+import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { Aviso, SeloDeStatus } from '../componentes/pagina.tsx';
+import { AcoesDaLinha, Apoio, CLASSE_DO_CORPO_DO_DIALOGO, Principal } from '../filas/pecas.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   ABAS,
@@ -30,7 +33,7 @@ function DialogoDaDuvida({ duvida, aoFechar }: { duvida: Duvida; aoFechar: () =>
   const idDoCorpo = useId();
   return (
     <Dialogo titulo={duvida.subject} aoFechar={aoFechar} papel="dialog" descricaoId={idDoCorpo} largo>
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         <p className="t-body c-sec">Chegou em {dataCurta(duvida.created_at)}</p>
         {
 }
@@ -97,16 +100,18 @@ export default function FilaDeAjuda() {
         <p className="t-body c-sec">
           As dúvidas que chegam pelo botão <strong>Ajuda</strong> do aplicativo, da mais nova
           para a mais velha. Nada é enviado quando uma dúvida chega: ela espera aqui.
-          Marcar como atendida <strong>não apaga nada</strong> — a dúvida muda de aba e
+          Marcar como atendida <strong>não apaga nada</strong>: a dúvida muda de aba e
           continua guardada.
         </p>
-        {}
-        <p className="t-body c-sec" data-cy="aviso-sem-resposta">
+      </CabecalhoDaFila>
+
+      <div data-cy="aviso-sem-resposta">
+        <Aviso tipo="info">
           O painel não mostra quem escreveu nem tem como responder: só duas telas deste
           backoffice listam contas de pessoas (os pedidos para participar de encontro e as
           contas em exclusão), e esta não é uma delas.
-        </p>
-      </CabecalhoDaFila>
+        </Aviso>
+      </div>
 
       <AvisosDaFila aviso={aviso} aoFecharAviso={() => setAviso(undefined)} falha={falha} />
 
@@ -133,51 +138,48 @@ export default function FilaDeAjuda() {
         }
       />
 
-      <TabelaDaFila colunas={COLUNAS} estado={estado}>
+      <TabelaDaFila colunas={COLUNAS} estado={estado} legenda="Dúvidas do botão Ajuda">
         {itens.map((duvida) => (
           <tr key={duvida.ref} data-cy="linha-da-duvida">
-            <td>
-              <span className="t-label-lg">{duvida.subject}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{previa(duvida.body)}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{dataCurta(duvida.created_at)}</span>
-            </td>
+            <th scope="row">
+              <Principal>{duvida.subject}</Principal>
+            </th>
+            <td>{previa(duvida.body)}</td>
+            <td>{dataCurta(duvida.created_at)}</td>
             <td>
               {duvida.status === 'attended' ? (
                 <>
                   <Selo tipo="ativa" />
-                  <span className="t-body c-sec bloco" data-cy="atendimento">
-                    {atendimentoDe(duvida)}
-                  </span>
+                  <Apoio dataCy="atendimento">{atendimentoDe(duvida)}</Apoio>
                 </>
               ) : (
-                <span className="t-body c-sec">Na fila</span>
+                <SeloDeStatus tom="manteiga">Na fila</SeloDeStatus>
               )}
             </td>
-            <td>
-              <button
-                type="button"
-                className="btn ghost"
-                data-cy="abrir-duvida"
-                onClick={() => setAberta(duvida)}
-              >
-                Abrir
-              </button>
-              {duvida.status === 'open' && (
+            <td className="w-acts">
+              <AcoesDaLinha>
                 <button
                   type="button"
-                  className="btn sec"
-                  data-cy="marcar-atendida"
-                  aria-busy={marcando === duvida.ref || undefined}
-                  disabled={marcando !== undefined}
-                  onClick={() => void marcarAtendida(duvida)}
+                  className="btn ghost"
+                  data-cy="abrir-duvida"
+                  onClick={() => setAberta(duvida)}
                 >
-                  Marcar atendida
+                  Abrir
                 </button>
-              )}
+                {duvida.status === 'open' && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    data-cy="marcar-atendida"
+                    aria-busy={marcando === duvida.ref || undefined}
+                    disabled={marcando !== undefined}
+                    onClick={() => void marcarAtendida(duvida)}
+                  >
+                    <Icone nome="tick" tamanho="s16" />
+                    Marcar atendida
+                  </button>
+                )}
+              </AcoesDaLinha>
             </td>
           </tr>
         ))}
