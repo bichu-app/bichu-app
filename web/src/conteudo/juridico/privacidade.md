@@ -114,7 +114,8 @@ Você pode deixar de receber alertas a qualquer momento: desligue as notificaç�
 |---|---|---|---|
 | Um ponto aproximado de onde você está ou mora, vindo do GPS do celular ou de um toque no mapa | Saber se você está a até 5 km de um pet perdido | Consentimento (art. 7º, I) | Só a última. Vale 30 dias e depois é apagada automaticamente |
 
-- **Na versão atual do app, não há tela que envie essa localização ao Bichu.** Enquanto for assim, quem usa a versão atual não tem localização de referência guardada. As regras abaixo valem para a que já tiver sido guardada e para quando a função voltar ao app.
+- **Quando o app envia.** Se você deu ao Bichu a permissão de localização, o app envia o ponto aproximado que ele já mediu para achar a sua cidade: ao abrir uma lista que usa a sua cidade, ao tocar em "Usar minha localização" ou ao marcar um pet como perdido, sempre com o app aberto e só com você na sua conta. Isso pode acontecer cada vez que você abre o app; com ele aberto, o app só envia de novo quando você entra na conta ou quando o ponto muda cerca de 1 km ou mais. Sem a permissão, nada é enviado. Versões anteriores do app não enviavam essa localização.
+- O app arredonda o ponto antes de enviá-lo.
 - O servidor **arredonda o ponto para uma área de cerca de 100 metros** antes de gravar. O ponto exato não é guardado em lugar nenhum.
 - **Não guardamos histórico:** existe uma localização por conta, sempre a mais recente.
 - Ela é apagada quando vence (30 dias), quando você pede e quando você exclui a conta.
@@ -354,7 +355,7 @@ O app usa o **Firebase Analytics, do Google**, no Android e no iPhone, para ente
 - **Não enviamos ao Google o seu nome, o seu e-mail, o seu apelido nem o código da sua conta.** Os nomes de tela e de evento não levam dado pessoal.
 - **Não usamos esses dados para publicidade** nem para rastrear você em outros apps ou sites.
 - **No iPhone**, o app não pede permissão para rastrear você, e por isso o identificador de publicidade do iPhone não é lido.
-- **No Android**, o Firebase Analytics pode ler o identificador de publicidade do aparelho, se ele estiver disponível. Você pode apagá-lo ou desligá-lo nas configurações de anúncios do Android.
+- **No Android**, o app não lê o identificador de publicidade do aparelho: ele não pede essa permissão, e a coleta desse identificador está desligada no Firebase Analytics. Versões anteriores do app podiam lê-lo, se ele estivesse disponível; atualize o app, ou apague ou desligue o identificador nas configurações de anúncios do Android.
 - Hoje o app não tem uma opção para desligar essa medição. Você pode se opor a ela pelo privacidade@bichu.app (item 9).
 
 ## 5. O que fica público
