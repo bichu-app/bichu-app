@@ -954,6 +954,86 @@ telas:
           - resp:resolution
           - resp:resolution_reason
           - resp:resolved_at
+  # 19/12/2026. PERDIDOS E ACHADOS: a equipe le e ENCERRA um caso de pet
+  # perdido ou um aviso de achado (cliente: havia avisos de teste em producao e
+  # nenhum caminho para tira-los). Uma tela, `admin/src/perdidos/`, com o
+  # seletor "Tipo" trocando entre as duas listas. Encerrar pede motivo, nao
+  # apaga nada e ninguem e avisado.
+  - tela: "Perdidos e achados"
+    prototipo: nenhum
+    estados: [lista, vazio, busca_sem_resultado, detalhe, encerrando, encerrado]
+    operacoes:
+      - operationId: listAdminLostCases
+        situacao: contrato
+        usa:
+          - query:state
+          - query:q
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].id
+          - resp:items[].status
+          - resp:items[].pet.name
+          - resp:items[].pet.species
+          - resp:items[].owner_handle
+          - resp:items[].area_label
+          - resp:items[].opened_at
+          - enum:AdminLostAndFoundState.open
+          - enum:AdminLostAndFoundState.closed
+      - operationId: getAdminLostCase
+        situacao: contrato
+        usa:
+          - path:caseId
+          - resp:status
+          - resp:has_location
+          - resp:last_seen_at
+          - resp:share_to_public_list
+          - resp:description
+          - resp:closed_at
+          - resp:resolution.note
+          - resp:reopen_deadline
+      - operationId: closeAdminLostCase
+        situacao: contrato
+        usa:
+          - path:caseId
+          - req:outcome
+          - req:reason
+          - resp:pet.name
+          - resp:status
+      - operationId: listAdminFoundReports
+        situacao: contrato
+        usa:
+          - query:state
+          - query:q
+          - query:page
+          - query:limit
+          - resp:items
+          - resp:total
+          - resp:items[].id
+          - resp:items[].origin
+          - resp:items[].status
+          - resp:items[].pet
+          - resp:items[].species
+          - resp:items[].size
+          - resp:items[].reporter_handle
+          - resp:items[].area_label
+          - resp:items[].created_at
+      - operationId: getAdminFoundReport
+        situacao: contrato
+        usa:
+          - path:foundReportId
+          - resp:owner_handle
+          - resp:has_location
+          - resp:has_photo
+          - resp:found_at
+      - operationId: closeAdminFoundReport
+        situacao: contrato
+        usa:
+          - path:foundReportId
+          - req:reason
+          - resp:pet
+          - resp:species
   # 18/10/2026. O COMUNICADO -- o unico aviso do produto com alcance total.
   #
   # As telas existem nesta mesma entrega: `admin/src/comunicados/`, uma lista do

@@ -13550,6 +13550,284 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  # ------------------------------------------------------------------
+  # Perdidos e achados no painel (cliente, 19/12/2026): a equipe ENCERRA
+  # um caso de pet perdido ou um aviso de achado. Nao havia caminho, e o
+  # cliente precisou tirar avisos de teste de producao.
+  # ------------------------------------------------------------------
+  /admin/lost-cases:
+    get:
+      operationId: listAdminLostCases
+      tags: [admin]
+      x-effects: []
+      summary: Os casos de pet perdido, para a equipe
+      description: |
+        So existe no painel. Sem filtro, vem `state=open`, do caso mais novo
+        para o mais antigo.
+
+        `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET, na
+        CIDADE em que ele foi visto e no APELIDO (`@`) do tutor.
+
+        **Nenhum dado de contato sai aqui**: nem e-mail, nem telefone, nem o
+        UUID da conta. O tutor aparece pelo apelido, que ja e publico. **Nem
+        a coordenada**: o lugar sai como `area_label` (bairro e cidade) e
+        `has_location` diz so se existe ponto (ADR-0006).
+
+        Caso de conta desabilitada ou de pet excluido nao aparece (decisao do
+        cliente de 17/10: conta desabilitada nao e mais encontrada em nenhuma
+        pagina nem funcionalidade).
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda. Nao e `rows_returned`: o tutor aparece pelo apelido publico, sem contato"
+      parameters:
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/AdminLostAndFoundState' }
+        - name: q
+          in: query
+          description: Nome do pet, cidade ou apelido do tutor.
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - $ref: '#/components/parameters/AdminPage'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+      responses:
+        '200':
+          description: Pagina dos casos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCasePage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/lost-cases/{caseId}:
+    parameters:
+      - $ref: '#/components/parameters/CaseId'
+    get:
+      operationId: getAdminLostCase
+      tags: [admin]
+      x-effects: []
+      summary: Um caso de pet perdido, para a equipe
+      description: |
+        A mesma projecao da listagem (`AdminLostCase`), com as mesmas regras:
+        sem contato, sem coordenada. `404` para caso que nao existe, de conta
+        desabilitada ou de pet excluido.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda"
+      responses:
+        '200':
+          description: O caso.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCase' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/lost-cases/{caseId}/closure:
+    parameters:
+      - $ref: '#/components/parameters/CaseId'
+    post:
+      operationId: closeAdminLostCase
+      tags: [admin]
+      x-effects: []
+      summary: A equipe encerra o caso de pet perdido
+      description: |
+        **ESPELHA o encerramento do tutor** (`closeLostCase`): a mesma
+        escrita em `lost_cases`, com `status = closed_<desfecho>`,
+        `closed_at`, `closure_outcome` e o mesmo prazo de reabertura de 7
+        dias. O que muda e quem agiu:
+
+        - `closure_note` grava a frase fixa "Encerrado pela equipe do
+          bichu.", e e ela que o tutor le em `resolution.note`;
+        - `closure_channel` fica nulo: o canal do reencontro e atribuicao
+          que so o tutor sabe fazer, e o banco so o aceita com `reunited`;
+        - a trilha grava `admin.lost_case.closed` com a conta do painel e o
+          motivo escrito.
+
+        O desfecho padrao e `false_alarm`, o caso que nao devia estar no ar
+        (o aviso de teste, por exemplo). **Nao apaga nada**: nem o caso, nem
+        o pet. **Ninguem e avisado**: o encerramento do tutor tambem nao
+        avisa, e nao existe aviso ao usuario quando a equipe tira conteudo
+        dele do ar.
+
+        **Idempotente.** Caso ja encerrado, pelo tutor ou pela equipe,
+        responde `200` com o estado atual, SEM mudar o desfecho gravado e
+        sem nova linha na trilha.
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.lost_case.closed, resource_kind: lost_case }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminLostCaseClosureInput' }
+      responses:
+        '200':
+          description: O caso, encerrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLostCase' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports:
+    get:
+      operationId: listAdminFoundReports
+      tags: [admin]
+      x-effects: []
+      summary: Os avisos de achado, para a equipe
+      description: |
+        So existe no painel. Sem filtro, vem `state=open` (`open` e
+        `matched`), do aviso mais novo para o mais antigo. Os dois caminhos:
+        o aviso da plaquinha (`tag_scan`) e o achado avulso (`stray_report`).
+
+        `q` busca, sem acento e sem diferenca de maiuscula, no NOME DO PET
+        (aviso da plaquinha), na CIDADE em que o animal foi achado e no
+        APELIDO (`@`) de quem registrou ou do tutor do pet.
+
+        **Nada do achador sai aqui**: nem nome, nem e-mail, nem o recado que
+        ele escreveu ao tutor, nem a foto. **Nem a coordenada**: o lugar sai
+        como `area_label` (ADR-0006 e ADR-0010).
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda. Nao e `rows_returned`: nenhum dado do achador sai"
+      parameters:
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/AdminLostAndFoundState' }
+        - name: q
+          in: query
+          description: Nome do pet, cidade ou apelido.
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - $ref: '#/components/parameters/AdminPage'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+      responses:
+        '200':
+          description: Pagina dos avisos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReportPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports/{foundReportId}:
+    parameters:
+      - $ref: '#/components/parameters/FoundReportId'
+    get:
+      operationId: getAdminFoundReport
+      tags: [admin]
+      x-effects: []
+      summary: Um aviso de achado, para a equipe
+      description: |
+        A mesma projecao da listagem (`AdminFoundReport`), com as mesmas
+        regras. `404` para aviso que nao existe ou de conta desabilitada.
+      security:
+        - adminSession: []
+      x-admin-roles: [admin]
+      x-rate-limit:
+        - dimension: [account]
+          limit: 300
+          window: 1h
+          on_exceed: deny_429
+          note: "contagem de requisicoes, aplicada pela borda"
+      responses:
+        '200':
+          description: O aviso.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/found-reports/{foundReportId}/closure:
+    parameters:
+      - $ref: '#/components/parameters/FoundReportId'
+    post:
+      operationId: closeAdminFoundReport
+      tags: [admin]
+      x-effects: []
+      summary: A equipe encerra o aviso de achado
+      description: |
+        `found_reports.status` vira `closed`, que e o estado que as rotas de
+        quem registrou ja tratam como encerrado (`conversation-closed`): o
+        aviso deixa de aceitar complemento e foto. A trilha grava
+        `admin.found_report.closed` com a conta do painel e o motivo escrito.
+
+        **Nao apaga nada**, e **ninguem e avisado**: nao existe aviso ao
+        usuario quando a equipe tira conteudo dele do ar.
+
+        **Idempotente.** Aviso ja encerrado responde `200` com o estado
+        atual, sem nova linha na trilha.
+      security:
+        - adminSession: []
+          adminCsrf: []
+      x-admin-roles: [admin]
+      x-audit: { action: admin.found_report.closed, resource_kind: found_report }
+      x-rate-limit:
+        - dimension: [account]
+          limit: 120
+          window: 10m
+          on_exceed: deny_429
+          note: "balde compartilhado admin_write (D52)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminFoundReportClosureInput' }
+      responses:
+        '200':
+          description: O aviso, encerrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminFoundReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AdminUnauthorized' }
+        '403': { $ref: '#/components/responses/AdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/media/catalog-image-intents:
     post:
       operationId: createAdminCatalogImageIntent
@@ -26747,6 +27025,167 @@ components:
         page: { type: integer }
         limit: { type: integer }
         total: { type: integer }
+
+    # ------------------------------------------------------------------
+    # Perdidos e achados no painel (cliente, 19/12/2026)
+    # ------------------------------------------------------------------
+
+    AdminLostAndFoundState:
+      type: string
+      enum: [open, closed]
+      description: |
+        O recorte das duas listas do painel. No caso de perdido, `closed` e
+        qualquer `closed_*`; no aviso de achado, `open` inclui `matched`.
+
+    AdminLostAndFoundPet:
+      type: object
+      required: [name, species]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        species: { $ref: '#/components/schemas/Species' }
+
+    AdminLostCase:
+      type: object
+      description: |
+        O caso de pet perdido como a equipe o le. **Sem contato e sem
+        coordenada**: o tutor sai pelo apelido publico, e o lugar pelo
+        rotulo de bairro e cidade.
+      required:
+        - id
+        - status
+        - pet
+        - owner_handle
+        - area_label
+        - has_location
+        - description
+        - share_to_public_list
+        - last_seen_at
+        - opened_at
+        - closed_at
+        - reopen_deadline
+        - resolution
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [open, closed_reunited, closed_not_found, closed_false_alarm]
+        pet: { $ref: '#/components/schemas/AdminLostAndFoundPet' }
+        owner_handle:
+          type: string
+          nullable: true
+          description: O apelido (`@`) do tutor. Nulo quando a conta ainda nao escolheu um.
+        area_label: { type: string, nullable: true }
+        has_location: { type: boolean }
+        description: { type: string, nullable: true }
+        share_to_public_list: { type: boolean }
+        last_seen_at: { type: string, format: date-time }
+        opened_at: { type: string, format: date-time }
+        closed_at: { type: string, format: date-time, nullable: true }
+        reopen_deadline: { type: string, format: date-time, nullable: true }
+        resolution: { $ref: '#/components/schemas/LostCaseClosure' }
+
+    AdminLostCasePage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminLostCase' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    AdminLostCaseClosureInput:
+      type: object
+      description: |
+        O encerramento pela equipe. O motivo e obrigatorio e vai SO para a
+        trilha: o tutor le a frase fixa de `closure_note`, e nao o motivo.
+      required: [reason]
+      additionalProperties: false
+      properties:
+        outcome:
+          type: string
+          enum: [false_alarm, not_found, reunited]
+          default: false_alarm
+          description: Os mesmos tres desfechos do tutor. Ausente, `false_alarm`.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    AdminFoundReport:
+      type: object
+      description: |
+        O aviso de achado como a equipe o le. **Nada do achador**: nem nome,
+        nem e-mail, nem o recado, nem a foto; e nenhuma coordenada.
+      required:
+        - id
+        - origin
+        - status
+        - pet
+        - species
+        - size
+        - area_label
+        - has_location
+        - has_photo
+        - reporter_handle
+        - owner_handle
+        - found_at
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        origin: { type: string, enum: [tag_scan, stray_report] }
+        status: { type: string, enum: [open, matched, closed] }
+        pet:
+          allOf:
+            - $ref: '#/components/schemas/AdminLostAndFoundPet'
+          nullable: true
+          description: O pet da plaquinha lida. Nulo no achado avulso.
+        species:
+          type: string
+          enum: [dog, cat, other]
+          nullable: true
+          description: O que quem achou declarou. Nulo no aviso da plaquinha.
+        size:
+          type: string
+          enum: [P, M, G, GG]
+          nullable: true
+        area_label: { type: string, nullable: true }
+        has_location: { type: boolean }
+        has_photo: { type: boolean }
+        reporter_handle:
+          type: string
+          nullable: true
+          description: O apelido de quem registrou. Nulo no achador sem conta ou sem apelido.
+        owner_handle:
+          type: string
+          nullable: true
+          description: O apelido do tutor do pet da plaquinha. Nulo no achado avulso.
+        found_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+
+    AdminFoundReportPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminFoundReport' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    AdminFoundReportClosureInput:
+      type: object
+      description: O encerramento pela equipe. O motivo vai so para a trilha.
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
 
     # ------------------------------------------------------------------
     # Ajuda: a fila das duvidas, lida pelo painel (29/10/2026)
