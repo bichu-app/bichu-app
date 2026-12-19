@@ -67,13 +67,15 @@ import { sql } from 'kysely';
 
 import { loadAppConfig } from '../../src/shared/config/app-config.js';
 import { createDb, type Db } from '../../src/shared/db/pool.js';
-import { hashDeToken } from '../../src/shared/crypto/digest.js';
+import { hashDeToken, hashDoCodigoDaTag } from '../../src/shared/crypto/digest.js';
 import { carregarContrato, type OperacaoDoContrato } from '../../src/shared/http/contract.js';
 import { derivarTokenAntiCsrf } from '../../src/modules/admin-access/domain/sessao-administrativa.js';
 import { gerarHashDeSenha } from '../../src/modules/identity/ports/senha.js';
 import { criarIdGenerator } from '../../src/shared/id/uuidv7.js';
 import { systemClock } from '../../src/shared/time/clock.js';
 import type { AdminAccountId } from '../../src/shared/types/brands.js';
+import { criarSecretCipher } from '../../src/modules/tags/adapters/external/aes-gcm-secret-cipher.js';
+import { gerarCodigoDaTag, sufixoDoCodigo } from '../../src/modules/tags/domain/tag-code.js';
 
 /**
  * O contrato é lido no escopo do módulo, e não no `before`: a lista de
@@ -682,6 +684,39 @@ async function pedidoDePlaquinha(
   return ref;
 }
 
+/**
+ * Um pedido PRONTO PARA GRAVAR (decisão do cliente, 19/12/2026): `fulfilled` e
+ * `requested`, com uma tag ATIVA do pet cifrada com a MESMA chave que a API usa
+ * (`TAG_CODE_KEY`) -- sem isso a API não decifraria, e o caso mediria a chave.
+ *
+ * O código é gerado aqui, de bytes aleatórios, e nunca é impresso: o chamador o
+ * recebe só para procurá-lo onde ele NÃO pode estar.
+ */
+async function pedidoProntoParaGravar(): Promise<{
+  ref: string;
+  codigo: ReturnType<typeof gerarCodigoDaTag>;
+}> {
+  const ref = await pedidoDePlaquinha('fulfilled', 'requested');
+  const pedido = await banco.db
+    .selectFrom('collar_tag_requests')
+    .select(['pet_id'])
+    .where('ref', '=', ref)
+    .executeTakeFirstOrThrow();
+  const codigo = gerarCodigoDaTag(new Uint8Array(randomBytes(10)));
+  await banco.db
+    .insertInto('pet_tags')
+    .values({
+      id: idsDeTeste.uuidv7(),
+      pet_id: pedido.pet_id,
+      code_hash: hashDoCodigoDaTag(codigo, config.tagCodeIndexKey),
+      code_ciphertext: Buffer.from(await criarSecretCipher(config.tagCodeKey).encrypt(codigo)),
+      code_suffix: sufixoDoCodigo(codigo),
+      label: null,
+    })
+    .execute();
+  return { ref, codigo };
+}
+
 /** Uma dúvida ABERTA: `attended_at` nulo é o que a deixa aberta. */
 async function duvidaDeAjuda(): Promise<string> {
   const ref = refOpaca();
@@ -964,6 +999,13 @@ const EXERCICIOS: Record<string, Exercicio> = {
       caminho: `/admin/tag-requests/${ref}/delivery`,
       corpo: { delivery_state: 'in_transit', tracking_code: 'BR123456789XX' },
     };
+  },
+
+  // A revelação do endereço para gravar o chip (19/12/2026): não muda coluna,
+  // e a trilha é o que ela produz -- com o retrato do pedido em `before`.
+  discloseAdminCollarTagUrl: async () => {
+    const { ref } = await pedidoProntoParaGravar();
+    return { caminho: `/admin/tag-requests/${ref}/tag-url-disclosure` };
   },
 
   // ---- Fila de ajuda ------------------------------------------------------
@@ -1251,6 +1293,58 @@ void describe('BICHUS-319: o rastro de TODA escrita administrativa, pela rota e 
       linhasAchadas > 0,
       'nenhuma linha de trilha foi achada no arquivo inteiro: a consulta não mede nada.',
     );
+  });
+
+  void it('a revelação do endereço para gravar: o código sai na resposta e em nenhum outro lugar', async () => {
+    const { ref, codigo } = await pedidoProntoParaGravar();
+    const correlacao = randomUUID();
+    const revelado = await chamar('POST', `/admin/tag-requests/${ref}/tag-url-disclosure`, {
+      correlacao,
+    });
+    assert.equal(revelado.status, 200, 'a revelação não respondeu 200 (o corpo não é impresso: pode ser credencial)');
+    const url = revelado.corpo?.['url'];
+    assert.ok(
+      typeof url === 'string' && url === `${config.tagBaseUrl}/t/${codigo}`,
+      'o endereço revelado não é `{TAG_BASE_URL}/t/{código}` da configuração da API',
+    );
+
+    const linhas = await trilhaDa(correlacao);
+    assert.equal(linhas.length, 1, 'a revelação não gravou exatamente uma linha de trilha');
+    assert.ok(
+      !JSON.stringify(linhas).includes(codigo),
+      'o código da plaquinha entrou em `audit.events`',
+    );
+    assert.ok(
+      !JSON.stringify(linhas).includes(sufixoDoCodigo(codigo)),
+      'parte do código (o sufixo) entrou em `audit.events`',
+    );
+
+    const lerComoPainel = async (caminho: string): Promise<string> => {
+      const r = await fetch(`${BASE}/v1${caminho}`, {
+        headers: {
+          accept: 'application/json',
+          'x-internal-surface': 'admin',
+          origin: ORIGEM,
+          cookie: sessao.cookie,
+        },
+      });
+      assert.equal(r.status, 200, `${caminho} não respondeu 200`);
+      return r.text();
+    };
+    // A leitura de UM pedido é a mesma projeção da listagem, e ela acha o pedido
+    // com certeza: o controle de que se olhou o lugar certo.
+    const umPedido = await lerComoPainel(`/admin/tag-requests/${ref}`);
+    assert.ok(umPedido.includes(ref), 'controle: a leitura do pedido revelado devolveu o pedido');
+    assert.ok(!umPedido.includes(codigo), 'o código da plaquinha apareceu na leitura do pedido');
+    const fila = await lerComoPainel('/admin/tag-requests?status=fulfilled&delivery_state=requested');
+    assert.ok(!fila.includes(codigo), 'o código da plaquinha apareceu na listagem da fila');
+
+    const deNovo = await chamar('POST', `/admin/tag-requests/${ref}/delivery`, {
+      corpo: { delivery_state: 'in_transit' },
+    });
+    assert.equal(deNovo.status, 200, 'a massa não despachou o pedido');
+    const depois = await chamar('POST', `/admin/tag-requests/${ref}/tag-url-disclosure`);
+    assert.equal(depois.status, 400, 'pedido já despachado revelou o endereço');
   });
 
   void it('200 sem linha, nomeado: marcar dúvida JÁ atendida não grava de novo', async () => {

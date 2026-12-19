@@ -815,8 +815,17 @@ telas:
   # ======================================================================
   - tela: "Plaquinha da coleira - fila de pedidos e entrega"
     prototipo: nenhum
-    estados: [fila, vazio, atendendo, recusando, despachando, em_transporte, chegou, recusada]
+    estados: [fila, vazio, atendendo, recusando, gravando, despachando, em_transporte, chegou, recusada]
     operacoes:
+      # O ENDERECO PARA GRAVAR O CHIP (decisao do cliente, 19/12/2026): acao
+      # explicita por pedido, no dialogo "Mostrar endereco para gravar". O
+      # codigo continua fora da listagem.
+      - operationId: discloseAdminCollarTagUrl
+        situacao: contrato
+        usa:
+          - path:requestRef
+          - resp:url
+          - resp:code_suffix
       - operationId: listAdminCollarTagRequests
         situacao: contrato
         usa:
