@@ -126,7 +126,7 @@ Você pode deixar de receber alertas a qualquer momento: desligue as notificaç�
 
 | O que | Para quê | Base legal | Por quanto tempo |
 |---|---|---|---|
-| Identificador de notificação do aparelho (token do Firebase Cloud Messaging), sistema, se você permitiu notificações, versão do app e do sistema | Enviar alertas de pet perdido, avisos de conversa e avisos da conta | Consentimento, que você dá ao permitir as notificações | Até você remover o aparelho ou até o Google avisar que o identificador não vale mais. **Excluir a conta não apaga esse registro**: ele continua guardado, e os alertas de pet perdido deixam de ir para a conta excluída |
+| Identificador de notificação do aparelho (token do Firebase Cloud Messaging), sistema, se você permitiu notificações, versão do app e do sistema | Enviar alertas de pet perdido, avisos de conversa e avisos da conta | Consentimento, que você dá ao permitir as notificações | Até você remover o aparelho, até o Google avisar que o identificador não vale mais ou até você excluir a conta: **excluir a conta apaga esse registro na hora** |
 
 No iPhone, a entrega da notificação passa também pelo serviço de notificações da Apple.
 
@@ -338,7 +338,7 @@ Só você vê os seus avisos. Os comunicados não são enviados por e-mail nem p
 
 ### 4.31 Entrar com chave de acesso
 
-Se você cria uma chave de acesso (passkey), o Bichu guarda a parte pública da chave, um nome para ela, os tipos de conexão do aparelho e as datas de criação e de último uso. **A parte secreta da chave fica no seu celular** ou no gerenciador de senhas do Google ou da Apple, e o Face ID ou a digital que destravam a chave são conferidos só pelo celular: o Bichu nunca recebe biometria. Base legal: execução de contrato. Por quanto tempo: até você revogar a chave, o que marca a chave como revogada e não a apaga. Uma chave de conta excluída deixa de funcionar.
+Se você cria uma chave de acesso (passkey), o Bichu guarda a parte pública da chave, um nome para ela, os tipos de conexão do aparelho e as datas de criação e de último uso. **A parte secreta da chave fica no seu celular** ou no gerenciador de senhas do Google ou da Apple, e o Face ID ou a digital que destravam a chave são conferidos só pelo celular: o Bichu nunca recebe biometria. Base legal: execução de contrato. Por quanto tempo: até você revogar a chave, o que marca a chave como revogada e não a apaga. Excluir a conta revoga todas as suas chaves na hora.
 
 ### 4.32 Medição de uso do app (Firebase Analytics)
 
@@ -449,10 +449,10 @@ Pelo art. 18 da LGPD, você pode pedir:
 
 **Exclusão da conta.** Você exclui a sua conta pelo próprio app: toque na sua foto, no alto da tela, e desça até **Excluir a conta**. A gente pede a sua senha antes de confirmar. Se preferir, peça pelo privacidade@bichu.app. O que acontece:
 
-- a conta deixa de funcionar na hora, as sessões são encerradas, as plaquinhas dos seus pets são revogadas, a localização de referência é apagada e o e-mail fica livre para uma conta nova. Você recebe um e-mail confirmando;
+- a conta deixa de funcionar na hora, as sessões são encerradas, os seus aparelhos saem do cadastro de notificações, as suas chaves de acesso são revogadas, as plaquinhas dos seus pets são revogadas, a localização de referência é apagada e o e-mail fica livre para uma conta nova. Você recebe um e-mail confirmando;
 - o seu perfil, os seus pets e os casos deles, as suas publicações no Mural e as suas avaliações deixam de aparecer. A exceção, hoje, são os comentários que você fez em publicações de outras pessoas, que continuam aparecendo (item 4.24);
 - as conversas de que você participou são encerradas: ninguém manda mensagem nova, e o seu nome deixa de aparecer para a outra pessoa. As conversas não são apagadas;
-- os dados da conta, dos pets, das tags, dos casos, dos achados, das conversas, das publicações e comentários, das conexões, do endereço de entrega, das chaves de acesso e dos aparelhos de notificação **não são apagados da base**. A conta fica desabilitada: você deixa de ser encontrado nas páginas e funções do Bichu, e é a desabilitação, e não a ausência do registro, que faz você desaparecer do produto. Essa é uma decisão nossa, e preferimos dizê-la a prometer um apagamento que não acontece;
+- os dados da conta, dos pets, das tags, dos casos, dos achados, das conversas, das publicações e comentários, das conexões e do endereço de entrega **não são apagados da base**. A conta fica desabilitada: você deixa de ser encontrado nas páginas e funções do Bichu, e é a desabilitação, e não a ausência do registro, que faz você desaparecer do produto. Essa é uma decisão nossa, e preferimos dizê-la a prometer um apagamento que não acontece;
 - **se você quer a eliminação de fato**, peça pelo privacidade@bichu.app, ou responda o e-mail de confirmação da exclusão. O art. 18, VI, da LGPD é o seu direito, e o pedido é tratado por uma pessoa, um a um, não por um prazo automático;
 - **o que isso quer dizer, item por item:** a trilha de auditoria continua e é apagada em 24 meses (item 4.14); os arquivos de foto ficam (item 4.4); o seu apelido não fica livre para outra pessoa (item 4.21); os dados que o Firebase Analytics já recebeu não são ligados à sua conta e seguem o prazo do item 4.32; e as cópias de segurança ficam até vencerem, em até 30 dias (esse é o prazo hoje, e se ele mudar este texto muda junto).
 
