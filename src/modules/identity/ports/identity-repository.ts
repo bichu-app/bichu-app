@@ -177,6 +177,8 @@ export interface NovoRefresh {
 /** O que a exclusão lógica deixou para trás, para a trilha poder dizer o tamanho. */
 export interface ConsequenciasDaExclusao {
   readonly tagsRevogadas: number;
+  /** Chaves de acesso (passkeys) revogadas com `account_deleted`. */
+  readonly chavesDeAcessoRevogadas: number;
 }
 
 export interface IdentityRepository {

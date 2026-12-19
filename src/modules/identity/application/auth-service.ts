@@ -43,6 +43,7 @@ import type { Mensagem } from '../ports/mailer.js';
 import { montarEmailDeConfirmacaoDeEmail } from './email-de-confirmacao-de-email.js';
 import { montarEmailDeRedefinicaoDeSenha } from './email-de-redefinicao-de-senha.js';
 import { montarEmailDeSenhaAlterada } from './email-de-senha-alterada.js';
+import { montarEmailDeExclusaoDaConta } from './email-de-exclusao-da-conta.js';
 import { comoIso } from '../../../shared/time/clock.js';
 import { ligarPerfilPublicoExigeApelido } from '../../../shared/perfil-publico/perfil-publico-de-pessoa.js';
 
@@ -368,8 +369,10 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
       instanteDeRevogacao(agora, await barreiraAtualDe(userId)),
       agora,
     );
-    const aparelhosRemovidos =
-      motivo === 'account_deleted' ? 0 : await deps.removerPushDaConta(userId);
+    // Inclusive na exclusao de conta: o aparelho da conta excluida nao tem por
+    // que continuar no cadastro de push (era retido desde 17/10, e a decisao de
+    // 28/11 manda apagar).
+    const aparelhosRemovidos = await deps.removerPushDaConta(userId);
     await deps.trilha.record({
       actorKind: 'user',
       actorUserId: userId,
@@ -1365,24 +1368,18 @@ export function criarAuthService(deps: DependenciasDeIdentidade) {
         resourceId: conta.id,
         metadata: {
           tags_revoked: consequencias?.tagsRevogadas ?? 0,
+          passkeys_revoked: consequencias?.chavesDeAcessoRevogadas ?? 0,
           already_requested: consequencias === undefined,
           purge_after: comoIso((agora + PRAZO_DE_EXPURGO_EM_MS) as Instant),
         },
       });
 
       await avisarSemDerrubarOEfeito(
-        {
+        montarEmailDeExclusaoDaConta({
           para: conta.email,
-          assunto: 'Sua conta do Bichu foi desativada',
-          corpo:
-            'Recebemos o seu pedido e a sua conta ja foi desativada: as sessoes ' +
-            'foram encerradas em todos os aparelhos, as plaquinhas dos seus pets ' +
-            'pararam de responder e o seu perfil, os seus pets e os seus ' +
-            'anuncios nao aparecem mais no Bichu.\n\n' +
-            'Os seus dados ficam guardados e inacessiveis no aplicativo. Para pedir ' +
-            'o apagamento definitivo, responda esta mensagem.\n\n' +
-            'Se nao foi voce que pediu, responda tambem: da para reativar.',
-        },
+          expurgoLigado: deps.expurgoLigado === true,
+          apagamentoEm: (agora + PRAZO_DE_EXPURGO_EM_MS) as Instant,
+        }),
         { evento: 'account.deletion_requested', correlationId: contexto.correlationId },
       );
     },

@@ -317,6 +317,9 @@ export async function main(): Promise<void> {
     mailer,
     removerPushDaConta: (dono) => aparelhos.removerTodosDaConta(dono),
     baseDaWeb: config.webBaseUrl,
+    // A MESMA chave que o worker le (`src/bin/worker.ts`): o e-mail de exclusao
+    // so promete apagamento em 30 dias quando o expurgo esta ligado de verdade.
+    expurgoLigado: optionalEnv('ACCOUNT_PURGE_ENABLED') === 'true',
     registrarOcorrencia: (dados, mensagem) => {
       app.log.info(dados, mensagem);
     },

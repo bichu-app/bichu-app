@@ -44,6 +44,12 @@ export interface DependenciasDeIdentidade {
   readonly registrarOcorrencia: RegistrarOcorrencia;
   /** Base das páginas públicas do time web. */
   readonly baseDaWeb: AbsoluteUrl;
+  /**
+   * O expurgo de 30 dias está LIGADO (`ACCOUNT_PURGE_ENABLED=true`)? Decide o
+   * que o e-mail de exclusão promete. Ausente vale `false`, que é o padrão do
+   * worker: em simulação nada é apagado, e o e-mail não pode dizer que será.
+   */
+  readonly expurgoLigado?: boolean;
   /** Monta a URL pública de uma chave de mídia. */
   readonly urlDeMidia: (chave: string) => string;
 }
