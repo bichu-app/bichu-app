@@ -12,6 +12,9 @@ reservados em outras branches; este ficou com 0028 em 23/09.
 `POST /auth/password-reset/confirm`: tempo limite de 20 s no lugar de 2 s e,
 sem resposta, tela que não oferece tentar de novo. O resto do item 3 continua
 valendo. Ver o fim do documento.
+**Emenda 2, 19/12/2026:** o orçamento do item 10.4 ganha uma exceção, só para
+`/privacidade` e `/termos`: HTML com CSS até 40 KB comprimidos. O teto geral de
+30 KB e o de JavaScript não mudam. Ver o fim do documento.
 
 ## Contexto
 
@@ -402,7 +405,8 @@ Requisitos para quem monta o pipeline; o desenho do job não é meu.
    inicial ≤ 30 KB, comprimidos, **por rota** do item 2. As rotas do servidor são
    medidas renderizando contra um mock gerado de `api/openapi.yaml` com os
    `examples` do contrato. Rota sem medição reprova, não passa: um orçamento que
-   não encontra a página para medir precisa acusar isso.
+   não encontra a página para medir precisa acusar isso. Exceção das páginas
+   jurídicas na emenda 2.
 5. LCP, CLS e INP (ou TBT como aproximação de laboratório) em 4G simulado e
    aparelho intermediário, nas rotas `/t/{code}` e `/p/{shareToken}`.
 6. **Asserção de cabeçalho por rota** (P10 de `docs/04-seguranca.md`): CSP sem
@@ -624,3 +628,23 @@ antes. O servidor web continua sem sessão, cookie ou segredo: a tela de sucesso
 padrão segue em 2 s e que o de salvar fica pelo menos 5 s abaixo do corte da
 borda lido do contrato; `web/tests/e2e/conta.spec.ts` cobra o 503, o título e a
 ausência do link "Tentar de novo" quando a resposta se perde.
+
+# Emenda 2 (19/12/2026): as páginas jurídicas têm teto próprio de HTML com CSS
+
+**O que muda:** o item 10.4 manda **HTML com CSS até 30 KB comprimidos** por
+rota. Duas rotas, e só elas, saem desse número: `/privacidade` e `/termos`
+ficam com **até 40 KB** de HTML com CSS (`TETO_JURIDICO` em
+`web/scripts/orcamento.mjs`). O JavaScript inicial delas continua em 30 KB.
+
+**Por que:** com a política de privacidade 0.4 a rota `/privacidade` passou a
+medir 33,8 KB. O texto aprovado, sozinho e sem nenhuma marcação, dá 16,9 KB em
+gzip, e o CSS do site, que toda rota carrega, dá 12,3 KB: 29,2 KB antes do
+cabeçalho, do rodapé e da primeira tag. Nenhum enxugamento de HTML cabe em 30 KB
+com folga, e o texto jurídico não se corta para caber num orçamento. Os 40 KB
+deixam espaço para as próximas versões dos dois textos sem abrir o teto das
+outras rotas.
+
+**O que continua:** 30 KB de HTML com CSS em todas as outras rotas e 30 KB de
+JavaScript inicial em todas, inclusive as jurídicas. A isca da esteira
+(`ORCAMENTO_TETO=1024`) baixa os dois tetos e continua obrigada a reprovar.
+
