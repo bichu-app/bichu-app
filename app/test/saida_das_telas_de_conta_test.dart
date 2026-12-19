@@ -306,6 +306,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await irAoPerfil(tester);
+    // A 200% a porta do visitante (19/12/2026) passa da altura e rola: o botao
+    // fica no fim dela, abaixo da dobra.
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
 
