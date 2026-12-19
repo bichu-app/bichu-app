@@ -22,10 +22,11 @@
 -- isso ela tambem fica fora do plano do expurgo e da lista `O_QUE_FICA`: nao
 -- ha o que apontar.
 --
--- ## Guarda de 90 dias
+-- ## Sem prazo de guarda
 --
--- O worker roda a cada 15 minutos: 96 linhas por dia. Quem grava apaga, na
--- mesma escrita, as linhas com mais de 90 dias. O painel le a ultima.
+-- O worker roda a cada 15 minutos: 96 linhas de numeros por dia. Nada as
+-- apaga: apagar por prazo exige decisao escrita (portao da retencao
+-- declarada), e o cliente nao decidiu um. O painel le a ultima.
 --
 -- Aditiva: so cria a tabela e o indice. A descida apaga os dois.
 
@@ -51,7 +52,7 @@ CREATE TABLE account_purge_runs (
 );
 
 COMMENT ON TABLE account_purge_runs IS
-  'Uma linha por rodada do expurgo de conta em 30 dias (decisao do cliente de 28/11/2026), real ou simulada, inclusive a que nao achou conta. So numeros: nenhuma chave para users, nenhum dado de pessoa. Guardada 90 dias. Lida por getAdminAccountPurgeStatus (decisao de 19/12/2026).';
+  'Uma linha por rodada do expurgo de conta em 30 dias (decisao do cliente de 28/11/2026), real ou simulada, inclusive a que nao achou conta. So numeros: nenhuma chave para users, nenhum dado de pessoa. Sem prazo de guarda decidido. Lida por getAdminAccountPurgeStatus (decisao de 19/12/2026).';
 COMMENT ON COLUMN account_purge_runs.mode IS
   'dry_run: ACCOUNT_PURGE_ENABLED nao era true, a rodada so contou o que faria. live: apagou de verdade.';
 COMMENT ON COLUMN account_purge_runs.examined_count IS
@@ -66,7 +67,7 @@ COMMENT ON COLUMN account_purge_runs.steps IS
 CREATE INDEX account_purge_runs_recentes ON account_purge_runs (started_at DESC);
 
 COMMENT ON INDEX account_purge_runs_recentes IS
-  'Atende a leitura da ultima rodada pelo painel e a guarda de 90 dias.';
+  'Atende a leitura da ultima rodada pelo painel.';
 
 -- Down Migration
 

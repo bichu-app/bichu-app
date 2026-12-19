@@ -6,8 +6,9 @@
  * conta. O que a rodada fez com cada conta continua na trilha
  * (`privacy.account_purged`), só no modo real.
  *
- * A guarda é de 90 dias, aplicada por quem grava: o worker roda a cada 15
- * minutos, e a tabela cresceria 96 linhas por dia sem teto.
+ * Nada é apagado daqui: apagar por prazo exige decisão escrita (portão da
+ * retenção declarada, ADR-0010 emenda 6), e o cliente não decidiu um. São 96
+ * linhas de números por dia, uma por rodada do worker.
  */
 import { sql } from 'kysely';
 
@@ -19,19 +20,13 @@ import type {
   RegistroDeExecucoesDoExpurgo,
 } from '../../ports/expurgo-de-conta.js';
 
-export const DIAS_DE_GUARDA_DAS_RODADAS = 90;
-
-const DIA_EM_MS = 24 * 60 * 60 * 1000;
-
 const MODO_NO_BANCO = { simulacao: 'dry_run', ligado: 'live' } as const;
 
 export function criarRegistroDeExecucoesDoExpurgo(db: Db, ids: IdGenerator): RegistroDeExecucoesDoExpurgo {
   return {
     async registrar(execucao: ExecucaoDoExpurgo): Promise<void> {
       const passos = execucao.passos.map((p) => ({ step: p.passo, rows: p.linhas }));
-      const guardaAte = new Date(execucao.inicio - DIAS_DE_GUARDA_DAS_RODADAS * DIA_EM_MS);
-      await db.transaction().execute(async (trx) => {
-        await trx
+      await db
           .insertInto('account_purge_runs')
           .values({
             id: ids.uuidv7(),
@@ -45,8 +40,6 @@ export function criarRegistroDeExecucoesDoExpurgo(db: Db, ids: IdGenerator): Reg
             steps: JSON.stringify(passos),
           })
           .execute();
-        await trx.deleteFrom('account_purge_runs').where('started_at', '<', guardaAte).execute();
-      });
     },
 
     async ultima(): Promise<ExecucaoDoExpurgo | null> {
