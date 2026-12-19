@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/botao_primario.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// A microcopy da antessala de notificacao.
 abstract final class TextosDaAntessala {
@@ -94,7 +95,7 @@ class AntessalaDeAviso extends StatelessWidget {
     required String nomeDoPet,
     QualAntessala qual = QualAntessala.primeira,
   }) async {
-    final resposta = await showModalBottomSheet<bool>(
+    final resposta = await abrirFolha<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -32,6 +32,7 @@ import 'dart:async';
 import 'package:bichu/dispositivo/localizacao.dart';
 import 'package:bichu/sessao/cidade_escolhida.dart';
 import 'package:bichu/telas/perdido/cartao_do_perdido.dart';
+import 'package:bichu/widgets/faixa_de_aviso.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,6 +56,8 @@ const String fraseCidadeNaoDescoberta =
     'Não deu para descobrir sua cidade agora. Dá para tentar de novo, ou '
     'escolher a cidade no filtro.';
 
+/// A frase de sucesso que SAIU em 18/12/2026. Fica aqui para os contrapesos
+/// provarem que ela nao volta.
 String fraseSemPetsEm(String cidade) =>
     'A localização funcionou: você está em $cidade. Não há nenhum pet '
     'perdido cadastrado aí agora.';
@@ -474,15 +477,16 @@ void main() {
       );
     });
 
-    testWidgets('ISCA 4/4: cidade DESCOBERTA e SEM PET tem frase própria',
-        (tester) async {
-      // **A única das quatro que afirma SUCESSO**, e ela existe porque o
-      // desfecho bom com lista vazia é indistinguível do botão não ter feito
-      // nada: a linha do recorte troca de cidade e o corpo continua dizendo
-      // que não há pet nenhum.
+    testWidgets(
+        'ISCA 4/4: cidade DESCOBERTA e SEM PET não mostra aviso de sucesso, '
+        'nem na primeira autorização', (tester) async {
+      // **A REGRA VIROU (cliente, 18/12/2026)**: "A localização funcionou:
+      // você está em ..." não aparece nunca. Nas palavras dele, isso tem de
+      // ser transparente ao usuário. A cidade continua na linha do recorte, e
+      // só as faixas de falha e de permissão ficam, porque pedem ação.
       //
-      // DESLIGANDO: tire o bloco `if (_fase == _Fase.lista && _itens.isEmpty)`
-      // do fim de `_resolverEAplicar`.
+      // DESLIGANDO: devolva ao fim de `_resolverEAplicar` o bloco que, com a
+      // lista vazia depois do toque, ligava o aviso de sucesso.
       final pedidos = <http.Request>[];
       final porta = LocalizacaoDeTeste(
         PermissaoDeLocalizacao.naoPedida,
@@ -505,17 +509,28 @@ void main() {
             'então o que esta isca mede não aconteceu.',
       );
       expect(
-        find.textContaining(fraseSemPetsEm('Sao Paulo')),
-        findsOneWidget,
-        reason: 'REPROVA: a localização funcionou, a cidade não tem caso '
-            'aberto, e a tela não disse a diferença entre as duas coisas.',
+        find.textContaining('A localização funcionou'),
+        findsNothing,
+        reason: 'REPROVA: a localização deu certo e a tela anunciou o '
+            'sucesso, e o cliente pediu que isso fosse transparente.',
       );
       expect(
-        find.textContaining(fraseCidadeNaoDescoberta),
+        find.byType(FaixaDeAviso),
         findsNothing,
-        reason: 'REPROVA: a tela disse que não descobriu a cidade logo depois '
-            'de descobri-la e nomeá-la na linha do recorte.',
+        reason: 'REPROVA: a localização deu certo e alguma faixa apareceu.',
       );
+      for (final frase in <String>[
+        fraseSemPermissao,
+        fraseServicoDesligado,
+        fraseCidadeNaoDescoberta,
+      ]) {
+        expect(
+          find.textContaining(frase),
+          findsNothing,
+          reason: 'REPROVA: a tela mostrou uma faixa de falha logo depois de '
+              'descobrir a cidade.',
+        );
+      }
     });
 
     testWidgets('ISCA: `negadaPermanentemente` abre os ajustes E fala',
@@ -916,7 +931,9 @@ void main() {
       await tester.tap(find.text(oBotao));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining(fraseSemPetsEm('Sao Paulo')), findsOneWidget);
+      // Desde 18/12/2026 o desfecho bom nao tem faixa nenhuma (ver a isca
+      // 4/4); o que se mede aqui e que nenhum codigo aparece na tela.
+      expect(find.textContaining(fraseSemPetsEm('Sao Paulo')), findsNothing);
       for (final motivo in MotivoDeNaoTerCidade.values) {
         expect(
           find.textContaining('cód. ${motivo.codigo}'),

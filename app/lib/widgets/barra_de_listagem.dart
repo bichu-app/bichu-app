@@ -5,6 +5,7 @@ import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'bichu_field.dart';
 import 'botao_primario.dart';
+import 'folha_por_cima.dart';
 
 /// O topo de **toda pagina com listagem** do app: busca, filtro e ordenacao.
 class BarraDeListagem extends StatefulWidget {
@@ -95,7 +96,7 @@ class BarraDeListagem extends StatefulWidget {
   }
 
   Future<void> _abrirFolha(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    await abrirFolha<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -116,7 +117,7 @@ Future<void> abrirFolhaDeFiltros(
   ControleDeFiltro? filtro,
   ControleDeOrdenacao? ordenacao,
 }) {
-  return showModalBottomSheet<void>(
+  return abrirFolha<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -325,6 +326,7 @@ class GrupoDeFiltro {
     required this.selecionado,
     this.nota,
     this.dependeDe,
+    this.opcoesPorPai,
     this.codigoPadrao,
   });
 
@@ -349,6 +351,17 @@ class GrupoDeFiltro {
 
   /// A chave do grupo de quem as opcoes deste dependem, quando ha um.
   final String? dependeDe;
+
+  /// As opcoes deste grupo PARA CADA codigo do pai ([dependeDe]), quando quem
+  /// declara as conhece todas.
+  ///
+  /// **Com o mapa, a folha troca as opcoes NA HORA** em que a pessoa escolhe o
+  /// pai dentro dela. Sem ele, o grupo so conhece as [opcoes] do pai APLICADO,
+  /// e a folha esconde o grupo enquanto o pai pendente for outro: foi o defeito
+  /// da `Loja` (Trello do cliente, 18/12/2026: *"a subcategoria so aparece
+  /// depois que eu aplico a categoria, fecho e abro novamente o filtro"*).
+  /// Pai sem entrada no mapa (ou com lista vazia) esconde o grupo.
+  final Map<String, List<OpcaoDeRecorte>>? opcoesPorPai;
 }
 
 /// Um recorte que a pessoa **digita**, e nao escolhe de uma lista.
@@ -1044,12 +1057,28 @@ class _EstadoDaFolhaDeFiltros extends State<_FolhaDeFiltros> {
       widget.campos.any((c) =>
           !c.obrigatorio && (_digitado[c.chave]?.text.trim().isNotEmpty ?? false));
 
+  /// As opcoes que a folha desenha para [grupo] AGORA: as do pai PENDENTE
+  /// quando o grupo declara [GrupoDeFiltro.opcoesPorPai], e as declaradas nos
+  /// demais casos.
+  List<OpcaoDeRecorte> _opcoesDe(GrupoDeFiltro grupo) {
+    final pai = grupo.dependeDe;
+    final porPai = grupo.opcoesPorPai;
+    if (pai == null || porPai == null) return grupo.opcoes;
+    final codigo = _pendente[pai];
+    if (codigo == null) return const <OpcaoDeRecorte>[];
+    return porPai[codigo] ?? const <OpcaoDeRecorte>[];
+  }
+
   List<GrupoDeFiltro> get _visiveis {
     final aplicado = _aplicado;
     return widget.grupos.where((g) {
-      if (g.opcoes.isEmpty) return false;
+      if (_opcoesDe(g).isEmpty) return false;
       final pai = g.dependeDe;
-      if (pai != null && _pendente[pai] != aplicado[pai]) return false;
+      if (pai != null &&
+          g.opcoesPorPai == null &&
+          _pendente[pai] != aplicado[pai]) {
+        return false;
+      }
       return true;
     }).toList(growable: false);
   }
@@ -1139,7 +1168,7 @@ class _EstadoDaFolhaDeFiltros extends State<_FolhaDeFiltros> {
                         spacing: BichuEspaco.e2,
                         runSpacing: BichuEspaco.e2,
                         children: <Widget>[
-                          for (final opcao in grupo.opcoes)
+                          for (final opcao in _opcoesDe(grupo))
                             _Pastilha(
                               rotulo: opcao.rotulo,
                               marcada: _pendente[grupo.chave] == opcao.codigo,

@@ -178,38 +178,15 @@ abstract final class TextosDoCadastro {
     return '$pet está no Bichu.';
   }
 
-  /// UX F1.6, item 4.
+  /// UX F1.6, item 4. **Reescrito em 18/12/2026**: a plaquinha e NFC pura
+  /// desde 16/12/2026, sem QR do achador e sem codigo digitado. Quem encontra
+  /// o pet encosta o celular na plaquinha; nao ha codigo para escanear,
+  /// copiar nem imprimir (Trello: *"no final fala do QR CODE e do codigo que
+  /// fica impresso na tag"*).
   static const String corpoPetCadastrado =
-      'Quem escanear este código consegue falar com você. Seu telefone e seu '
-      'endereço não aparecem para ninguém, nem para quem escanear.';
-
-  static const String copiarOCodigo = 'Copiar o código';
-
-  /// UX F1.6, item 6: **a linha que esta tela e obrigada a dizer e que nenhuma
-  /// outra diz.**
-  static String soAquiPorExtenso(String sufixo) {
-    final quatro = sufixo.isEmpty ? '' : ' (…$sufixo)';
-    return 'Este é o único lugar onde o código aparece inteiro. Depois desta '
-        'tela, o app mostra só os quatro últimos$quatro, para identificar qual '
-        'plaquinha é qual. O código por extenso fica impresso no arquivo da '
-        'tag, no próximo passo.';
-  }
-
-  /// Enquanto a imagem esta sendo buscada.
-  static const String qrCarregando = 'Preparando a imagem do QR';
-
-  /// A emissao nao trouxe endereco de imagem.
-  static const String qrSemImagem =
-      'Esta tag não veio com imagem do QR. O código abaixo é o que vale, e '
-      'pode ser gravado na plaquinha do mesmo jeito.';
-
-  /// A busca da imagem falhou.
-  static const String qrNaoCarregou =
-      'Não consegui carregar a imagem do QR. O código abaixo continua valendo, '
-      'e dá para tentar de novo.';
-
-  /// UX F1.6, acessibilidade: confirmacao anunciada em regiao viva.
-  static const String codigoCopiado = 'Código copiado';
+      'Quem encontrar seu pet só precisa encostar o celular na plaquinha para '
+      'falar com você. Seu telefone e seu endereço não aparecem para ninguém, '
+      'nem para quem encontrar.';
 
   static const String fazerATag = 'Fazer a tag da coleira';
 
@@ -218,20 +195,21 @@ abstract final class TextosDoCadastro {
   /// UX F1.6, erro: a tag nao foi emitida.
   static String tagNaoSaiu(String nome) {
     final pet = nome.trim().isEmpty ? 'Seu pet' : nome.trim();
-    return '$pet está cadastrado. O código da coleira ainda não ficou pronto.';
+    return '$pet está cadastrado. O registro da plaquinha ainda não ficou '
+        'pronto.';
   }
 
   /// UX F1.6, sem conexao.
   static String salvoNesteCelular(String nome) {
     final pet = nome.trim().isEmpty ? 'Seu pet' : nome.trim();
-    return '$pet está salvo neste celular. O código da coleira é criado '
+    return '$pet está salvo neste celular. O registro da plaquinha é feito '
         'quando o sinal voltar, e a gente te avisa.';
   }
 
   /// UX F1.6, a foto ainda subindo.
   static String fotoAindaSubindo(String nome) {
     final pet = nome.trim().isEmpty ? 'do seu pet' : 'de ${nome.trim()}';
-    return 'A foto $pet ainda está sendo enviada. Isso não atrasa o código.';
+    return 'A foto $pet ainda está sendo enviada. Isso não atrasa a plaquinha.';
   }
 
   /// UX F1.6, o envio da foto parou por falta de sinal.

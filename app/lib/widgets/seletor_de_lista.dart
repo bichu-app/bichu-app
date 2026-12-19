@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import 'folha_por_cima.dart';
 
 /// Uma opcao da lista fechada.
 class ItemDeLista {
@@ -52,7 +53,7 @@ class SeletorDeLista extends StatelessWidget {
   }
 
   Future<void> _abrir(BuildContext context) async {
-    final escolha = await showModalBottomSheet<String>(
+    final escolha = await abrirFolha<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

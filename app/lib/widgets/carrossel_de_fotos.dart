@@ -10,6 +10,7 @@ class CarrosselDeFotos extends StatefulWidget {
     required this.fotos,
     required this.titulo,
     required this.altura,
+    this.largura,
     super.key,
   });
 
@@ -21,6 +22,14 @@ class CarrosselDeFotos extends StatefulWidget {
 
   /// A altura da area de foto, em dp.
   final double altura;
+
+  /// A largura da area de foto, em dp, ou nulo para ocupar a largura toda.
+  ///
+  /// **Com largura, o carrossel e COMPACTO** (a foto quadrada do cartao da
+  /// `Loja`, Trello do cliente, 18/12/2026): as setas continuam com alvo de 48
+  /// dp, e o indicador vira o contador `1/3`, porque os pontos nao cabem entre
+  /// duas setas numa coluna estreita.
+  final double? largura;
 
   @override
   State<CarrosselDeFotos> createState() => _CarrosselDeFotosState();
@@ -65,6 +74,7 @@ class _CarrosselDeFotosState extends State<CarrosselDeFotos> {
         foto: fotos.first,
         titulo: widget.titulo,
         altura: widget.altura,
+        largura: widget.largura,
       );
     }
 
@@ -73,6 +83,7 @@ class _CarrosselDeFotosState extends State<CarrosselDeFotos> {
       children: <Widget>[
         SizedBox(
           height: widget.altura,
+          width: widget.largura,
           child: PageView.builder(
             controller: _quadros,
             itemCount: fotos.length,
@@ -81,11 +92,13 @@ class _CarrosselDeFotosState extends State<CarrosselDeFotos> {
               foto: fotos[indice],
               titulo: widget.titulo,
               altura: widget.altura,
+              largura: widget.largura,
             ),
           ),
         ),
         const SizedBox(height: BichuEspaco.e2),
         _Controles(
+          compacto: widget.largura != null,
           atual: _atual,
           total: fotos.length,
           aoAnterior: _atual == 0 ? null : () => _ir(_atual - 1),
@@ -102,11 +115,13 @@ class _Quadro extends StatelessWidget {
     required this.foto,
     required this.titulo,
     required this.altura,
+    this.largura,
   });
 
   final ImagemDoProduto foto;
   final String titulo;
   final double altura;
+  final double? largura;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +130,7 @@ class _Quadro extends StatelessWidget {
       child: Image.network(
         foto.url,
         height: altura,
-        width: double.infinity,
+        width: largura ?? double.infinity,
         fit: BoxFit.cover,
         semanticLabel: foto.nomeDaImagem(titulo),
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -127,12 +142,15 @@ class _Quadro extends StatelessWidget {
 /// O indicador e a navegacao sem arrasto.
 class _Controles extends StatelessWidget {
   const _Controles({
+    required this.compacto,
     required this.atual,
     required this.total,
     required this.aoAnterior,
     required this.aoProxima,
   });
 
+  /// Coluna estreita: contador curto (`1/3`) no lugar dos pontos.
+  final bool compacto;
   final int atual;
   final int total;
   final VoidCallback? aoAnterior;
@@ -145,6 +163,39 @@ class _Controles extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     final contador = '${atual + 1} de $total';
+
+    if (compacto) {
+      return Row(
+        children: <Widget>[
+          _Seta(
+            icone: Icons.chevron_left,
+            rotulo: 'Foto anterior',
+            aoTocar: aoAnterior,
+          ),
+          Expanded(
+            child: Semantics(
+              label: 'Foto $contador',
+              container: true,
+              excludeSemantics: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${atual + 1}/$total',
+                  style: textos.labelMedium?.copyWith(
+                    color: cores.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _Seta(
+            icone: Icons.chevron_right,
+            rotulo: 'Próxima foto',
+            aoTocar: aoProxima,
+          ),
+        ],
+      );
+    }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

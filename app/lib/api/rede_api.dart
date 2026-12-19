@@ -23,6 +23,9 @@ class RedeApi {
     DateTime? terminaEm,
     String? observacoes,
     List<String>? imagens,
+    List<String>? portes,
+    bool? vacinacaoExigida,
+    List<String>? oQueLevar,
   }) {
     return <String, dynamic>{
       'title': titulo,
@@ -38,6 +41,11 @@ class RedeApi {
       if (observacoes != null && observacoes.isNotEmpty)
         'notes': observacoes,
       if (imagens != null && imagens.isNotEmpty) 'image_upload_ids': imagens,
+      // `accepted_sizes` tem `minItems: 1`: lista vazia fica FORA, e o
+      // servidor aplica o padrao (todos os portes).
+      if (portes != null && portes.isNotEmpty) 'accepted_sizes': portes,
+      'vaccination_required': ?vacinacaoExigida,
+      if (oQueLevar != null && oQueLevar.isNotEmpty) 'bring_items': oQueLevar,
     };
   }
 

@@ -6,6 +6,7 @@ import '../../acessibilidade/anunciar.dart';
 import '../../api/falhas.dart';
 import '../../api/mensagens_de_erro.dart';
 import '../../api/modelos_diretorio.dart';
+import '../../api/modelos_pet.dart' show Especie;
 import '../../api/problem.dart';
 import '../../dispositivo/saida_do_app.dart';
 import '../../dispositivo/textos_do_app_de_mapas.dart';
@@ -29,6 +30,7 @@ import '../../widgets/rodape_da_paginacao.dart';
 import '../../widgets/visualizador_de_imagem.dart';
 import '../casca_com_abas.dart';
 import 'lista_do_diretorio.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// A pagina de um local do `Perto`: `GET /v1/directory/entries/{slug}`
 /// (`getDirectoryEntry`), com as avaliacoes de `listDirectoryEntryReviews`.
@@ -87,6 +89,45 @@ class PaginaDoLocal extends StatefulWidget {
 
   /// O rotulo **VISIVEL** do botao de contato: so `Ligar`.
   static const String rotuloDeLigar = 'Ligar';
+
+  /// O rotulo VISIVEL da conversa no WhatsApp (Trello, 18/12/2026: *"clicar
+  /// no icone de Wpp e abrir o app direto para conversa"*). So existe quando o
+  /// painel marcou o telefone como WhatsApp (`phone_is_whatsapp`).
+  static const String rotuloDoWhatsapp = 'Conversar no WhatsApp';
+
+  /// O nome ACESSIVEL: diz com quem e a conversa.
+  static String whatsappCom(String nome) => '$rotuloDoWhatsapp com $nome';
+
+  /// Quando o aparelho nao abre o link do WhatsApp.
+  static const String falhaDoWhatsapp = 'Não conseguimos abrir o WhatsApp.';
+
+  /// O titulo da secao das especies atendidas (`species`).
+  static const String tituloDoQueAtende = 'Atende';
+
+  /// O titulo da secao dos servicos que o local tambem oferece (`services`).
+  static const String tituloDosServicos = 'Serviços';
+
+  /// O nome acessivel da linha do horario, que na tela e so a frase.
+  static const String rotuloDoHorario = 'Horário de funcionamento';
+
+  /// O rotulo VISIVEL da linha do Instagram: a pessoa reconhece a rede pelo
+  /// nome, e a URL inteira nao cabe numa linha.
+  static const String rotuloDoInstagram = 'Instagram';
+
+  /// O nome acessivel: diz de quem e o perfil e que sai do app.
+  static String instagramDe(String nome) =>
+      'Abrir o Instagram de $nome';
+
+  /// Quando o aparelho nao abre o link do Instagram.
+  static const String falhaDoInstagram = 'Não conseguimos abrir o Instagram.';
+
+  /// A etiqueta de cada especie atendida. `Outros pets` e nao `Outro`: a
+  /// etiqueta fica sozinha na tela, sem a pergunta que o cadastro de pet faz.
+  static String rotuloDaEspecie(Especie especie) => switch (especie) {
+        Especie.cao => 'Cachorro',
+        Especie.gato => 'Gato',
+        Especie.outro => 'Outros pets',
+      };
 
   /// O que o toque na foto principal FAZ.
   static const String dicaDeAmpliarAFoto = 'Ampliar';
@@ -441,6 +482,18 @@ class _PaginaDoLocalState extends State<PaginaDoLocal> {
     await launchUrl(Uri(scheme: 'tel', path: telefoneE164));
   }
 
+  /// Sai para o WhatsApp ou para o Instagram pela porta [SaidaDoApp], a mesma
+  /// da Loja e do encontro: o aplicativo do aparelho abre, e quando nao abre a
+  /// pessoa le por que.
+  Future<void> _abrirLink(Uri link, String falha) async {
+    final abriu = await SaidaDoApp.atual.abrirLink(link);
+    if (!abriu && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(falha)),
+      );
+    }
+  }
+
   Future<void> _abrirNoMapa(String endereco) async {
     final abriu =
         await SaidaDoApp.atual.abrirEnderecoNoAppDeMapas(endereco: endereco);
@@ -580,7 +633,7 @@ class _PaginaDoLocalState extends State<PaginaDoLocal> {
 
   Future<void> _denunciar(AvaliacaoDoLocal avaliacao) async {
     final escopo = Escopo.of(context);
-    final enviou = await showModalBottomSheet<bool>(
+    final enviou = await abrirFolha<bool>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -713,6 +766,8 @@ class _PaginaDoLocalState extends State<PaginaDoLocal> {
         child: _Cabecalho(
           detalhe: detalhe,
           aoLigar: _ligar,
+          aoAbrirOWhatsapp: (link) =>
+              _abrirLink(link, PaginaDoLocal.falhaDoWhatsapp),
           aoAbrirNoMapa: _abrirNoMapa,
         ),
       ),
@@ -732,11 +787,37 @@ class _PaginaDoLocalState extends State<PaginaDoLocal> {
           child: _Atividades(atividades: detalhe.atividades),
         ),
       ],
+      if (detalhe.servicos.isNotEmpty) ...<Widget>[
+        const _Divisor(),
+        _Secao(
+          icone: Icons.local_shipping_outlined,
+          titulo: PaginaDoLocal.tituloDosServicos,
+          child: _Etiquetas(
+            textos: <String>[for (final s in detalhe.servicos) s.rotulo],
+          ),
+        ),
+      ],
+      if (detalhe.especies.isNotEmpty) ...<Widget>[
+        const _Divisor(),
+        _Secao(
+          icone: Icons.pets_outlined,
+          titulo: PaginaDoLocal.tituloDoQueAtende,
+          child: _Etiquetas(
+            textos: <String>[
+              for (final e in detalhe.especies) PaginaDoLocal.rotuloDaEspecie(e),
+            ],
+          ),
+        ),
+      ],
       const _Divisor(),
       _Secao(
         icone: Icons.notes_outlined,
         titulo: PaginaDoLocal.tituloDasInformacoes,
-        child: _Informacoes(detalhe: detalhe),
+        child: _Informacoes(
+          detalhe: detalhe,
+          aoAbrirOInstagram: (link) =>
+              _abrirLink(link, PaginaDoLocal.falhaDoInstagram),
+        ),
       ),
       const _Divisor(),
       _Secao(
@@ -949,11 +1030,15 @@ class _Cabecalho extends StatelessWidget {
   const _Cabecalho({
     required this.detalhe,
     required this.aoLigar,
+    required this.aoAbrirOWhatsapp,
     required this.aoAbrirNoMapa,
   });
 
   final DetalheDoLocal detalhe;
   final Future<void> Function(String telefoneE164) aoLigar;
+
+  /// Recebe o link `wa.me` ja montado por [DetalheDoLocal.linkDoWhatsapp].
+  final Future<void> Function(Uri link) aoAbrirOWhatsapp;
 
   /// Recebe o TEXTO da busca, ja montado, e repassa a
   /// `SaidaDoApp.abrirEnderecoNoAppDeMapas` -- a mesma porta do encontro.
@@ -974,6 +1059,7 @@ class _Cabecalho extends StatelessWidget {
         CartaoDoDiretorio.distanciaEmTexto(detalhe.distanciaEmMetros);
     final verificacao = detalhe.verificacao.oQueFoiVerificado;
     final telefone = detalhe.telefoneE164;
+    final whatsapp = detalhe.linkDoWhatsapp;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1051,7 +1137,31 @@ class _Cabecalho extends StatelessWidget {
           const SizedBox(height: BichuEspaco.e4),
           _Selo(texto: verificacao),
         ],
-        if (telefone != null) ...<Widget>[
+        // COM WHATSAPP, a conversa e a acao principal e `Ligar` desce para
+        // secundaria: o mesmo numero atende os dois, e o painel marcou que o
+        // local prefere ser procurado por mensagem. SEM WHATSAPP, o que sempre
+        // foi: `Ligar` e a acao principal.
+        if (telefone != null && whatsapp != null) ...<Widget>[
+          const SizedBox(height: BichuEspaco.e5),
+          SizedBox(
+            width: double.infinity,
+            child: BotaoPrimario(
+              rotulo: PaginaDoLocal.rotuloDoWhatsapp,
+              nomeAcessivel: PaginaDoLocal.whatsappCom(detalhe.nome),
+              icone: Icons.chat_outlined,
+              aoTocar: () => aoAbrirOWhatsapp(whatsapp),
+            ),
+          ),
+          const SizedBox(height: BichuEspaco.e3),
+          SizedBox(
+            width: double.infinity,
+            child: BotaoSecundario(
+              rotulo: PaginaDoLocal.rotuloDeLigar,
+              nomeAcessivel: PaginaDoLocal.ligarPara(detalhe.nome),
+              aoTocar: () => aoLigar(telefone),
+            ),
+          ),
+        ] else if (telefone != null) ...<Widget>[
           const SizedBox(height: BichuEspaco.e5),
           SizedBox(
             width: double.infinity,
@@ -1068,11 +1178,12 @@ class _Cabecalho extends StatelessWidget {
   }
 }
 
-/// `Informações`: o `about` e o lugar.
+/// `Informações`: o `about`, o horario de funcionamento e o Instagram.
 class _Informacoes extends StatelessWidget {
-  const _Informacoes({required this.detalhe});
+  const _Informacoes({required this.detalhe, required this.aoAbrirOInstagram});
 
   final DetalheDoLocal detalhe;
+  final Future<void> Function(Uri link) aoAbrirOInstagram;
 
   static const String semSobre =
       'Este local ainda não escreveu uma apresentação.';
@@ -1080,6 +1191,9 @@ class _Informacoes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sobre = detalhe.sobre;
+    final horario = detalhe.horarioDeFuncionamento;
+    final instagram = detalhe.instagramUrl;
+    final linkDoInstagram = instagram == null ? null : Uri.tryParse(instagram);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1088,6 +1202,27 @@ class _Informacoes extends StatelessWidget {
           _Corpo(texto: sobre)
         else
           const _Corpo(texto: semSobre),
+        if (horario != null) ...<Widget>[
+          const SizedBox(height: BichuEspaco.e4),
+          Semantics(
+            label: '${PaginaDoLocal.rotuloDoHorario}: $horario',
+            excludeSemantics: true,
+            child: _LinhaComIcone(
+              icone: Icons.access_time,
+              texto: horario,
+            ),
+          ),
+        ],
+        if (linkDoInstagram != null) ...<Widget>[
+          SizedBox(height: horario == null ? BichuEspaco.e3 : BichuEspaco.e1),
+          _LinhaComIcone(
+            icone: Icons.photo_camera_outlined,
+            texto: PaginaDoLocal.rotuloDoInstagram,
+            aoTocar: () => aoAbrirOInstagram(linkDoInstagram),
+            rotuloAcessivel: PaginaDoLocal.instagramDe(detalhe.nome),
+            realce: true,
+          ),
+        ],
       ],
     );
   }
@@ -1847,6 +1982,25 @@ class _Divisor extends StatelessWidget {
   }
 }
 
+/// Um bloco de etiquetas neutras, na ordem do servidor: os servicos que o local
+/// tambem oferece e as especies que ele atende (cliente, 16/12/2026). O mesmo
+/// [_Selo] das atividades, porque as tres secoes respondem a mesma pergunta:
+/// "o que este lugar faz".
+class _Etiquetas extends StatelessWidget {
+  const _Etiquetas({required this.textos});
+
+  final List<String> textos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: BichuEspaco.e2,
+      runSpacing: BichuEspaco.e2,
+      children: <Widget>[for (final texto in textos) _Selo(texto: texto)],
+    );
+  }
+}
+
 /// O bloco `Atividades`: uma tag por atividade escolhida (cliente, 28/10/2026).
 class _Atividades extends StatelessWidget {
   const _Atividades({required this.atividades});
@@ -1976,6 +2130,7 @@ class _LinhaComIcone extends StatelessWidget {
     required this.texto,
     this.aoTocar,
     this.rotuloAcessivel,
+    this.realce = false,
   }) : assert(
           aoTocar == null || rotuloAcessivel != null,
           'Linha tocavel sem nome acessivel: o leitor de tela anunciaria o '
@@ -1991,6 +2146,10 @@ class _LinhaComIcone extends StatelessWidget {
   /// O que o leitor de tela anuncia no lugar do texto visivel.
   final String? rotuloAcessivel;
 
+  /// Texto em `primary` e sublinhado: a linha e um LINK que sai do app, e
+  /// precisa parecer tocavel sem depender so da cor.
+  final bool realce;
+
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
@@ -2000,13 +2159,23 @@ class _LinhaComIcone extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         ExcludeSemantics(
-          child: Icon(icone, size: BichuEspaco.e5, color: cores.textSecondary),
+          child: Icon(
+            icone,
+            size: BichuEspaco.e5,
+            color: realce ? cores.primary : cores.textSecondary,
+          ),
         ),
         const SizedBox(width: BichuEspaco.e2),
         Expanded(
           child: Text(
             texto,
-            style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
+            style: realce
+                ? textos.bodyMedium?.copyWith(
+                    color: cores.primary,
+                    decoration: TextDecoration.underline,
+                    decorationColor: cores.primary,
+                  )
+                : textos.bodyMedium?.copyWith(color: cores.textSecondary),
           ),
         ),
       ],

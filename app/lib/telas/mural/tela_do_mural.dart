@@ -20,6 +20,7 @@ import '../../widgets/imagem_da_rede.dart';
 import '../../widgets/marca_da_pessoa.dart';
 import '../../widgets/selo_de_validado.dart';
 import '../../widgets/veu_do_autor_sobre_midia.dart';
+import '../../widgets/visualizador_de_imagem.dart';
 import 'comentarios_da_publicacao.dart';
 import 'porta_do_perfil_do_autor.dart';
 import '../casca_com_abas.dart';
@@ -97,6 +98,20 @@ class CorpoDoMural extends StatefulWidget {
   /// escreveu uma descricao**.
   static const String fotoSemDescricao = 'Foto da publicação';
 
+  /// O que o cartao de QUEM PUBLICOU diz enquanto a foto ainda e preparada.
+  /// O que o toque na foto faz, para o leitor de tela.
+  static const String dicaDeAmpliarAFoto = 'Ampliar';
+
+  static const String fotoEmPreparo = 'A foto está sendo preparada.';
+
+  /// O que o cartao de quem publicou diz quando a foto foi RECUSADA.
+  static String fotoRecusada(String? motivo) {
+    final limpo = motivo?.trim();
+    return limpo == null || limpo.isEmpty
+        ? 'A foto não foi aceita.'
+        : 'A foto não foi aceita. $limpo';
+  }
+
   /// O INTERVALO MINIMO entre duas recargas pedidas pelo TOQUE NA BARRA.
   static const Duration intervaloMinimoEntreRecargas = Duration(seconds: 30);
 
@@ -120,7 +135,18 @@ class _CorpoDoMuralState extends State<CorpoDoMural>
   bool _faltaConta = false;
 
   static const Duration _intervaloDaReleitura = Duration(seconds: 2);
-  static const int _releiturasMaximas = 5;
+
+  /// 30 releituras de 2 s: um minuto. Eram 5 (10 s) ate 18/12/2026, e a foto
+  /// que ficava pronta depois disso nunca subia ao cartao sem a pessoa
+  /// arrastar a lista (Trello, *"a publicacao aparece mas sem a foto"*). A
+  /// releitura so corre enquanto a PROPRIA publicacao esta `processing`.
+  static const int _releiturasMaximas = 30;
+
+  /// A foto de cada publicacao PROPRIA, por `ref`, como `GET /me/publications`
+  /// a descreve. A linha do tempo so traz foto `ready`; e daqui que o cartao
+  /// de quem publicou sabe que ha uma foto em preparo ou recusada.
+  Map<String, ImagemDaMinhaPublicacao> _fotosDasMinhas =
+      const <String, ImagemDaMinhaPublicacao>{};
 
   Timer? _releitura;
   int _releiturasRestantes = _releiturasMaximas;
@@ -231,6 +257,10 @@ class _CorpoDoMuralState extends State<CorpoDoMural>
       if (!mounted) return;
       setState(() {
         _linha = linha.itens;
+        _fotosDasMinhas = <String, ImagemDaMinhaPublicacao>{
+          for (final minha in minhas.itens)
+            if (minha.imagem != null) minha.ref: minha.imagem!,
+        };
         _carregando = false;
         _faltaConta = false;
       });
@@ -334,6 +364,8 @@ class _CorpoDoMuralState extends State<CorpoDoMural>
         for (final publicacao in linha) ...<Widget>[
           _CartaoDaPublicacao(
             publicacao: publicacao,
+            fotoDaMinha:
+                publicacao.minha ? _fotosDasMinhas[publicacao.ref] : null,
             interacao: widget.interacao,
             aoDenunciar: widget.aoDenunciar,
             aoApagar: widget.aoApagar == null
@@ -357,9 +389,15 @@ class _CartaoDaPublicacao extends StatelessWidget {
     required this.interacao,
     required this.aoDenunciar,
     required this.aoApagar,
+    this.fotoDaMinha,
   });
 
   final PublicacaoDaLinha publicacao;
+
+  /// A foto da publicacao PROPRIA como o dono a ve (`MyPublication.image`),
+  /// ou nulo. So pesa quando a linha do tempo nao trouxe foto: e o estado de
+  /// preparo ou de recusa que ela nao mostra.
+  final ImagemDaMinhaPublicacao? fotoDaMinha;
   final InteracaoDoMural interacao;
   final void Function(PublicacaoDaLinha)? aoDenunciar;
   final Future<void> Function()? aoApagar;
@@ -394,12 +432,27 @@ class _CartaoDaPublicacao extends StatelessWidget {
       children: <Widget>[
         Stack(
           children: <Widget>[
-            ImagemDaRede(
-              url: urlDaImagem,
-              descricao: (imagem?.textoAlternativo?.trim().isNotEmpty ?? false)
-                  ? imagem!.textoAlternativo!.trim()
-                  : CorpoDoMural.fotoSemDescricao,
-              proporcao: 1,
+            // TOCAR NA FOTO A ABRE (Trello, 18/12/2026: *"mesmo se clica em
+            // cima, ela nao abre pra mostrar a foto"*), no mesmo visualizador
+            // do evento, da vitrine e do perfil.
+            Semantics(
+              button: true,
+              hint: CorpoDoMural.dicaDeAmpliarAFoto,
+              child: GestureDetector(
+                onTap: () => VisualizadorDeImagem.abrir(
+                  context,
+                  url: urlDaImagem,
+                  textoAlternativo: imagem?.textoAlternativo,
+                ),
+                child: ImagemDaRede(
+                  url: urlDaImagem,
+                  descricao:
+                      (imagem?.textoAlternativo?.trim().isNotEmpty ?? false)
+                          ? imagem!.textoAlternativo!.trim()
+                          : CorpoDoMural.fotoSemDescricao,
+                  proporcao: 1,
+                ),
+              ),
             ),
             Positioned(
               top: 0,
@@ -446,6 +499,10 @@ class _CartaoDaPublicacao extends StatelessWidget {
           _linhaDoAutor(context, sobreOVeu: false),
           const SizedBox(height: BichuEspaco.e2),
           Text(publicacao.texto, style: textos.bodyLarge),
+          if (_avisoDaFoto case final aviso?) ...<Widget>[
+            const SizedBox(height: BichuEspaco.e3),
+            aviso,
+          ],
           const SizedBox(height: BichuEspaco.e2),
           _AcoesDaPublicacao(publicacao: publicacao, interacao: interacao),
         ],
@@ -491,6 +548,25 @@ class _CartaoDaPublicacao extends StatelessWidget {
     );
   }
 
+  /// O AVISO DA FOTO que a linha do tempo nao traz, so no cartao de quem
+  /// publicou: em preparo, ou recusada com o motivo que o servidor gravou.
+  /// Antes de 18/12/2026 os dois estados apareciam como publicacao sem foto.
+  Widget? get _avisoDaFoto {
+    final foto = fotoDaMinha;
+    if (foto == null) return null;
+    return switch (foto.estado) {
+      EstadoDaFotoDaPublicacao.processando => const _AvisoDaFoto(
+          icone: Icons.image_outlined,
+          texto: CorpoDoMural.fotoEmPreparo,
+        ),
+      EstadoDaFotoDaPublicacao.recusada => _AvisoDaFoto(
+          icone: Icons.error_outline,
+          texto: CorpoDoMural.fotoRecusada(foto.motivoDaRecusa),
+        ),
+      EstadoDaFotoDaPublicacao.pronta => null,
+    };
+  }
+
   bool get _temMenu =>
       (publicacao.minha && aoApagar != null) ||
       (!publicacao.minha && aoDenunciar != null);
@@ -515,6 +591,41 @@ class _CartaoDaPublicacao extends StatelessWidget {
         }
         aoDenunciar?.call(publicacao);
       },
+    );
+  }
+}
+
+/// A faixa discreta no lugar da foto que ainda nao esta na linha do tempo.
+class _AvisoDaFoto extends StatelessWidget {
+  const _AvisoDaFoto({required this.icone, required this.texto});
+
+  final IconData icone;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(BichuEspaco.e3),
+      decoration: BoxDecoration(
+        color: cores.surfaceSunken,
+        borderRadius: BorderRadius.circular(BichuRaio.md),
+      ),
+      child: Row(
+        children: <Widget>[
+          // Icone parado, e nao um indicador girando: a releitura ja e o
+          // movimento, e um giro sem fim no cartao nunca assenta.
+          Icon(icone, size: BichuEspaco.e5, color: cores.textSecondary),
+          const SizedBox(width: BichuEspaco.e3),
+          Expanded(
+            child: Text(
+              texto,
+              style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

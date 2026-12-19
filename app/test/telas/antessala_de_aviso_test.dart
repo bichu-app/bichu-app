@@ -26,6 +26,7 @@ import 'package:bichu/dispositivo/avisos.dart';
 import 'package:bichu/roteamento/rotas.dart';
 import 'package:bichu/telas/avisos/antessala_de_aviso.dart';
 import 'package:bichu/telas/pet/resultado_do_cadastro.dart';
+import 'package:bichu/telas/pet/textos_do_cadastro.dart';
 import 'package:bichu/widgets/botao_primario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,8 +257,13 @@ void main() {
         reason: 'REPROVA: o registro falhou em silencio. O app ficaria '
             'prometendo um aviso que nao vai chegar.',
       );
-      // E o codigo da tag continua na tela: a faixa nao substitui nada.
-      expect(find.text('BCH-7K2M-91QD'), findsOneWidget);
+      // E o fim do cadastro continua na tela: a faixa nao substitui nada.
+      // Era o codigo da tag; desde 18/12/2026 a tela nao mostra codigo (a
+      // plaquinha e NFC), e o que fica e o texto do fim do cadastro.
+      expect(
+        find.text(TextosDoCadastro.corpoPetCadastrado, skipOffstage: false),
+        findsOneWidget,
+      );
     });
   });
 

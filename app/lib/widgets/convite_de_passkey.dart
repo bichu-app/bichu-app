@@ -6,6 +6,7 @@ import '../escopo.dart';
 import '../sessao/fiacao_do_passkey.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
+import 'folha_por_cima.dart';
 
 /// O convite para cadastrar a passkey, logo depois do cadastro da conta.
 class ConviteDePasskey extends StatefulWidget {
@@ -128,7 +129,7 @@ Future<void> mostrarConviteDePasskey(
   bool permitirRecusaFormal = false,
 }) async {
   final cores = BichuColors.of(context).cores;
-  await showModalBottomSheet<DesfechoDoCadastroDePasskey>(
+  await abrirFolha<DesfechoDoCadastroDePasskey>(
     context: context,
     backgroundColor: cores.surface,
     barrierColor: cores.scrim,

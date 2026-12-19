@@ -13,6 +13,9 @@
 // src/pages precisa aparecer na tabela de `tests/rotas-do-site.mjs`, ou o
 // orcamento sai 1 dizendo qual.
 //
+// Excecao (ADR-0028, emenda 2): /privacidade e /termos tem teto proprio de
+// HTML + CSS, TETO_JURIDICO abaixo. O JavaScript delas continua no teto geral.
+//
 // Pre-requisito: `npm run build`.
 
 import { spawn } from 'node:child_process';
@@ -25,6 +28,15 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const WEB = resolve(AQUI, '..');
 // ORCAMENTO_TETO so existe para a isca da esteira (um teto de 1 KB PRECISA reprovar).
 const TETO = Number(process.env.ORCAMENTO_TETO ?? 30 * 1024);
+// Paginas juridicas: o texto aprovado da politica de privacidade sozinho, sem
+// nenhuma marcacao, ja passa de 16 KB em gzip, e o CSS do site, que toda rota
+// carrega, mais 12 KB. Juntos ficam acima de 29 KB antes do cabecalho, do rodape
+// e de uma unica tag: nenhum enxugamento de HTML cabe em 30 KB com folga, e o
+// texto juridico nao se corta para caber. Teto proprio de 40 KB para HTML + CSS,
+// so nestas paginas; o teto geral nao muda. A isca (ORCAMENTO_TETO) vale aqui
+// tambem, para que nenhuma rota escape dela.
+const TETO_JURIDICO = process.env.ORCAMENTO_TETO === undefined ? 40 * 1024 : TETO;
+const PAGINAS_JURIDICAS = new Set(['privacidade.astro', 'termos.astro']);
 const PORTA_MOCK = 4499;
 const PORTA_SITE = 4498;
 const BASE = `http://127.0.0.1:${PORTA_SITE}`;
@@ -103,9 +115,10 @@ try {
       const vistos = new Set();
       for (const m of texto.matchAll(/<script[^>]+src="([^"]+)"/g)) js += await jsComImports(m[1], vistos);
       const htmlCss = gzipSync(html, { level: 9 }).length + css;
-      const passou = htmlCss <= TETO && js <= TETO;
+      const tetoHtmlCss = PAGINAS_JURIDICAS.has(pagina) ? TETO_JURIDICO : TETO;
+      const passou = htmlCss <= tetoHtmlCss && js <= TETO;
       if (!passou) falhas += 1;
-      linhas.push({ pagina, rota: `${metodo === 'POST' ? 'POST ' : ''}${url}`, status: r.status, htmlCss, js, passou });
+      linhas.push({ pagina, rota: `${metodo === 'POST' ? 'POST ' : ''}${url}`, status: r.status, htmlCss, tetoHtmlCss, js, passou });
     }
   }
 } finally {
@@ -114,11 +127,11 @@ try {
 }
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
-console.log('| rota | status | HTML + CSS (gzip) | JS inicial (gzip) | |');
-console.log('|---|---|---|---|---|');
-for (const l of linhas) console.log(`| ${l.rota} | ${l.status} | ${kb(l.htmlCss)} | ${kb(l.js)} | ${l.passou ? 'ok' : 'ESTOUROU'} |`);
+console.log('| rota | status | HTML + CSS (gzip) | teto HTML + CSS | JS inicial (gzip) | |');
+console.log('|---|---|---|---|---|---|');
+for (const l of linhas) console.log(`| ${l.rota} | ${l.status} | ${kb(l.htmlCss)} | ${kb(l.tetoHtmlCss)} | ${kb(l.js)} | ${l.passou ? 'ok' : 'ESTOUROU'} |`);
 if (falhas) {
-  console.error(`\nERRO: ${falhas} rota(s) acima do teto de ${kb(TETO)} (ADR-0028, item 10.4).`);
+  console.error(`\nERRO: ${falhas} rota(s) acima do teto (ADR-0028, item 10.4 e emenda 2): ${kb(TETO)}, e ${kb(TETO_JURIDICO)} de HTML + CSS nas paginas juridicas.`);
   process.exit(1);
 }
-console.log(`\n${linhas.length} medicoes em ${Object.keys(MEDICOES).length} paginas, todas dentro de ${kb(TETO)} (HTML + CSS) e ${kb(TETO)} (JS).`);
+console.log(`\n${linhas.length} medicoes em ${Object.keys(MEDICOES).length} paginas, todas dentro de ${kb(TETO)} (HTML + CSS; ${kb(TETO_JURIDICO)} nas juridicas) e ${kb(TETO)} (JS).`);

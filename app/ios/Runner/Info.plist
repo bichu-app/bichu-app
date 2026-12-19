@@ -54,6 +54,12 @@
 		     portao de loja que cobra a palavra aqui exatamente para que quem
 		     mexer na camera nao escreva uma segunda justificativa. -->
 		<string>O Bichu usa a câmera para você fotografar o seu pet no cadastro e para ler o QR de convite de outro tutor quando vocês querem se conectar.</string>
+		<key>NSFaceIDUsageDescription</key>
+		<!-- Exigencia da Apple por causa da chave de acesso: o plugin
+		     `passkeys_darwin` referencia o `LAContext` para saber se o aparelho
+		     tem biometria, e sem esta string o envio volta com o aviso
+		     ITMS-90683 (build 2011, 18/12/2026). -->
+		<string>O Bichu usa o Face ID para confirmar que é você ao entrar com a chave de acesso.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<!-- BICHUS-23, criterio 2: o escopo e `Ao usar o app`, NUNCA `Sempre`.
 		     E ESTA CHAVE, sozinha, que garante isso, e nao o codigo Dart. O

@@ -609,7 +609,12 @@ class _TelaSolicitarPlaquinhaState extends State<TelaSolicitarPlaquinha> {
                         linhas: 3,
                         limite: _TextosDaPlaquinha.limiteDaObservacao,
                         habilitado: !_enviando,
-                        exemplo: _TextosDaPlaquinha.exemploDaObservacao,
+                        // SEM EXEMPLO DESDE 18/12/2026. O exemplo era `nome
+                        // gravado`, e a plaquinha nao leva nome gravado
+                        // (Trello: *"tem a opcao de colocar o nome gravado do
+                        // pet, precisa retirar"*). Antes dele saiu a cor, pelo
+                        // mesmo motivo: o exemplo convidava a pedir o que nao
+                        // existe.
                       ),
                     ],
                     if (_faixa != null) ...<Widget>[
@@ -680,11 +685,6 @@ abstract final class _TextosDaPlaquinha {
   static const String telefone = 'Telefone de quem recebe';
   static const String exemploDoTelefone = '(11) 98765-4321';
   static const String observacao = 'Observação';
-  /// **A COR SAIU DAQUI** (cliente, 18/10): a plaquinha tera **cor unica**,
-  /// entao oferecer a cor como exemplo de observacao convidava a pessoa a pedir
-  /// uma coisa que nao existe -- e quem atendesse o pedido teria de recusar
-  /// depois.
-  static const String exemploDaObservacao = 'nome gravado';
 
   /// O mesmo 500 do contrato (`CollarTagRequestInput.notes`).
   static const int limiteDaObservacao = 500;

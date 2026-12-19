@@ -13,6 +13,7 @@ import '../theme/bichu_colors.dart';
 import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'botao_primario.dart';
+import 'folha_por_cima.dart';
 
 /// O ESTADO DE DESLOGADO DAS SECOES QUE EXIGEM CONTA, num ponto so.
 class ConviteParaEntrar extends StatelessWidget {
@@ -278,7 +279,7 @@ Future<void> mostrarConviteParaEntrar(
   required SecaoComConta secao,
   String? rotaDeVolta,
 }) {
-  return showModalBottomSheet<void>(
+  return abrirFolha<void>(
     context: context,
     showDragHandle: true,
     useSafeArea: true,

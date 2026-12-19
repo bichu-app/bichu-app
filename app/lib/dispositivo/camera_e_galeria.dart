@@ -112,6 +112,12 @@ abstract class CameraEGaleria {
 
   Future<FotoLocal?> escolherDaGaleria();
 
+  /// A galeria em MODO MULTIPLO: a pessoa marca ate [limite] fotos de uma vez
+  /// e todas voltam, na ordem em que o seletor as devolveu. Lista vazia quando
+  /// a pessoa cancela (18/12/2026: *"ele nao consegue subir mais de uma
+  /// foto"*, no evento criado pelo app).
+  Future<List<FotoLocal>> escolherVariasDaGaleria({required int limite});
+
   /// Os bytes do arquivo que [tirarFoto] ou [escolherDaGaleria] produziram.
   Future<Uint8List> bytesDaFoto(FotoLocal foto);
 
@@ -139,6 +145,10 @@ class CameraNaoEmbarcada implements CameraEGaleria {
 
   @override
   Future<FotoLocal?> escolherDaGaleria() async => null;
+
+  @override
+  Future<List<FotoLocal>> escolherVariasDaGaleria({required int limite}) async =>
+      const <FotoLocal>[];
 
   /// **Estoura, e e o certo.** Esta implementacao nunca devolve [FotoLocal],
   /// entao chegar aqui com uma significa que ela veio de outro lugar -- e
@@ -298,6 +308,36 @@ class CameraDoAparelho implements CameraEGaleria {
 
   @override
   Future<FotoLocal?> escolherDaGaleria() => _escolher(ImageSource.gallery);
+
+  @override
+  Future<List<FotoLocal>> escolherVariasDaGaleria({required int limite}) async {
+    if (!_plataformaTemCamera || limite < 1) return const <FotoLocal>[];
+    return _semExplodir<List<FotoLocal>>(
+      () async {
+        // `limit: 1` o proprio pacote desvia para `pickImage`; de 2 em diante
+        // o seletor do sistema abre em modo de varias fotos.
+        final arquivos = await _seletor.pickMultiImage(
+          limit: limite,
+          maxWidth: ladoMaiorDaFoto.toDouble(),
+          maxHeight: ladoMaiorDaFoto.toDouble(),
+          imageQuality: qualidadeDaFoto,
+          requestFullMetadata: false,
+        );
+        final fotos = <FotoLocal>[];
+        for (final arquivo in arquivos.take(limite)) {
+          final foto = fotoLocalDoArquivo(
+            caminho: arquivo.path,
+            tamanhoEmBytes: await File(arquivo.path).length(),
+            tipoDeConteudo: arquivo.mimeType,
+          );
+          if (foto != null) fotos.add(foto);
+        }
+        return fotos;
+      },
+      quando: 'escolher varias fotos da galeria',
+      padrao: const <FotoLocal>[],
+    );
+  }
 
   /// **Sem `_semExplodir` aqui, de proposito.** As outras operacoes degradam
   /// para "ausencia de recurso" porque a tela tem caminho alternativo; um
