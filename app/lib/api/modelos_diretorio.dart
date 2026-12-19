@@ -1,5 +1,6 @@
 import '../formato/cep.dart';
 import 'falhas.dart';
+import 'modelos_pet.dart' show Especie;
 
 /// `#/components/schemas/ProfessionalKind` do contrato.
 enum AtividadeDoDiretorio {
@@ -783,6 +784,11 @@ class DetalheDoLocal {
     this.logoUrl,
     this.fotoUrl,
     this.endereco = EnderecoComercialDaEntrada.vazio,
+    this.telefoneEhWhatsapp = false,
+    this.horarioDeFuncionamento,
+    this.instagramUrl,
+    this.especies = const <Especie>[],
+    this.servicos = const <ServicoDoLocal>[],
   });
 
   final String slug;
@@ -831,6 +837,36 @@ class DetalheDoLocal {
   /// complemento.
   final EnderecoComercialDaEntrada endereco;
 
+  /// `phone_is_whatsapp` (cliente, 16/12/2026): o [telefoneE164] TAMBEM recebe
+  /// mensagem no WhatsApp. **Nunca verdadeiro sem telefone**, e ausente e
+  /// falso: o contrato diz que quem nao conhece o campo nao desenha acao.
+  final bool telefoneEhWhatsapp;
+
+  /// `opening_hours`: o horario em UMA linha de texto livre, ou nulo. A tela
+  /// mostra a frase e nao calcula "aberto agora".
+  final String? horarioDeFuncionamento;
+
+  /// `instagram_url`: a URL inteira do perfil, so `https`, ou nulo.
+  final String? instagramUrl;
+
+  /// `species`: as especies atendidas, como ETIQUETA. Vazia e "ninguem
+  /// etiquetou", e a tela nao escreve nada.
+  final List<Especie> especies;
+
+  /// `services`: o eixo dos servicos que a entrada TAMBEM oferece (`Leva e
+  /// traz` e o primeiro), com o rotulo do servidor.
+  final List<ServicoDoLocal> servicos;
+
+  /// O endereco que abre a conversa no WhatsApp, ou nulo quando o telefone nao
+  /// e WhatsApp.
+  ///
+  /// `https://wa.me/<numero>`, com o numero em E.164 **sem o `+`**, que e o
+  /// formato que o WhatsApp documenta para o link de conversa.
+  Uri? get linkDoWhatsapp => linkDoWhatsappDe(
+        telefoneE164: telefoneE164,
+        ehWhatsapp: telefoneEhWhatsapp,
+      );
+
   /// A linha de lugar: bairro, cidade e UF, sem separador orfao.
   String? get linhaDeLugar =>
       linhaDeLugarDe(bairro: bairro, cidade: cidade, estado: estado);
@@ -878,9 +914,83 @@ class DetalheDoLocal {
       logoUrl: urlDeImagem(json['logo_url']),
       fotoUrl: urlDeImagem(json['photo_url']),
       endereco: EnderecoComercialDaEntrada.doJson(json),
+      telefoneEhWhatsapp:
+          json['phone_is_whatsapp'] == true && json['phone_e164'] is String,
+      horarioDeFuncionamento: _textoLimpo(json['opening_hours']),
+      instagramUrl: _urlHttps(json['instagram_url']),
+      especies: _especiesDoJson(json['species']),
+      servicos: ServicoDoLocal.listaDoJson(json['services']),
     );
   }
 
+  static String? _textoLimpo(Object? bruto) {
+    if (bruto is! String) return null;
+    final limpo = bruto.trim();
+    return limpo.isEmpty ? null : limpo;
+  }
+
+  /// So `https` com host: o contrato garante isso na escrita, e a tela nao abre
+  /// outra coisa mesmo que um dia chegue.
+  static String? _urlHttps(Object? bruto) {
+    final limpo = _textoLimpo(bruto);
+    if (limpo == null) return null;
+    final uri = Uri.tryParse(limpo);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+    return limpo;
+  }
+
+  /// As especies na ordem do servidor, sem repetir e sem valor desconhecido.
+  static List<Especie> _especiesDoJson(Object? bruto) {
+    if (bruto is! List) return const <Especie>[];
+    final lidas = <Especie>[];
+    for (final item in bruto) {
+      final especie = Especie.de(item is String ? item : null);
+      if (especie != null && !lidas.contains(especie)) lidas.add(especie);
+    }
+    return List<Especie>.unmodifiable(lidas);
+  }
+}
+
+/// O link de conversa do WhatsApp para um telefone comercial, ou nulo.
+///
+/// Nulo quando nao ha telefone, quando ele nao e WhatsApp ou quando o numero
+/// nao e E.164 (`+` e 8 a 15 digitos). O `+` sai, porque `wa.me` pede so os
+/// digitos com o codigo do pais.
+Uri? linkDoWhatsappDe({required String? telefoneE164, required bool ehWhatsapp}) {
+  final telefone = telefoneE164;
+  if (!ehWhatsapp || telefone == null) return null;
+  final digitos = telefone.trim();
+  if (!RegExp(r'^\+[0-9]{8,15}$').hasMatch(digitos)) return null;
+  return Uri.https('wa.me', '/${digitos.substring(1)}');
+}
+
+/// `#/components/schemas/DirectoryService`: um servico que a entrada tambem
+/// oferece, **com o rotulo que o servidor mandou**.
+///
+/// O app nao conhece a lista de codigos de proposito: servico novo aparece na
+/// pagina do local sem versao nova do aplicativo.
+class ServicoDoLocal {
+  const ServicoDoLocal({required this.codigo, required this.rotulo});
+
+  final String codigo;
+  final String rotulo;
+
+  /// A lista de `services`, descartando item sem `code` ou sem `label` em vez
+  /// de derrubar a pagina inteira.
+  static List<ServicoDoLocal> listaDoJson(Object? bruto) {
+    if (bruto is! List) return const <ServicoDoLocal>[];
+    final lidos = <ServicoDoLocal>[];
+    for (final item in bruto) {
+      if (item is! Map) continue;
+      final codigo = item['code'];
+      final rotulo = item['label'];
+      if (codigo is! String || rotulo is! String) continue;
+      final texto = rotulo.trim();
+      if (texto.isEmpty || lidos.any((s) => s.codigo == codigo)) continue;
+      lidos.add(ServicoDoLocal(codigo: codigo, rotulo: texto));
+    }
+    return List<ServicoDoLocal>.unmodifiable(lidos);
+  }
 }
 
 /// `#/components/schemas/DirectoryReview` do contrato.

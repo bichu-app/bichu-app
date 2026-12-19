@@ -421,6 +421,7 @@ class RecorteDaLoja {
     this.termo,
     this.categoria,
     this.subcategoria,
+    this.especie,
     this.ordem = OrdemDaLoja.curadoria,
     this.pagina = 1,
     this.limite = 20,
@@ -434,13 +435,20 @@ class RecorteDaLoja {
 
   /// O CODIGO da subcategoria.
   final String? subcategoria;
+
+  /// O CODIGO da especie (`species` de `listStoreItems`): `dog` ou `cat`, ou
+  /// nulo para "qualquer uma" (Trello do cliente, 18/12/2026: *"add campo de
+  /// cachorro ou gato"*). Independe da categoria: trocar uma nao solta a outra.
+  final String? especie;
   final OrdemDaLoja ordem;
   final int pagina;
   final int limite;
 
   /// Quantos GRUPOS de filtro estao ativos.
   int get quantidadeDeFiltros =>
-      (categoria == null ? 0 : 1) + (subcategoria == null ? 0 : 1);
+      (categoria == null ? 0 : 1) +
+      (subcategoria == null ? 0 : 1) +
+      (especie == null ? 0 : 1);
 
   /// A pessoa recortou a lista de alguma forma -- por filtro ou por busca.
   bool get temRecorte =>
@@ -450,6 +458,7 @@ class RecorteDaLoja {
         if (termo != null && termo!.trim().isNotEmpty) 'q': termo!.trim(),
         'category': ?categoria,
         'subcategory': ?subcategoria,
+        'species': ?especie,
         'sort': ordem.codigo,
         'page': '$pagina',
         'limit': '$limite',
@@ -459,11 +468,13 @@ class RecorteDaLoja {
     String? termo,
     String? categoria,
     String? subcategoria,
+    String? especie,
     OrdemDaLoja? ordem,
     int? pagina,
     bool limparTermo = false,
     bool limparCategoria = false,
     bool limparSubcategoria = false,
+    bool limparEspecie = false,
   }) {
     final categoriaNova = limparCategoria ? null : (categoria ?? this.categoria);
     final trocouCategoria = categoriaNova != this.categoria;
@@ -479,6 +490,7 @@ class RecorteDaLoja {
       termo: limparTermo ? null : (termo ?? this.termo),
       categoria: categoriaNova,
       subcategoria: subcategoriaNova,
+      especie: limparEspecie ? null : (especie ?? this.especie),
       ordem: ordem ?? this.ordem,
       pagina: pagina ?? this.pagina,
       limite: limite,

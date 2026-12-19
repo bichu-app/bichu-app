@@ -30,21 +30,28 @@ import '../../widgets/recorte_de_imagem.dart';
 import '../../widgets/seletor_de_lista.dart';
 import '../../widgets/saida_da_tela.dart';
 
-/// **Indicar um profissional, clínica ou laboratório para o `Perto`**
+/// **Indicar um profissional ou estabelecimento para o `Perto`**
 /// (`suggestDirectoryEntry`).
 class TelaSugerirProfissional extends StatefulWidget {
   const TelaSugerirProfissional({super.key});
 
-  /// **Mais curto que o rotulo da porta, de proposito.** `BarraDeConta` tem 64
-  /// dp e uma linha: medido no aparelho, "Indicar quem atende bem" sai truncado
-  /// como "Indicar quem atende be...".
-  static const String titulo = 'Indicar profissional';
+  /// **Profissional OU estabelecimento** (Trello do cliente, 18/12/2026:
+  /// *"aqui nao deveria ser profissional ou estabelecimento?"*). E o mesmo par
+  /// do campo `O que é esse lugar` (`TipoDeEntidade.profissional`).
+  ///
+  /// `BarraDeConta` tem 64 dp: a frase inteira nao cabe numa linha a 360 dp, e
+  /// por isso esta tela pede o titulo em ATE DUAS linhas
+  /// (`BarraDeConta.linhasDoTitulo`), em vez de cortar com reticencias.
+  static const String titulo = 'Indicar profissional ou estabelecimento';
 
   /// **O aviso que separa esta tela da de criar encontro.** Antes dos campos,
   /// porque e a decisao que a pessoa precisa entender ao comecar a escrever.
-  static const String avisoDeRevisao =
-      'A gente confere antes de publicar. O estabelecimento é avisado e decide '
-      'se quer aparecer.';
+  ///
+  /// A segunda frase (*"O estabelecimento é avisado e decide se quer
+  /// aparecer"*) SAIU a pedido do cliente (Trello, 18/12/2026). A primeira
+  /// continua porque continua verdadeira: a indicacao entra como pendente e so
+  /// aparece no `Perto` depois da conferencia (ver [recebido]).
+  static const String avisoDeRevisao = 'A gente confere antes de publicar.';
 
   static const String rotuloDeIndicar = 'Enviar indicação';
 
@@ -593,6 +600,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
           appBar: const BarraDeConta(
             titulo: TelaSugerirProfissional.titulo,
             saida: TipoDeSaida.voltar,
+            linhasDoTitulo: 2,
           ),
           body: SafeArea(
             top: false,
@@ -885,6 +893,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
       appBar: const BarraDeConta(
         titulo: TelaSugerirProfissional.titulo,
         saida: TipoDeSaida.fechar,
+        linhasDoTitulo: 2,
       ),
       body: SafeArea(
         top: false,

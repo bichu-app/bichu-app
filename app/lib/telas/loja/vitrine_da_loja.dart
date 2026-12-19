@@ -106,6 +106,17 @@ class VitrineDaLoja extends StatefulWidget {
       'Alguns links da Loja podem render comissão ao Bichu. Quem paga a '
       'comissão é o parceiro, e ela não muda o que você paga.';
 
+  /// O grupo de ESPECIE do filtro (Trello do cliente, 18/12/2026: *"add campo
+  /// de cachorro ou gato"*). O servidor ja recorta por `species`
+  /// (`listStoreItems`); as duas opcoes sao as que o cliente pediu, com os
+  /// codigos de `Species` do contrato.
+  static const String tituloDaEspecie = 'Espécie';
+
+  static const List<OpcaoDeRecorte> opcoesDeEspecie = <OpcaoDeRecorte>[
+    OpcaoDeRecorte(codigo: 'dog', rotulo: 'Cachorro'),
+    OpcaoDeRecorte(codigo: 'cat', rotulo: 'Gato'),
+  ];
+
   /// A frase do fim da lista (paragrafo 11.20), no plural e no singular.
   static String fimDaLista(int total) => total == 1
       ? 'Você viu o único produto da vitrine.'
@@ -345,8 +356,25 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
 
   ControleDeFiltro _controleDeFiltro() {
     final subcategorias = _taxonomia.subcategoriasDe(_recorte.categoria);
+    // AS SUBCATEGORIAS DE TODAS AS CATEGORIAS, e nao so as da aplicada: e o
+    // que deixa a folha trocar o segundo nivel NA HORA em que a pessoa escolhe
+    // a categoria la dentro (Trello do cliente, 18/12/2026).
+    final porCategoria = <String, List<OpcaoDeRecorte>>{
+      for (final c in _taxonomia.categorias)
+        if (c.subcategorias.isNotEmpty)
+          c.codigo: <OpcaoDeRecorte>[
+            for (final s in c.subcategorias)
+              OpcaoDeRecorte(codigo: s.codigo, rotulo: s.rotulo),
+          ],
+    };
     return ControleDeFiltro(
       grupos: <GrupoDeFiltro>[
+        GrupoDeFiltro(
+          chave: 'species',
+          titulo: VitrineDaLoja.tituloDaEspecie,
+          selecionado: _recorte.especie,
+          opcoes: VitrineDaLoja.opcoesDeEspecie,
+        ),
         if (_taxonomia.categorias.isNotEmpty)
           GrupoDeFiltro(
             chave: 'category',
@@ -357,7 +385,7 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
                 OpcaoDeRecorte(codigo: c.codigo, rotulo: c.rotulo),
             ],
           ),
-        if (subcategorias.isNotEmpty)
+        if (porCategoria.isNotEmpty)
           GrupoDeFiltro(
             chave: 'subcategory',
             titulo: 'Subcategoria',
@@ -367,6 +395,7 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
               for (final s in subcategorias)
                 OpcaoDeRecorte(codigo: s.codigo, rotulo: s.rotulo),
             ],
+            opcoesPorPai: porCategoria,
           ),
       ],
     );
@@ -375,12 +404,15 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
   void _aplicarAFolha(EscolhaDaFolha escolha) {
     final categoria = escolha.filtros['category'];
     final subcategoria = escolha.filtros['subcategory'];
+    final especie = escolha.filtros['species'];
     _trocarRecorte(
       _recorte.com(
         categoria: categoria,
         limparCategoria: categoria == null,
         subcategoria: subcategoria,
         limparSubcategoria: subcategoria == null,
+        especie: especie,
+        limparEspecie: especie == null,
         ordem: OrdemDaLoja.porCodigo(escolha.ordem),
         pagina: 1,
       ),
@@ -450,11 +482,39 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
   }
 }
 
-/// O cartao de um item da vitrine: **foto, titulo e preco, e nada mais**.
+/// O cartao de um item da vitrine: **foto quadrada ao lado do titulo e de uma
+/// descricao curta**, e o botao de saida embaixo.
+///
+/// Trello do cliente, 18/12/2026: *"ajustar o layout de como os produtos
+/// aparecem, com foto quadrada e descricao menor, para ficar melhor na
+/// listagem"*. Antes a foto era uma faixa de 160 dp na largura toda, que
+/// cortava o produto (a imagem do painel e 1:1) e deixava um produto por tela.
+///
+/// **COLUNA UNICA, e nao grade de duas colunas**: o guia (`§12`) fixa a faixa
+/// `compact` (ate 599 dp, todo celular) em coluna unica, e cartao em duas
+/// colunas so a partir de 600 dp. A foto quadrada vai a ESQUERDA, que e o que
+/// encurta o cartao sem cortar o produto.
 class CartaoDaLoja extends StatelessWidget {
   const CartaoDaLoja({required this.item, super.key});
 
   final ItemDaLoja item;
+
+  /// O lado da foto quadrada, em dp. 120 deixa 160 dp de texto a 360 dp de
+  /// tela, e cabe as duas setas do carrossel (48 dp cada) com o contador entre
+  /// elas.
+  static const double ladoDaFoto = 120;
+
+  /// Quantas linhas a descricao curta ocupa no cartao antes das reticencias.
+  static const int linhasDaDescricao = 3;
+
+  /// A descricao em UMA linha corrida: paragrafo vira espaco, porque o cartao
+  /// mostra um trecho e a quebra de linha so gastaria as tres linhas.
+  static String? descricaoCurta(ItemDaLoja item) {
+    final bruto = item.resumo;
+    if (bruto == null) return null;
+    final corrido = bruto.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return corrido.isEmpty ? null : corrido;
+  }
 
   /// O rotulo do botao de saida.
   static const String rotuloDeSaida = 'Compre agora';
@@ -493,6 +553,8 @@ class CartaoDaLoja extends StatelessWidget {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     final destino = item.destinoExterno;
+    final fotos = item.fotosDoCartao;
+    final descricao = CartaoDaLoja.descricaoCurta(item);
 
     return SistemaVisual.de(context).sombraDeCartao(Material(
       color: cores.surface,
@@ -515,15 +577,47 @@ class CartaoDaLoja extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              if (item.fotosDoCartao.isNotEmpty) ...<Widget>[
-                CarrosselDeFotos(
-                  fotos: item.fotosDoCartao,
-                  titulo: item.titulo,
-                  altura: 160,
-                ),
-                const SizedBox(height: BichuEspaco.e3),
-              ],
-              Text(item.titulo, style: textos.titleMedium),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (fotos.isNotEmpty) ...<Widget>[
+                    SizedBox(
+                      width: CartaoDaLoja.ladoDaFoto,
+                      child: CarrosselDeFotos(
+                        fotos: fotos,
+                        titulo: item.titulo,
+                        altura: CartaoDaLoja.ladoDaFoto,
+                        largura: CartaoDaLoja.ladoDaFoto,
+                      ),
+                    ),
+                    const SizedBox(width: BichuEspaco.e3),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          item.titulo,
+                          style: textos.titleSmall,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (descricao != null) ...<Widget>[
+                          const SizedBox(height: BichuEspaco.e1),
+                          Text(
+                            descricao,
+                            style: textos.bodySmall?.copyWith(
+                              color: cores.textSecondary,
+                            ),
+                            maxLines: CartaoDaLoja.linhasDaDescricao,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               if (destino != null) ...<Widget>[
                 const SizedBox(height: BichuEspaco.e3),
                 BotaoDeSaidaDaLoja(item: item, destino: destino),
