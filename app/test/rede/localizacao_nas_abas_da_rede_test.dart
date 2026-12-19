@@ -55,7 +55,7 @@
 // ---------------------------------------------------------------------------
 //
 //  1. Em `lib/telas/rede/agenda_da_rede.dart`, apague a linha
-//     `_criarAResolucaoDaCidade();` de `didChangeDependencies`.
+//     `_ressincronizarACidade();` de `didChangeDependencies`.
 //     -> reprova `a cidade do aparelho RECORTA a agenda: city sai na consulta`
 //        e `a caixa DESAPARECE quando a cidade do aparelho chega`.
 //     -> **NAO reprova** `sem cidade, a agenda ainda traz os eventos mais

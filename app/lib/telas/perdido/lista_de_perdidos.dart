@@ -187,7 +187,7 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
 
   bool _pediuODeposito = false;
 
-  bool _pediuAResolucao = false;
+  bool _ressincronizacaoAgendada = false;
 
   PermissaoDeLocalizacao? _permissao;
 
@@ -223,6 +223,7 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
     }
     if (_visivel) return;
     _visivel = true;
+    _agendarARessincronizacao();
     if (_preservacao.vale(
       itens: _itens.length,
       assinatura: _assinaturaDaListagem,
@@ -230,6 +231,26 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
       return;
     }
     _agendarCarga();
+  }
+
+  // A LOCALIZACAO E DO APP, NAO DESTA ABA (cliente, 19/12/2026): "eu dei
+  // acesso a localizacao na Rede e na pagina de Pets ainda continua pedindo".
+  // A causa: esta lista lia a permissao e a cidade UMA vez na vida do estado
+  // (`_pediuAResolucao`), e a aba fica viva no `IndexedStack` da casca. Quem
+  // abriu `Pets` antes de autorizar na `Rede` (ou nos ajustes, ou no fluxo do
+  // achado) guardava a permissao velha e seguia oferecendo `Usar minha
+  // localizacao`. Agora, toda vez que a aba volta a aparecer, ela rele o
+  // estado da permissao (sem dialogo) e a cidade que a sessao ja resolveu, e
+  // aplica em silencio: nenhum aviso de sucesso, so a linha do recorte.
+  void _agendarARessincronizacao() {
+    if (_ressincronizacaoAgendada) return;
+    _ressincronizacaoAgendada = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ressincronizacaoAgendada = false;
+      if (!mounted || !_visivel) return;
+      if (_aviso == _AvisoDaLocalizacao.procurando) return;
+      unawaited(_resolverACidade());
+    });
   }
 
   void _agendarCarga() {
@@ -242,10 +263,6 @@ class _EstadoDaListaDePerdidos extends State<ListaDePerdidos>
       if (!_pediuODeposito) {
         _pediuODeposito = true;
         unawaited(_lerODeposito());
-      }
-      if (!_pediuAResolucao) {
-        _pediuAResolucao = true;
-        unawaited(_resolverACidade());
       }
     });
   }
