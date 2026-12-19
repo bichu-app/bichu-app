@@ -549,10 +549,22 @@ export function criarRedeAdministrativaRepository(
           AND (e.ends_at IS NULL OR e.ends_at < ${agora}::timestamptz)`);
       }
       const onde = sql.join(condicoes, sql` AND `);
+      // `agenda` e "do mais proximo" (contrato) e "proximos primeiro" (rotulo do
+      // painel): o que ainda nao terminou vem antes, do inicio mais cedo ao mais
+      // tarde, e o encerrado vem depois, do mais recente ao mais antigo. A ordem
+      // anterior, `starts_at ASC` sobre tudo, abria a lista pelo evento mais
+      // ANTIGO da historia: com 70 encerrados em producao (18/12/2026) o evento
+      // que um tutor acabou de criar no app caia na quarta pagina, e o cliente
+      // leu "nao esta aparecendo". "Encerrado" e a mesma regra do filtro `ended`
+      // acima e de `tempoDoEncontro`: comecou e nao tem fim, ou o fim passou.
+      const encerrado = sql<SqlBool>`(e.starts_at <= ${agora}::timestamptz
+        AND (e.ends_at IS NULL OR e.ends_at < ${agora}::timestamptz))`;
       const ordem =
         recorte.sort === 'atualizado'
           ? sql`e.updated_at DESC, e.slug ASC`
-          : sql`e.starts_at ASC, e.slug ASC`;
+          : sql`${encerrado} ASC,
+               CASE WHEN ${encerrado} THEN NULL ELSE e.starts_at END ASC,
+               e.starts_at DESC, e.slug ASC`;
       const contagem = await sql<{ total: string }>`SELECT count(*) AS total FROM network_events e WHERE ${onde}`.execute(db);
       const linhas = await sql<LinhaDoEncontro>`
         SELECT ${COLUNAS} FROM network_events e WHERE ${onde}

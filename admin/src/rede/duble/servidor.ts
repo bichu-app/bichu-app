@@ -199,7 +199,16 @@ export function criarDuble(opcoes: OpcoesDoDuble = {}) {
           if (v) itens = itens.filter((e) => e[campo] === v);
         }
         const sort = q.get('sort') === 'atualizado' ? 'atualizado' : 'agenda';
-        itens.sort((a, b) => (sort === 'agenda' ? a.starts_at.localeCompare(b.starts_at) : b.updated_at.localeCompare(a.updated_at)));
+        // A mesma ordem do servidor (`kysely-rede-administrativa.ts`): em `agenda`,
+        // o que nao terminou vem antes, do mais proximo; o encerrado depois, do
+        // mais recente ao mais antigo.
+        const encerrado = (e: Encontro) => (e.timing === 'ended' ? 1 : 0);
+        itens.sort((a, b) =>
+          sort === 'atualizado'
+            ? b.updated_at.localeCompare(a.updated_at)
+            : encerrado(a) - encerrado(b) ||
+              (encerrado(a) === 1 ? b.starts_at.localeCompare(a.starts_at) : a.starts_at.localeCompare(b.starts_at)),
+        );
         const page = Number(q.get('page') ?? 1);
         const limit = Number(q.get('limit') ?? 50);
         const pagina: PaginaDeEncontros = { items: itens.slice((page - 1) * limit, page * limit), page, limit, total: itens.length, effective_sort: sort };
