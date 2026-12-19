@@ -677,7 +677,7 @@ services:
     # para que mudar o site de lugar seja mover este servico.
     #
     # O que ele NAO tem, e cada ausencia e a regra:
-    #   - sem `env_file`: o site nao le `.env`. As tres variaveis abaixo sao
+    #   - sem `env_file`: o site nao le `.env`. As cinco variaveis abaixo sao
     #     as unicas que ele recebe, e nenhuma e segredo (ADR-0028, item 9);
     #   - sem `depends_on`: ele sobe e serve sozinho. API fora do ar vira 503
     #     na pagina que precisa dela, e a home pre-renderizada continua de pe;
@@ -698,6 +698,18 @@ services:
       API_INTERNAL_URL: http://api:3000
       MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:3001}
       SITE_BASE_URL: ${SITE_BASE_URL:-${PUBLIC_BASE_URL:-http://localhost:3000}}
+      # A chave de SITE do reCAPTCHA (publica por desenho: vai no HTML), para os
+      # dois formularios publicos (ADR-0034 emenda 1). E a MESMA variavel com
+      # que a `api` deste destino avalia o token, lida do mesmo `.env` e na
+      # mesma subida: as duas nao tem como divergir, e a imagem do site segue
+      # promovida por digest sem chave assada. Vazia (desenvolvimento local), o
+      # site nao carrega nada do Google e manda o token de desenvolvimento.
+      CAPTCHA_SITE_KEY: ${CAPTCHA_SITE_KEY:-}
+      # O mesmo interruptor da `api`, pelo mesmo encanamento: ligado, a `api`
+      # so aceita o token de desenvolvimento, e o site passa a manda-lo mesmo
+      # havendo chave (`web/src/dominio/desafio-do-site.ts`). A `api` de
+      # homologacao e a de producao recusam subir com ele.
+      CAPTCHA_DESENVOLVIMENTO_LOCAL: ${CAPTCHA_DESENVOLVIMENTO_LOCAL:-}
       # Heap em 48 MB dentro de um teto de 96 MB: o resto e codigo, buffers e
       # a pilha do Node. Medido pelo ADR-0028 (47 MiB depois de 1000
       # renderizacoes) e aqui em 23/09 (37 MiB depois de 300 no placeholder).
@@ -853,6 +865,18 @@ services:
       # Destino dos 308 de `tag /` e de `www`. O mesmo valor que o `web` usa
       # como URL canonica.
       SITE_BASE_URL: ${SITE_BASE_URL:-${PUBLIC_BASE_URL:-http://localhost:3000}}
+      # A chave de SITE do reCAPTCHA (publica por desenho: vai no HTML), para os
+      # dois formularios publicos (ADR-0034 emenda 1). E a MESMA variavel com
+      # que a `api` deste destino avalia o token, lida do mesmo `.env` e na
+      # mesma subida: as duas nao tem como divergir, e a imagem do site segue
+      # promovida por digest sem chave assada. Vazia (desenvolvimento local), o
+      # site nao carrega nada do Google e manda o token de desenvolvimento.
+      CAPTCHA_SITE_KEY: ${CAPTCHA_SITE_KEY:-}
+      # O mesmo interruptor da `api`, pelo mesmo encanamento: ligado, a `api`
+      # so aceita o token de desenvolvimento, e o site passa a manda-lo mesmo
+      # havendo chave (`web/src/dominio/desafio-do-site.ts`). A `api` de
+      # homologacao e a de producao recusam subir com ele.
+      CAPTCHA_DESENVOLVIMENTO_LOCAL: ${CAPTCHA_DESENVOLVIMENTO_LOCAL:-}
       # O catch-all da origem da aplicacao: `fechado` (404, o padrao, e o
       # unico valor aceitavel em host hospedado) ou `site` (desenvolvimento,
       # onde os quatro papeis dividem `localhost`). Ver o Caddyfile.

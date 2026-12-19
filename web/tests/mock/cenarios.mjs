@@ -66,6 +66,13 @@ export const CASOS = {
   tipoInesperado: 'caso-tipo-inesperado-0000000',
 };
 
+// O desafio anti-robo dos formularios publicos (ADR-0034 emenda 1). O mock faz
+// o que a API faz: `X-Captcha-Token` ausente ou vazio responde `captcha-rejected`,
+// e este token tambem (e o "nota baixa" do provedor, para o teste com script).
+export const DESAFIO = {
+  recusado: 'token-que-o-provedor-reprova-000000',
+};
+
 export const SENHAS = {
   vazada: 'senha-que-vazou-1234',
   parecida: 'nome-do-tutor-12345',
