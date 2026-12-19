@@ -9,6 +9,7 @@ import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'bichu_field.dart';
 import 'faixa_de_aviso.dart';
+import 'folha_por_cima.dart';
 
 /// Os textos da folha de senha, num lugar so.
 ///
@@ -85,7 +86,7 @@ Future<JanelaDeReautenticacao?> mostrarFolhaDeSenha(
   String motivo = TextosDaFolhaDeSenha.motivoPadrao,
 }) {
   final cores = BichuColors.of(context).cores;
-  return showModalBottomSheet<JanelaDeReautenticacao>(
+  return abrirFolha<JanelaDeReautenticacao>(
     context: context,
     backgroundColor: cores.surface,
     barrierColor: cores.scrim,

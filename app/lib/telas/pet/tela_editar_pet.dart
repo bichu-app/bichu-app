@@ -24,6 +24,7 @@ import '../../widgets/saida_da_tela.dart';
 import 'campos_do_pet.dart';
 import 'rascunho_de_pet.dart';
 import 'textos_do_detalhe.dart';
+import '../../widgets/folha_por_cima.dart';
 
 /// Editar os dados do pet (BICHUS-61), derivada de F1.3 e F1.5.
 class TelaEditarPet extends StatefulWidget {
@@ -115,7 +116,7 @@ class _TelaEditarPetState extends State<TelaEditarPet> {
   Future<void> _trocarAFoto() async {
     if (_passoDaFoto != _PassoDaFoto.parada) return;
 
-    final origem = await showModalBottomSheet<_Origem>(
+    final origem = await abrirFolha<_Origem>(
       context: context,
       backgroundColor: BichuColors.of(context).cores.surface,
       barrierColor: BichuColors.of(context).cores.scrim,

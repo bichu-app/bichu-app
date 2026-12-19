@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
 import '../theme/sistema_visual.dart';
+import 'folha_por_cima.dart';
 
 /// Uma acao que [AcoesDeCriarFlutuantes] oferece: a principal, ou uma das
 /// secundarias da folha.
@@ -102,7 +103,7 @@ class AcoesDeCriarFlutuantes extends StatelessWidget {
   }
 
   Future<void> _abrir(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    await abrirFolha<void>(
       context: context,
       useSafeArea: true,
       builder: (contextoDaFolha) => SafeArea(

@@ -5,6 +5,7 @@ import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
 import 'bichu_field.dart';
 import 'botao_primario.dart';
+import 'folha_por_cima.dart';
 
 /// O topo de **toda pagina com listagem** do app: busca, filtro e ordenacao.
 class BarraDeListagem extends StatefulWidget {
@@ -95,7 +96,7 @@ class BarraDeListagem extends StatefulWidget {
   }
 
   Future<void> _abrirFolha(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    await abrirFolha<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -116,7 +117,7 @@ Future<void> abrirFolhaDeFiltros(
   ControleDeFiltro? filtro,
   ControleDeOrdenacao? ordenacao,
 }) {
-  return showModalBottomSheet<void>(
+  return abrirFolha<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

@@ -482,11 +482,16 @@ void main() {
           (w) => w is BichuField && w.rotulo == ListaDoDiretorio.rotuloDoBairro,
         ),
       );
+      // DESDE 18/12/2026 A FOLHA NASCE NO NAVEGADOR RAIZ (`abrirFolha`, em
+      // `widgets/folha_por_cima.dart`): ela cobre a barra de baixo. A subida
+      // do campo deixou de prender no navegador do ramo e passou a LANCAR, a
+      // forma da rota sem `Page`; o que este caso mede continua igual: o
+      // nome da tela vem do roteador, e o app segue vivo.
       expect(
         subirComoOGoRouterState(campo).desfecho,
-        DesfechoDaSubida.naoTermina,
-        reason: 'REPROVA: o campo de bairro deixou de estar numa folha do '
-            'ramo, e este caso nao mede mais a forma que travava.',
+        DesfechoDaSubida.lanca,
+        reason: 'REPROVA: a folha de filtros voltou a nascer no navegador do '
+            'ramo, por baixo da barra de baixo.',
       );
       exigirQueNaoSubaEmLaco();
 
