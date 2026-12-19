@@ -116,6 +116,51 @@ void main() {
     // ESTE CASO MEDE O MANIFESTO `main`, NAO O MERGED, e isso e o ponto: medir
     // o merged daria verde hoje, porque hoje a permissao chega la. O que este
     // portao cobra e que ela nao DEPENDA do merge.
+    // O IDENTIFICADOR DE PUBLICIDADE (19/12/2026). O Bichu nao usa anuncios,
+    // e a politica de privacidade, secao 4.32, diz que o app nao le esse
+    // identificador no Android. As permissoes chegam pelo merge do
+    // `play-services-measurement-api`, que o `firebase_analytics` traz; so o
+    // `tools:node="remove"` no manifesto `main` as tira do APK, e so a
+    // `meta-data` desliga a coleta antes do Android 13, onde a permissao nao
+    // e exigida.
+    test('o identificador de publicidade e REMOVIDO e a coleta desligada', () {
+      expect(
+        manifesto,
+        contains('xmlns:tools="http://schemas.android.com/tools"'),
+        reason: 'REPROVA: sem o namespace `tools` o `tools:node` nao vale.',
+      );
+      for (final nome in <String>[
+        'com.google.android.gms.permission.AD_ID',
+        'android.permission.ACCESS_ADSERVICES_AD_ID',
+        'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      ]) {
+        expect(
+          manifesto,
+          matches(
+            RegExp(
+              '<uses-permission\\s+android:name="${RegExp.escape(nome)}"'
+              '\\s+tools:node="remove"\\s*/>',
+            ),
+          ),
+          reason: 'REPROVA: `$nome` nao esta removida com '
+              '`tools:node="remove"`. Ela volta ao APK pelo merge do Firebase '
+              'Analytics, e a politica 4.32 passa a mentir.',
+        );
+      }
+      expect(
+        manifesto,
+        matches(
+          RegExp(
+            r'<meta-data\s+android:name="google_analytics_adid_collection_enabled"'
+            r'\s+android:value="false"\s*/>',
+          ),
+        ),
+        reason: 'REPROVA: a coleta do identificador de publicidade nao esta '
+            'desligada no Firebase Analytics. Antes do Android 13 a permissao '
+            'removida nao impede a leitura.',
+      );
+    });
+
     test('INTERNET esta declarada no manifesto main, nao herdada de plugin',
         () {
       expect(
