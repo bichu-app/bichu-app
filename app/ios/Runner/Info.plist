@@ -24,6 +24,16 @@
 		<string>????</string>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<!-- Resposta a pergunta de criptografia da App Store, decisao do
+		     cliente de 18/12/2026. O Bichu so cifra o que o proprio sistema
+		     cifra: o HTTPS do iOS para falar com a API. Isso e isento de
+		     documentacao de exportacao, entao a resposta e NAO. Com a chave
+		     aqui, cada build enviado deixa de travar no App Store Connect
+		     esperando essa pergunta. Se um dia entrar criptografia propria (uma
+		     biblioteca que cifre dado do usuario, por exemplo), esta chave
+		     deixa de ser verdade e tem de ser revista antes da submissao. -->
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<!-- BICHUS-161. As duas strings abaixo sao o que a revisao da App Store
@@ -96,16 +106,12 @@
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>
 		<string>Main</string>
+		<!-- O app e so para iPhone: decisao do cliente de 18/12/2026, que mora
+		     no `TARGETED_DEVICE_FAMILY = 1` do `project.pbxproj`. Por isso nao
+		     ha mais a lista `UISupportedInterfaceOrientations~ipad`. -->
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
-		</array>
-		<key>UISupportedInterfaceOrientations~ipad</key>
-		<array>
-			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationPortraitUpsideDown</string>
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
