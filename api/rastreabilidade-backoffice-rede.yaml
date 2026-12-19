@@ -1034,7 +1034,7 @@ telas:
           - resp:status
           - resp:attended_at
           - resp:attended_by
-    nota: "NADA do autor aparece nesta tela, e a ausencia e a regra e nao recorte de quem a desenhou: o contrato afirma em TRES lugares que `listAdminNetworkJoinRequests` e a unica leitura de pessoa do backoffice v1 (D53 a D57). Consequencia escrita: o administrador LE a duvida e nao tem por onde responder -- o caminho de resposta e decisao aberta do cliente."
+    nota: "NADA do autor aparece nesta tela, e a ausencia e a regra e nao recorte de quem a desenhou: as leituras de pessoa do backoffice sao so duas, `listAdminNetworkJoinRequests` (D53 a D57) e, desde 19/12/2026, `listAdminAccountDeletions`, so com o apelido. Consequencia escrita: o administrador LE a duvida e nao tem por onde responder -- o caminho de resposta e decisao aberta do cliente."
 
   # ADR-0034: os dois formularios PUBLICOS do site (contato e interesse de
   # estabelecimento), numa seccao `/recados` com duas abas. Ao contrario da

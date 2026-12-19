@@ -317,9 +317,9 @@ void describe('A duvida de ajuda grava em help_requests, e a fila do painel a le
     // entrar. `attended_at` e `attended_by` falam da OPERADORA do painel, e
     // `status` e derivado do instante.
     //
-    // NADA DO TUTOR pode sair: o contrato afirma em TRES lugares que a fila de
-    // pedidos de encontro e "a unica leitura de pessoa do backoffice v1" (D53 a
-    // D57), e projeta-lo aqui criaria a segunda e tornaria aquela frase falsa.
+    // NADA DO TUTOR pode sair: as leituras de pessoa do backoffice sao so a
+    // fila de pedidos de encontro (D53 a D57) e, desde 19/12/2026, a lista de
+    // contas em exclusao, so com o apelido. Projeta-lo aqui criaria mais uma.
     assert.deepEqual(
       Object.keys(minha).sort(),
       ['attended_at', 'attended_by', 'body', 'created_at', 'ref', 'status', 'subject'],

@@ -11938,13 +11938,15 @@ paths:
         de ninguem, nem como contagem (ADR-0010 item 7). Sem filtro, vem a fila
         de pendentes, do pedido mais antigo para o mais novo.
 
-        **E a unica leitura de pessoa do backoffice, coberta pelo RA-01 com
-        D53 a D57** (decisao do cliente, 23/09). Por isso tres coisas que as
-        outras leituras nao tem:
+        **E uma das duas leituras de pessoa do backoffice, coberta pelo RA-01
+        com D53 a D57** (decisao do cliente, 23/09). A outra, desde 19/12/2026,
+        e `listAdminAccountDeletions`, que projeta so o apelido e segue as
+        mesmas tres regras. Por isso tres coisas que as outras leituras nao tem:
 
         - **toda chamada grava na trilha** (D55), com os filtros e a
-          quantidade devolvida, nunca os nomes. E a unica operacao `GET`
-          administrativa com `x-audit`, e a excecao e deliberada;
+          quantidade devolvida, nunca os nomes. Com `listAdminAccountDeletions`,
+          e uma das duas operacoes `GET` administrativas com `x-audit`, e a
+          excecao e deliberada;
         - **teto por linhas devolvidas** (D56): 300 por hora por conta,
           paginas de no maximo 50;
         - **nenhum filtro por solicitante** e nenhum identificador estavel da
@@ -13204,8 +13206,10 @@ paths:
         trilha de auditoria e nunca geocodificado (ADR-0006).
 
         **Nenhum PERFIL do solicitante sai aqui**: nem e-mail, nem telefone,
-        nem UUID, nem identificador estavel. A unica leitura de conta do
-        backoffice v1 segue sendo a fila de pedidos de encontro (D53 a D57).
+        nem UUID, nem identificador estavel. As leituras de conta do
+        backoffice sao duas: a fila de pedidos de encontro (D53 a D57) e, desde
+        19/12/2026, a lista de contas em exclusao (`listAdminAccountDeletions`),
+        so com o apelido.
 
         **Nao traz o codigo da plaquinha.** O codigo e credencial ao portador
         (ADR-0004) e hoje sai em duas superficies, as duas do tutor; uma
@@ -13514,30 +13518,33 @@ paths:
 
         ## NADA DO AUTOR SAI AQUI, e a ausencia e a regra e nao um recorte meu
 
-        Este contrato afirma em TRES lugares que `listAdminNetworkJoinRequests`
-        e **"a unica leitura de pessoa do backoffice v1"**, coberta pelo RA-01
-        com as decisoes D53 a D57 do cliente (23/09, ADR-0027 item 17). A fila
+        Este contrato afirmava em TRES lugares que `listAdminNetworkJoinRequests`
+        era **"a unica leitura de pessoa do backoffice v1"**, coberta pelo RA-01
+        com as decisoes D53 a D57 do cliente (23/09, ADR-0027 item 17). Desde
+        19/12/2026 sao duas: a lista de contas em exclusao
+        (`listAdminAccountDeletions`), por decisao do cliente, projeta so o
+        apelido, no mesmo desenho. A fila
         de plaquinhas repete a afirmacao e se abstem de ler perfil -- o nome
         que ela projeta e o de quem RECEBE a encomenda, destinatario de
         entrega e nao leitura de conta.
 
         Entao daqui sai a DUVIDA e nada do tutor: sem nome, sem e-mail, sem
         telefone, sem UUID, sem identificador estavel e sem historico.
-        Projetar qualquer um deles criaria a SEGUNDA leitura de pessoa do
-        backoffice e tornaria aquela frase falsa nos tres lugares -- e isso e
-        decisao do cliente, do tamanho da D53, nao de quem escreve a rota.
+        Projetar qualquer um deles criaria mais uma leitura de pessoa no
+        backoffice, e cada uma delas e decisao do cliente, do tamanho da D53,
+        nao de quem escreve a rota.
 
         **Consequencia que precisa estar escrita:** com esta operacao o
         administrador LE a duvida e **nao tem por onde responder**. O caminho
-        de resposta -- seja o e-mail do tutor no painel (uma segunda leitura de
+        de resposta -- seja o e-mail do tutor no painel (mais uma leitura de
         pessoa) ou uma resposta dentro do app (uma funcionalidade) -- e decisao
         aberta do cliente, e esta nomeada no PR em vez de resolvida aqui.
 
         ## SEM `x-audit`, e a ausencia tambem e por regra
 
-        `listAdminNetworkJoinRequests` e, pelo proprio texto dela, **a unica
-        operacao `GET` administrativa com `x-audit`, e a excecao e
-        deliberada** -- ela existe porque aquela operacao le PESSOA (D55).
+        `listAdminNetworkJoinRequests` e `listAdminAccountDeletions` sao **as
+        unicas operacoes `GET` administrativas com `x-audit`, e a excecao e
+        deliberada**: elas leem PESSOA (D55).
         Esta nao le, entao nao ha leitura de pessoa para registrar, e o par
         `x-audit` + `counts: rows_returned` nao se aplica: o teto conta
         REQUISICOES, como nas outras filas do painel.
@@ -26154,8 +26161,10 @@ components:
         nunca do pet** (ADR-0010 item 7). Do solicitante sai **so** o nome de
         exibicao, o mes em que a conta foi criada e se o e-mail foi
         confirmado: sem e-mail, telefone, pets, UUID, identificador estavel nem
-        historico (D53). E a unica leitura de pessoa no backoffice v1, coberta
-        pelo RA-01 por decisao do cliente de 23/09 (ADR-0027 item 17). O pedido
+        historico (D53). E uma das duas leituras de pessoa do backoffice,
+        coberta pelo RA-01 por decisao do cliente de 23/09 (ADR-0027 item 17);
+        a outra, desde 19/12/2026, e a lista de contas em exclusao, so com o
+        apelido. O pedido
         some 30 dias depois do fim do encontro (D54).
       required: [ref, event, requester, status, requested_at]
       additionalProperties: false
@@ -26664,8 +26673,9 @@ components:
         **Nenhum PERFIL do solicitante sai aqui**: nem e-mail, nem telefone,
         nem UUID, nem identificador estavel, nem historico. O nome que aparece
         e `delivery_address.recipient_name`, que e quem recebe a encomenda e
-        nao uma leitura de conta -- a unica leitura de pessoa do backoffice v1
-        segue sendo a outra fila (D53 a D57).
+        nao uma leitura de conta. As leituras de pessoa do backoffice sao a
+        fila de pedidos de encontro (D53 a D57) e, desde 19/12/2026, a lista de
+        contas em exclusao, so com o apelido.
 
         Tambem **nao traz o codigo da plaquinha**, que e credencial ao portador
         (ADR-0004).
@@ -26827,9 +26837,10 @@ components:
       type: object
       description: |
         Uma duvida na fila. **Nada do autor sai aqui** -- sem nome, e-mail,
-        telefone, UUID, identificador estavel nem historico. A unica leitura de
-        pessoa do backoffice v1 segue sendo `listAdminNetworkJoinRequests`
-        (D53 a D57); ver a descricao da operacao.
+        telefone, UUID, identificador estavel nem historico. As leituras de
+        pessoa do backoffice sao `listAdminNetworkJoinRequests` (D53 a D57) e,
+        desde 19/12/2026, `listAdminAccountDeletions`, so com o apelido; ver a
+        descricao da operacao.
 
         `attended_by` **e a conta do PAINEL** que marcou, e nao o tutor: ela
         vem de `admin_accounts`, e o painel ja mostra o nome de quem esta
