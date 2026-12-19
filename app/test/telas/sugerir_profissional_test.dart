@@ -426,8 +426,8 @@ void main() {
         findsOneWidget,
         reason: 'REPROVA: a tela não diz que a indicação passa por '
             'conferência. Quem escreve o nome de uma clínica real precisa '
-            'saber que o estabelecimento vai ser avisado e decide se quer '
-            'aparecer — isto é um terceiro, não a própria pessoa.',
+            'saber que nada é publicado antes de alguém olhar: isto é um '
+            'terceiro, não a própria pessoa.',
       );
     });
 

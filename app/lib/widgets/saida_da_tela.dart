@@ -91,11 +91,18 @@ class BarraDeConta extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.escape = Rotas.pets,
     this.resultado,
+    this.linhasDoTitulo = 1,
   });
 
   final String titulo;
   final TipoDeSaida saida;
   final String escape;
+
+  /// Quantas linhas o titulo pode ocupar antes das reticencias. **Uma**, que e
+  /// o que toda tela de conta usa; a indicacao do `Perto` pede duas, porque
+  /// `Indicar profissional ou estabelecimento` nao cabe em uma a 360 dp. Duas
+  /// linhas de `titleMedium` (24 dp cada) cabem nos 64 dp da barra.
+  final int linhasDoTitulo;
 
   /// Repassado a [SaidaDaTela.resultado].
   final Object? Function()? resultado;
@@ -110,7 +117,14 @@ class BarraDeConta extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: BichuAlvoDeToque.critico,
       leadingWidth: BichuAlvoDeToque.critico,
       leading: SaidaDaTela(tipo: saida, escape: escape, resultado: resultado),
-      title: Text(titulo),
+      title: linhasDoTitulo == 1
+          ? Text(titulo)
+          : Text(
+              titulo,
+              maxLines: linhasDoTitulo,
+              softWrap: true,
+              overflow: TextOverflow.ellipsis,
+            ),
     );
   }
 }
