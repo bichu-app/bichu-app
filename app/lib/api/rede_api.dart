@@ -44,7 +44,7 @@ class RedeApi {
       // `accepted_sizes` tem `minItems: 1`: lista vazia fica FORA, e o
       // servidor aplica o padrao (todos os portes).
       if (portes != null && portes.isNotEmpty) 'accepted_sizes': portes,
-      if (vacinacaoExigida != null) 'vaccination_required': vacinacaoExigida,
+      'vaccination_required': ?vacinacaoExigida,
       if (oQueLevar != null && oQueLevar.isNotEmpty) 'bring_items': oQueLevar,
     };
   }

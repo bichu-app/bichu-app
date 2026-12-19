@@ -340,10 +340,11 @@ void main() {
         ),
       );
 
-      // `Copiar o código` + voltar + `Fazer a tag da coleira` + `Depois`. O
-      // terceiro esta declarado desabilitado: ele CONTA na cobertura (o
-      // portao o enxerga) e nao e cobrado por acao.
-      exigirTodoBotaoComAcao(tester, tela: 'f1.6', botoesEsperados: 4);
+      // Voltar + `Fazer a tag da coleira` + `Depois`. O segundo esta
+      // declarado desabilitado: ele CONTA na cobertura (o portao o enxerga) e
+      // nao e cobrado por acao. `Copiar o código` saiu em 18/12/2026: a
+      // plaquinha e NFC e a tela nao mostra mais codigo.
+      exigirTodoBotaoComAcao(tester, tela: 'f1.6', botoesEsperados: 3);
       handle.dispose();
     });
 
