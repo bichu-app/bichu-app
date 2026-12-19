@@ -267,6 +267,16 @@ void describe('a sugestao nasce PENDENTE, e a autoria e gravada', () => {
     assert.equal(gravadas[0]?.note, null);
   });
 
+  void it('cidade e bairro sao gravados em NFC (18/12/2026)', async () => {
+    const cidadeNfd = 'São Paulo'.normalize('NFD');
+    assert.notEqual(cidadeNfd, cidadeNfd.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    await sugerir(servidor(), {
+      corpo: { ...CORPO_VALIDO, city: ` ${cidadeNfd} `, neighborhood: 'Jardim São Luís'.normalize('NFD') },
+    });
+    assert.equal(gravadas[0]?.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(gravadas[0]?.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+  });
+
   void it('`Cache-Control: private, no-store`: recibo de fila nao e resposta cacheavel', async () => {
     assert.equal((await sugerir(servidor())).cache, 'private, no-store');
   });

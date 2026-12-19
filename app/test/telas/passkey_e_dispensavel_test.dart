@@ -141,6 +141,8 @@ void main() {
           'id': '018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f',
           'email': 'marina@exemplo.com.br',
           'email_verified': false,
+          // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+          'handle': 'marina-teste',
         },
       };
 
@@ -309,6 +311,8 @@ void main() {
     // A ordem dos campos: Nome(0), Apelido(1), Nascimento(2), E-mail(3),
     // Senha(4). Nome e nascimento sao obrigatorios e bloqueiam o botao.
     await tester.enterText(find.byType(TextField).at(0), 'Marina Prado');
+    // O apelido, obrigatorio no cadastro desde 18/12/2026.
+    await tester.enterText(find.byType(TextField).at(1), 'marina-prado');
     await tester.enterText(find.byType(TextField).at(2), '12/05/1990');
     await tester.enterText(
       find.byType(TextField).at(3),

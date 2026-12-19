@@ -202,6 +202,14 @@ const List<TelaEmpilhada> telasInternas = <TelaEmpilhada>[
     motivo: 'exemplo literal dele: *"ao clicar na mensagem tira a barra"*. '
         'Aberta por uma LINHA da lista de mensagens, que e conteudo.',
   ),
+  (
+    nome: 'a escolha de conexao para mandar mensagem',
+    endereco: '/nova-mensagem',
+    padrao: '/nova-mensagem',
+    motivo: 'pedido do cliente de 18/12/2026. Aberta pelo `+` da lista de '
+        'mensagens, e e um PASSO de fluxo: o toque numa conexao troca esta '
+        'tela pela conversa, que tambem nao tem barra.',
+  ),
   // -- As NOVE AMBIGUAS: listas, abertas pelo CORPO do Perfil ------------
   (
     nome: 'meus dados',
@@ -544,6 +552,10 @@ const Map<String, String> semBarraPorDecisao = <String, String>{
   '/criar-conta': 'quem nao tem sessao nao esta em secao nenhuma.',
   '/verifique-seu-email': 'quem nao tem sessao nao esta em secao nenhuma.',
   '/esqueci-minha-senha': 'quem nao tem sessao nao esta em secao nenhuma.',
+  '/escolher-apelido':
+      'apelido obrigatorio (cliente, 18/12/2026): a conta sem apelido nao anda '
+          'pelo app ate escolher um, entao uma barra de abas aqui seria porta '
+          'para o que ela ainda nao pode usar.',
   '/escanear':
       'o design system 11.11 PROIBE a barra sobre a camera, e o caso '
           '`o leitor nao leva barra de topo NEM barra de abas` cobra isso.',

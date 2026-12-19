@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../api/conversas_api.dart';
 import '../api/mural_api.dart';
 import '../api/modelos_perdido.dart';
 import '../api/modelos_pet.dart';
@@ -14,6 +15,7 @@ import '../telas/abas.dart';
 import '../telas/casca_com_abas.dart';
 import '../telas/conta/tela_criar_conta.dart';
 import '../telas/conta/tela_entrar.dart';
+import '../telas/conta/tela_escolher_apelido.dart';
 import '../telas/conta/tela_esqueci_minha_senha.dart';
 import '../telas/conta/tela_verifique_seu_email.dart';
 import '../telas/escanear/tela_do_pet_da_tag.dart';
@@ -40,6 +42,7 @@ import '../telas/perfil/tela_endereco_de_entrega.dart';
 import '../telas/perfil/vitrine_de_fotos.dart';
 import '../telas/mensagens/area_de_mensagens.dart';
 import '../telas/mensagens/tela_da_conversa.dart';
+import '../telas/mensagens/tela_de_nova_mensagem.dart';
 import '../api/modelos_notificacao.dart';
 import '../telas/notificacoes/caixa_de_notificacoes.dart';
 import '../telas/notificacoes/comunicado.dart';
@@ -221,6 +224,22 @@ abstract final class Rotas {
   static const String verifiqueSeuEmail = '/verifique-seu-email';
   static const String esqueciMinhaSenha = '/esqueci-minha-senha';
 
+  /// A escolha do apelido de quem tem conta sem ele (cliente, 18/12/2026:
+  /// apelido obrigatorio). Quem leva ate ela e o `redirect` de `criarRoteador`.
+  static const String escolherApelido = '/escolher-apelido';
+
+  /// **O socorro ao pet achado nao espera o apelido.** A plaquinha, o leitor, o
+  /// caso publico e o aviso de achado funcionam ate sem conta (UX 5.2), e
+  /// barrar quem esta com o pet de outra pessoa na mao por causa de um apelido
+  /// seria pior do que te-lo deslogado. Todo o resto do app espera.
+  static bool passaSemApelido(String caminho) =>
+      caminho == escanear ||
+      caminho.startsWith('/t/') ||
+      caminho.startsWith('/p/') ||
+      caminho == encontreiEstePet ||
+      caminho == registrarAchado ||
+      caminho == achadoRegistrado;
+
   /// Para onde vai quem acabou de abrir o app, ou acabou de entrar.
   static String destinoDoArranque({required bool logado}) => rede;
 
@@ -373,6 +392,9 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
   // carregar) continua valendo para ele; o que muda e que ele NAO se perde:
   // quando a abertura sair, sai para ele em vez de sair para o arranque.
   String? linkPendente;
+  // Para onde a pessoa ia quando foi parada para escolher o apelido. Ela volta
+  // para la assim que a sessao tiver apelido.
+  String? destinoAposOApelido;
   return GoRouter(
     navigatorKey: _navegadorRaiz,
     initialLocation: Rotas.abertura,
@@ -395,6 +417,34 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
           logado: sessao.estado == EstadoDaSessao.logado,
         );
       }
+      // O APELIDO OBRIGATORIO (cliente, 18/12/2026). Depois de entrar, e ao
+      // abrir o app ja logado, a conta sem apelido so anda pela escolha dele,
+      // por sair da conta, ou pelo socorro ao pet achado.
+      final naEscolha = estado.matchedLocation == Rotas.escolherApelido;
+      final apelido = sessao.usuario?.apelido;
+      final semApelido = sessao.logado && (apelido == null || apelido.isEmpty);
+      if (semApelido) {
+        if (naEscolha || Rotas.passaSemApelido(estado.matchedLocation)) {
+          return null;
+        }
+        // As telas de conta nao sao destino: quem acabou de entrar volta para o
+        // arranque, e nao para a tela de entrar ja logado.
+        const deConta = <String>{
+          Rotas.entrar,
+          Rotas.criarConta,
+          Rotas.verifiqueSeuEmail,
+          Rotas.esqueciMinhaSenha,
+        };
+        destinoAposOApelido =
+            deConta.contains(estado.matchedLocation) ? null : estado.uri.toString();
+        return Rotas.escolherApelido;
+      }
+      if (naEscolha) {
+        final destino = destinoAposOApelido;
+        destinoAposOApelido = null;
+        return destino ??
+            Rotas.destinoDoArranque(logado: sessao.estado == EstadoDaSessao.logado);
+      }
       return null;
     },
     routes: <RouteBase>[
@@ -411,6 +461,10 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
         path: Rotas.criarConta,
         builder: (context, estado) =>
             TelaCriarConta(emailInicial: estado.extra as String?),
+      ),
+      GoRoute(
+        path: Rotas.escolherApelido,
+        builder: (context, estado) => const TelaEscolherApelido(),
       ),
       GoRoute(
         path: Rotas.verifiqueSeuEmail,
@@ -658,6 +712,18 @@ GoRouter criarRoteador(ControladorDeSessao sessao) {
           conversaId:
               estado.pathParameters[RotasDeMensagens.parametroDaConversa]!,
         ),
+      ),
+      // A ESCOLHA DE CONEXAO do `+` da area de mensagens (18/12/2026). Fora de
+      // `/mensagens/`, para nao ser lida como uma conversa de id qualquer.
+      GoRoute(
+        path: RotasDeMensagens.novaMensagem,
+        builder: (context, estado) {
+          final escopo = Escopo.of(context);
+          return TelaDeNovaMensagem(
+            conexoes: escopo.conexoes,
+            conversas: ConversasApi(escopo.api),
+          );
+        },
       ),
       _comBarraFixa(
         path: RotasDaCaixa.caixa,

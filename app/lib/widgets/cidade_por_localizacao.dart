@@ -11,6 +11,7 @@ import '../sessao/localizacao_da_sessao.dart';
 import '../theme/bichu_colors.dart';
 import '../theme/sistema_visual.dart';
 import '../theme/bichu_tokens.g.dart';
+import 'barra_de_listagem.dart';
 
 /// O que a caixa diz quando ha algo a dizer.
 enum AvisoDaCidadeDoAparelho {
@@ -240,3 +241,229 @@ class CaixaDeLocalizacao extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// A CIDADE EM USO, A MOSTRA (cliente, 18/12/2026)
+// ---------------------------------------------------------------------------
+//
+// O recorte pela cidade do aparelho e decisao de 20/10/2026 e fica. O que
+// faltava era DIZER que ele existe: o cliente abriu a `Rede` em Lins, onde nao
+// ha evento nem profissional, e viu as duas abas vazias sem saber por que. O
+// pedido dele foi aprovado com "pode seguir com os tres": a cidade aparece no
+// topo das duas abas (`Em Lins`), o toque nela troca de cidade ou ve todas, e
+// o vazio de uma cidade sem resultado oferece `Ver de todas as cidades`.
+
+/// A pastilha `Em <cidade>` do topo da lista. O toque abre a folha da cidade.
+class CidadeEmUso extends StatelessWidget {
+  const CidadeEmUso({
+    required this.cidade,
+    required this.aoTocar,
+    super.key,
+  });
+
+  final String cidade;
+  final VoidCallback aoTocar;
+
+  /// O que a pastilha escreve.
+  static String rotulo(String cidade) => 'Em $cidade';
+
+  /// O que o leitor de tela ouve: o estado E o que o toque faz.
+  static String rotuloAcessivel(String cidade) =>
+      'Em $cidade. Trocar de cidade ou ver todas as cidades';
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        label: rotuloAcessivel(cidade),
+        excludeSemantics: true,
+        onTap: aoTocar,
+        child: ActionChip(
+          avatar: const Icon(Icons.place_outlined),
+          label: Text(rotulo(cidade)),
+          onPressed: aoTocar,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
+    );
+  }
+}
+
+/// O codigo da opcao `Todas as cidades` na folha da cidade. Nao e nome de
+/// cidade nenhuma: os dois colchetes nao passam no campo de cidade do
+/// contrato.
+const String codigoDeTodasAsCidades = '[todas]';
+
+/// O rotulo da opcao que tira a cidade do recorte.
+const String rotuloDeTodasAsCidades = 'Todas as cidades';
+
+/// A acao do vazio de uma cidade sem resultado.
+const String rotuloDeVerDeTodasAsCidades = 'Ver de todas as cidades';
+
+/// Abre a folha de filtros **so com a cidade**, a mesma peca da folha inteira
+/// (`abrirFolhaDeFiltros`), com `Todas as cidades` como primeira opcao.
+///
+/// [aoEscolher] recebe a cidade escolhida, ou nulo para todas as cidades.
+Future<void> abrirFolhaDaCidade(
+  BuildContext context, {
+  required Iterable<String> cidades,
+  required String? cidadeEmUso,
+  required void Function(String? cidade) aoEscolher,
+}) {
+  final opcoes = CidadesConhecidas()..addAll(cidades);
+  if (cidadeEmUso != null) opcoes.add(cidadeEmUso);
+  final emUso = cidadeEmUso == null ? null : opcoes.comoAparece(cidadeEmUso);
+  return abrirFolhaDeFiltros(
+    context,
+    filtro: ControleDeFiltro(
+      grupos: <GrupoDeFiltro>[
+        GrupoDeFiltro(
+          chave: 'city',
+          titulo: 'Cidade',
+          selecionado: emUso ?? codigoDeTodasAsCidades,
+          codigoPadrao: codigoDeTodasAsCidades,
+          opcoes: <OpcaoDeRecorte>[
+            const OpcaoDeRecorte(
+              codigo: codigoDeTodasAsCidades,
+              rotulo: rotuloDeTodasAsCidades,
+            ),
+            for (final c in opcoes) OpcaoDeRecorte(codigo: c, rotulo: c),
+          ],
+        ),
+      ],
+    ),
+    aoAplicar: (escolha) {
+      final escolhida = escolha.filtros['city'];
+      aoEscolher(
+        escolhida == null || escolhida == codigoDeTodasAsCidades
+            ? null
+            : escolhida,
+      );
+    },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A LISTA DE CIDADES SEM DUPLICATA
+// ---------------------------------------------------------------------------
+
+/// As cidades que a lista ja viu, **uma vez cada**, em ordem alfabetica.
+///
+/// Duas grafias da mesma cidade (`São Paulo` em NFC, `São Paulo` com o til
+/// combinante, `Sao Paulo`, `SÃO PAULO`) recortam a MESMA lista no servidor,
+/// que compara por `texto_para_busca`. Listar as quatro na folha seria
+/// oferecer quatro escolhas que dao no mesmo. A chave e a do servidor (sem
+/// acento e sem caixa); a grafia mostrada e a primeira que chegou, composta
+/// (NFC) e preferindo a que tem acento.
+class CidadesConhecidas extends Iterable<String> {
+  final Map<String, String> _porChave = <String, String>{};
+
+  /// Guarda [cidade], ou melhora a grafia de uma ja guardada.
+  void add(String cidade) {
+    final composta = cidadeComposta(cidade.trim());
+    if (composta.isEmpty) return;
+    final chave = chaveDaCidade(composta);
+    final atual = _porChave[chave];
+    if (atual == null || (!_temAcento(atual) && _temAcento(composta))) {
+      _porChave[chave] = composta;
+    }
+  }
+
+  void addAll(Iterable<String> cidades) {
+    for (final c in cidades) {
+      add(c);
+    }
+  }
+
+  /// A grafia guardada para [cidade], ou ela mesma composta.
+  String comoAparece(String cidade) =>
+      _porChave[chaveDaCidade(cidade)] ?? cidadeComposta(cidade.trim());
+
+  bool contem(String cidade) => _porChave.containsKey(chaveDaCidade(cidade));
+
+  @override
+  Iterator<String> get iterator {
+    final todas = _porChave.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return todas.map((e) => e.value).iterator;
+  }
+
+  static bool _temAcento(String s) => chaveDaCidade(s) != s.toLowerCase();
+}
+
+/// A chave de comparacao de cidade: minuscula, sem acento, sem marca
+/// combinante e com os espacos juntos. A mesma regra de `texto_para_busca` no
+/// servidor, para o que o app junta e o que o servidor recorta concordarem.
+String chaveDaCidade(String cidade) {
+  final buffer = StringBuffer();
+  for (final r in cidadeComposta(cidade).toLowerCase().runes) {
+    if (r >= 0x0300 && r <= 0x036F) continue;
+    final letra = String.fromCharCode(r);
+    buffer.write(_letraBase[letra] ?? letra);
+  }
+  return buffer.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// [cidade] com as marcas combinantes do portugues compostas na letra (NFC
+/// para o alfabeto do produto). Dart nao traz normalizacao Unicode, e o app
+/// nao ganha dependencia nova por isso: a tabela cobre as letras acentuadas
+/// do portugues e do espanhol.
+String cidadeComposta(String cidade) {
+  final runas = cidade.runes.toList();
+  final saida = StringBuffer();
+  for (var i = 0; i < runas.length; i++) {
+    final atual = String.fromCharCode(runas[i]);
+    if (i + 1 < runas.length) {
+      final marca = runas[i + 1];
+      final composta = _composicao['$atual${String.fromCharCode(marca)}'];
+      if (composta != null) {
+        saida.write(composta);
+        i++;
+        continue;
+      }
+    }
+    saida.write(atual);
+  }
+  return saida.toString();
+}
+
+const Map<String, String> _letraBase = <String, String>{
+  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+  'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+  'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+  'ç': 'c', 'ñ': 'n',
+};
+
+/// Letra base seguida da marca combinante -> a letra composta.
+final Map<String, String> _composicao = () {
+  const marcas = <String, int>{
+    'agudo': 0x0301,
+    'grave': 0x0300,
+    'circunflexo': 0x0302,
+    'til': 0x0303,
+    'trema': 0x0308,
+    'cedilha': 0x0327,
+  };
+  const compostas = <String, List<String>>{
+    'agudo': <String>['áa', 'ée', 'íi', 'óo', 'úu', 'ÁA', 'ÉE', 'ÍI', 'ÓO', 'ÚU'],
+    'grave': <String>['àa', 'èe', 'ìi', 'òo', 'ùu', 'ÀA', 'ÈE', 'ÌI', 'ÒO', 'ÙU'],
+    'circunflexo': <String>['âa', 'êe', 'îi', 'ôo', 'ûu', 'ÂA', 'ÊE', 'ÎI', 'ÔO', 'ÛU'],
+    'til': <String>['ãa', 'õo', 'ñn', 'ÃA', 'ÕO', 'ÑN'],
+    'trema': <String>['äa', 'ëe', 'ïi', 'öo', 'üu', 'ÄA', 'ËE', 'ÏI', 'ÖO', 'ÜU'],
+    'cedilha': <String>['çc', 'ÇC'],
+  };
+  final tabela = <String, String>{};
+  compostas.forEach((nome, pares) {
+    final marca = String.fromCharCode(marcas[nome]!);
+    for (final par in pares) {
+      final letra = par.substring(0, 1);
+      final base = par.substring(1, 2);
+      tabela['$base$marca'] = letra;
+    }
+  });
+  return tabela;
+}();

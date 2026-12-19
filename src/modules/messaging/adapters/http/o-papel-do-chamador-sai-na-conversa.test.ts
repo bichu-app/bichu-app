@@ -34,6 +34,7 @@ function schemaDoContrato(nome: string): {
 function conversaVista(papelDoChamador: PapelHumano): ConversaVisivel {
   return {
     id: CONVERSA,
+    origem: 'found_report',
     foundReportId: AVISO,
     fotoAlcancaOutroLado: true,
     caseId: null,
@@ -41,6 +42,7 @@ function conversaVista(papelDoChamador: PapelHumano): ConversaVisivel {
     status: 'open',
     papelDoChamador,
     participants: participantesVisiveis({
+      origem: 'found_report',
       nomeDoTutor: 'Leandro',
       nomeDoAchador: 'Marina',
       tutorDesabilitado: false,
@@ -65,6 +67,7 @@ const responder = (papel: PapelHumano): Promise<Record<string, unknown>> =>
 function projecaoVistaPor(papel: PapelHumano, conexaoAceita: boolean): string {
   return JSON.stringify(
     participantesVisiveis({
+      origem: 'found_report',
       nomeDoTutor: 'Leandro',
       nomeDoAchador: 'Marina',
       tutorDesabilitado: false,

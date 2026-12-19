@@ -2,6 +2,8 @@ import { problemas } from '../../../shared/http/errors.js';
 import { redigirCanalMediado } from '../../../shared/redaction/redigir.js';
 import { comoData } from '../../../shared/time/clock.js';
 import type { AuditLog } from '../../audit/ports/audit-log.js';
+import type { LeitorDeEvidenciasDeCanal } from '../../../shared/autorizacao/leitor-de-evidencias-de-canal.js';
+import { recusaDaConversaDeConexao } from './exigencia-da-conversa-de-conexao.js';
 import type { Clock, IdGenerator } from '../../../shared/ports/index.js';
 import type {
   ConversaDoChamador,
@@ -18,6 +20,7 @@ import {
   participantesVisiveis,
   previaDaMensagem,
   type EstadoDaConversa,
+  type OrigemDaConversa,
   type Papel,
   type ParticipanteVisivel,
   type SinaisDeEstado,
@@ -51,12 +54,15 @@ export interface Chamador {
 /** A conversa como as rotas autenticadas a devolvem. */
 export interface ConversaVisivel {
   readonly id: ConversationId;
-  /** O aviso que abriu a conversa. */
-  readonly foundReportId: string;
+  /** De onde ela nasceu (`Conversation.origin`). */
+  readonly origem: OrigemDaConversa;
+  /** O aviso que abriu a conversa. Nulo na conversa de conexão. */
+  readonly foundReportId: string | null;
   /** Uma foto que ESTE chamador enviar chega a ser lida pelo outro lado? */
   readonly fotoAlcancaOutroLado: boolean;
   readonly caseId: string | null;
-  readonly petDisplayName: string;
+  /** Nulo na conversa de conexão. */
+  readonly petDisplayName: string | null;
   readonly status: EstadoDaConversa;
   /** O PAPEL DE QUEM CHAMOU nesta conversa (`Conversation.viewer_role`). */
   readonly papelDoChamador: Exclude<Papel, 'system'>;
@@ -98,8 +104,21 @@ export interface AvisoRegistrado {
 /** As duas espécies de AVISO. */
 export type EspecieDoAviso = Extract<EspecieDoSistema, 'scan_notice' | 'found_notice'>;
 
+/** O que `openConnectionConversation` devolve: a conversa, e se ela nasceu agora. */
+export interface AberturaDaConversaDeConexao {
+  readonly conversa: ConversaVisivel;
+  /** `201` quando `true`, `200` quando ela já existia. */
+  readonly criada: boolean;
+}
+
 export interface DependenciasDaConversa {
   readonly repositorio: ConversationRepository;
+  /**
+   * As evidências de canal de quem chama, para a exigência de `conversa_entre_pessoas`
+   * (cliente, 02/11/2026). Lidas **só** na conversa de conexão: a do achado é livre
+   * do início ao fim.
+   */
+  readonly evidencias: LeitorDeEvidenciasDeCanal;
   /** A resolução da foto anexada. */
   readonly fotos: FotoDaConversa;
   readonly ids: IdGenerator;
@@ -144,6 +163,41 @@ export class ConversationService {
 
     await this.gravarAbertura(conversa, aviso, agora);
     return conversa;
+  }
+
+  /**
+   * `POST /v1/conversations` — abre, ou reabre, a conversa com uma conexão aceita
+   * (cliente, 06/12/2026).
+   *
+   * A exigência de canal vem ANTES do recorte, e a ordem é deliberada: a recusa por
+   * canal não depende de quem é a outra pessoa, então ela não diz nada sobre o
+   * apelido pedido. O contrário (404 primeiro) faria o 409 aparecer só para
+   * apelidos que existem e são conexão, e ele viraria oráculo.
+   */
+  async abrirPorConexao(
+    apelido: string,
+    chamador: Chamador,
+    pagina: Pagina,
+  ): Promise<AberturaDaConversaDeConexao> {
+    await this.exigirCanalParaConexao('connection', chamador);
+    const aberta = await this.deps.repositorio.abrirPorConexao({
+      id: this.deps.ids.uuidv7() as ConversationId,
+      chamador: chamador.userId,
+      apelido,
+    });
+    if (aberta === undefined) throw problemas.naoEncontrado();
+    if (aberta.criada) {
+      await this.deps.trilha.record({
+        actorKind: 'user',
+        actorUserId: chamador.userId,
+        ...comoOrigem(chamador),
+        action: 'conversation.opened',
+        resourceKind: 'conversation',
+        resourceId: aberta.id,
+        metadata: { origin: 'connection' },
+      });
+    }
+    return { conversa: await this.buscar(aberta.id, chamador, pagina), criada: aberta.criada };
   }
 
   /** `GET /v1/conversations` — as conversas de quem chamou, dos dois lados. */
@@ -191,6 +245,7 @@ export class ConversationService {
     if (!aceitaMensagem(estadoDaConversa(sinaisDe(encontrada)))) {
       throw problemas.conversaEncerrada();
     }
+    await this.exigirCanalParaConexao(encontrada.origem, chamador);
 
     const chaveDaFoto =
       fotoUploadId === undefined
@@ -284,6 +339,22 @@ export class ConversationService {
     return `${conversa}:${encontrada.papelDoChamador === 'tutor' ? 'finder' : 'tutor'}`;
   }
 
+  /**
+   * A exigência de `conversa_entre_pessoas`, que só morde na conversa de CONEXÃO.
+   * Ver `exigencia-da-conversa-de-conexao.ts`.
+   */
+  private async exigirCanalParaConexao(
+    origem: OrigemDaConversa,
+    chamador: Chamador,
+  ): Promise<void> {
+    if (origem !== 'connection') return;
+    const evidencias = await this.deps.evidencias.evidenciasDaConta(chamador.userId);
+    if (evidencias === undefined) throw problemas.naoEncontrado();
+    if (recusaDaConversaDeConexao(origem, evidencias, this.deps.clock.now()) !== null) {
+      throw problemas.canalDeContatoNaoVerificadoParaConversa();
+    }
+  }
+
   /** A conversa do chamador, ou 404. */
   private async exigirDoChamador(
     conversa: ConversationId,
@@ -364,6 +435,7 @@ export class ConversationService {
   ): ConversaVisivel {
     return {
       id: conversa.id,
+      origem: conversa.origem,
       foundReportId: conversa.foundReportId,
       fotoAlcancaOutroLado: fotoAlcancaOutroLado(conversa),
       caseId: conversa.caseId,
@@ -371,6 +443,7 @@ export class ConversationService {
       status: estadoDaConversa(sinaisDe(conversa)),
       papelDoChamador: conversa.papelDoChamador,
       participants: participantesVisiveis({
+        origem: conversa.origem,
         nomeDoTutor: conversa.nomeDoTutor,
         nomeDoAchador: conversa.nomeDoAchador,
         tutorDesabilitado: conversa.tutorDesabilitado,
@@ -400,6 +473,7 @@ function sinaisDe(conversa: ConversaDoChamador): SinaisDeEstado {
     bloqueadaEm: conversa.bloqueadaEm,
     casoEncerrado: conversa.casoEncerrado,
     participanteDesabilitado: conversa.tutorDesabilitado || conversa.achadorDesabilitado,
+    conexaoInterrompida: conversa.origem === 'connection' && !conversa.conexaoViva,
   };
 }
 

@@ -100,11 +100,8 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
     super.dispose();
   }
 
-  String _comSugestoes(String recusa) {
-    final List<String> saidas = IdentificadorDoApelido.sugestoes(_apelido.text);
-    if (saidas.isEmpty) return recusa;
-    return '$recusa Tente ${saidas.join(', ')}.';
-  }
+  String _comSugestoes(String recusa) =>
+      IdentificadorDoApelido.comSugestoes(recusa, _apelido.text);
 
   Future<void> _criarConta() async {
     setState(() {
@@ -124,13 +121,21 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
       return;
     }
 
-    if (!IdentificadorDoApelido.vazio(_apelido.text)) {
-      final String? recusaDoApelido = IdentificadorDoApelido.recusa(_apelido.text);
-      if (recusaDoApelido != null) {
-        setState(() => _erroDoApelido = _comSugestoes(recusaDoApelido));
-        _levarAte(_alvoDoApelido);
-        return;
-      }
+    // OBRIGATORIO desde 18/12/2026 (cliente: "segue com a opcao a"). Quem
+    // exige e a TELA: o contrato mantem `handle` opcional em `registerUser`
+    // porque o app 1.0.0 publicado cria conta sem ele, e `required` ali seria
+    // quebra para quem ainda nao atualizou. A conta que nascer sem apelido por
+    // esse caminho e levada a `TelaEscolherApelido` ao entrar no app novo.
+    if (IdentificadorDoApelido.vazio(_apelido.text)) {
+      setState(() => _erroDoApelido = IdentificadorDoApelido.obrigatorio);
+      _levarAte(_alvoDoApelido);
+      return;
+    }
+    final String? recusaDoApelido = IdentificadorDoApelido.recusa(_apelido.text);
+    if (recusaDoApelido != null) {
+      setState(() => _erroDoApelido = _comSugestoes(recusaDoApelido));
+      _levarAte(_alvoDoApelido);
+      return;
     }
 
     final String? recusaDoNascimento = IdadeMinima.recusa(
@@ -220,6 +225,19 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
       if (falha.tipo == ProblemTipo.emailJaCadastrado) {
         setState(() => _erroDoEmail = MensagensDeErro.emailJaCadastrado);
         _levarAte(_alvoDoEmail);
+        return;
+      }
+      // O apelido tomado so e descoberto no envio (nao ha rota de
+      // disponibilidade, de proposito): a recusa volta no campo, com as tres
+      // sugestoes.
+      final campoDoApelido = falha.problem.campo('handle');
+      if (campoDoApelido != null) {
+        setState(
+          () => _erroDoApelido = _comSugestoes(
+            campoDoApelido.mensagem ?? IdentificadorDoApelido.indisponivel,
+          ),
+        );
+        _levarAte(_alvoDoApelido);
         return;
       }
       final campoDaSenha = falha.problem.campo('password');
@@ -334,7 +352,6 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                     key: _alvoDoApelido,
                     rotulo: 'Apelido',
                     controlador: _apelido,
-                    opcional: true,
                     erro: _erroDoApelido,
                     limite: maximoDoApelido,
                     exemplo: 'maria-silva',

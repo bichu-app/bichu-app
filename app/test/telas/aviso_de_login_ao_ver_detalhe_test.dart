@@ -419,6 +419,8 @@ Map<String, dynamic> _sessaoDoContrato() => const <String, dynamic>{
         'id': 'usr_1',
         'email': 'marina@exemplo.com.br',
         'email_verified': true,
+        // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+        'handle': 'marina-teste',
         'pending_profile_fields': <String>[],
         'can_open_lost_case': true,
       },

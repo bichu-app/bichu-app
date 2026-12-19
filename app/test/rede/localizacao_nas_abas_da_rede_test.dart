@@ -4,6 +4,14 @@
 // Palavra por palavra: *"nos eventos e na comunidade, voce tambem deve trazer
 // os mais proximos da localizacao, utilizar a mesma inteligencia do pets"*.
 //
+// **O que mudou em 18/12/2026, e so isto:** a cidade em uso, que ate entao
+// aparecia so dentro do filtro, passa a aparecer TAMBEM no topo das duas abas
+// (`Em <cidade>`), com toque para trocar ou ver todas, e o vazio de uma cidade
+// sem resultado diz qual e. Pedido do cliente depois de abrir a `Rede` em Lins
+// e ver tudo vazio sem saber por que. O recorte pela cidade do aparelho, que e
+// o que este arquivo guarda, FICA. Os casos novos moram em
+// `cidade_em_uso_na_rede_test.dart`.
+//
 // ---------------------------------------------------------------------------
 // O QUE `A INTELIGENCIA DO PETS` E -- E O QUE ELA NAO E
 // ---------------------------------------------------------------------------
@@ -418,7 +426,8 @@ void main() {
           findsNothing,
           reason:
               'REPROVA: a caixa ficou na tela depois de o toque resolver a '
-              'cidade. Resolvida, fica so a cidade dentro do filtro.',
+              'cidade. Resolvida, fica a cidade: no filtro e, desde '
+              '18/12/2026, na pastilha do topo.',
         );
       },
     );
@@ -437,8 +446,16 @@ void main() {
           findsNothing,
           reason:
               'REPROVA: a caixa de localizacao ficou na tela com a cidade ja '
-              'resolvida. Decisao do cliente de 20/10/2026: resolvida, fica '
-              '**so a cidade dentro do filtro**.',
+              'resolvida. Decisao do cliente de 20/10/2026: resolvida, a '
+              'caixa sai e fica a cidade (no filtro e, desde 18/12/2026, na '
+              'pastilha do topo).',
+        );
+        expect(
+          find.text(CidadeEmUso.rotulo('Sao Paulo')),
+          findsOneWidget,
+          reason:
+              'REPROVA: a cidade resolvida recorta a agenda e nao aparece no '
+              'topo. Pedido de 18/12/2026: o recorte nao pode ser mudo.',
         );
       },
     );
@@ -759,9 +776,10 @@ void main() {
           findsNothing,
           reason:
               'REPROVA: a caixa ficou na tela com a cidade ja resolvida. '
-              'Decisao do cliente de 20/10/2026: resolvida, fica **so a cidade '
-              'dentro do filtro** -- e isso vale nas DUAS abas, porque e a '
-              'mesma pessoa no mesmo app.',
+              'Decisao do cliente de 20/10/2026: resolvida, a caixa sai e fica '
+              'a cidade (no filtro e, desde 18/12/2026, na pastilha do topo) '
+              '-- e isso vale nas DUAS abas, porque e a mesma pessoa no mesmo '
+              'app.',
         );
       },
     );

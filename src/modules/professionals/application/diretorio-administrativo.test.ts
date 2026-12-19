@@ -571,3 +571,37 @@ void describe('o tipo de entidade na escrita administrativa', () => {
     assert.equal(editada.recurso.entity_kind, 'organization');
   });
 });
+
+void describe('lugar em NFC (18/12/2026)', () => {
+  // "São Paulo" e "Vila Mariana" com o acento COMBINANTE, como chega de alguns
+  // teclados e de texto colado. A escrita grava a forma composta.
+  const CIDADE_NFD = 'São Paulo'.normalize('NFD');
+  const BAIRRO_NFD = 'Jardim São Luís'.normalize('NFD');
+
+  void it('criar grava cidade e bairro em NFC', async () => {
+    assert.notEqual(CIDADE_NFD, CIDADE_NFD.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    await diretorio.criarEntrada(AUTOR, {
+      slug: 'passeios-do-luis',
+      kind: 'walker',
+      display_name: 'Passeios do Luís',
+      city: ` ${CIDADE_NFD} `,
+      state: 'sp',
+      neighborhood: BAIRRO_NFD,
+      phone_e164: '+551130612200',
+    });
+    const gravada = [...memoria.linhas.values()].find((l) => l.slug === 'passeios-do-luis');
+    assert.equal(gravada?.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(gravada?.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+    assert.equal(gravada?.state, 'SP');
+  });
+
+  void it('alterar grava cidade e bairro em NFC', async () => {
+    await diretorio.alterarEntrada(AUTOR, 'clinica-sao-jorge', '"3"', {
+      city: CIDADE_NFD,
+      neighborhood: BAIRRO_NFD,
+    });
+    const gravada = memoria.linhas.get(ID_DA_CLINICA);
+    assert.equal(gravada?.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(gravada?.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+  });
+});

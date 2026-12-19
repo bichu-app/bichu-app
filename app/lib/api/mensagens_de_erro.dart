@@ -63,6 +63,11 @@ enum AcaoEmCurso {
 
   /// A escrita da minha avaliacao, a partir de `perto/pagina_do_local`.
   avaliarLocal,
+
+  /// Abrir a conversa com uma conexao, ou escrever nela (18/12/2026): a
+  /// escolha de conexao da area de mensagens, o `Mensagem` do perfil e o envio
+  /// numa conversa de conexao.
+  mandarMensagem,
 }
 
 /// Traduz uma falha de chamada na mensagem da tela.
@@ -172,6 +177,13 @@ abstract final class MensagensDeErro {
   static const String canalNaoVerificadoParaAvaliar =
       'Confirme seu e-mail antes de avaliar. A avaliação aparece com o seu '
       'nome na página de um negócio real.';
+
+  /// `contact-channel-unverified` ao **mandar mensagem a uma conexao**
+  /// (decisao do cliente de 02/11/2026: sem canal verificado, nao conversa com
+  /// usuarios; a conversa do achado continua livre).
+  static const String canalNaoVerificadoParaMandarMensagem =
+      'Confirme seu e-mail antes de mandar mensagem. É a confirmação do '
+      'e-mail que libera conversar com as suas conexões.';
 
   /// `contact-channel-unverified` **sem situacao declarada por quem chama**.
   static const String canalNaoVerificadoSemSituacao =
@@ -364,6 +376,7 @@ abstract final class MensagensDeErro {
         AcaoEmCurso.criarEncontro => canalNaoVerificadoParaCriarEncontro,
         AcaoEmCurso.indicarProfissional => canalNaoVerificadoParaIndicar,
         AcaoEmCurso.avaliarLocal => canalNaoVerificadoParaAvaliar,
+        AcaoEmCurso.mandarMensagem => canalNaoVerificadoParaMandarMensagem,
         null => canalNaoVerificadoSemSituacao,
       };
 

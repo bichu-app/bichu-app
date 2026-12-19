@@ -55,6 +55,8 @@ Map<String, dynamic> _meDoContrato({String? fotoUrl = _fotoDoUsuario}) {
     'id': '0192f3a1-7c2b-7e3d-9a10-6b4c8d2e5f01',
     'email': 'tutora@exemplo-de-teste.invalid',
     'email_verified': true,
+    // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+    'handle': 'marina-teste',
     'contact_channel_verified': true,
     'pending_email': null,
     'email_deliverable': true,

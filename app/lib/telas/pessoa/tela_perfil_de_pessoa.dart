@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/conexoes_api.dart';
+import '../../api/conversas_api.dart';
 import '../../api/cache_de_imagens.dart';
 import '../../api/falhas.dart';
 import '../../api/mensagens_de_erro.dart';
@@ -21,6 +23,10 @@ import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/imagem_da_rede.dart';
 import '../../widgets/selo_de_validado.dart';
 import '../../widgets/visualizador_de_imagem.dart';
+import '../../escopo.dart';
+import '../../roteamento/saida_da_mensagem.dart';
+import '../mensagens/area_de_mensagens.dart';
+import '../mensagens/tela_de_nova_mensagem.dart';
 import '../seguranca/menu_do_perfil.dart';
 
 /// **O PERFIL DE OUTRA PESSOA** — a tela que o cliente disse não ter subido
@@ -36,6 +42,7 @@ class TelaDePerfilDePessoa extends StatefulWidget {
     this.podeAgirNaComunidade = false,
     this.tokenDoConvite,
     this.cacheDeImagens,
+    this.conversas,
   });
 
   /// O apelido, **sem o `@`**: o `@` é símbolo de leitura.
@@ -58,6 +65,14 @@ class TelaDePerfilDePessoa extends StatefulWidget {
 
   /// O CACHE DE IMAGEM NO APARELHO (BICHUS-296), **ou nulo**.
   final CacheDeImagensNoAparelho? cacheDeImagens;
+
+  /// A porta das conversas, de onde sai o `Mensagem` (18/12/2026). Nula usa a
+  /// do [Escopo], que e o caminho do app.
+  final ConversasApi? conversas;
+
+  /// O botao de abrir a conversa com uma conexao aceita (pedido do cliente,
+  /// 18/12/2026).
+  static const String mensagem = 'Mensagem';
 
   /// **O TÍTULO DA BARRA DE TOPO DESTA TELA É A PALAVRA `Perfil`**, e não o
   /// nome da pessoa (cliente, 23/10/2026).
@@ -114,6 +129,12 @@ class _EstadoDoPerfilDePessoa extends State<TelaDePerfilDePessoa> {
 
   bool _faltaConta = false;
   bool _agindo = false;
+
+  /// A conversa esta abrindo (o toque em `Mensagem` espera o servidor).
+  bool _abrindoConversa = false;
+
+  /// O aviso da ultima tentativa de abrir a conversa, ou nulo.
+  MensagemDeErro? _avisoDaConversa;
 
   @override
   void initState() {
@@ -373,8 +394,29 @@ class _EstadoDoPerfilDePessoa extends State<TelaDePerfilDePessoa> {
           ),
         ];
 
+      // **CONECTADO ABRE CONVERSA** (pedido do cliente, 18/12/2026): o
+      // `Mensagem` so existe aqui, com a conexao aceita, e nunca no proprio
+      // perfil, porque `_acoesDaRelacao` so roda sobre terceiro.
       case EstadoDaConexao.conectado:
-        return const <Widget>[];
+        final aviso = _avisoDaConversa;
+        return <Widget>[
+          BotaoPrimario(
+            rotulo: TelaDePerfilDePessoa.mensagem,
+            icone: Icons.chat_bubble_outline,
+            carregando: _abrindoConversa,
+            aoTocar: () => unawaited(_abrirConversa(perfil.handle)),
+          ),
+          if (aviso != null) ...<Widget>[
+            const SizedBox(height: BichuEspaco.e3),
+            FaixaDeAviso(
+              texto: aviso.texto,
+              rotuloDaAcao: aviso.acao,
+              aoTocarNaAcao: aviso.acao == null
+                  ? null
+                  : () => saidaDaMensagem(context, aviso)?.call(),
+            ),
+          ],
+        ];
 
       case null:
         if (!widget.podeAgirNaComunidade) return const <Widget>[];
@@ -400,6 +442,34 @@ class _EstadoDoPerfilDePessoa extends State<TelaDePerfilDePessoa> {
             ),
           ),
         ];
+    }
+  }
+
+  Future<void> _abrirConversa(String apelido) async {
+    if (_abrindoConversa) return;
+    final conversas = widget.conversas ?? ConversasApi(Escopo.of(context).api);
+    setState(() {
+      _abrindoConversa = true;
+      _avisoDaConversa = null;
+    });
+    try {
+      final conversa = await conversas.abrirComConexao(apelido);
+      if (!mounted) return;
+      setState(() => _abrindoConversa = false);
+      unawaited(context.push<void>(RotasDeMensagens.conversaDe(conversa.id)));
+    } on FalhaDeChamada catch (falha) {
+      if (!mounted) return;
+      setState(() {
+        _abrindoConversa = false;
+        _avisoDaConversa = avisoDeAberturaDeConversa(falha);
+      });
+    } on FormatException {
+      if (!mounted) return;
+      setState(() {
+        _abrindoConversa = false;
+        _avisoDaConversa =
+            const MensagemDeErro(texto: TextosDasMensagens.naoAbriuAConversa);
+      });
     }
   }
 

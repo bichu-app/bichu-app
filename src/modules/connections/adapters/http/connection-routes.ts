@@ -7,6 +7,7 @@ import { recusarCampoDesconhecido } from '../../../../shared/http/corpo-fechado.
 import { corpoDe, type Contrato } from '../../../../shared/http/contract.js';
 import type { AbsoluteUrl, UserId } from '../../../../shared/types/brands.js';
 import type { ConexaoEntrePessoas } from '../../application/conexao-entre-pessoas.js';
+import { urlDaFoto } from '../../domain/conexao.js';
 import type {
   DirecaoDoPedido,
   PessoaConectada,
@@ -116,8 +117,7 @@ export function comoRespostaDaConexao(
     display_name: pessoa.nomeDeExibicao,
     pets_count: pessoa.petsCount,
     connections_count: pessoa.connectionsCount,
-    photo_icon_url:
-      pessoa.photoKey === null ? null : `${baseDeMidia.replace(/\/$/, '')}/${pessoa.photoKey}`,
+    photo_icon_url: urlDaFoto(baseDeMidia, pessoa.photoKey),
   };
 }
 

@@ -275,8 +275,10 @@ de redução de `docs/06-design-system.md` §3.10 reprova o símbolo abaixo de
 48 px. Falta o vetor da marca, que é item do cliente. O mesmo vale para
 `adaptive_icon_monochrome` no `pubspec.yaml`.
 
-O iOS compila com `flutter build ios --debug --no-codesign`. Instalar em iPhone
-depende da conta Apple Developer, que ainda não está ativa.
+O iOS compila com `flutter build ios --debug --no-codesign`. A conta Apple
+Developer existe desde 18/12/2026 (Team ID `PMGLXX95PP`, já no
+`project.pbxproj` com assinatura automática): instalar em iPhone e enviar ao
+App Store Connect é pelo Xcode de quem tem a conta, depois de `make ios`.
 
 **Esse comando não passa `--dart-define` nenhuma, e não há portão do lado iOS.**
 Dito com o nome: um IPA gerado por aqui sai sem `API_BASE_URL` — ele nem abre —

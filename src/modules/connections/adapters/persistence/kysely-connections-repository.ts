@@ -1,7 +1,11 @@
-import { sql, type CompiledQuery, type Kysely } from 'kysely';
+import { sql, type CompiledQuery, type Kysely, type RawBuilder } from 'kysely';
 
 import type { Database } from '../../../../shared/db/schema.js';
 import { canalDeContatoConfirmadoNoSql } from '../../../../shared/db/canal-de-contato-confirmado.js';
+import {
+  conexaoAceitaSemBloqueio,
+  construtorDoParDesfeitoPeloBloqueio,
+} from '../../../../shared/db/par-desfeito-pelo-bloqueio.js';
 import { comoData } from '../../../../shared/time/clock.js';
 import type { Instant, UserId } from '../../../../shared/types/brands.js';
 import type { ArestaGuardada, EstadoGuardado } from '../../domain/conexao.js';
@@ -29,6 +33,38 @@ const instanteComoData = comoData;
 
 const CANAL_VERIFICADO_DO_OUTRO = canalDeContatoConfirmadoNoSql('outro');
 
+/**
+ * **A FOTO PRONTA DA OUTRA PONTA**, derivada `thumb`, ou nula. É o MESMO
+ * predicado da busca de pessoas (`purpose = 'user_photo'`, `status = 'ready'`,
+ * `thumb_key IS NOT NULL`), e é UM fragmento usado pela lista das próprias
+ * conexões e pela aresta, e não uma cópia em cada consulta.
+ */
+const FOTO_PRONTA_DO_OUTRO = sql`(SELECT foto.thumb_key FROM catalog_images foto
+         WHERE foto.id = outro.photo_image_id
+           AND foto.purpose = 'user_photo'
+           AND foto.status = 'ready'
+           AND foto.thumb_key IS NOT NULL)`;
+
+/**
+ * **A FOTO DA OUTRA PONTA NA ARESTA** (pedido recebido, pedido enviado, o corpo
+ * do pedido e o do aceite). Entrou em 18/12/2026, pedido do cliente: *"na tela
+ * de conexões pendentes, quando um usuário adicionar o outro, a foto do usuário
+ * tem que aparecer, além do nome"*.
+ *
+ * O recorte é o da busca de pessoas, que já mostra esta foto a quem não tem
+ * aresta nenhuma: conta habilitada dos dois lados (está na junção e no `WHERE`
+ * de cada escrita) e **nenhum bloqueio entre as duas, nos dois sentidos**. O
+ * bloqueio entra AQUI, e não só na junção, porque a aresta pendente não é
+ * apagada quando alguém bloqueia (a fiação de produção do leitor de bloqueio é
+ * `semBloqueioConhecido`): sem esta cláusula, quem bloqueou continuaria vendo o
+ * rosto de quem bloqueou na caixa de pedidos, e vice-versa. Com bloqueio, a
+ * foto sai nula e a tela cai na inicial, sem dizer por quê.
+ */
+function fotoDoOutroSemBloqueio(quem: RawBuilder<unknown>) {
+  return sql`CASE WHEN bloqueio_entre(outro.id, ${quem}) THEN NULL
+              ELSE ${FOTO_PRONTA_DO_OUTRO} END`;
+}
+
 const COLUNAS_DA_ARESTA = sql`
       c.ref                                   AS ref,
       c.state                                 AS state,
@@ -38,7 +74,8 @@ const COLUNAS_DA_ARESTA = sql`
       c.rest_until                            AS rest_until,
       outro.display_name                      AS display_name,
       (to_jsonb(outro) ->> 'handle')          AS handle,
-      ${CANAL_VERIFICADO_DO_OUTRO}            AS canal_verificado
+      ${CANAL_VERIFICADO_DO_OUTRO}            AS canal_verificado,
+      ${fotoDoOutroSemBloqueio(sql`quem.id`)} AS photo_key
 `;
 
 function juncaoDaAresta(quemChama: UserId) {
@@ -64,6 +101,7 @@ interface LinhaDaAresta {
   readonly display_name: string | null;
   readonly handle: string | null;
   readonly canal_verificado: boolean;
+  readonly photo_key: string | null;
 }
 
 function comoAresta(linha: LinhaDaAresta): ArestaGuardada {
@@ -78,6 +116,7 @@ function comoAresta(linha: LinhaDaAresta): ArestaGuardada {
       apelido: linha.handle,
       nomeDeExibicao: linha.display_name,
       canalVerificado: linha.canal_verificado,
+      chaveDaFoto: linha.photo_key,
     },
   };
 }
@@ -95,7 +134,7 @@ export function construtorDasContagens(
   return sql<ContagemCrua>`
     SELECT
       count(*) FILTER (
-        WHERE c.state = 'accepted'
+        WHERE ${conexaoAceitaSemBloqueio('c')}
           AND (c.requester_user_id = ${pessoa}::uuid OR c.addressee_user_id = ${pessoa}::uuid)
           AND conta_habilitada(c.requester_user_id)
           AND conta_habilitada(c.addressee_user_id)
@@ -134,7 +173,7 @@ export function construtorDaContagemDeConvidados(
   return sql<{ readonly convidados: string | number }>`
     SELECT count(*) AS convidados
     FROM user_connections c
-    WHERE c.state = 'accepted'
+    WHERE ${conexaoAceitaSemBloqueio('c')}
       AND c.addressee_user_id = ${pessoa}::uuid
       AND c.origin = 'invite_link'
       AND conta_habilitada(c.requester_user_id)
@@ -158,7 +197,7 @@ export function construtorDaContagemDeConexoes(
   return sql<{ readonly conexoes: string | number }>`
     SELECT count(*) AS conexoes
     FROM user_connections c
-    WHERE c.state = 'accepted'
+    WHERE ${conexaoAceitaSemBloqueio('c')}
       AND (c.requester_user_id = ${pessoa}::uuid OR c.addressee_user_id = ${pessoa}::uuid)
       AND conta_habilitada(c.requester_user_id)
       AND conta_habilitada(c.addressee_user_id)
@@ -212,11 +251,11 @@ export function construtorDoPedido(
         AND conta_habilitada(${quemPede}::uuid)
         AND conta_habilitada(${alvo}::uuid)
         AND (SELECT count(*) FROM user_connections c
-              WHERE c.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('c')}
                 AND (c.requester_user_id = ${quemPede}::uuid OR c.addressee_user_id = ${quemPede}::uuid)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections c
-              WHERE c.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('c')}
                 AND (c.requester_user_id = ${alvo}::uuid OR c.addressee_user_id = ${alvo}::uuid)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections c
@@ -253,13 +292,19 @@ export function construtorDoPedido(
       i.rest_until                         AS rest_until,
       outro.display_name                   AS display_name,
       (to_jsonb(outro) ->> 'handle')       AS handle,
-      ${CANAL_VERIFICADO_DO_OUTRO}         AS canal_verificado
+      ${CANAL_VERIFICADO_DO_OUTRO}         AS canal_verificado,
+      ${fotoDoOutroSemBloqueio(sql`${quemPede}::uuid`)} AS photo_key
     FROM inserida i
     JOIN users outro ON outro.id = i.addressee_user_id
   `.compile(db);
 }
 
-/** **O `UPDATE` do aceite.** Três predicados e um teto, todos no `WHERE`: */
+/**
+ * **O `UPDATE` do aceite.** Três predicados e um teto, todos no `WHERE`.
+ *
+ * Desde 18/12/2026 também `NOT bloqueio_entre` das duas pontas: o pedido que a
+ * caixa esconde por bloqueio não se aceita pelo `ref`.
+ */
 export function construtorDoAceite(
   db: Kysely<Database>,
   ref: string,
@@ -277,12 +322,13 @@ export function construtorDoAceite(
         AND c.expires_at > ${instante}::timestamptz
         AND conta_habilitada(c.requester_user_id)
         AND conta_habilitada(c.addressee_user_id)
+        AND NOT bloqueio_entre(c.requester_user_id, c.addressee_user_id)
         AND (SELECT count(*) FROM user_connections o
-              WHERE o.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('o')}
                 AND (o.requester_user_id = c.addressee_user_id OR o.addressee_user_id = c.addressee_user_id)
             ) < ${TETO_DE_CONEXOES}
         AND (SELECT count(*) FROM user_connections o
-              WHERE o.state = 'accepted'
+              WHERE ${conexaoAceitaSemBloqueio('o')}
                 AND (o.requester_user_id = c.requester_user_id OR o.addressee_user_id = c.requester_user_id)
             ) < ${TETO_DE_CONEXOES}
       RETURNING ref, state, requested_at, expires_at, rest_until, requester_user_id
@@ -296,7 +342,8 @@ export function construtorDoAceite(
       a.rest_until                         AS rest_until,
       outro.display_name                   AS display_name,
       (to_jsonb(outro) ->> 'handle')       AS handle,
-      ${CANAL_VERIFICADO_DO_OUTRO}         AS canal_verificado
+      ${CANAL_VERIFICADO_DO_OUTRO}         AS canal_verificado,
+      ${fotoDoOutroSemBloqueio(sql`${quemChama}::uuid`)} AS photo_key
     FROM aceita a
     JOIN users outro ON outro.id = a.requester_user_id
   `.compile(db);
@@ -363,7 +410,7 @@ export function construtorDoParConectado(
       SELECT 1 FROM user_connections c
       WHERE c.pair_low = least(${um}::uuid, ${outro}::uuid)
         AND c.pair_high = greatest(${um}::uuid, ${outro}::uuid)
-        AND c.state = 'accepted'
+        AND ${conexaoAceitaSemBloqueio('c')}
         AND conta_habilitada(c.requester_user_id)
         AND conta_habilitada(c.addressee_user_id)
     ) AS conectados
@@ -371,23 +418,26 @@ export function construtorDoParConectado(
 }
 
 /**
- * **O contrato com a fatia E.** Apaga o pendente das duas direções e desfaz a
- * conexão do par, **em silêncio**.
+ * **O contrato com a fatia E.** Desfaz o par, nas duas direções e **em
+ * silêncio**: apaga o pendente (e dispensa o aviso dele) e a conexão aceita, pelo
+ * mesmo `DELETE` do "desfazer conexão" (cliente, 18/12/2026). A recusa fica.
+ *
+ * É o MESMO construtor que o bloqueio executa dentro da própria transação
+ * (`kysely-safety-repository.ts`); a regra e o porquê estão em
+ * `shared/db/par-desfeito-pelo-bloqueio.ts`.
  */
-export function construtorDoDesfazerPorBloqueio(
-  db: Kysely<Database>,
-  um: UserId,
-  outro: UserId,
-): CompiledQuery<{ readonly ref: string }> {
-  return sql<{ readonly ref: string }>`
-    DELETE FROM user_connections c
-    WHERE c.pair_low = least(${um}::uuid, ${outro}::uuid)
-      AND c.pair_high = greatest(${um}::uuid, ${outro}::uuid)
-    RETURNING c.ref
-  `.compile(db);
-}
+export const construtorDoDesfazerPorBloqueio = construtorDoParDesfeitoPeloBloqueio;
 
-/** **Uma das duas caixas de pedidos — nunca a lista de conexões.** */
+/**
+ * **Uma das duas caixas de pedidos — nunca a lista de conexões.**
+ *
+ * **Pedido entre contas com bloqueio, em qualquer sentido, NÃO está na caixa**
+ * (cliente, 18/12/2026). Bloquear já apaga o pendente do par
+ * (`shared/db/par-desfeito-pelo-bloqueio.ts`); o `NOT bloqueio_entre`
+ * daqui cobre os pendentes que nasceram antes disso e a recusa, que o bloqueio não
+ * apaga. O `total` da página sai desta consulta, e é ele o número do badge
+ * "Pendentes" (`requests_received_count`).
+ */
 export function construtorDosPedidos(
   db: Kysely<Database>,
   quemChama: UserId,
@@ -405,6 +455,7 @@ export function construtorDosPedidos(
     ${juncaoDaAresta(quemChama)}
       AND ${lado}
       AND c.expires_at > ${instante}::timestamptz
+      AND NOT bloqueio_entre(outro.id, quem.id)
     ORDER BY c.requested_at DESC, c.ref
     LIMIT ${recorte.limite} OFFSET ${deslocamento}
   `.compile(db);
@@ -479,20 +530,15 @@ export function construtorDasConexoes(
          WHERE p.owner_user_id = outro.id AND p.deleted_at IS NULL)
                                             AS pets_count,
       (SELECT count(*) FROM user_connections uc
-         WHERE uc.state = 'accepted'
+         WHERE ${conexaoAceitaSemBloqueio('uc')}
            AND (uc.requester_user_id = outro.id OR uc.addressee_user_id = outro.id)
            AND conta_habilitada(uc.requester_user_id)
            AND conta_habilitada(uc.addressee_user_id))
                                             AS connections_count,
-      (SELECT foto.thumb_key FROM catalog_images foto
-         WHERE foto.id = outro.photo_image_id
-           AND foto.purpose = 'user_photo'
-           AND foto.status = 'ready'
-           AND foto.thumb_key IS NOT NULL)
-                                            AS photo_key,
+      ${FOTO_PRONTA_DO_OUTRO}               AS photo_key,
       count(*) OVER ()                      AS total
     ${juncaoDaAresta(quemChama)}
-      AND c.state = 'accepted'
+      AND ${conexaoAceitaSemBloqueio('c')}
     ORDER BY outro.display_name ASC NULLS LAST,
              (to_jsonb(outro) ->> 'handle') ASC NULLS LAST,
              outro.public_ref ASC
@@ -607,7 +653,12 @@ export function criarConnectionsRepository(db: Kysely<Database>): ConnectionsRep
           expiraEm: linha.expires_at.getTime() as Instant,
           descansoAte:
             linha.rest_until === null ? null : (linha.rest_until.getTime() as Instant),
-          outraPessoa: { apelido: linha.handle, nomeDeExibicao: null, canalVerificado: false },
+          outraPessoa: {
+            apelido: linha.handle,
+            nomeDeExibicao: null,
+            canalVerificado: false,
+            chaveDaFoto: null,
+          },
         },
       }));
     },
@@ -625,8 +676,8 @@ export function criarConnectionsRepository(db: Kysely<Database>): ConnectionsRep
       return rows[0]?.conectados === true;
     },
 
-    async desfazerPorBloqueio(um: UserId, outro: UserId): Promise<number> {
-      const { rows } = await db.executeQuery(construtorDoDesfazerPorBloqueio(db, um, outro));
+    async desfazerPorBloqueio(um: UserId, outro: UserId, agora: Instant): Promise<number> {
+      const { rows } = await db.executeQuery(construtorDoDesfazerPorBloqueio(db, um, outro, agora));
       return rows.length;
     },
   };

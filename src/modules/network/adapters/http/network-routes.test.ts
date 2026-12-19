@@ -1378,3 +1378,33 @@ void describe('a capa do dono: o unico lugar que conta que a foto foi recusada',
     assert.equal(capa['rejection_reason'], 'A imagem precisa ter pelo menos 600 x 338 pixels.');
   });
 });
+
+void describe('o lugar do encontro entra em NFC pelo aplicativo (18/12/2026)', () => {
+  // O `cao-silvestre-2026` foi gravado com o til COMBINANTE (NFD). Os dois
+  // caminhos de escrita do app passam por `lugarGravado`.
+  const CIDADE_NFD = 'São Paulo'.normalize('NFD');
+  const BAIRRO_NFD = 'Jardim São Luís'.normalize('NFD');
+  const LUGAR_NFD = { ...CORPO_VALIDO.place, city: ` ${CIDADE_NFD} `, neighborhood: BAIRRO_NFD };
+
+  void it('criar grava cidade e bairro na forma composta, e a trilha tambem', async () => {
+    assert.notEqual(CIDADE_NFD, CIDADE_NFD.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    gravados.length = 0;
+    trilhaDeTeste.length = 0;
+    const resposta = await criar({}, { ...CORPO_VALIDO, place: LUGAR_NFD });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    const gravado = gravados.at(-1);
+    assert.equal(gravado?.lugar.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(gravado?.lugar.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+    const depois = trilhaDeTeste.at(-1)?.after;
+    assert.equal(depois?.['city'], 'São Paulo'.normalize('NFC'));
+  });
+
+  void it('editar o lugar grava a forma composta', async () => {
+    mudancas.length = 0;
+    const resposta = await editar({}, { place: LUGAR_NFD });
+    assert.equal(resposta.status, 200, resposta.bruto);
+    const lugar = mudancas.at(-1)?.lugar;
+    assert.equal(lugar?.city, 'São Paulo'.normalize('NFC'));
+    assert.equal(lugar?.neighborhood, 'Jardim São Luís'.normalize('NFC'));
+  });
+});

@@ -439,6 +439,7 @@ export async function main(): Promise<void> {
 
   const conversas = new ConversationService({
     repositorio: criarConversationRepository(db),
+    evidencias: evidenciasDeCanal,
     fotos: criarFotoDaConversa(db),
     ids,
     clock: systemClock,
@@ -884,6 +885,7 @@ export async function main(): Promise<void> {
         trilha,
         ids,
         clock: systemClock,
+        baseDeMidia: config.mediaPublicBaseUrl,
       }),
       autenticador: {
         autenticar: async (token: string) => ({ userId: (await auth.autenticar(token)).conta.id }),

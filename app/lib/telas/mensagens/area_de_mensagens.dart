@@ -16,6 +16,7 @@ import '../../theme/bichu_tokens.g.dart';
 import '../../widgets/arrastar_para_atualizar.dart';
 import '../../widgets/barra_de_listagem.dart';
 import '../../widgets/convite_para_entrar.dart';
+import '../../widgets/acao_de_criar_flutuante.dart';
 import '../../widgets/faixa_de_aviso.dart';
 import '../../widgets/marca_da_pessoa.dart';
 
@@ -34,6 +35,14 @@ abstract final class RotasDeMensagens {
   /// O endereco da conversa [conversaId].
   static String conversaDe(String conversaId) =>
       '/mensagens/${Uri.encodeComponent(conversaId)}';
+
+  /// A ESCOLHA DE CONEXAO para uma conversa nova (18/12/2026). Widget:
+  /// `TelaDeNovaMensagem`.
+  ///
+  /// **Fora de `/mensagens/`**, de proposito: `/mensagens/nova` seria lido por
+  /// [conversa] como uma conversa de id `nova`, e o toque no `+` abriria uma
+  /// conversa inexistente.
+  static const String novaMensagem = '/nova-mensagem';
 }
 
 /// **O PONTO UNICO DO TOQUE NO ICONE DA CONVERSA.** Ligar aqui, e so aqui.
@@ -97,16 +106,32 @@ abstract final class TextosDasMensagens {
   /// O rotulo acessivel da linha da lista.
   static String rotuloDaLinha({
     required String quem,
-    required String pet,
+    required String? pet,
     required bool naoLida,
     String? quando,
   }) {
     final marca = naoLida ? ', mensagem nova' : '';
     final momento = quando == null ? '' : ', $quando';
-    return 'Conversa com $quem sobre $pet$marca$momento';
+    // A conversa de CONEXAO nao e sobre pet nenhum (18/12/2026), e "sobre "
+    // seguido de nada seria o leitor de tela lendo um buraco.
+    final sobre = pet == null || pet.trim().isEmpty ? '' : ' sobre $pet';
+    return 'Conversa com $quem$sobre$marca$momento';
   }
 
   static String rotuloDaMarcaNeutra(String quem) => 'Marca de $quem';
+
+  /// O `+` da area (18/12/2026): o nome acessivel e a dica do botao.
+  static const String novaMensagem = 'Nova mensagem';
+
+  /// O `404` de abrir conversa com uma conexao: o mesmo para tudo o que nao
+  /// pode (a conexao foi desfeita, houve bloqueio, a conta saiu). A frase nao
+  /// diz qual, como o servidor tambem nao diz.
+  static const String naoDaParaConversar =
+      'Não é possível conversar com este usuário agora.';
+
+  /// A falha de rede ou de servidor ao abrir a conversa com uma conexao.
+  static const String naoAbriuAConversa =
+      'Não conseguimos abrir a conversa agora. Tente de novo.';
 
   /// O nome acessivel do icone QUANDO ELE E UM CONTROLE.
   static String rotuloDaPortaDoPerfil(String quem) => 'Abrir o perfil de $quem';
@@ -282,6 +307,16 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(TextosDasMensagens.titulo)),
+      // O `+` (pedido do cliente, 18/12/2026): abre a escolha de uma conexao
+      // para mandar mensagem. Sem conta ele nao existe, porque a escolha seria
+      // um convite para entrar repetido.
+      floatingActionButton: _faltaConta
+          ? null
+          : AcaoDeCriarFlutuante(
+              icone: Icons.add,
+              rotulo: TextosDasMensagens.novaMensagem,
+              aoTocar: _abrirNovaMensagem,
+            ),
       body: SafeArea(
         child: ArrastarParaAtualizar(
           aoAtualizar: _carregar,
@@ -289,6 +324,14 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
         ),
       ),
     );
+  }
+
+  /// Abre a escolha de conexao e, na volta, relê a lista: a conversa que
+  /// nasceu ali precisa aparecer aqui.
+  Future<void> _abrirNovaMensagem() async {
+    await context.push<void>(RotasDeMensagens.novaMensagem);
+    if (!mounted) return;
+    await _carregar();
   }
 
   ControleDeBusca _controleDeBusca() {
@@ -473,12 +516,14 @@ class LinhaDaConversa extends StatelessWidget {
     final porta = outro == null
         ? null
         : PortaDoPerfilDoParticipante.destino(outro);
+    final petBruto = conversa.petDisplayName?.trim();
+    final pet = petBruto == null || petBruto.isEmpty ? null : petBruto;
 
     return Semantics(
       button: true,
       label: TextosDasMensagens.rotuloDaLinha(
         quem: quem,
-        pet: conversa.petDisplayName,
+        pet: pet,
         naoLida: naoLida,
         quando: quando == null
             ? null
@@ -516,12 +561,13 @@ class LinhaDaConversa extends StatelessWidget {
                               color: cores.textPrimary,
                             ),
                           ),
-                          TextSpan(
-                            text: '  ·  ${conversa.petDisplayName}',
-                            style: textos.bodySmall?.copyWith(
-                              color: cores.textSecondary,
+                          if (pet != null)
+                            TextSpan(
+                              text: '  ·  $pet',
+                              style: textos.bodySmall?.copyWith(
+                                color: cores.textSecondary,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                       maxLines: 1,

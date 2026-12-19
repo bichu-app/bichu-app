@@ -55,6 +55,8 @@ void main() {
           'id': '018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f',
           'email': 'marina@exemplo.com.br',
           'email_verified': false,
+          // Apelido obrigatorio desde 18/12/2026: sem ele o app so mostra a escolha.
+          'handle': 'marina-teste',
         },
       }),
       201,
@@ -127,6 +129,8 @@ void main() {
   /// Preenche tudo menos o nome, que cada caso escolhe.
   Future<void> preencher(WidgetTester tester, String nome) async {
     if (nome.isNotEmpty) await tester.enterText(campoNome, nome);
+    // O apelido, obrigatorio no cadastro desde 18/12/2026.
+    await tester.enterText(find.byType(TextField).at(1), 'marina-prado');
     await tester.enterText(campoNascimento, nascimentoValido);
     await tester.enterText(campoEmail, 'marina@exemplo.com.br');
     await tester.enterText(campoSenha, 'coleira-azul-do-bidu-2026');

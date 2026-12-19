@@ -271,3 +271,27 @@ void describe('a atualizacao do perfil exige nome (decisão do cliente de 18/10/
     assert.equal(bancada.gravados[0]?.phoneE164, '+5511987654321');
   });
 });
+
+void describe('a regiao de referencia entra em NFC (18/12/2026)', () => {
+  void it('cidade e bairro sao gravados na forma composta, e o que nao veio continua ausente', async () => {
+    const cidadeNfd = 'São Paulo'.normalize('NFD');
+    assert.notEqual(cidadeNfd, cidadeNfd.normalize('NFC'), 'a isca precisa ser NFD de verdade');
+    const bancada = montar('Marina');
+
+    await bancada.servico.atualizarMeuPerfil(
+      USUARIO,
+      {
+        referenceCity: ` ${cidadeNfd} `,
+        referenceNeighborhood: 'Jardim São Luís'.normalize('NFD'),
+        referenceState: 'SP',
+      },
+      CONTEXTO,
+    );
+
+    assert.equal(bancada.gravados.length, 1);
+    assert.equal(bancada.gravados[0]?.referenceCity, 'São Paulo'.normalize('NFC'));
+    assert.equal(bancada.gravados[0]?.referenceNeighborhood, 'Jardim São Luís'.normalize('NFC'));
+    assert.equal(bancada.gravados[0]?.referenceState, 'SP');
+    assert.equal(bancada.gravados[0]?.referencePostalCode, undefined);
+  });
+});

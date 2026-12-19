@@ -252,6 +252,9 @@ abstract final class BichuTheme {
       hintStyle: textos.bodyLarge?.copyWith(color: c.textMuted),
       helperStyle: textos.bodyMedium?.copyWith(color: c.textSecondary),
       errorStyle: textos.bodyMedium?.copyWith(color: c.error),
+      // Sem isto o erro do campo cabe em UMA linha e termina em reticencias:
+      // a recusa do apelido em uso perdia as tres sugestoes ("Tente ...").
+      errorMaxLines: 4,
       border: borda(visual.estrutura, BichuBorda.hairline),
       enabledBorder: borda(visual.estrutura, BichuBorda.hairline),
       focusedBorder: emFoco(c.focusRing),

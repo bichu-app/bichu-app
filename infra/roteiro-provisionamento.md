@@ -941,6 +941,12 @@ declarados como `prod`. A linha `DIGITAL prod digital-do-apk` continua em
 `AINDA-NAO-EXISTE`, porque a digital da chave de assinatura do app só existe no
 Play Console.
 
+**Atualizado em 18/12/2026.** As duas linhas de `prod` têm valor: as digitais do
+Play Console (`digital-do-apk`) e a impressão de `PMGLXX95PP.app.bichu`
+(`appid-da-apple`). As dispensas `apk-assinado` e `ios` saíram de
+`.github/quality-gates.yml`, então conteúdo errado nos dois arquivos reprova
+direto, sem aviso.
+
 ---
 
 ### Passo 11 — Os arquivos de associação pelo domínio, e o portão externo
@@ -1652,10 +1658,13 @@ e repetir o passo 4.
 |---|---|---|
 | Conta e projeto no GCP, faturamento vinculado, `gcloud auth login` | nada da Parte A roda | passo 0 |
 | Publicar os registros de DNS | nada da Parte B roda | dia 1 |
-| **Impressão digital SHA-256 da chave de assinatura do APK** | `assetlinks.json` sobe com a lista vazia e o deep link **não abre o app** no Android | 22/09, dispensa `apk-assinado` |
-| **Team ID da conta Apple Developer** | `apple-app-site-association` sobe com `details` vazio e o Universal Link **não abre o app** no iOS | 22/09, dispensa `ios` |
+| ~~Impressão digital SHA-256 da chave de assinatura do APK~~ | **Resolvida em 18/12/2026**: as digitais do Play Console estão no `assetlinks.json` e declaradas; a dispensa `apk-assinado` saiu | feito |
+| ~~Team ID da conta Apple Developer~~ | **Resolvida em 18/12/2026**: Team ID `PMGLXX95PP`; `PMGLXX95PP.app.bichu` está em `applinks.details` e `webcredentials.apps` do `apple-app-site-association` e declarado; a dispensa `ios` saiu | feito |
 | Chave do Postmark, seletor e chave DKIM | o e-mail sai sem assinatura válida de um domínio com reputação zero, e a recuperação leva semanas | antes do primeiro envio |
 | BICHUS-112: máquina sempre ligada ou janela anunciada | decide se a homologação tem horário | 24/09 |
+
+O parágrafo abaixo descreve as duas do meio até 18/12/2026, quando as duas
+listas deixaram de estar vazias; fica como registro.
 
 As duas do meio são as que mais enganam, e por isso estão detalhadas em
 `infra/caddy/well-known/LEIA-ME.md`: os arquivos existem, respondem **200 com
