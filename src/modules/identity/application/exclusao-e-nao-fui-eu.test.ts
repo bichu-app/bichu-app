@@ -5,7 +5,7 @@ import type { AuditEvent, AuditLog } from '../../audit/ports/audit-log.js';
 import { hashDeToken } from '../../../shared/crypto/digest.js';
 import { AppError } from '../../../shared/http/errors.js';
 import type { IdGenerator } from '../../../shared/ports/id-generator.js';
-import { comoIso, type Clock } from '../../../shared/time/clock.js';
+import { comoData, comoIso, type Clock } from '../../../shared/time/clock.js';
 import { dataFixa, INSTANTE_FIXO } from '../../../shared/time/relogio-de-teste.js';
 import type {
   AbsoluteUrl,
@@ -158,7 +158,7 @@ class BancoDeMentira extends RepositorioQueRecusaTudo {
     if (userId !== TUTORA || this.marcada !== undefined) return Promise.resolve(undefined);
     this.marcada = { status: 'deletion_requested', deletedAt: agora };
     this.conta = { ...this.conta, status: 'deletion_requested' };
-    return Promise.resolve({ tagsRevogadas: 3 });
+    return Promise.resolve({ tagsRevogadas: 3, chavesDeAcessoRevogadas: 1 });
   }
 
   override criarTokenDeVerificacao(novo: NovoTokenDeVerificacao): Promise<void> {
@@ -254,7 +254,7 @@ interface Bancada {
   derrubarOMailer: () => void;
 }
 
-function montar(): Bancada {
+function montar(opcoes: { readonly expurgoLigado?: boolean } = {}): Bancada {
   const repo = new BancoDeMentira();
   const push = cadastroDePush();
   const mensagens: Mensagem[] = [];
@@ -313,6 +313,7 @@ function montar(): Bancada {
     },
     removerPushDaConta: push.removerPushDaConta,
     baseDaWeb: 'https://bichu.exemplo.invalid' as AbsoluteUrl,
+    expurgoLigado: opcoes.expurgoLigado ?? false,
   });
 
   return {
@@ -419,6 +420,7 @@ void describe('exclusão de conta (BICHUS-215, critério 3 — gatilho 3 do SEC-
     assert.ok(pedido !== undefined, 'sem este evento o prazo de 30 dias não é verificável');
     assert.deepEqual(pedido.metadata, {
       tags_revoked: 3,
+      passkeys_revoked: 1,
       already_requested: false,
       purge_after: comoIso((INSTANTE_FIXO + PRAZO_DE_EXPURGO_EM_MS) as Instant),
     });
@@ -435,9 +437,28 @@ void describe('exclusão de conta (BICHUS-215, critério 3 — gatilho 3 do SEC-
     assert.equal(mensagem.para, EMAIL);
     assert.match(mensagem.corpo, /plaquinhas/i);
     assert.doesNotMatch(mensagem.corpo, /30 dias/);
-    assert.match(mensagem.corpo, /guardados e inacessiveis/i);
+    assert.doesNotMatch(mensagem.corpo, /serão apagados/);
+    assert.match(mensagem.corpo, /guardados e inacessíveis/i);
     assert.match(mensagem.corpo, /apagamento definitivo/i);
-    assert.match(mensagem.corpo, /se nao foi voce/i);
+    assert.match(mensagem.corpo, /se não foi você/i);
+  });
+
+  void it('com o expurgo LIGADO, o aviso diz a data do apagamento e o que fica', async () => {
+    const bancada = montar({ expurgoLigado: true });
+
+    await bancada.servico.excluirMinhaConta(autenticada(bancada.repo), CONTEXTO);
+
+    const corpo = bancada.mensagens[0]!.corpo;
+    const dia = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(comoData((INSTANTE_FIXO + PRAZO_DE_EXPURGO_EM_MS) as Instant));
+    assert.ok(corpo.includes(`Em ${dia} os seus dados serão apagados definitivamente`), corpo);
+    assert.match(corpo, /conversas .* ficam guardadas/);
+    assert.doesNotMatch(corpo, /guardados e inacessíveis/i);
+    assert.match(corpo, /se não foi você/i);
   });
 
   void it('ISCA DO AVISO: mailer que estoura não desfaz nem esconde a exclusão', async () => {
@@ -601,20 +622,20 @@ const AINDA_RECEBE_APOS =
   'o aparelho continuaria recebendo alerta de pet perdido: a sessão caiu e a linha de ' +
   '`user_devices` ficou, com o token e a permissão intactos. É o SEC-019.';
 
-const APAGOU_O_QUE_DEVIA_RETER =
-  'a exclusão de conta APAGOU a linha de `user_devices`. Desde 17/10 nada é apagado: a ' +
-  'conta é desabilitada e o aparelho para de receber pela cláusula `u.deleted_at IS NULL` ' +
-  'da consulta de alcance, não por ausência de linha.';
-
-void describe('SEC-019 depois de 17/10: "não fui eu" apaga o push, a exclusão retém', () => {
-  void it('ISCA: a exclusão da conta NÃO apaga `user_devices` -- a conta é desabilitada', async () => {
+void describe('SEC-019: "não fui eu" e a exclusão de conta tiram os aparelhos do push', () => {
+  /**
+   * Até 19/12 este caso era a ISCA do contrário: de 17/10 a 28/11 a decisão do
+   * cliente era "não delete os dados", e a exclusão retinha `user_devices`. A
+   * decisão de 28/11 (apagamento definitivo em 30 dias) a reverteu, e o
+   * cadastro de push da conta excluída sai no pedido, junto com as sessões.
+   */
+  void it('a exclusão da conta apaga `user_devices`', async () => {
     const bancada = montar();
-    const antes = bancada.push.linhas.size;
-    assert.ok(antes > 0, 'a bancada precisa começar com aparelho, senão o caso não mede nada');
+    assert.ok(bancada.push.linhas.size > 0, 'a bancada precisa começar com aparelho, senão o caso não mede nada');
 
     await bancada.servico.excluirMinhaConta(autenticada(bancada.repo), CONTEXTO);
 
-    assert.equal(bancada.push.linhas.size, antes, APAGOU_O_QUE_DEVIA_RETER);
+    assert.equal(bancada.push.linhas.size, 0, AINDA_RECEBE_APOS);
   });
 
   void it('"não fui eu" tira os aparelhos do push', async () => {

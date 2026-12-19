@@ -55,6 +55,11 @@ export interface UsersTable {
   created_at: CriadoEm;
   updated_at: AtualizadoEm;
   deleted_at: Date | null;
+  /**
+   * Quando o expurgo de 30 dias esvaziou a conta (migracao `20261219000001`).
+   * Preenchida, a linha e lapide: sem dado pessoal, so o identificador.
+   */
+  purged_at: ColumnType<Date | null, Date | undefined, Date | null>;
 }
 
 /**
