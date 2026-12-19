@@ -183,7 +183,7 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
     }
     if (_visivel) return;
     _visivel = true;
-    _criarAResolucaoDaCidade();
+    _ressincronizarACidade();
     if (_preservacao.vale(
       itens: _itens.length,
       assinatura: _assinaturaDaListagem,
@@ -193,11 +193,13 @@ class _AgendaDaRedeState extends State<AgendaDaRede>
     _agendarCarga();
   }
 
-  void _criarAResolucaoDaCidade() {
-    if (_cidadeDoAparelho != null) return;
-    final resolvedor = CidadeDoAparelho.doEscopo(context)
-      ..addListener(_aResolucaoAndou);
-    _cidadeDoAparelho = resolvedor;
+  /// Cria o resolvedor na primeira vez e, a CADA volta da tela, rele a
+  /// permissao e a cidade da sessao em silencio: quem autorizou em outra aba
+  /// nao ve esta pedir de novo (cliente, 19/12/2026).
+  void _ressincronizarACidade() {
+    final resolvedor = _cidadeDoAparelho ??=
+        (CidadeDoAparelho.doEscopo(context)..addListener(_aResolucaoAndou));
+    if (resolvedor.procurando) return;
     unawaited(
       resolvedor.resolverNaAbertura().then((trocou) {
         if (!mounted || !trocou) return;
