@@ -568,9 +568,13 @@ describe('(3) o que a medicao disse para NAO unificar', () => {
     expect(comunicados).not.toContain('className="semres"');
     expect(parceiros).toContain('className="semres"');
 
-    // A fila de indicacoes e, estruturalmente, uma lista de cadastro.
+    // A fila de indicacoes e, estruturalmente, uma lista de cadastro: o
+    // cabecalho e o das listas, e nao o da casca de fila. Desde a skin de
+    // 19/12 as duas cascas desenham `pghead`, e por isso a fronteira e o
+    // componente (e o import), e nao mais a classe (`cab` saiu do painel).
     expect(indicacoes).toContain('<CabecalhoDaPagina');
-    expect(indicacoes).not.toContain('className="cab"');
+    expect(indicacoes).not.toContain('<CabecalhoDaFila');
+    expect(indicacoes).not.toContain("componentes/casca-de-fila.tsx'");
 
     // E ela nao usa a BarraDeListagem porque la a busca nao existe.
     expect(indicacoes).not.toContain('<BarraDeListagem');
