@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { Banner } from '../componentes/basicos.tsx';
-import {
-  CabecalhoDaFila,
-  dataCurta,
-  ErroDaFila,
-  RodapeDaFila,
-  TabelaDaFila,
-} from '../componentes/casca-de-fila.tsx';
+import { Banner, EstadoVazio, LinhasCarregando } from '../componentes/basicos.tsx';
+import { dataCurta, ErroDaFila } from '../componentes/casca-de-fila.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { CabecalhoDaPagina, CarregarMais, SeloDeStatus, Tabela, type TomDoSelo } from '../componentes/pagina.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
+import estilos from './contas.module.css';
 import {
   COLUNAS,
   dataEHora,
@@ -60,87 +56,89 @@ function BlocoDoExpurgo({ carga, aoTentarDeNovo }: { carga: CargaDoEstado; aoTen
   const { estado } = carga;
   const rodada = estado.last_run;
   const passos = rodada === null ? [] : passosLegiveis(rodada);
+  const contagens = [
+    { rotulo: 'Pediram há menos de 30 dias', n: estado.counts.waiting },
+    { rotulo: 'Prazo vencido, ainda não expurgadas', n: estado.counts.due },
+    { rotulo: 'Expurgadas', n: estado.counts.purged },
+  ];
   return (
     <section className="bloco" aria-labelledby="titulo-do-expurgo" data-cy="bloco-do-expurgo">
-      <h2 className="t-title" id="titulo-do-expurgo">
-        Expurgo
-      </h2>
+      <div className={estilos.cabDoBloco}>
+        <h2 className={estilos.tituloDoBloco} id="titulo-do-expurgo">
+          Expurgo
+        </h2>
+        {estado.enabled ? (
+          <SeloDeStatus tom="verde">Ligado</SeloDeStatus>
+        ) : (
+          <SeloDeStatus tom="manteiga">Em simulação</SeloDeStatus>
+        )}
+      </div>
       {estado.enabled ? (
-        <Banner tipo="alerta" titulo="Ligado" dataCy="expurgo-ligado">
+        <Banner tipo="alerta" dataCy="expurgo-ligado">
           30 dias depois do pedido, o expurgo apaga de verdade os dados da conta, a cada 15 minutos. Não dá para
           desfazer.
         </Banner>
       ) : (
-        <Banner tipo="info" titulo="Em simulação" dataCy="expurgo-em-simulacao">
+        <Banner tipo="alerta" dataCy="expurgo-em-simulacao">
           O expurgo só conta o que apagaria: nenhuma conta é apagada enquanto ele não for ligado no servidor.
         </Banner>
       )}
 
-      <table className="tabela" data-cy="contagens">
-        <caption className="sr">Contas em exclusão por situação</caption>
-        <thead>
-          <tr>
-            <th scope="col">Situação</th>
-            <th scope="col">Contas</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Pediram há menos de 30 dias</td>
-            <td>{estado.counts.waiting}</td>
-          </tr>
-          <tr>
-            <td>Prazo vencido, ainda não expurgadas</td>
-            <td>{estado.counts.due}</td>
-          </tr>
-          <tr>
-            <td>Expurgadas</td>
-            <td>{estado.counts.purged}</td>
-          </tr>
-        </tbody>
-      </table>
+      <ul className={estilos.contagens} aria-label="Contas em exclusão por situação" data-cy="contagens">
+        {contagens.map((c) => (
+          <li key={c.rotulo} className={estilos.contagem}>
+            <span>{c.rotulo}</span>{' '}
+            <span className={c.n > 0 ? `${estilos.numero ?? ''} ${estilos.temConta ?? ''}` : estilos.numero}>{c.n}</span>
+          </li>
+        ))}
+      </ul>
 
       {rodada === null ? (
-        <p className="t-body c-sec" data-cy="sem-rodada">
+        <p className={estilos.rodada} data-cy="sem-rodada">
           O expurgo ainda não rodou desde que esta tela existe. A primeira rodada aparece aqui em até 15 minutos.
         </p>
       ) : (
         <>
-          <p className="t-body" data-cy="ultima-rodada">
+          <p className={estilos.rodada} data-cy="ultima-rodada">
             <strong>Última rodada</strong> em {dataEHora(rodada.started_at)},{' '}
             {rodada.mode === 'dry_run' ? 'em simulação' : 'para valer'}: {resumoDaRodada(rodada)}
           </p>
           {passos.length === 0 ? (
-            <p className="t-body c-sec">
+            <p className={estilos.rodada}>
               {rodada.mode === 'dry_run' ? 'Nenhum dado seria apagado nesta rodada.' : 'Nenhum dado foi apagado nesta rodada.'}
             </p>
           ) : (
-            <table className="tabela" data-cy="passos-da-rodada">
-              <caption className="sr">
-                {rodada.mode === 'dry_run' ? 'O que a última rodada apagaria, por tipo' : 'O que a última rodada apagou, por tipo'}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Tipo de dado</th>
-                  <th scope="col">O que acontece</th>
-                  <th scope="col">Registros</th>
-                </tr>
-              </thead>
-              <tbody>
+            <div data-cy="passos-da-rodada">
+              <Tabela
+                legenda={
+                  rodada.mode === 'dry_run' ? 'O que a última rodada apagaria, por tipo' : 'O que a última rodada apagou, por tipo'
+                }
+                colunas={[{ rotulo: 'Tipo de dado' }, { rotulo: 'O que acontece' }, { rotulo: 'Registros', classe: 'w-status' }]}
+              >
                 {passos.map((p) => (
                   <tr key={p.codigo} title={p.codigo}>
-                    <td>{p.tipo}</td>
+                    <th scope="row">{p.tipo}</th>
                     <td className="c-sec">{p.acao}</td>
                     <td>{p.linhas}</td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
+              </Tabela>
+            </div>
           )}
         </>
       )}
     </section>
   );
+}
+
+/**
+ * O TOM do selo da situacao, nas mesmas condicoes de `situacaoDaConta`: cinza
+ * dentro do prazo, manteiga com o prazo vencido (atencao) e goiaba na
+ * expurgada. So cor; o texto do selo continua sendo o de `situacaoDaConta`.
+ */
+function tomDaSituacao(c: ContaEmExclusao, agora: number): TomDoSelo {
+  if (c.purged_at !== null) return 'goiaba';
+  return Date.parse(c.purge_due_at) > agora ? 'cinza' : 'manteiga';
 }
 
 /**
@@ -185,19 +183,23 @@ export default function ContasEmExclusao() {
   );
   const { estado, carregarMais, recarregar } = useListaPaginada<ContaEmExclusao>(filtro, buscar);
   const ligado = carga.fase === 'pronto' && carga.estado.enabled;
+  const vazia = estado.fase === 'pronto' && estado.itens.length === 0;
 
   return (
     <>
-      <CabecalhoDaFila titulo="Contas em exclusão">
-        <p className="t-body c-sec">
-          As contas que pediram para sair do Bichu, da mais recente para a mais antiga. A conta some do app no
-          pedido; <strong>30 dias depois</strong>, o expurgo apaga os dados dela.
-        </p>
-        <p className="t-body c-sec" data-cy="so-leitura">
-          Esta tela é só para acompanhar: daqui não dá para reativar uma conta nem adiantar o expurgo. Da conta, só
-          aparece o apelido.
-        </p>
-      </CabecalhoDaFila>
+      <CabecalhoDaPagina
+        titulo="Contas em exclusão"
+        descricao={
+          <>
+            As contas que pediram para sair do Bichu, da mais recente para a mais antiga. A conta some do app no pedido;{' '}
+            <strong>30 dias depois</strong>, o expurgo apaga os dados dela.{' '}
+            <span data-cy="so-leitura">
+              Esta tela é só para acompanhar: daqui não dá para reativar uma conta nem adiantar o expurgo. Da conta, só
+              aparece o apelido.
+            </span>
+          </>
+        }
+      />
 
       <BlocoDoExpurgo
         carga={carga}
@@ -228,35 +230,36 @@ export default function ContasEmExclusao() {
 
       <ErroDaFila estado={estado} aoTentarDeNovo={recarregar} />
 
-      <TabelaDaFila colunas={COLUNAS} estado={estado}>
-        {estado.itens.map((c, i) => (
-          // Sem identificador de proposito (D53): a posicao e a chave. A lista so
-          // cresce no fim ("Carregar mais") e troca inteira no filtro.
-          <tr key={`${String(i)}#${c.requested_at}`} data-cy="linha-da-conta">
-            <td>
-              <span className="t-label-lg">{nomeDaConta(c)}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{dataCurta(c.requested_at)}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{dataCurta(c.purge_due_at)}</span>
-            </td>
-            <td>
-              <span className="t-body">{situacaoDaConta(c, agora, ligado)}</span>
-              {c.purged_at !== null && <span className="t-body-sm c-sec"> em {dataCurta(c.purged_at)}</span>}
-            </td>
-          </tr>
-        ))}
-      </TabelaDaFila>
+      {vazia ? (
+        <EstadoVazio titulo="Nada por aqui" corpo={VAZIO_DO_FILTRO[filtro]} acao="Ver a fila" destino="/contas-em-exclusao" />
+      ) : (
+        <Tabela
+          legenda="Contas em exclusão"
+          ocupada={estado.fase === 'carregando'}
+          colunas={COLUNAS.map((rotulo, i) => (i === 0 ? { rotulo } : { rotulo, classe: estilos.colData ?? '' }))}
+        >
+          {estado.fase === 'carregando' && <LinhasCarregando linhas={5} colunas={COLUNAS.slice(1)} />}
+          {estado.itens.map((c, i) => (
+            // Sem identificador de proposito (D53): a posicao e a chave. A lista so
+            // cresce no fim ("Carregar mais") e troca inteira no filtro.
+            <tr key={`${String(i)}#${c.requested_at}`} data-cy="linha-da-conta">
+              <th scope="row">{nomeDaConta(c)}</th>
+              <td>{dataCurta(c.requested_at)}</td>
+              <td>{dataCurta(c.purge_due_at)}</td>
+              <td>
+                <span className={estilos.seloLongo}>
+                  <SeloDeStatus tom={tomDaSituacao(c, agora)}>{situacaoDaConta(c, agora, ligado)}</SeloDeStatus>
+                </span>
+                {c.purged_at !== null && <span className={estilos.quando}>em {dataCurta(c.purged_at)}</span>}
+              </td>
+            </tr>
+          ))}
+        </Tabela>
+      )}
 
-      <RodapeDaFila
-        estado={estado}
-        visiveis={estado.itens.length}
-        corpoVazio={VAZIO_DO_FILTRO[filtro]}
-        destino="/contas-em-exclusao"
-        aoCarregarMais={carregarMais}
-      />
+      {estado.fase === 'pronto' && estado.itens.length < estado.total && (
+        <CarregarMais aoCarregar={carregarMais} carregando={estado.carregandoMais} />
+      )}
     </>
   );
 }

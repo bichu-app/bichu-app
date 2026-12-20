@@ -12,11 +12,13 @@
 .caixa {
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-2);
+  gap: var(--bichu-space-1);
+  min-width: 0;
 }
 
 .trecho {
   display: block;
+  font-weight: var(--bichu-font-weight-regular);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -31,4 +33,116 @@
 }
 .colQuando {
   width: 11rem;
+}
+
+/*
+ * Visual de 19/12/2026 (handoff do backoffice). So layout: as pecas comuns vem
+ * de `theme/componentes.css`; aqui fica o que so o comunicado tem.
+ */
+
+/* A LISTA: o titulo "Historico" com a contagem a direita, e a linha da tabela. */
+.cabDaSecao {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--bichu-space-3);
+  margin-top: var(--bichu-space-2);
+}
+.tituloDaSecao {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-secao);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
+}
+.tituloDaLinha {
+  display: block;
+  font-weight: var(--bichu-font-weight-semibold);
+  color: var(--bichu-painel-cor-tinta);
+}
+.trecho {
+  margin-top: 3px;
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
+}
+
+/*
+ * O FORMULARIO: o cartao com os campos a esquerda e a previa a direita, que
+ * desce para baixo do cartao em janela estreita. Sem previa, o cartao ocupa a
+ * linha inteira.
+ */
+.disparo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bichu-space-6);
+  align-items: flex-start;
+}
+.cartao {
+  flex: 999 1 30rem;
+}
+/* O aviso no tom da marca, como o do prototipo: carmim sobre o carmim suave. */
+.avisoDaMarca {
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+}
+.nota {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.5;
+  color: var(--bichu-painel-cor-suave);
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.empurra {
+  flex: 1;
+}
+
+/* A PREVIA: a notificacao como ela aparece na caixa, ao lado do cartao. */
+.previa {
+  flex: 1 1 18.75rem;
+  max-width: 22.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: var(--bichu-space-6);
+}
+.tituloDaPrevia {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  font-weight: var(--bichu-font-weight-semibold);
+  color: var(--bichu-painel-cor-suave);
+}
+.notificacao {
+  display: flex;
+  gap: var(--bichu-space-3);
+  padding: var(--bichu-space-4);
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-cartao);
+  box-shadow: var(--bichu-web-site-sombra-card);
+}
+.iconeDaNotificacao {
+  flex: none;
+  width: var(--bichu-painel-medida-controle);
+  height: var(--bichu-painel-medida-controle);
+  border-radius: var(--bichu-radius-md);
+  background: var(--bichu-painel-cor-marca);
+  color: var(--bichu-painel-cor-sobre-marca);
+  display: grid;
+  place-items: center;
+}
+.tituloDaNotificacao {
+  font-size: var(--bichu-painel-tipo-interface);
+  color: var(--bichu-painel-cor-tinta);
+}
+.notificacao .corpo {
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-corpo);
 }
