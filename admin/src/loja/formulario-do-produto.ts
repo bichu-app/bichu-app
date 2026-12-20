@@ -184,15 +184,6 @@ export function faltaParaPublicar(v: ValoresDoProduto): string[] {
   return faltas;
 }
 
-/** A frase do que falta, em portugues: "Falta a Descrição." / "Faltam X e Y." */
-export function fraseDaFalta(faltas: readonly string[]): string | null {
-  if (faltas.length === 0) return null;
-  const nomes = faltas.map((f) => f.toLowerCase());
-  if (nomes.length === 1) return `Para publicar, falta preencher: ${nomes[0]}.`;
-  const ultimo = nomes[nomes.length - 1];
-  return `Para publicar, falta preencher: ${nomes.slice(0, -1).join(', ')} e ${ultimo}.`;
-}
-
 function preco(v: ValoresDoProduto): Esquemas['AdminPriceInput'] | undefined {
   const amount = precoEmCentavos(v.preco);
   if (amount === undefined || v.consultadoEm === '') return undefined;

@@ -57,24 +57,40 @@ export function Banner({
 
 export type TipoDeSelo = 'publicado' | 'rascunho' | 'retirado' | 'vencido' | 'ativo' | 'inativo' | 'ativa' | 'inativa';
 
-const SELOS: Record<TipoDeSelo, [string, NomeDoIcone, string]> = {
-  publicado: ['pub', 'check', 'Publicado'],
-  rascunho: ['rasc', 'edit', 'Rascunho'],
-  retirado: ['rasc', 'hide', 'Retirado'],
-  vencido: ['venc', 'schedule', 'Preço vencido'],
-  ativo: ['pub', 'check', 'Ativo'],
-  inativo: ['rasc', 'hide', 'Inativo'],
-  ativa: ['pub', 'check', 'Ativa'],
-  inativa: ['rasc', 'hide', 'Inativa'],
+/**
+ * O selo de cada estado nos quatro tons da skin de 19/12/2026: verde
+ * (`pub`), manteiga (`venc`), goiaba (`ret`) e cinza (`rasc`). O texto e o
+ * sinal; a cor so reforca (SC 1.4.1). Selo com outro texto: `SeloDeStatus`.
+ */
+const SELOS: Record<TipoDeSelo, [string, string]> = {
+  publicado: ['pub', 'Publicado'],
+  rascunho: ['rasc', 'Rascunho'],
+  retirado: ['ret', 'Retirado'],
+  vencido: ['venc', 'Preço vencido'],
+  ativo: ['pub', 'Ativo'],
+  inativo: ['rasc', 'Inativo'],
+  ativa: ['pub', 'Ativa'],
+  inativa: ['rasc', 'Inativa'],
 };
 
 export function Selo({ tipo }: { tipo: TipoDeSelo }) {
-  const [classe, icone, rotulo] = SELOS[tipo];
+  const [classe, rotulo] = SELOS[tipo];
+  return <span className={`selo ${classe}`}>{rotulo}</span>;
+}
+
+/**
+ * O rotulo de campo com o asterisco de obrigatorio em carmim.
+ *
+ * O texto continua o mesmo ("Nome *"): o asterisco so ganha um `span` para a
+ * cor, e o nome acessivel do campo nao muda.
+ */
+export function Rotulo({ texto }: { texto: string }) {
+  if (!texto.endsWith(' *')) return <>{texto}</>;
   return (
-    <span className={`selo ${classe} t-overline`}>
-      <Icone nome={icone} tamanho="s16" />
-      {rotulo}
-    </span>
+    <>
+      {texto.slice(0, -1)}
+      <span className="obrigatorio">*</span>
+    </>
   );
 }
 
@@ -153,7 +169,9 @@ export function CampoDeSenha({
   const idDaAjuda = `${id}-ajuda`;
   return (
     <div className={erro ? 'field err' : 'field'}>
-      <label htmlFor={id}>{rotulo}</label>
+      <label htmlFor={id}>
+        <Rotulo texto={rotulo} />
+      </label>
       <div className="pw">
         <input
           ref={referencia}
@@ -282,7 +300,9 @@ export function CampoDeTexto({
   };
   return (
     <div className={erro ? 'field err' : 'field'}>
-      <label htmlFor={id}>{rotulo}</label>
+      <label htmlFor={id}>
+        <Rotulo texto={rotulo} />
+      </label>
       {linhas === undefined ? (
         <input
           ref={referencia}
@@ -293,26 +313,30 @@ export function CampoDeTexto({
       ) : (
         <textarea rows={linhas} {...comuns} />
       )}
-      {erro ? (
-        <span className="help err" id={idDaAjuda}>
-          <Icone nome="error" tamanho="s20" />
-          {erro}
-        </span>
-      ) : (
-        ajuda && (
-          <span className="help" id={idDaAjuda}>
-            {ajuda}
-          </span>
-        )
+      {(erro || ajuda || (contador && maximo)) && (
+        <div className="dica-linha">
+          {erro ? (
+            <span className="help err" id={idDaAjuda}>
+              <Icone nome="error" tamanho="s20" />
+              {erro}
+            </span>
+          ) : (
+            ajuda && (
+              <span className="help" id={idDaAjuda}>
+                {ajuda}
+              </span>
+            )
+          )}
+          {contador && maximo && (
+            <span className="help contador" id={idDoContador}>
+              {valor.length}/{maximo}
+            </span>
+          )}
+        </div>
       )}
       {comoFica !== undefined && (
         <span className="help" id={idDoComoFica} aria-live="polite">
           {comoFica}
-        </span>
-      )}
-      {contador && maximo && (
-        <span className="help contador" id={idDoContador}>
-          {valor.length}/{maximo}
         </span>
       )}
     </div>
