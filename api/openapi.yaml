@@ -486,7 +486,7 @@ x-problem-types:
   - { slug: photo-not-ready,               status: 409, note: "BICHUS-35: a foto anexada a mensagem da conversa mediada existe e a higiene dela ainda nao terminou (`sanitize_status = 'pendente'`). Tipo PROPRIO e nao `validation-failed`: o corpo esta correto, nada precisa ser corrigido, e a saida e tentar de novo em segundos mostrando 'preparando a foto'. Separado de `photo-rejected`, que e a outra saida da mesma anexacao e nunca melhora com o tempo. A mensagem NAO e gravada: gravar o texto sem a foto deixaria a pessoa achando que a foto entrou" }
   - { slug: photo-rejected,                status: 409, note: "BICHUS-35: a higiene RECUSOU a foto anexada (`sanitize_status = 'recusada'`), porque os BYTES nao sao imagem que o produto abra, ou a imagem e grande demais, ou e animada. O `detail` carrega o motivo que o trabalhador ja gravou em `sanitize_rejection_reason`, e nao um texto redigido de novo nesta borda -- duas redacoes do mesmo motivo divergem. Separado de `photo-not-ready`: tentar de novo com a MESMA foto nunca vai passar, e a saida e escolher outra" }
   - { slug: precondition-failed,           status: 412, note: "ADR-0027: `If-Match` nao corresponde a versao atual do recurso do backoffice. Outra pessoa salvou depois da leitura, e nada foi gravado" }
-  - { slug: captcha-rejected,              status: 403, note: "ADR-0027 / D41: login administrativo sem X-Captcha-Token ou com nota abaixo de 0,5. So existe no login do backoffice; no login do tutor a ausencia do token nunca recusa (ADR-0020)" }
+  - { slug: captcha-rejected,              status: 403, note: "ADR-0027 / D41: login administrativo sem X-Captcha-Token ou com nota abaixo de 0,5. Desde 19/12/2026 (cliente, ADR-0034 emenda 1) responde tambem os dois formularios publicos do site, `submitContactMessage` e `submitEstablishmentInterest`, pelo mesmo verificador: token ausente, invalido, de outra acao, de outro host ou com nota abaixo de 0,5, e NADA e gravado. No login do tutor a ausencia do token continua nunca recusando (ADR-0020)" }
   - { slug: method-not-allowed,            status: 405, note: "ADR-0027 item 20.5: metodo que a rota administrativa nao aceita (o `GET` do \"nao fui eu\", que so existe por `POST`). Vem com `Allow`. So na superficie administrativa, e so com `X-Internal-Surface: admin`: sem ele a resposta continua 404 (D33)" }
   - { slug: weak-password,                 status: 422 }
   - { slug: image-too-small,               status: 422, note: "a imagem de catalogo declarada no pedido de envio e menor que a dimensao minima do proposito (600 x 338 no encontro da Rede, 800 x 800 no produto da Loja). Separado de `validation-failed`: o corpo esta bem formado, e a saida e outra -- escolher outra imagem, nao corrigir o formulario. A dimensao real continua conferida pelo worker nos bytes" }
@@ -14987,6 +14987,8 @@ paths:
         precisa achar o lugar para convida-lo. `postal_code` ja e nome proibido
         em resposta sem conta (`src/tools/portao-contrato-publico.ts`), e o
         recibo abaixo nao o traz de volta.
+      parameters:
+        - $ref: '#/components/parameters/SiteFormCaptchaToken'
       requestBody:
         required: true
         content:
@@ -15013,6 +15015,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PublicFormReceipt' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/SiteFormCaptchaRejected' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /public/contact:
@@ -15060,6 +15063,8 @@ paths:
         em silencio foi recusado no mesmo lugar de `createMyHelpRequest`: quem
         escreve o fim da mensagem conta o que ja tentou, e e o fim que o corte
         comeria.
+      parameters:
+        - $ref: '#/components/parameters/SiteFormCaptchaToken'
       requestBody:
         required: true
         content:
@@ -15083,6 +15088,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PublicFormReceipt' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/SiteFormCaptchaRejected' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ----------------------------------------------------------------------
@@ -15724,6 +15730,34 @@ components:
         minLength: 20
         maxLength: 4096
 
+    SiteFormCaptchaToken:
+      name: X-Captcha-Token
+      in: header
+      required: true
+      description: |
+        Token do reCAPTCHA Enterprise colhido pela pagina do formulario do
+        site, na modalidade invisivel (nota, sem caixinha), e verificado **no
+        servidor** pelo MESMO verificador do login do painel (ADR-0034 emenda
+        1, cliente em 19/12/2026). Cada formulario declara a sua acao:
+        `site_contact` em `submitContactMessage` e
+        `site_establishment_interest` em `submitEstablishmentInterest`.
+
+        **Aqui e obrigatorio, ao contrario de `CaptchaToken`.** Ausente,
+        invalido, colhido para outra acao, colhido em outro host que nao o do
+        site (`WEB_BASE_URL`) ou com nota abaixo de 0,5: `403
+        captcha-rejected`, e **nada e gravado nem avisado**. O ADR-0020 recusa
+        essa parede nas portas de entrada do produto, onde quem esta do lado de
+        fora fica trancado sem saida; estes dois formularios tem saida
+        escrita na propria recusa (o e-mail de contato da pagina) e chegaram a
+        producao recados de robo, que e o motivo do pedido do cliente.
+
+        A pagina so carrega o script do provedor nestas duas rotas, e manda o
+        token pelo servidor web do site, nunca direto do navegador para a API.
+      schema:
+        type: string
+        minLength: 20
+        maxLength: 4096
+
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -16255,6 +16289,25 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    SiteFormCaptchaRejected:
+      description: |
+        `captcha-rejected`: o servidor nao confirmou que o envio veio de uma
+        pessoa na pagina do site (token ausente, invalido, de outra acao, de
+        outro host ou com nota abaixo de 0,5). **Nada foi gravado e ninguem
+        foi avisado.** A pagina mostra a saida: tentar de novo com o
+        JavaScript ligado e sem bloqueador, ou escrever para o e-mail de
+        contato.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            naoConfirmado:
+              value:
+                type: https://dominio-a-definir.com.br/problems/captcha-rejected
+                title: Nao conseguimos confirmar este envio
+                status: 403
+                detail: Tente de novo em instantes. Se continuar, escreva para o e-mail de contato do site.
+                correlation_id: 018f7c1e-7a2b-7c3d-9e4f-2b1a0c9d8e7f
     PetLimitReached:
       description: Teto de 20 pets por conta.
       content:

@@ -68,3 +68,16 @@ test('5xx vira fora-do-ar', () => {
   const e = reduzirEnvio(r);
   assert.equal(e.estado, 'fora-do-ar');
 });
+
+test('403 captcha-rejected vira nao-confirmado; outro 403 continua fora-do-ar', () => {
+  const recusado: Resultado<Recibo> = {
+    tipo: 'problema',
+    status: 403,
+    slug: 'captcha-rejected',
+    problema: { type: 'https://x/problems/captcha-rejected', title: 'Não conseguimos confirmar este envio', status: 403 },
+    esperaSegundos: null,
+  };
+  assert.equal(reduzirEnvio(recusado).estado, 'nao-confirmado');
+  const outro: Resultado<Recibo> = { ...recusado, slug: 'forbidden', problema: null };
+  assert.equal(reduzirEnvio(outro).estado, 'fora-do-ar');
+});

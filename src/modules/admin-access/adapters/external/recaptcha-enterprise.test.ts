@@ -50,4 +50,38 @@ void describe('reCAPTCHA Enterprise do login administrativo (D41)', () => {
     const { buscar } = buscarQueResponde({});
     assert.equal(await criarVerificadorDeCaptcha(CONFIG, buscar).avaliar(undefined, 'admin_login'), undefined);
   });
+
+  void it('com host esperado (formularios do site): so o token colhido NAQUELE host tem nota', async () => {
+    const avaliacao = (hostname: string) => ({
+      tokenProperties: { valid: true, action: 'site_contact', hostname },
+      riskAnalysis: { score: 0.9 },
+    });
+    const noSite = buscarQueResponde(avaliacao('bichu.app'));
+    assert.equal(
+      await criarVerificadorDeCaptcha(CONFIG, noSite.buscar).avaliar('tok', 'site_contact', 'bichu.app'),
+      0.9,
+    );
+    for (const outro of ['admin.bichu.app', 'hml.bichu.app', 'bichu.app.exemplo.invalid', '']) {
+      const { buscar } = buscarQueResponde(avaliacao(outro));
+      assert.equal(
+        await criarVerificadorDeCaptcha(CONFIG, buscar).avaliar('tok', 'site_contact', 'bichu.app'),
+        undefined,
+        `REPROVA: token colhido em '${outro}' valeu no formulario de bichu.app`,
+      );
+    }
+    const semHost = buscarQueResponde({ tokenProperties: { valid: true, action: 'site_contact' }, riskAnalysis: { score: 0.9 } });
+    assert.equal(
+      await criarVerificadorDeCaptcha(CONFIG, semHost.buscar).avaliar('tok', 'site_contact', 'bichu.app'),
+      undefined,
+      'REPROVA: avaliacao sem `hostname` valeu como se fosse do site',
+    );
+  });
+
+  void it('CONTRAPESO: sem host esperado (login do painel), o host nao e conferido, como antes', async () => {
+    const { buscar } = buscarQueResponde({
+      tokenProperties: { valid: true, action: 'admin_login', hostname: 'qualquer.exemplo.invalid' },
+      riskAnalysis: { score: 0.9 },
+    });
+    assert.equal(await criarVerificadorDeCaptcha(CONFIG, buscar).avaliar('tok', 'admin_login'), 0.9);
+  });
 });

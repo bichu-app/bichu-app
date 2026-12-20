@@ -1,7 +1,9 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-export { CASOS, CODIGOS, TOKENS, SENHAS } from '../mock/cenarios.mjs';
+export { CASOS, CODIGOS, TOKENS, SENHAS, DESAFIO } from '../mock/cenarios.mjs';
 
 export const MOCK = 'http://127.0.0.1:4399';
+/** O site com a chave de site do reCAPTCHA (ADR-0034 emenda 1). Ver `playwright.config.ts`. */
+export const COM_DESAFIO = 'http://127.0.0.1:4324';
 
 export type Pedido = { metodo: string; caminho: string; operacao: string | null; cabecalhos: Record<string, string>; corpo: unknown; erro?: string };
 

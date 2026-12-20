@@ -371,6 +371,16 @@ HOSTS_DE_TERCEIRO = {
     # sabe que estes dois servicos existem.
     "viacep.com.br": "ViaCEP (busca de CEP, principal)",
     "brasilapi.com.br": "BrasilAPI (busca de CEP, reserva)",
+    # O reCAPTCHA dos dois formularios publicos do site, pedido pelo cliente em
+    # 19/12/2026 (ADR-0034 emenda 1, `web/src/dominio/desafio-do-site.ts`). O
+    # script e os enderecos da CSP sao do PRODUTO reCAPTCHA, que nao se
+    # auto-hospeda, e os dois links sao os que o Google exige no aviso quando o
+    # selo fica escondido. Nao e nuvem nossa nem provedor que o ADR-0012 adiou:
+    # trocar de captcha troca o codigo do desafio, e nao uma variavel.
+    "www.google.com": "reCAPTCHA Enterprise (script e frame do desafio do site)",
+    "www.gstatic.com": "reCAPTCHA Enterprise (recursos do script do desafio)",
+    "recaptcha.google.com": "reCAPTCHA Enterprise (frame alternativo do desafio)",
+    "policies.google.com": "Google (privacidade e termos, aviso obrigatorio do reCAPTCHA)",
 }
 
 # Os dominios do produto. Servem para o autoteste recusar host nosso entre os
