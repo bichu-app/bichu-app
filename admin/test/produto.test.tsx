@@ -486,19 +486,23 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
   it('a tela DIZ o que falta para publicar, em vez de só deixar o botão sem explicação', async () => {
     montar('/loja/novo');
     fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Só o nome' } });
-    const aviso = await screen.findByText(/Para publicar, falta preencher/);
-    expect(aviso).toHaveTextContent('categoria');
-    expect(aviso).toHaveTextContent('parceiro');
+    // Desde 19/12/2026 o que falta vem em lista, no cartao "Situacao" (skin do
+    // handoff do backoffice): o titulo e a lista ficam juntos no mesmo bloco.
+    const titulo = await screen.findByText(/Para publicar, falta preencher/);
+    const aviso = titulo.closest('[data-cy="produto-falta-publicar"]');
+    expect(aviso).not.toBeNull();
+    expect(aviso).toHaveTextContent(/categoria/i);
+    expect(aviso).toHaveTextContent(/parceiro/i);
     // A `descrição` NAO entra mais nesta frase (16/12/2026). Anuncia-la faria o
     // painel prometer uma recusa que o servidor nao faz mais, e o campo nem
     // ficaria vermelho: pior que a recusa que o cliente mandou tirar.
-    expect(aviso).not.toHaveTextContent('descrição');
+    expect(aviso).not.toHaveTextContent(/descrição/i);
     // E o botao continua clicavel: botao morto e o mesmo problema em outra forma.
     expect(screen.getByRole('button', { name: 'Publicar' })).not.toBeDisabled();
 
     // Escrever a descricao nao muda a frase, porque ela nunca esteve la.
     fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Uma descrição.' } });
-    expect(screen.queryByText(/falta preencher: descrição/)).toBeNull();
+    expect(aviso).not.toHaveTextContent(/descrição/i);
   });
 
   it('esvaziar um campo do rascunho manda `null`, que é o que LIMPA no servidor', async () => {

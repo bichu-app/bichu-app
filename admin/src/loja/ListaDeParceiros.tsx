@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import type { Esquemas } from '../api/cliente.ts';
 import { BarraDeListagem, rotuloDeLimpar } from '../componentes/BarraDeListagem.tsx';
+import { CabecalhoDaPagina, CarregarMais, iniciais } from '../componentes/pagina.tsx';
 import { Banner, EstadoVazio, LinhasCarregando, Selo } from '../componentes/basicos.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useAvisoDaNavegacao, useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
@@ -55,16 +56,16 @@ export default function ListaDeParceiros() {
   const nomeDoFiltro = CHIPS.find((c) => c.valor === p.situacao && c.valor !== 'todos')?.rotulo;
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Parceiros</h1>
-        <p className="t-body-sm c-sec">As lojas para onde os produtos da Loja levam. Cada produto é de um parceiro.</p>
-      </div>
-      <Link className="btn pri" to="/loja/parceiros/novo" data-cy="parceiro-novo">
-        <Icone nome="add" tamanho="s20" />
-        Novo parceiro
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Parceiros"
+      descricao="As lojas para onde os produtos da Loja levam. Cada produto é de um parceiro."
+      acoes={
+        <Link className="btn pri" to="/loja/parceiros/novo" data-cy="parceiro-novo">
+          <Icone nome="add" tamanho="s20" />
+          Novo parceiro
+        </Link>
+      }
+    />
   );
   const banner = aviso && (
     <Banner tipo="ok" aoFechar={fecharAviso}>
@@ -123,12 +124,8 @@ export default function ListaDeParceiros() {
         aoEscolherChip={(v) => mudar({ situacao: v })}
         rotuloDosChips="Filtrar por situação"
         limpar={limpar ? { rotulo: limpar, aoLimpar: () => mudar({ q: '', situacao: 'todos' }) } : undefined}
+        contagem={estado.fase === 'pronto' ? contagem : undefined}
       />
-      {estado.fase === 'pronto' && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {contagem}
-        </p>
-      )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
         <div className="semres">
           <p className="t-title">
@@ -168,15 +165,21 @@ export default function ListaDeParceiros() {
                 ) : (
                   estado.itens.map((parceiro) => (
                     <tr key={parceiro.slug} data-cy="parceiro-linha" data-slug={parceiro.slug}>
-                      <td>
-                        <Link className="t-label" to={`/loja/parceiros/${parceiro.slug}`}>
-                          {parceiro.name}
-                        </Link>
-                        <br />
-                        <span className="t-caption c-sec">Ordem {parceiro.sort_order}</span>
-                      </td>
-                      <td className="w-preco t-body-sm">{parceiro.host}</td>
-                      <td className="w-upd t-body-sm">{parceiro.item_count}</td>
+                      <th scope="row">
+                        <div className="prod">
+                          <span className="thumb iniciais" aria-hidden="true">
+                            {iniciais(parceiro.name)}
+                          </span>
+                          <span className="tx">
+                            <Link className="nome" to={`/loja/parceiros/${parceiro.slug}`}>
+                              {parceiro.name}
+                            </Link>
+                            <span className="sub">Ordem {parceiro.sort_order}</span>
+                          </span>
+                        </div>
+                      </th>
+                      <td className="w-preco c-sec">{parceiro.host}</td>
+                      <td className="w-upd">{parceiro.item_count}</td>
                       <td className="w-status">
                         <Selo tipo={parceiro.active ? 'ativo' : 'inativo'} />
                       </td>
@@ -194,11 +197,7 @@ export default function ListaDeParceiros() {
         )
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <div className="rodape-lista">
-          <button type="button" className="btn sec" onClick={carregarMais}>
-            Carregar mais
-          </button>
-        </div>
+        <CarregarMais aoCarregar={carregarMais} />
       )}
     </>
   );

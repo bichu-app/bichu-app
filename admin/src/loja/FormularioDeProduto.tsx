@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import type { ClienteDaApi, Esquemas } from '../api/cliente.ts';
 import { errosDoProblema, esperaPorExtensoOuNada, tipoDoProblema, versaoComoEtag } from '../api/problema.ts';
-import { Banner, CampoDeTexto, ErroDoCampo } from '../componentes/basicos.tsx';
+import { Banner, CampoDeTexto, ErroDoCampo, Rotulo, Selo } from '../componentes/basicos.tsx';
 import { CampoDeValorEmReais } from '../componentes/campos.tsx';
 import {
   BannerDaFalha,
@@ -21,6 +21,7 @@ import { DialogoDeConfirmacao, type ResultadoDaAcaoConfirmada } from '../compone
 import { enviarImagem } from '../componentes/envio-de-imagem.ts';
 import { Galeria, type ImagemDaGaleria } from '../componentes/Galeria.tsx';
 import { Icone } from '../componentes/Icone.tsx';
+import { Aviso, CabecalhoDaPagina, CartaoDeSecao, CartaoSituacao } from '../componentes/pagina.tsx';
 import { SairSemSalvar } from '../componentes/SairSemSalvar.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import { retomarRascunho } from '../sessao/rascunho.ts';
@@ -45,7 +46,6 @@ import {
   corpoDeCriacao,
   errosDoServidor,
   faltaParaPublicar,
-  fraseDaFalta,
   mensagemDoTetoDoProduto,
   NOME_JA_USADO,
   ORDEM_DOS_CAMPOS,
@@ -235,7 +235,6 @@ export default function FormularioDeProduto() {
     : errosDoServidorNaTela;
 
   const faltas = publicado ? [] : faltaParaPublicar(valores);
-  const avisoDaFalta = fase === 'pronto' ? fraseDaFalta(faltas) : null;
 
   function sair(aviso: string) {
     liberado.current = true;
@@ -387,8 +386,15 @@ export default function FormularioDeProduto() {
         void salvar(publicado ? 'salvar' : 'publicar');
       }}
     >
-      <VoltarPara para="/loja">Voltar para a Loja</VoltarPara>
-      <h1 className="t-headline">{item ? item.title : 'Novo produto'}</h1>
+      <CabecalhoDaPagina
+        voltar={{ para: '/loja', rotulo: 'Voltar para a Loja' }}
+        titulo={item ? item.title : 'Novo produto'}
+        descricao={
+          publicado
+            ? 'Campos com * são obrigatórios.'
+            : 'Campos com * são obrigatórios para publicar. Para salvar um rascunho basta o nome: o resto pode ficar para depois.'
+        }
+      />
       <ResumoDosCampos
         referencia={resumo}
         erros={listaDeErros}
@@ -398,15 +404,14 @@ export default function FormularioDeProduto() {
         falha={falha ?? (falhaDaNavegacao === undefined ? undefined : { texto: falhaDaNavegacao })}
         aoRecarregar={recarregar}
       />
-      <p className="t-body-sm c-sec">
-        {publicado
-          ? 'Campos com * são obrigatórios.'
-          : 'Campos com * são obrigatórios para publicar. Para salvar um rascunho basta o nome: o resto pode ficar para depois.'}
-      </p>
 
+      <div className="form-com-situacao">
+      <div className="form-secoes">
+      <CartaoDeSecao titulo="Sobre o produto">
+      <div className="inteira">
       <CampoDeTexto dataCy="produto-nome" id="f-nome" rotulo="Nome *" valor={valores.titulo} aoMudar={(v) => mudar('titulo', v)} maximo={120} erro={erro('f-nome')} />
-      {
-}
+      </div>
+      <div className="inteira">
       <CampoDeTexto
         dataCy="produto-descricao"
         id="f-desc"
@@ -419,10 +424,12 @@ export default function FormularioDeProduto() {
         ajuda="Pode escrever em parágrafos: a quebra de linha aparece no app. Aparece na página do produto, inteira, na seção “Sobre o produto”. Deixar em branco é válido: o app esconde a seção."
         erro={erro('f-desc')}
       />
+      </div>
 
-      <div className="row2">
         <div className={erro('f-categoria') ? 'field err' : 'field'}>
-          <label htmlFor="f-categoria">Categoria *</label>
+          <label htmlFor="f-categoria">
+            <Rotulo texto="Categoria *" />
+          </label>
           <div className="ordem sel campo-sel">
             <select
               data-cy="produto-categoria"
@@ -479,15 +486,17 @@ export default function FormularioDeProduto() {
           {erro('f-subcategoria') ? (
             <ErroDoCampo id="f-subcategoria-erro">{erro('f-subcategoria')}</ErroDoCampo>
           ) : (
-            <p className="t-body-sm c-sec" id="f-subcategoria-ajuda">
+            <span className="help" id="f-subcategoria-ajuda">
               Opcional. Produto sem subcategoria continua valendo.
-            </p>
+            </span>
           )}
         </div>
 
-        <fieldset className={erro('f-especies') ? 'field err' : 'field'} aria-describedby={erro('f-especies') ? 'f-especies-erro' : 'f-especies-ajuda'}>
+        <fieldset className={erro('f-especies') ? 'field err inteira' : 'field inteira'} aria-describedby={erro('f-especies') ? 'f-especies-erro' : 'f-especies-ajuda'}>
           <legend className="lab-row">
-            <span className="lab">Para quais animais *</span>
+            <span className="lab">
+              <Rotulo texto="Para quais animais *" />
+            </span>
           </legend>
           <div className="checks">
             {(Object.entries(ESPECIES) as [Especie, string][]).map(([codigo, rotulo], i) => (
@@ -513,9 +522,8 @@ export default function FormularioDeProduto() {
             </span>
           )}
         </fieldset>
-      </div>
 
-      <div className={erro('f-tags') ? 'field err' : 'field'}>
+      <div className={erro('f-tags') ? 'field err inteira' : 'field inteira'}>
         <div className="lab-row">
           <span className="lab" id="f-tags-rotulo">
             Tags
@@ -573,7 +581,9 @@ export default function FormularioDeProduto() {
           Palavras que ajudam a achar o produto na busca do app. Escolha até {MAXIMO_DE_TAGS} entre as tags que já existem.
         </span>
       </div>
+      </CartaoDeSecao>
 
+      <CartaoDeSecao titulo="Imagens" grade={false}>
       <Galeria
         id="imagens"
         imagens={valores.imagens}
@@ -589,9 +599,13 @@ export default function FormularioDeProduto() {
         marca={(im) => (semEnvio(im) ? MARCA_SEM_ENVIO : undefined)}
       />
       {avisoDeImagensSemEnvio(valores) && <Banner tipo="alerta">{avisoDeImagensSemEnvio(valores)}</Banner>}
+      </CartaoDeSecao>
 
+      <CartaoDeSecao titulo="Parceiro e preço">
       <div className={erro('f-parceiro') ? 'field err' : 'field'}>
-        <label htmlFor="f-parceiro">Parceiro *</label>
+        <label htmlFor="f-parceiro">
+          <Rotulo texto="Parceiro *" />
+        </label>
         <div className="ordem sel campo-sel">
           <select
             data-cy="produto-parceiro"
@@ -631,8 +645,8 @@ export default function FormularioDeProduto() {
         ajuda="Começa com https:// e precisa ser do site do parceiro escolhido, ou de um subdomínio dele (www., loja.). Pode ter parâmetros, como ?idsku=1197673."
       />
 
-      <fieldset className="bloco">
-        <legend className="t-title">Preço de referência (opcional)</legend>
+      <fieldset className="subsecao inteira">
+        <legend>Preço de referência (opcional)</legend>
         {item?.price_status === 'vencido' && item.price && (
           <Banner
             tipo="alerta"
@@ -645,22 +659,28 @@ export default function FormularioDeProduto() {
             O preço venceu em {dataCivilParaTexto(item.price.valid_until)}. O app mostra “preço não confirmado” até a consulta ser renovada.
           </Banner>
         )}
-        <div className="row2">
-          {
-}
+        <div className="grade2">
           <CampoDeValorEmReais dataCy="produto-preco" id="f-preco" rotulo="Preço (R$)" valor={valores.preco} aoMudar={(v) => mudar('preco', v)} erro={erro('f-preco')} />
-          <CampoDeTexto dataCy="produto-consultado-em" id="f-data" rotulo="Consultado em" valor={valores.consultadoEm} aoMudar={(v) => mudar('consultadoEm', v)} tipo="date" erro={erro('f-data')} />
+          <div className="campo-com-acao">
+            <CampoDeTexto dataCy="produto-consultado-em" id="f-data" rotulo="Consultado em" valor={valores.consultadoEm} aoMudar={(v) => mudar('consultadoEm', v)} tipo="date" erro={erro('f-data')} />
+            <button type="button" className="btn ghost" data-cy="produto-consultei-hoje" onClick={() => mudar('consultadoEm', hojeCivil())}>
+              Consultei hoje
+            </button>
+          </div>
         </div>
-        <button type="button" className="btn ghost sm voltar" data-cy="produto-consultei-hoje" onClick={() => mudar('consultadoEm', hojeCivil())}>
-          Consultei hoje
-        </button>
-        <span className="help">
+        <Aviso>
           O app mostra este preço por 30 dias depois da consulta. Depois disso, mostra “preço não confirmado” até a consulta ser renovada.
-        </span>
+        </Aviso>
       </fieldset>
+      </CartaoDeSecao>
+      </div>
 
-      <div className="rodape-form">
-        {publicado ? (
+      <CartaoSituacao
+        selo={<Selo tipo={publicado ? 'publicado' : item?.publication_state === 'retired' ? 'retirado' : 'rascunho'} />}
+        faltas={fase === 'pronto' ? faltas : undefined}
+        dataCyDaFalta="produto-falta-publicar"
+        nota={publicado ? undefined : 'Para salvar um rascunho basta o nome.'}
+        acoes={publicado ? (
           <>
             <button type="button" className="btn sec" data-cy="produto-retirar" disabled={!!salvando} onClick={() => (sujo ? setConfirmarRetirada(true) : setRetirar(true))}>
               Retirar
@@ -670,27 +690,21 @@ export default function FormularioDeProduto() {
         ) : (
           <>
             <BotaoDeSalvar
-              acao={editando && item?.publication_state === 'retired' ? 'salvar' : 'rascunho'}
-              salvando={salvando}
-              rotulo={editando && item?.publication_state === 'retired' ? 'Salvar alterações' : 'Salvar rascunho'}
-              aoClicar={(a) => void salvar(a)}
-            />
-            <BotaoDeSalvar
               acao="publicar"
               salvando={salvando}
               rotulo={item?.publication_state === 'retired' ? 'Publicar de novo' : 'Publicar'}
               primario
             />
+            <BotaoDeSalvar
+              acao={editando && item?.publication_state === 'retired' ? 'salvar' : 'rascunho'}
+              salvando={salvando}
+              rotulo={editando && item?.publication_state === 'retired' ? 'Salvar alterações' : 'Salvar rascunho'}
+              aoClicar={(a) => void salvar(a)}
+            />
           </>
         )}
+      />
       </div>
-      {
-}
-      {avisoDaFalta && (
-        <p className="t-body-sm c-sec" data-cy="produto-falta-publicar">
-          {avisoDaFalta}
-        </p>
-      )}
     </form>
 
       <SairSemSalvar sujo={sujo && !salvando} liberado={liberado} />

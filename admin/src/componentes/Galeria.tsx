@@ -524,7 +524,7 @@ export function Galeria({
         })}
         <li className="tile">
           <button type="button" className="imgzone" data-adicionar disabled={cheio} onClick={() => seletor.current?.click()}>
-            <Icone nome={cheio ? 'info' : 'add'} />
+            <Icone nome={cheio ? 'info' : 'enviar'} />
             <span className="t-body-sm">{cheio ? `Limite de ${MAXIMO_DE_IMAGENS} imagens atingido` : 'Adicionar imagens'}</span>
           </button>
         </li>

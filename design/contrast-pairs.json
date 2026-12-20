@@ -1,5 +1,5 @@
 {
-  "$description": "Os 124 pares de contraste. Os 32 ultimos entraram em 17/12/2026 com o visual do app aprovado pelo cliente naquele dia: sao as cores que o app PINTA e que nao sao papeis do paragrafo 7 (a pagina, o papel, o fundo suave, a linha quente, a barra de topo carmim e o snackbar do grupo `app` de tokens.json), 16 por tema, com ids `app-claro/` e `app-escuro/`. O escuro do app nao vai ao aparelho (decisao do cliente de 18/12/2026: o app e so claro); os pares dele medem o tema que continua no codigo, desligado, e que o portao de test/a11y ainda monta. Os 92 anteriores sao os do paragrafo 7 de docs/06-design-system.md. Os 6 ultimos deles entraram em 04/11/2026: a tinta de SUCESSO medida contra as tres superficies de cada tema. Ela ja era pintada como tinta de icone e de texto de estado em `widgets/selo_de_validado.dart`, `widgets/trilha_de_convites.dart` e mais quatro sitios, e nao tinha par nenhum sobre superficie -- so sobre o container dela. Na mesma data entrou $nunca_frente, que faz a AUSENCIA de um papel na frente ser cobrada em vez de so acontecer. Eram 86, e os 16 anteriores entraram em 21/09/2026 com o conjunto `Icone de pet` (BICHUS-144): duas tintas e so duas, `text-secondary` no estado padrao e `primary` no selecionado, medidas contra as tres superficies e o primary-container de cada tema. Eram 70. Medidos em 17/09/2026 sobre a Framboesa e REMEDIDOS em 21/09/2026 sobre o Carmim #9E0B3A, a semente que o cliente escolheu na secao 21. Dezenove dos 70 mudaram de valor; nenhum mudou de veredito, e os tres pares criticos da tinta sobre superficie subiram (7,06 -> 7,39 no pior deles). A lista vive aqui, ao lado dos tokens, e NAO no codigo do verificador (paragrafo 18.2.2, item 3). Quem recalcula: test/a11y/contraste_tokens_test.dart.",
+  "$description": "Os 143 pares de contraste. Os 19 ultimos entraram em 19/12/2026 com o visual do backoffice aprovado pelo cliente naquele dia (handoff 13-handoff-backoffice): sao as cores que o painel pinta, do grupo `painel` de tokens.json, so no tema claro, com ids `painel/`. Texto com piso de 4.5 (AA, o que o handoff pede), a borda de campo com 3.0 e tres contornos decorativos isentos com o motivo escrito. Nenhum par antigo mudou. Antes deles: Os 124 pares de contraste. Os 32 ultimos entraram em 17/12/2026 com o visual do app aprovado pelo cliente naquele dia: sao as cores que o app PINTA e que nao sao papeis do paragrafo 7 (a pagina, o papel, o fundo suave, a linha quente, a barra de topo carmim e o snackbar do grupo `app` de tokens.json), 16 por tema, com ids `app-claro/` e `app-escuro/`. O escuro do app nao vai ao aparelho (decisao do cliente de 18/12/2026: o app e so claro); os pares dele medem o tema que continua no codigo, desligado, e que o portao de test/a11y ainda monta. Os 92 anteriores sao os do paragrafo 7 de docs/06-design-system.md. Os 6 ultimos deles entraram em 04/11/2026: a tinta de SUCESSO medida contra as tres superficies de cada tema. Ela ja era pintada como tinta de icone e de texto de estado em `widgets/selo_de_validado.dart`, `widgets/trilha_de_convites.dart` e mais quatro sitios, e nao tinha par nenhum sobre superficie -- so sobre o container dela. Na mesma data entrou $nunca_frente, que faz a AUSENCIA de um papel na frente ser cobrada em vez de so acontecer. Eram 86, e os 16 anteriores entraram em 21/09/2026 com o conjunto `Icone de pet` (BICHUS-144): duas tintas e so duas, `text-secondary` no estado padrao e `primary` no selecionado, medidas contra as tres superficies e o primary-container de cada tema. Eram 70. Medidos em 17/09/2026 sobre a Framboesa e REMEDIDOS em 21/09/2026 sobre o Carmim #9E0B3A, a semente que o cliente escolheu na secao 21. Dezenove dos 70 mudaram de valor; nenhum mudou de veredito, e os tres pares criticos da tinta sobre superficie subiram (7,06 -> 7,39 no pior deles). A lista vive aqui, ao lado dos tokens, e NAO no codigo do verificador (paragrafo 18.2.2, item 3). Quem recalcula: test/a11y/contraste_tokens_test.dart.",
   "$contrato": {
     "formula": "WCAG 2.1 luminancia relativa, (L1 + 0.05) / (L2 + 0.05), com linearizacao sRGB. L = 0.2126*R + 0.7152*G + 0.0722*B sobre os canais linearizados.",
     "frente_e_fundo": "Referencia DTCG a um token de design/tokens.json, entre chaves. Cor com alfa nao entra nesta lista: contraste se mede sobre a cor composta, e o scrim nao carrega texto.",
@@ -1377,6 +1377,208 @@
       "isencao": {
         "norma": "1.4.3",
         "motivo": "Componente desabilitado e a unica isencao de contraste por norma prevista no sistema. Mesmo assim o par fica acima de 3.0."
+      }
+    },
+    {
+      "id": "painel/titulo-sobre-fundo",
+      "tema": "claro",
+      "uso": "Painel: titulo carmim / fundo da pagina",
+      "frente": "{painel.cor.marca}",
+      "fundo": "{painel.cor.fundo}",
+      "piso": 4.5,
+      "razao_esperada": 7.84,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/marca-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: link, botao secundario e texto carmim / papel",
+      "frente": "{painel.cor.marca}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 4.5,
+      "razao_esperada": 8.19,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/tinta-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: texto forte / papel",
+      "frente": "{painel.cor.tinta}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 4.5,
+      "razao_esperada": 17.21,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/corpo-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: texto de corpo e item de menu / papel",
+      "frente": "{painel.cor.corpo}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 4.5,
+      "razao_esperada": 8.99,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/suave-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: legenda e dica / papel",
+      "frente": "{painel.cor.suave}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 4.5,
+      "razao_esperada": 5.84,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/suave-sobre-fundo",
+      "tema": "claro",
+      "uso": "Painel: descricao da pagina e contagem / fundo",
+      "frente": "{painel.cor.suave}",
+      "fundo": "{painel.cor.fundo}",
+      "piso": 4.5,
+      "razao_esperada": 5.59,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/suave-sobre-faixa",
+      "tema": "claro",
+      "uso": "Painel: cabecalho da tabela / faixa",
+      "frente": "{painel.cor.suave}",
+      "fundo": "{painel.cor.faixa}",
+      "piso": 4.5,
+      "razao_esperada": 5.27,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/corpo-sobre-faixa",
+      "tema": "claro",
+      "uso": "Painel: selo cinza e aviso informativo / faixa",
+      "frente": "{painel.cor.corpo}",
+      "fundo": "{painel.cor.faixa}",
+      "piso": 4.5,
+      "razao_esperada": 8.11,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/item-ativo",
+      "tema": "claro",
+      "uso": "Painel: item ativo do menu e pilula escolhida / marca suave",
+      "frente": "{painel.cor.marca}",
+      "fundo": "{painel.cor.marca-suave}",
+      "piso": 4.5,
+      "razao_esperada": 7.13,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/sobre-marca",
+      "tema": "claro",
+      "uso": "Painel: botao primario e contador do menu / carmim",
+      "frente": "{painel.cor.sobre-marca}",
+      "fundo": "{painel.cor.marca}",
+      "piso": 4.5,
+      "razao_esperada": 8.19,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/selo-verde",
+      "tema": "claro",
+      "uso": "Painel: selo verde / fundo verde",
+      "frente": "{painel.cor.ok}",
+      "fundo": "{painel.cor.ok-fundo}",
+      "piso": 4.5,
+      "razao_esperada": 6.54,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/selo-manteiga",
+      "tema": "claro",
+      "uso": "Painel: selo e aviso manteiga / fundo manteiga",
+      "frente": "{painel.cor.atencao}",
+      "fundo": "{painel.cor.atencao-fundo}",
+      "piso": 4.5,
+      "razao_esperada": 9.6,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/selo-goiaba",
+      "tema": "claro",
+      "uso": "Painel: selo goiaba / fundo goiaba",
+      "frente": "{painel.cor.alerta}",
+      "fundo": "{painel.cor.alerta-fundo}",
+      "piso": 4.5,
+      "razao_esperada": 7.66,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/aprovar",
+      "tema": "claro",
+      "uso": "Painel: texto do botao Aprovar / verde",
+      "frente": "{painel.cor.sobre-marca}",
+      "fundo": "{painel.cor.ok}",
+      "piso": 4.5,
+      "razao_esperada": 7.82,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/avatar",
+      "tema": "claro",
+      "uso": "Painel: iniciais / avatar manteiga",
+      "frente": "{painel.cor.tinta}",
+      "fundo": "{painel.cor.avatar}",
+      "piso": 4.5,
+      "razao_esperada": 9.35,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/controle-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: borda de campo e de caixa de marcar / papel (objeto grafico)",
+      "frente": "{painel.cor.controle}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 3.0,
+      "razao_esperada": 4.01,
+      "veredito": "passa"
+    },
+    {
+      "id": "painel/borda-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: borda de cartao e de tabela / papel",
+      "frente": "{painel.cor.borda}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 1.0,
+      "razao_esperada": 1.19,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "Conteudo puramente decorativo: a borda separa cartao e linha de tabela, nao delimita controle. Campo e caixa de marcar usam `painel.cor.controle`, medida acima."
+      }
+    },
+    {
+      "id": "painel/borda-forte-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: contorno de botao com texto e de pilula de filtro / papel",
+      "frente": "{painel.cor.borda-forte}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 1.0,
+      "razao_esperada": 1.35,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "O controle e identificado pelo TEXTO (corpo 8.99:1, marca 8.19:1), e nao pelo contorno; o SC 1.4.11 nao exige contorno visivel em botao com rotulo. Campo de digitar, que nao tem texto proprio ate ser preenchido, usa `painel.cor.controle`."
+      }
+    },
+    {
+      "id": "painel/marca-clara-sobre-papel",
+      "tema": "claro",
+      "uso": "Painel: contorno do botao de perigo / papel",
+      "frente": "{painel.cor.marca-clara}",
+      "fundo": "{painel.cor.papel}",
+      "piso": 1.0,
+      "razao_esperada": 2.13,
+      "veredito": "isento",
+      "isencao": {
+        "norma": "1.4.11",
+        "motivo": "O botao de perigo e identificado pelo texto carmim (8.19:1, par marca-sobre-papel); o contorno goiaba e decorativo."
       }
     }
   ],

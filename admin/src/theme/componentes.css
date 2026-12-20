@@ -4,14 +4,21 @@
   box-sizing: border-box;
 }
 
+/*
+ * Titulo de pagina (skin de 19/12/2026): Plus Jakarta Sans 800 em carmim, a
+ * unica cor que escreve sobre claro. Toda tela do painel usa `.t-headline` no
+ * `h1`, entao o titulo muda em todas de uma vez.
+ */
 .t-headline {
-  font-family: var(--bichu-type-headline-font-family), var(--bichu-font-family-sistema);
-  font-weight: var(--bichu-type-headline-font-weight);
-  font-size: var(--bichu-type-headline-font-size);
-  line-height: var(--bichu-type-headline-line-height);
-  letter-spacing: var(--bichu-type-headline-letter-spacing);
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-titulo);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--bichu-painel-cor-marca);
   margin: 0;
 }
+
 .t-title-lg {
   font-weight: var(--bichu-type-title-lg-font-weight);
   font-size: var(--bichu-type-title-lg-font-size);
@@ -100,50 +107,77 @@ svg.i.espelhado {
   fill: var(--bichu-butter-400);
 }
 
+/*
+ * BOTOES (skin de 19/12/2026). Pilula de 40, Inter 600 14.
+ *   .btn.pri     primario: carmim cheio, texto branco
+ *   .btn.sec     secundario: papel, texto e contorno carmim
+ *   .btn.ghost   fantasma: transparente, texto de corpo, contorno neutro
+ *   .btn.danger  perigo: papel, texto carmim, contorno carmim claro
+ *   .btn.aprovar aprovar: verde cheio, texto branco
+ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--bichu-space-2);
-  min-height: var(--bichu-target-min);
-  padding: 0 var(--bichu-space-5);
-  border-radius: var(--bichu-radius-md);
-  border: var(--bichu-border-medium) solid transparent;
+  min-height: var(--bichu-painel-medida-controle);
+  padding: 0 var(--bichu-space-4);
+  border-radius: var(--bichu-radius-full);
+  border: 1.5px solid transparent;
   font: inherit;
-  font-weight: var(--bichu-type-label-font-weight);
-  font-size: var(--bichu-type-label-font-size);
-  letter-spacing: var(--bichu-type-label-letter-spacing);
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-interface);
+  line-height: 1.2;
   cursor: pointer;
   background: none;
-  color: var(--bichu-cor-primary);
+  color: var(--bichu-painel-cor-marca);
   white-space: nowrap;
   text-decoration: none;
-  transition: background var(--bichu-motion-fast) var(--bichu-easing-standard);
+  transition:
+    background var(--bichu-motion-fast) var(--bichu-easing-standard),
+    border-color var(--bichu-motion-fast) var(--bichu-easing-standard);
 }
 .btn.pri {
-  background: var(--bichu-cor-action-fill-raw-do-not-use-as-text);
-  color: var(--bichu-cor-on-action-fill);
+  background: var(--bichu-painel-cor-marca);
+  color: var(--bichu-painel-cor-sobre-marca);
 }
 .btn.pri:hover {
-  background: var(--bichu-cor-action-fill-pressed-raw-do-not-use-as-text);
+  background: var(--bichu-painel-cor-marca-hover);
 }
 .btn.sec {
-  border-color: var(--bichu-cor-primary);
+  background: var(--bichu-painel-cor-papel);
+  border-color: var(--bichu-painel-cor-marca);
 }
-.btn.sec:hover,
+.btn.sec:hover {
+  background: var(--bichu-painel-cor-marca-suave);
+}
+.btn.ghost {
+  color: var(--bichu-painel-cor-corpo);
+  border-color: var(--bichu-painel-cor-borda-forte);
+}
 .btn.ghost:hover {
-  background: var(--bichu-cor-primary-container);
+  background: var(--bichu-painel-cor-faixa);
 }
 .btn.danger {
-  background: var(--bichu-cor-urgency);
-  color: var(--bichu-cor-on-urgency);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-marca);
+  border-color: var(--bichu-painel-cor-marca-clara);
 }
 .btn.danger:hover {
-  background: var(--bichu-ember-700);
+  background: var(--bichu-painel-cor-marca-suave);
+  border-color: var(--bichu-painel-cor-marca);
+}
+.btn.aprovar {
+  background: var(--bichu-painel-cor-ok);
+  color: var(--bichu-painel-cor-sobre-marca);
+}
+.btn.aprovar:hover {
+  background: var(--bichu-sage-900);
 }
 .btn.sm {
-  min-height: var(--bichu-space-10);
-  padding: 0 var(--bichu-space-4);
+  min-height: var(--bichu-painel-medida-pilula);
+  padding: 0 var(--bichu-space-3);
+  font-size: var(--bichu-painel-tipo-apoio);
 }
 .btn:disabled {
   background: var(--bichu-cor-disabled-surface);
@@ -151,16 +185,18 @@ svg.i.espelhado {
   border-color: transparent;
   cursor: default;
 }
-.btn.sec:disabled,
 .btn.ghost:disabled {
   background: none;
+  border-color: var(--bichu-painel-cor-borda-forte);
 }
-.btn.sec:disabled {
+.btn.sec:disabled,
+.btn.danger:disabled {
+  background: var(--bichu-painel-cor-papel);
   border-color: var(--bichu-cor-on-disabled);
 }
 .spin {
-  width: var(--bichu-icon-size-inline);
-  height: var(--bichu-icon-size-inline);
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
   border-radius: var(--bichu-radius-full);
   border: var(--bichu-border-medium) solid currentColor;
   border-right-color: transparent;
@@ -172,30 +208,41 @@ svg.i.espelhado {
     transform: rotate(360deg);
   }
 }
+/* Botao so de icone: 36, sem contorno; o nome acessivel vem do aria-label. */
 .ibtn {
-  width: var(--bichu-target-min);
-  height: var(--bichu-target-min);
+  width: var(--bichu-painel-medida-botao-icone);
+  height: var(--bichu-painel-medida-botao-icone);
   display: inline-grid;
   place-items: center;
   border: 0;
   background: none;
-  border-radius: var(--bichu-radius-md);
-  color: var(--bichu-cor-text-secondary);
+  border-radius: var(--bichu-painel-raio-item);
+  color: var(--bichu-painel-cor-corpo);
   cursor: pointer;
   padding: 0;
+  flex: none;
+}
+.ibtn svg.i {
+  width: var(--bichu-icon-size-inline);
+  height: var(--bichu-icon-size-inline);
 }
 .ibtn:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
 }
 .ibtn:disabled {
   color: var(--bichu-cor-on-disabled);
   background: none;
   cursor: default;
 }
-.link {
-  color: var(--bichu-cor-primary);
-  font-weight: var(--bichu-type-label-font-weight);
+.link,
+.main a:not([class]),
+.help a {
+  color: var(--bichu-painel-cor-marca);
+  font-weight: var(--bichu-font-weight-semibold);
   text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link {
   background: none;
   border: 0;
   padding: 0;
@@ -203,11 +250,22 @@ svg.i.espelhado {
   font-family: inherit;
   font-size: inherit;
 }
+.link:hover,
+.main a:not([class]):hover {
+  color: var(--bichu-painel-cor-marca-hover);
+}
 
+/*
+ * CAMPOS (skin de 19/12/2026). Rotulo Inter 600 14 em tinta, asterisco
+ * carmim (`.obrigatorio`), campo de 44 em papel com contorno `controle`
+ * (4.01:1, SC 1.4.11; o contorno claro do prototipo da 1.35:1), dica 13 em
+ * `suave` e contador a direita da dica (`.dica-linha`).
+ */
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-2);
+  gap: 6px;
+  min-width: 0;
 }
 fieldset.field {
   border: 0;
@@ -218,21 +276,27 @@ fieldset.field {
 .field label,
 .field .lab,
 .lab-row .lab {
-  font-weight: var(--bichu-type-label-font-weight);
-  font-size: var(--bichu-type-label-font-size);
-  line-height: var(--bichu-type-label-line-height);
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-interface);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
+}
+.obrigatorio {
+  color: var(--bichu-painel-cor-marca);
 }
 legend.lab-row {
   padding: 0;
+  margin-bottom: var(--bichu-space-2);
 }
 .input {
-  height: var(--bichu-space-12);
-  padding: 0 var(--bichu-space-4);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
-  background: var(--bichu-cor-surface);
-  color: var(--bichu-cor-text-primary);
+  height: var(--bichu-painel-medida-campo);
+  padding: 0 14px;
+  border: 1.5px solid var(--bichu-painel-cor-controle);
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-tinta);
   font: inherit;
+  font-size: var(--bichu-painel-tipo-interface);
   width: 100%;
 }
 /*
@@ -243,22 +307,22 @@ legend.lab-row {
  */
 .input.area-de-texto {
   height: auto;
-  min-height: var(--bichu-space-12);
-  padding: var(--bichu-space-3) var(--bichu-space-4);
+  min-height: var(--bichu-painel-medida-campo);
+  padding: var(--bichu-space-3) 14px;
   line-height: 1.5;
   resize: vertical;
 }
 .input::placeholder {
-  color: var(--bichu-cor-text-muted);
+  color: var(--bichu-painel-cor-suave);
 }
 .input:hover {
-  border-color: var(--bichu-cor-text-secondary);
+  border-color: var(--bichu-painel-cor-corpo);
 }
 .input:focus-visible {
-  border: var(--bichu-border-medium) solid var(--bichu-cor-focus-ring);
+  border-color: var(--bichu-painel-cor-marca);
 }
 .input[readonly] {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
   border-color: transparent;
 }
 .field.err label,
@@ -269,17 +333,32 @@ legend.lab-row {
 .field.err .campo-sel {
   border: var(--bichu-border-medium) solid var(--bichu-cor-error);
 }
+/*
+ * A dica e texto corrido (bloco): um link dentro dela fica na frase. So a dica
+ * de erro, que leva o icone na frente, e flex.
+ */
 .help {
-  font-size: var(--bichu-type-body-sm-font-size);
-  line-height: var(--bichu-type-body-sm-line-height);
-  color: var(--bichu-cor-text-secondary);
-  display: flex;
-  gap: var(--bichu-space-2);
-  align-items: flex-start;
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-suave);
+  font-weight: var(--bichu-font-weight-regular);
+  display: block;
   margin: 0;
 }
 .help.err {
   color: var(--bichu-cor-error);
+  display: flex;
+  gap: var(--bichu-space-2);
+  align-items: flex-start;
+}
+/* Dica a esquerda e contador a direita, na mesma linha (campo com contador). */
+.dica-linha {
+  display: flex;
+  gap: var(--bichu-space-3);
+  align-items: flex-start;
+}
+.dica-linha > .help:first-child:not(.contador) {
+  flex: 1;
 }
 .pw {
   position: relative;
@@ -289,17 +368,18 @@ legend.lab-row {
 }
 .pw .ibtn {
   position: absolute;
-  right: 0;
-  top: 0;
+  right: var(--bichu-space-1);
+  top: 50%;
+  transform: translateY(-50%);
 }
 .row2 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--bichu-space-4);
+  gap: 18px;
 }
 @media (min-width: 40rem) {
   .row2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .lab-row {
@@ -309,11 +389,19 @@ legend.lab-row {
   flex-wrap: wrap;
 }
 .contador {
-  align-self: flex-end;
+  margin-left: auto;
+  font-size: var(--bichu-painel-tipo-mini);
+  white-space: nowrap;
 }
 .contador-img {
   margin-left: auto;
+  font-size: var(--bichu-painel-tipo-mini);
+  color: var(--bichu-painel-cor-suave);
 }
+/*
+ * CAIXA DE MARCAR E RADIO EM PILULA. O `input` nativo continua la (teclado,
+ * leitor de tela, `getByLabelText`); a pilula e o `label` em volta dele.
+ */
 .checks {
   display: flex;
   gap: var(--bichu-space-2);
@@ -324,43 +412,73 @@ legend.lab-row {
   display: inline-flex;
   align-items: center;
   gap: var(--bichu-space-2);
-  min-height: var(--bichu-target-min);
-  padding: 0 var(--bichu-space-4) 0 var(--bichu-space-3);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
+  min-height: var(--bichu-painel-medida-botao-icone);
+  padding: 0 var(--bichu-space-3);
+  border: 1.5px solid var(--bichu-painel-cor-borda-forte);
+  border-radius: var(--bichu-painel-raio-item);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-tinta);
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-medium);
   cursor: pointer;
 }
 .check:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
 }
 .check input {
-  width: var(--bichu-icon-size-inline);
-  height: var(--bichu-icon-size-inline);
-  accent-color: var(--bichu-cor-primary);
+  width: 18px;
+  height: 18px;
+  accent-color: var(--bichu-painel-cor-marca);
   margin: 0;
 }
 .check:has(input:checked) {
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
-  border-color: transparent;
+  background: var(--bichu-painel-cor-marca-suave);
+  border-color: var(--bichu-painel-cor-marca);
+}
+.check:has(input:focus-visible) {
+  outline: var(--bichu-focus-width) solid var(--bichu-cor-focus-ring);
+  outline-offset: var(--bichu-focus-offset);
+}
+.check:has(input:focus-visible) input {
+  outline: none;
 }
 .field.err .check {
   border-color: var(--bichu-cor-error);
 }
 
+/*
+ * AVISO (`Banner`). Info em faixa neutra, atencao em manteiga, ok em verde e
+ * erro no vermelho de erro do sistema. Raio de 14, sem contorno.
+ */
 .banner {
   display: flex;
-  gap: var(--bichu-space-3);
+  gap: 10px;
   align-items: flex-start;
-  padding: var(--bichu-space-4);
-  border-radius: var(--bichu-radius-lg);
-  border: var(--bichu-border-hairline) solid;
+  padding: var(--bichu-space-3) var(--bichu-space-4);
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: var(--bichu-painel-tipo-interface);
+  line-height: 1.5;
+}
+.banner > svg.i {
+  width: var(--bichu-icon-size-inline);
+  height: var(--bichu-icon-size-inline);
+  margin-top: 1px;
 }
 .banner .bt {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--bichu-space-1);
+}
+.banner .bt .t-title {
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-bold);
+  line-height: 1.4;
+}
+.banner .bt .t-body-sm {
+  font-size: var(--bichu-painel-tipo-interface);
+  line-height: 1.5;
 }
 .banner .acts {
   display: flex;
@@ -373,28 +491,19 @@ legend.lab-row {
   border-color: var(--bichu-cor-error);
 }
 .banner.alerta {
-  background: var(--bichu-cor-warning-container);
-  color: var(--bichu-cor-text-primary);
-  border-color: var(--bichu-cor-outline);
+  background: var(--bichu-painel-cor-atencao-fundo);
+  color: var(--bichu-painel-cor-atencao);
 }
 .banner.info {
-  background: var(--bichu-cor-info-container);
-  color: var(--bichu-cor-text-primary);
-  border-color: var(--bichu-cor-info-container);
-}
-.banner.info > svg {
-  color: var(--bichu-cor-info);
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-corpo);
 }
 .banner.ok {
-  background: var(--bichu-cor-success-container);
-  color: var(--bichu-cor-text-primary);
-  border-color: var(--bichu-cor-success-container);
-}
-.banner.ok > svg {
-  color: var(--bichu-cor-success);
+  background: var(--bichu-painel-cor-ok-fundo);
+  color: var(--bichu-painel-cor-ok);
 }
 .banner .btn {
-  min-height: var(--bichu-space-10);
+  min-height: var(--bichu-painel-medida-pilula);
 }
 .banner.erro .btn.ghost,
 .banner.erro .link {
@@ -406,43 +515,80 @@ legend.lab-row {
   gap: var(--bichu-space-1) var(--bichu-space-3);
 }
 
+/*
+ * SELO DE STATUS. Pilula de 12/600 em quatro tons:
+ *   .selo.pub   verde: publicado, no ar, ativo, ok
+ *   .selo.venc  manteiga: agendado, na fila, atencao, preco vencido
+ *   .selo.ret   goiaba: retirado, cancelado, recusado
+ *   .selo.rasc  cinza: rascunho, inativo
+ */
 .selo {
   display: inline-flex;
   align-items: center;
-  gap: var(--bichu-space-1);
-  padding: var(--bichu-space-1) var(--bichu-space-2);
-  border-radius: var(--bichu-radius-sm);
+  gap: 5px;
+  padding: var(--bichu-space-1) 10px;
+  border-radius: var(--bichu-radius-full);
   white-space: nowrap;
+  font-size: var(--bichu-painel-tipo-mini);
+  font-weight: var(--bichu-font-weight-semibold);
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.selo svg.i {
+  width: 14px;
+  height: 14px;
 }
 .selo.pub {
-  background: var(--bichu-cor-success-container);
-  color: var(--bichu-cor-success);
+  background: var(--bichu-painel-cor-ok-fundo);
+  color: var(--bichu-painel-cor-ok);
 }
 .selo.rasc {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-secondary);
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-corpo);
 }
 .selo.venc {
-  background: var(--bichu-cor-warning-container);
-  color: var(--bichu-cor-text-primary);
+  background: var(--bichu-painel-cor-atencao-fundo);
+  color: var(--bichu-painel-cor-atencao);
+}
+.selo.ret {
+  background: var(--bichu-painel-cor-alerta-fundo);
+  color: var(--bichu-painel-cor-alerta);
 }
 
+/*
+ * LAYOUT (skin de 19/12/2026): menu lateral fixo de 248 em papel, com tres
+ * grupos rotulados, e o conteudo em fundo neutro ate 1192 de largura.
+ */
 .app {
+  /*
+   * A coluna do menu e pintada no fundo da casca: o menu e `sticky` com a
+   * altura da janela, e a tela longa nao pode mostrar o papel acabando.
+   */
+  --largura-do-menu: var(--bichu-painel-medida-menu);
   display: flex;
   min-height: 100dvh;
+  background: linear-gradient(
+    to right,
+    var(--bichu-painel-cor-papel) 0 calc(var(--largura-do-menu) - 1px),
+    var(--bichu-painel-cor-borda) calc(var(--largura-do-menu) - 1px) var(--largura-do-menu),
+    var(--bichu-painel-cor-fundo) var(--largura-do-menu)
+  );
+  color: var(--bichu-painel-cor-tinta);
 }
 .nav {
-  width: 16rem;
+  width: var(--largura-do-menu);
   flex: none;
   position: sticky;
   top: 0;
   height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-2);
-  padding: var(--bichu-space-6) var(--bichu-space-4) var(--bichu-space-4);
-  background: var(--bichu-cor-surface);
-  border-right: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
+  gap: var(--bichu-space-6);
+  padding: var(--bichu-space-6) 14px var(--bichu-space-4);
+  background: var(--bichu-painel-cor-papel);
+  border-right: 1px solid var(--bichu-painel-cor-borda);
 }
 .nav ul {
   list-style: none;
@@ -450,16 +596,36 @@ legend.lab-row {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-2);
+  gap: 2px;
 }
-.marca {
-  padding: 0 var(--bichu-space-4) var(--bichu-space-6);
+.nav-grupos {
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-1);
+  gap: var(--bichu-space-6);
+}
+.nav-grupo-titulo {
+  display: block;
+  padding: 0 var(--bichu-space-3) 6px;
+  font-size: var(--bichu-painel-tipo-grupo);
+  font-weight: var(--bichu-font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bichu-painel-cor-suave);
+  margin: 0;
+}
+.marca {
+  padding: 0 var(--bichu-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.marca .t-overline {
+  font-size: var(--bichu-painel-tipo-grupo);
+  letter-spacing: 0.14em;
+  color: var(--bichu-painel-cor-marca);
 }
 .logo-lockup {
-  width: 11rem;
+  width: 8rem;
   height: auto;
   display: block;
 }
@@ -469,58 +635,86 @@ legend.lab-row {
   height: var(--bichu-space-10);
 }
 .logo-h {
-  width: 15rem;
+  width: 9.375rem;
+  height: auto;
+  display: block;
+}
+.logo-login {
+  width: 9.375rem;
   height: auto;
   display: block;
 }
 .navitem {
   display: flex;
   align-items: center;
-  gap: var(--bichu-space-3);
-  min-height: var(--bichu-target-min);
-  padding: 0 var(--bichu-space-4);
-  border-radius: var(--bichu-radius-md);
-  color: var(--bichu-cor-text-primary);
+  gap: 10px;
+  min-height: var(--bichu-painel-medida-item-menu);
+  padding: 0 var(--bichu-space-3);
+  border-radius: var(--bichu-painel-raio-item);
+  color: var(--bichu-painel-cor-corpo);
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-medium);
+  line-height: 1.2;
+  letter-spacing: 0;
   text-decoration: none;
   width: 100%;
 }
-.navitem svg {
-  color: var(--bichu-cor-text-secondary);
+.navitem svg.i {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
 }
 .navitem:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-tinta);
 }
 .navitem[aria-current='page'] {
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
-}
-.navitem[aria-current='page'] svg {
-  color: var(--bichu-cor-on-primary-container);
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  font-weight: var(--bichu-font-weight-bold);
 }
 .navitem.sub {
-  padding-left: var(--bichu-space-10);
-  min-height: var(--bichu-space-10);
+  padding-left: 40px;
+  font-size: var(--bichu-painel-tipo-apoio);
 }
-.navitem.sub svg {
-  width: var(--bichu-icon-size-inline);
-  height: var(--bichu-icon-size-inline);
+.navitem .rot {
+  flex: 1;
+  min-width: 0;
+}
+/* Contador de pendencias: carmim cheio, so numero; o leitor de tela ouve o `(N)`. */
+.nav-contador {
+  margin-left: auto;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--bichu-radius-full);
+  background: var(--bichu-painel-cor-marca);
+  color: var(--bichu-painel-cor-sobre-marca);
+  font-size: var(--bichu-painel-tipo-grupo);
+  font-weight: var(--bichu-font-weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 .conta {
   margin-top: auto;
-  border-top: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  padding-top: var(--bichu-space-4);
+  border-top: 1px solid var(--bichu-painel-cor-borda);
+  padding: var(--bichu-space-4) var(--bichu-space-1) 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--bichu-space-3);
+  align-items: center;
+  gap: var(--bichu-space-1);
 }
 .conta-menu-wrap {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 .ident {
   display: flex;
   align-items: center;
-  gap: var(--bichu-space-3);
-  padding: 0 var(--bichu-space-4);
+  gap: 10px;
+  padding: 0 var(--bichu-space-1);
   min-width: 0;
 }
 .ident-btn {
@@ -530,12 +724,17 @@ legend.lab-row {
   color: inherit;
   cursor: pointer;
   width: 100%;
-  min-height: var(--bichu-target-min);
-  border-radius: var(--bichu-radius-md);
+  min-height: var(--bichu-space-12);
+  border-radius: var(--bichu-painel-raio-item);
   text-align: left;
 }
 .ident-btn:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
+}
+.ident-btn > svg.i {
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
+  color: var(--bichu-painel-cor-suave);
 }
 .ident .nm {
   flex: 1;
@@ -543,13 +742,17 @@ legend.lab-row {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--bichu-painel-tipo-apoio);
+  font-weight: var(--bichu-font-weight-semibold);
 }
 .avatar {
-  width: var(--bichu-space-10);
-  height: var(--bichu-space-10);
+  width: var(--bichu-painel-medida-botao-icone);
+  height: var(--bichu-painel-medida-botao-icone);
   border-radius: var(--bichu-radius-full);
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
+  background: var(--bichu-painel-cor-avatar);
+  color: var(--bichu-painel-cor-tinta);
+  font-size: var(--bichu-painel-tipo-apoio);
+  font-weight: var(--bichu-font-weight-bold);
   display: grid;
   place-items: center;
   flex: none;
@@ -557,27 +760,46 @@ legend.lab-row {
 .main {
   flex: 1;
   min-width: 0;
-  padding: var(--bichu-space-8) var(--bichu-space-12) var(--bichu-space-12);
+  padding: var(--bichu-space-8) var(--bichu-space-10) 56px;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-6);
+  gap: var(--bichu-space-5);
+  color: var(--bichu-painel-cor-tinta);
 }
 .main > * {
-  max-width: 68rem;
+  max-width: var(--bichu-painel-medida-conteudo-max);
   width: 100%;
 }
+/*
+ * CABECALHO DE PAGINA (`CabecalhoDaPagina`): titulo, descricao, acoes a direita
+ * e, nos formularios, o Voltar acima do titulo.
+ */
 .pghead {
   display: flex;
+  justify-content: space-between;
   align-items: flex-end;
   gap: var(--bichu-space-4);
   flex-wrap: wrap;
 }
-.pghead > div {
+.pghead > div:first-child {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-1);
+  gap: var(--bichu-space-2);
   min-width: 12rem;
+  max-width: 45rem;
+}
+.pghead > div:first-child > p,
+.pg-descricao {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-corpo);
+  line-height: 1.55;
+  color: var(--bichu-painel-cor-corpo);
+}
+.pg-acoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .estreita {
   display: none;
@@ -589,9 +811,9 @@ legend.lab-row {
   top: calc(100% + var(--bichu-space-1));
   z-index: 5;
   min-width: 17.5rem;
-  background: var(--bichu-cor-surface);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-md);
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-campo);
   box-shadow: var(--bichu-shadow-md);
   padding: var(--bichu-space-2) 0;
   margin: 0;
@@ -602,12 +824,13 @@ legend.lab-row {
   align-items: center;
   gap: var(--bichu-space-3);
   width: 100%;
-  min-height: var(--bichu-target-min);
+  min-height: var(--bichu-painel-medida-controle);
   padding: 0 var(--bichu-space-4);
   border: 0;
   background: none;
   font: inherit;
-  color: var(--bichu-cor-text-primary);
+  font-size: var(--bichu-painel-tipo-interface);
+  color: var(--bichu-painel-cor-tinta);
   cursor: pointer;
   text-align: left;
 }
@@ -632,33 +855,43 @@ legend.lab-row {
   right: auto;
 }
 
+/*
+ * BARRA DE FILTROS (`BarraDeListagem`): busca, seletores de 40 e o segmentado
+ * de pilulas de 34.
+ */
 .barra {
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-4);
+  gap: var(--bichu-space-3);
 }
 .barra .l1 {
   display: flex;
-  gap: var(--bichu-space-4);
+  gap: 10px;
   flex-wrap: wrap;
+  align-items: center;
 }
 .busca {
   flex: 1 1 16rem;
+  min-width: 13.75rem;
   display: flex;
   align-items: center;
-  gap: var(--bichu-space-3);
-  height: var(--bichu-space-12);
-  padding: 0 var(--bichu-space-3) 0 var(--bichu-space-4);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
-  background: var(--bichu-cor-surface);
-  color: var(--bichu-cor-text-secondary);
+  gap: var(--bichu-space-2);
+  height: var(--bichu-painel-medida-controle);
+  padding: 0 var(--bichu-space-1) 0 14px;
+  border: 1.5px solid var(--bichu-painel-cor-controle);
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-suave);
+}
+.busca > svg.i {
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
 }
 .busca:hover {
-  border-color: var(--bichu-cor-text-secondary);
+  border-color: var(--bichu-painel-cor-corpo);
 }
 .busca:focus-within {
-  border: var(--bichu-border-medium) solid var(--bichu-cor-focus-ring);
+  border-color: var(--bichu-painel-cor-marca);
   outline: var(--bichu-focus-width) solid var(--bichu-cor-focus-ring);
   outline-offset: var(--bichu-focus-offset);
 }
@@ -667,28 +900,45 @@ legend.lab-row {
   border: 0;
   background: none;
   font: inherit;
-  color: var(--bichu-cor-text-primary);
+  font-size: var(--bichu-painel-tipo-interface);
+  color: var(--bichu-painel-cor-tinta);
   outline: none;
   min-width: 0;
 }
 .busca input::placeholder {
-  color: var(--bichu-cor-text-muted);
+  color: var(--bichu-painel-cor-suave);
+}
+.busca .ibtn {
+  width: var(--bichu-space-8);
+  height: var(--bichu-space-8);
 }
 .ordem {
   display: flex;
   align-items: center;
   gap: var(--bichu-space-2);
-  height: var(--bichu-space-12);
-  padding: 0 var(--bichu-space-3) 0 var(--bichu-space-4);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
-  background: var(--bichu-cor-surface);
+  height: var(--bichu-painel-medida-controle);
+  padding: 0 10px 0 var(--bichu-space-3);
+  border: 1.5px solid var(--bichu-painel-cor-controle);
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-papel);
   position: relative;
+  color: var(--bichu-painel-cor-tinta);
+}
+.ordem > svg.i {
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
+  color: var(--bichu-painel-cor-corpo);
+  pointer-events: none;
+}
+.ordem .t-body-sm {
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
 }
 .ordem:hover {
-  background: var(--bichu-cor-surface-sunken);
+  border-color: var(--bichu-painel-cor-corpo);
 }
 .ordem:focus-within {
+  border-color: var(--bichu-painel-cor-marca);
   outline: var(--bichu-focus-width) solid var(--bichu-cor-focus-ring);
   outline-offset: var(--bichu-focus-offset);
 }
@@ -699,58 +949,70 @@ legend.lab-row {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: var(--bichu-type-label-font-weight);
-  font-size: var(--bichu-type-label-font-size);
-  color: var(--bichu-cor-text-primary);
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-regular);
+  color: var(--bichu-painel-cor-tinta);
   outline: none;
   cursor: pointer;
   min-width: 0;
   height: 100%;
 }
+.ordem select:disabled {
+  color: var(--bichu-cor-on-disabled);
+  cursor: default;
+}
 .ordem select option {
-  background: var(--bichu-cor-surface);
-  color: var(--bichu-cor-text-primary);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-tinta);
 }
 .ordem.sel {
   min-width: 12.5rem;
 }
+/* O seletor dentro de um campo de formulario tem a altura do campo. */
 .campo-sel {
   width: 100%;
+  height: var(--bichu-painel-medida-campo);
 }
 .chips {
   display: flex;
-  gap: var(--bichu-space-2);
+  gap: 10px;
   align-items: center;
-  overflow-x: auto;
-  padding: var(--bichu-space-1);
   flex-wrap: wrap;
 }
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--bichu-space-2);
-  height: var(--bichu-space-10);
-  padding: 0 var(--bichu-space-4);
-  border-radius: var(--bichu-radius-sm);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  background: none;
-  color: var(--bichu-cor-text-secondary);
+  gap: 6px;
+  height: var(--bichu-painel-medida-pilula);
+  padding: 0 14px;
+  border-radius: var(--bichu-radius-full);
+  border: 1.5px solid var(--bichu-painel-cor-borda-forte);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-corpo);
   font: inherit;
-  font-weight: var(--bichu-type-label-font-weight);
-  font-size: var(--bichu-type-label-font-size);
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-apoio);
   cursor: pointer;
   white-space: nowrap;
 }
+.chip svg.i {
+  width: 14px;
+  height: 14px;
+}
 .chip:hover:not(:disabled) {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-primary);
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-tinta);
 }
 .chip[aria-checked='true'],
 .chip[aria-pressed='true'] {
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
-  border-color: transparent;
-  padding-left: var(--bichu-space-2);
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  border-color: var(--bichu-painel-cor-marca);
+}
+.chip[aria-checked='true']:hover,
+.chip[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca-hover);
 }
 .chip.err,
 .chip.err[aria-pressed='true'] {
@@ -763,45 +1025,76 @@ legend.lab-row {
 }
 .chips-grupo {
   display: flex;
-  gap: var(--bichu-space-2);
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
 }
 .chips .limpar {
   margin-left: auto;
 }
+.barra-contagem {
+  margin: 0 0 0 auto;
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
+}
+.chips .limpar + .barra-contagem {
+  margin-left: 0;
+}
 
+/*
+ * TABELA. Um `thead` em caixa alta de 12 sobre a faixa, linhas separadas por
+ * borda, acoes a direita. A primeira coluna pode ser `th scope="row"`.
+ */
 .tabwrap {
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-lg);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-tabela);
   overflow-x: auto;
-  background: var(--bichu-cor-surface);
+  background: var(--bichu-painel-cor-papel);
 }
 table {
   width: 100%;
   border-collapse: collapse;
   min-width: 40rem;
+  font-size: var(--bichu-painel-tipo-interface);
+  color: var(--bichu-painel-cor-tinta);
 }
-th {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-secondary);
+thead th {
+  line-height: 1.3;
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-suave);
   text-align: left;
-  font-weight: var(--bichu-type-label-font-weight);
-  font-size: var(--bichu-type-label-font-size);
-  padding: var(--bichu-space-3) var(--bichu-space-4) var(--bichu-space-3) 0;
-  height: var(--bichu-space-12);
+  font-weight: var(--bichu-font-weight-semibold);
+  font-size: var(--bichu-painel-tipo-mini);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: var(--bichu-space-3) var(--bichu-space-4);
+  vertical-align: middle;
 }
 th:first-child,
 td:first-child {
   padding-left: var(--bichu-space-4);
 }
-td {
-  padding: var(--bichu-space-3) var(--bichu-space-4) var(--bichu-space-3) 0;
-  border-top: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
+td,
+tbody th {
+  padding: 14px var(--bichu-space-4);
+  border-top: 1px solid var(--bichu-painel-cor-borda);
   vertical-align: middle;
+  text-align: left;
+  font-weight: var(--bichu-font-weight-regular);
+}
+tbody tr:first-child td,
+tbody tr:first-child th {
+  border-top: 0;
 }
 tbody tr:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-fundo);
+}
+td.w-acts,
+th.w-acts {
+  text-align: right;
+}
+td.w-acts .acts {
+  justify-content: flex-end;
 }
 .w-preco {
   width: 13.75rem;
@@ -815,6 +1108,7 @@ tbody tr:hover {
 .w-acts {
   width: 6.5rem;
 }
+
 .prod {
   display: flex;
   align-items: center;
@@ -822,15 +1116,25 @@ tbody tr:hover {
   min-width: 0;
 }
 .thumb {
-  width: var(--bichu-space-12);
-  height: var(--bichu-space-12);
-  border-radius: var(--bichu-radius-sm);
-  background: var(--bichu-cor-surface-sunken);
+  width: var(--bichu-painel-medida-miniatura);
+  height: var(--bichu-painel-medida-miniatura);
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-faixa);
   display: grid;
   place-items: center;
-  color: var(--bichu-cor-text-secondary);
+  color: var(--bichu-painel-cor-suave);
   flex: none;
   overflow: hidden;
+}
+.tag-nome {
+  font-weight: var(--bichu-font-weight-semibold);
+}
+.thumb.iniciais {
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-interface);
 }
 .thumb img {
   width: 100%;
@@ -841,9 +1145,10 @@ tbody tr:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 3px;
 }
 .prod .nome {
-  color: var(--bichu-cor-text-primary);
+  color: var(--bichu-painel-cor-tinta);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -856,7 +1161,8 @@ tbody tr:hover {
 }
 .prod .sub {
   text-decoration: none;
-  color: var(--bichu-cor-text-secondary);
+  color: var(--bichu-painel-cor-suave);
+  font-size: var(--bichu-painel-tipo-apoio);
   display: flex;
   align-items: center;
   gap: var(--bichu-space-1);
@@ -875,7 +1181,8 @@ tbody tr:hover {
 }
 .acts {
   display: flex;
-  gap: var(--bichu-space-2);
+  gap: var(--bichu-space-1);
+  align-items: center;
   position: relative;
 }
 .skel {
@@ -890,25 +1197,35 @@ tbody tr:hover {
     opacity: 0.5;
   }
 }
+/* CARREGAR MAIS: o botao fantasma centrado embaixo da lista (`CarregarMais`). */
 .rodape-lista {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--bichu-space-4);
 }
+/* Busca ou filtro sem resultado. */
 .semres {
   padding: var(--bichu-space-10) var(--bichu-space-6);
   display: flex;
   flex-direction: column;
   gap: var(--bichu-space-4);
-  align-items: flex-start;
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-lg);
+  align-items: center;
+  text-align: center;
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-tabela);
+  background: var(--bichu-painel-cor-papel);
+}
+.semres .t-title {
+  font-size: var(--bichu-painel-tipo-corpo);
+  color: var(--bichu-painel-cor-tinta);
 }
 
+/* ESTADO VAZIO (`EstadoVazio`): a lista nao tem nenhum registro. */
 .vazio {
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  background: var(--bichu-cor-surface-sunken);
-  border-radius: var(--bichu-radius-lg);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  background: var(--bichu-painel-cor-papel);
+  border-radius: var(--bichu-painel-raio-cartao);
   padding: var(--bichu-space-12) var(--bichu-space-6);
   display: flex;
   flex-direction: column;
@@ -916,40 +1233,82 @@ tbody tr:hover {
   text-align: center;
   gap: var(--bichu-space-2);
 }
+.vazio h2 {
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-secao);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
+}
+.vazio p {
+  max-width: var(--bichu-layout-medida-max);
+  font-size: var(--bichu-painel-tipo-corpo);
+  color: var(--bichu-painel-cor-corpo);
+}
 .moldura {
-  width: 6rem;
-  height: 6.625rem;
-  border-radius: var(--bichu-moldura-css);
-  background: var(--bichu-cor-primary-container);
+  width: var(--bichu-space-16);
+  height: var(--bichu-space-16);
+  border-radius: var(--bichu-painel-raio-cartao);
+  background: var(--bichu-painel-cor-marca-suave);
   display: grid;
   place-items: center;
-  color: var(--bichu-cor-primary);
-  margin-bottom: var(--bichu-space-4);
+  color: var(--bichu-painel-cor-marca);
+  margin-bottom: var(--bichu-space-3);
 }
 .vazio .btn {
   margin-top: var(--bichu-space-4);
 }
-.vazio p {
-  max-width: var(--bichu-layout-medida-max);
-}
 
+/*
+ * FORMULARIO. `.form` e a coluna de uma tela de formulario; com o cartao
+ * "Situacao" ao lado, a tela usa `.form-com-situacao` (secoes a esquerda, o
+ * cartao a direita, que desce para baixo das secoes em janela estreita).
+ */
 .form {
-  max-width: var(--bichu-layout-coluna-max);
+  max-width: var(--bichu-painel-medida-conteudo-max);
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-6);
+  gap: var(--bichu-space-5);
 }
-.voltar {
+.voltar,
+.pg-voltar {
   align-self: flex-start;
 }
+/* O Voltar e um link carmim, sem contorno, acima do titulo. */
+.btn.voltar,
+.pg-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--bichu-space-8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bichu-painel-cor-marca);
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-semibold);
+  text-decoration: none;
+}
+.btn.voltar:hover,
+.pg-voltar:hover {
+  background: none;
+  color: var(--bichu-painel-cor-marca-hover);
+  text-decoration: underline;
+}
+.btn.voltar svg.i,
+.pg-voltar svg.i {
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
+}
 .bloco {
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-lg);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-cartao);
+  background: var(--bichu-painel-cor-papel);
   padding: var(--bichu-space-6);
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-4);
+  gap: 18px;
   min-width: 0;
 }
 .bloco > legend {
@@ -958,13 +1317,193 @@ tbody tr:hover {
 .rodape-form {
   position: sticky;
   bottom: 0;
-  background: var(--bichu-cor-surface);
-  border-top: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
+  background: var(--bichu-painel-cor-fundo);
+  border-top: 1px solid var(--bichu-painel-cor-borda);
   padding: var(--bichu-space-4) 0;
   display: flex;
-  gap: var(--bichu-space-4);
+  gap: var(--bichu-space-3);
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+/* CARTAO DE SECAO DE FORMULARIO (`CartaoDeSecao`): titulo, descricao e grade de 2. */
+.cartao-secao {
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-cartao);
+  padding: var(--bichu-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+}
+.cartao-secao-cab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-1);
+}
+.cartao-secao-cab h2 {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-secao);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
+}
+.cartao-secao-cab p {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-suave);
+}
+.grade2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.grade2 > .inteira {
+  grid-column: 1 / -1;
+}
+@media (max-width: 47.9375rem) {
+  .grade2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Subsecao dentro de um cartao de secao (o preco de referencia da Loja). */
+.subsecao {
+  border: 0;
+  border-top: 1px solid var(--bichu-painel-cor-borda);
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.subsecao > legend {
+  float: left;
+  width: 100%;
+  padding: 18px 0 0;
+  font-weight: var(--bichu-font-weight-bold);
+  font-size: var(--bichu-painel-tipo-corpo);
+  color: var(--bichu-painel-cor-tinta);
+}
+.subsecao > legend + * {
+  clear: both;
+}
+/* Campo com um botao ao lado, alinhado ao campo (Consultado em + Consultei hoje). */
+.campo-com-acao {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.campo-com-acao > .field {
+  flex: 1;
+}
+.campo-com-acao > .btn {
+  margin-top: calc(var(--bichu-painel-tipo-interface) * 1.3 + 6px);
+  min-height: var(--bichu-painel-medida-campo);
+  flex: none;
+}
+.aviso {
+  border: 0;
+}
+
+/* FORMULARIO COM O CARTAO SITUACAO AO LADO. */
+.form-com-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bichu-space-6);
+  align-items: flex-start;
+}
+.form-com-situacao > .form-secoes {
+  flex: 999 1 35rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-5);
+}
+.form-com-situacao > .situacao {
+  flex: 1 1 var(--bichu-painel-medida-situacao);
+  max-width: 21.25rem;
+  position: sticky;
+  top: var(--bichu-space-6);
+}
+
+/* CARTAO "SITUACAO" (`CartaoSituacao`): o selo, o que falta para publicar e as acoes. */
+.situacao {
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-cartao);
+  padding: var(--bichu-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.situacao-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--bichu-space-2);
+}
+.situacao-cab h2 {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-space-4);
+  color: var(--bichu-painel-cor-tinta);
+}
+.situacao-falta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+}
+.situacao-falta-titulo {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  font-weight: var(--bichu-font-weight-semibold);
+  color: var(--bichu-painel-cor-tinta);
+}
+.situacao-falta ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+}
+.situacao-falta li {
+  display: flex;
+  gap: var(--bichu-space-2);
+  align-items: center;
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-corpo);
+}
+.situacao-falta li::before {
+  content: '';
+  flex: none;
+  width: var(--bichu-space-4);
+  height: var(--bichu-space-4);
+  border-radius: var(--bichu-radius-full);
+  border: 1.5px dashed var(--bichu-painel-cor-controle);
+}
+.situacao-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-2);
+}
+.situacao-acoes .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+.situacao-nota {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-mini);
+  color: var(--bichu-painel-cor-suave);
+  text-align: center;
 }
 
 .galeria {
@@ -1063,27 +1602,51 @@ tbody tr:hover {
   height: var(--bichu-space-10);
   font-size: var(--bichu-type-body-sm-font-size);
 }
+/*
+ * UPLOAD. A zona tracejada de enviar imagem (`Galeria`, `CampoDeImagem`): icone
+ * em quadro carmim suave e o rotulo em carmim. Sozinha na galeria (nenhuma
+ * imagem ainda), ela ocupa a linha inteira, como no handoff.
+ */
 .imgzone {
   aspect-ratio: 1;
   width: 100%;
-  border: var(--bichu-border-hairline) dashed var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
+  border: var(--bichu-border-medium) dashed var(--bichu-painel-cor-borda-forte);
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--bichu-space-3);
-  color: var(--bichu-cor-text-secondary);
+  color: var(--bichu-painel-cor-marca);
   padding: var(--bichu-space-4);
-  background: none;
+  background: var(--bichu-painel-cor-fundo);
   font: inherit;
+  font-weight: var(--bichu-font-weight-semibold);
   cursor: pointer;
 }
+.imgzone > svg.i {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-marca-suave);
+}
+.galeria:has(> .tile:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.galeria:has(> .tile:only-child) .imgzone {
+  aspect-ratio: auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 22px;
+  gap: 14px;
+}
 .imgzone:hover:not(:disabled) {
-  background: var(--bichu-cor-surface-sunken);
+  border-color: var(--bichu-painel-cor-marca-clara);
+  background: var(--bichu-painel-cor-marca-suave);
 }
 .imgzone:disabled {
   cursor: default;
+  color: var(--bichu-painel-cor-suave);
 }
 .field.err .imgzone {
   border: var(--bichu-border-medium) dashed var(--bichu-cor-error);
@@ -1124,8 +1687,8 @@ tbody tr:hover {
 .dialog {
   width: 30rem;
   max-width: 100%;
-  background: var(--bichu-cor-surface);
-  border-radius: var(--bichu-radius-lg);
+  background: var(--bichu-painel-cor-papel);
+  border-radius: var(--bichu-painel-raio-cartao);
   box-shadow: var(--bichu-shadow-lg);
   padding: var(--bichu-space-6);
   display: flex;
@@ -1215,29 +1778,54 @@ tbody tr:hover {
   flex: none;
 }
 
+/* LOGIN (`/entrar/`): cartao de 420 com sombra sobre o fundo neutro. */
 .login {
   min-height: 100dvh;
-  background: var(--bichu-cor-surface-alt);
+  background: var(--bichu-painel-cor-fundo);
+  color: var(--bichu-painel-cor-tinta);
   display: grid;
   place-items: center;
-  padding: var(--bichu-space-6) var(--bichu-space-4);
+  padding: var(--bichu-space-10) var(--bichu-space-5);
 }
 .cartao {
-  width: 27.5rem;
+  width: 26.25rem;
   max-width: 100%;
-  background: var(--bichu-cor-surface);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-lg);
-  padding: var(--bichu-space-8);
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-login);
+  box-shadow: var(--bichu-web-site-sombra-card);
+  padding: var(--bichu-space-10);
   display: flex;
   flex-direction: column;
   gap: var(--bichu-space-5);
 }
+.cartao h1 {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-titulo-login);
+  line-height: 1.2;
+  color: var(--bichu-painel-cor-marca);
+}
+.cartao .input {
+  height: var(--bichu-painel-medida-campo-login);
+  font-size: var(--bichu-painel-tipo-corpo);
+}
 .cartao .btn.pri {
   width: 100%;
+  min-height: var(--bichu-painel-medida-botao-login);
+  font-size: var(--bichu-painel-tipo-corpo);
 }
 .cartao .marca {
   padding: 0;
+  gap: var(--bichu-space-2);
+}
+.login-nota {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-mini);
+  line-height: 1.5;
+  color: var(--bichu-painel-cor-suave);
+  text-align: center;
 }
 
 @media (max-width: 79.9375rem) {
@@ -1252,13 +1840,17 @@ tbody tr:hover {
     min-width: 0;
   }
 }
+/* Abaixo de 1024 o menu vira trilho de icones (os titulos dos grupos saem). */
 @media (max-width: 63.9375rem) {
+  .app {
+    --largura-do-menu: 4.5rem;
+  }
   .nav {
-    width: 4.5rem;
     padding-left: var(--bichu-space-3);
     padding-right: var(--bichu-space-3);
   }
   .nav .rot,
+  .nav-grupo-titulo,
   .marca .t-overline,
   .ident .nm {
     position: absolute;
@@ -1269,7 +1861,7 @@ tbody tr:hover {
     white-space: nowrap;
   }
   .marca {
-    padding: 0 0 var(--bichu-space-6);
+    padding: 0;
     align-items: center;
   }
   .logo-lockup {
@@ -1282,21 +1874,29 @@ tbody tr:hover {
   .navitem.sub {
     justify-content: center;
     padding: 0;
+    position: relative;
+  }
+  .nav-contador {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: var(--bichu-space-4);
+    height: var(--bichu-space-4);
+    padding: 0 var(--bichu-space-1);
+  }
+  .conta {
+    flex-direction: column;
   }
   .ident {
     padding: 0;
     justify-content: center;
   }
-  .ident-btn .i:last-child {
+  .ident-btn > svg.i:last-child {
     display: none;
   }
   .menu-conta {
     left: 100%;
     bottom: 0;
-  }
-  .conta .btn {
-    align-self: center;
-    padding: 0;
   }
   .estreita {
     display: flex;

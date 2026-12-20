@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import type { Esquemas } from '../api/cliente.ts';
 import { tipoDoProblema, versaoComoEtag } from '../api/problema.ts';
 import { BarraDeListagem, rotuloDeLimpar } from '../componentes/BarraDeListagem.tsx';
+import { CabecalhoDaPagina, CarregarMais } from '../componentes/pagina.tsx';
 import { Banner, EstadoVazio, LinhasCarregando, Selo } from '../componentes/basicos.tsx';
 import { DialogoDeConfirmacao, type ResultadoDaAcaoConfirmada } from '../componentes/DialogoDeConfirmacao.tsx';
 import { Icone } from '../componentes/Icone.tsx';
@@ -203,16 +204,16 @@ export default function ListaDeProdutos() {
   }
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Loja</h1>
-        <p className="t-body-sm c-sec">Produtos que aparecem na Loja do app, com link para o parceiro.</p>
-      </div>
-      <Link className="btn pri" to="/loja/novo" data-cy="loja-novo-produto">
-        <Icone nome="add" tamanho="s20" />
-        Novo produto
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Loja"
+      descricao="Produtos que aparecem na Loja do app, com link para o parceiro."
+      acoes={
+        <Link className="btn pri" to="/loja/novo" data-cy="loja-novo-produto">
+          <Icone nome="add" tamanho="s20" />
+          Novo produto
+        </Link>
+      }
+    />
   );
 
   const avisoVisivel = avisoLocal ?? (aviso ? { tipo: 'ok' as const, texto: aviso } : undefined);
@@ -317,13 +318,13 @@ export default function ListaDeProdutos() {
         aoEscolherChip={(v) => mudar({ filtro: v })}
         rotuloDosChips="Filtrar por status"
         limpar={limpar ? { rotulo: limpar, aoLimpar: () => mudar({ q: '', filtro: 'todos', categoria: '', subcategoria: '', especie: '' }) } : undefined}
+        contagem={
+          estado.fase === 'pronto'
+            ? textoDaContagem(estado.itens.length, estado.total, q, p.filtro, p.categoria, p.subcategoria, p.especie, taxonomia)
+            : undefined
+        }
       />
       {estado.fase === 'carregando' && <p className="t-body-sm c-sec">Carregando produtos…</p>}
-      {estado.fase === 'pronto' && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {textoDaContagem(estado.itens.length, estado.total, q, p.filtro, p.categoria, p.subcategoria, p.especie, taxonomia)}
-        </p>
-      )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
         <div className="semres">
           <p className="t-title">{textoSemResultado(q, p.filtro, p.categoria !== '' || p.especie !== '')}</p>
@@ -367,12 +368,7 @@ export default function ListaDeProdutos() {
         )
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <div className="rodape-lista">
-          <button type="button" className="btn sec" onClick={carregarMais} aria-busy={estado.carregandoMais || undefined}>
-            {estado.carregandoMais && <span className="spin" aria-hidden="true" />}
-            Carregar mais
-          </button>
-        </div>
+        <CarregarMais aoCarregar={carregarMais} carregando={estado.carregandoMais} />
       )}
       {renovar && (
         <DialogoRenovarPreco
@@ -410,7 +406,7 @@ function LinhaDoProduto({ item, menu, aoRenovar }: { item: Item; menu: ItemDoMen
   const n = item.images.length;
   return (
     <tr data-cy="produto-linha" data-slug={item.slug}>
-      <td>
+      <th scope="row">
         <div className="prod">
           <span className="thumb">{miniatura ? <img src={miniatura} alt="" loading="lazy" width={48} height={48} /> : <Icone nome="image" tamanho="s20" />}</span>
           <span className="tx">
@@ -438,7 +434,7 @@ function LinhaDoProduto({ item, menu, aoRenovar }: { item: Item; menu: ItemDoMen
             </span>
           </span>
         </div>
-      </td>
+      </th>
       <td className="w-preco">
         <div className="preco">
           {item.price_status === 'vigente' && item.price && (

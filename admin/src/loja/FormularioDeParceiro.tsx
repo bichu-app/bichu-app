@@ -16,6 +16,7 @@ import {
   VoltarPara,
   type FalhaDoFormulario,
 } from '../componentes/casca-de-formulario.tsx';
+import { CabecalhoDaPagina } from '../componentes/pagina.tsx';
 import { SairSemSalvar } from '../componentes/SairSemSalvar.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import { retomarRascunho } from '../sessao/rascunho.ts';
@@ -201,11 +202,15 @@ export default function FormularioDeParceiro() {
           void salvar();
         }}
       >
-        {voltarLink}
-        <h1 className="t-headline">{parceiro ? parceiro.name : 'Novo parceiro'}</h1>
+        <CabecalhoDaPagina
+          voltar={{ para: '/loja/parceiros', rotulo: 'Voltar para Parceiros' }}
+          titulo={parceiro ? parceiro.name : 'Novo parceiro'}
+          descricao="Campos com * são obrigatórios."
+        />
         <ResumoDosCampos referencia={resumo} erros={lista} acao="salvar" />
         <BannerDaFalha falha={falha} aoRecarregar={recarregar} />
-        <p className="t-body-sm c-sec">Campos com * são obrigatórios.</p>
+        <div className="cartao-secao">
+        <div className="grade2">
         <CampoDeTexto
           id="p-nome"
           dataCy="parceiro-nome"
@@ -241,6 +246,8 @@ export default function FormularioDeParceiro() {
           erro={erros['p-host']}
           ajuda="Endereço completo, com https://. Por exemplo: https://parceiro.exemplo.test. Os links dos produtos precisam ser deste site."
         />
+        </div>
+        <div className="grade2">
         <CampoDeTexto
           id="p-ordem"
           dataCy="parceiro-ordem"
@@ -269,6 +276,8 @@ export default function FormularioDeParceiro() {
             </span>
           </fieldset>
         )}
+        </div>
+        </div>
         <RodapeDoFormulario
           cancelarPara="/loja/parceiros"
           rotulo={editando ? 'Salvar alterações' : 'Cadastrar parceiro'}
