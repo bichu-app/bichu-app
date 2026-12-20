@@ -12,6 +12,14 @@ import {
 } from '../componentes/casca-de-fila.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import {
+  AcoesDaLinha,
+  Andamento,
+  Apoio,
+  CLASSE_DO_CORPO_DO_DIALOGO,
+  Larga,
+  Principal,
+} from '../filas/pecas.tsx';
 import { errosDoProblema } from '../api/problema.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
@@ -23,7 +31,6 @@ import {
   ROTULO_DA_ABA,
   ROTULO_DA_ACAO,
   ROTULO_DO_PASSO,
-  SELO_DO_PASSO,
   VAZIO_DA_ABA,
   corpoDaEntrega,
   enderecoEmLinhas,
@@ -34,12 +41,15 @@ import {
   podeCorrigirRastreio,
   proximaAcao,
   type DecisaoDoPedido,
+  type PassoDaEntrega,
   type Pedido,
 } from './fila.ts';
 
 const PADROES = { status: 'pending', passo: '', busca: '' };
 
-const COLUNAS = ['Pet', 'Entrega', 'Rastreio', 'Pedido em', 'Ações'];
+const COLUNAS = ['Pet e entrega', 'Andamento', 'Rastreio', 'Pedido em', 'Ações'];
+
+const PASSOS: readonly PassoDaEntrega[] = ['requested', 'in_transit', 'arrived'];
 
 type Resultado = { ok: true; pedido: Pedido } | { ok: false; mensagem: string };
 
@@ -101,7 +111,7 @@ function DialogoDaEntrega({
 
   return (
     <Dialogo titulo={titulo} aoFechar={carregando ? undefined : aoFechar} descricaoId={idDoCorpo} largo>
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         {acao === 'despachar' && (
           <p className="t-body c-sec">
             Registra que a plaquinha saiu. A pessoa passa a ver <strong>Em transporte</strong> no
@@ -226,7 +236,7 @@ function DialogoDoEnderecoParaGravar({
       descricaoId={idDoCorpo}
       largo
     >
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         <p className="t-body c-sec">
           A plaquinha é NFC: grave no chip o endereço abaixo. Ele é a{' '}
           <strong>credencial da plaquinha</strong>: quem o tem abre a página do pet. Por isso
@@ -449,88 +459,103 @@ export default function FilaDePlaquinhas() {
 
       <ErroDaFila estado={estado} aoTentarDeNovo={recarregar} />
 
-      <TabelaDaFila colunas={COLUNAS} estado={estado}>
+      <TabelaDaFila colunas={COLUNAS} estado={estado} legenda="Pedidos de plaquinha">
         {itens.map((pedido) => {
           const acao = proximaAcao(pedido);
+          const endereco = enderecoEmLinhas(pedido);
           return (
             <tr key={pedido.ref} data-cy="linha-do-pedido">
-              <td>
-                <span className="t-label-lg">{petDo(pedido)}</span>
-                {
-}
-                <span className="t-body c-sec bloco">{enderecoEmLinhas(pedido).join(' · ')}</span>
-                {pedido.notes && <span className="t-body c-sec bloco">“{pedido.notes}”</span>}
-              </td>
+              <th scope="row">
+                <Larga>
+                  <Principal>{petDo(pedido)}</Principal>
+                  <Apoio>{endereco.slice(0, 2).join(' · ')}</Apoio>
+                  <Apoio>{endereco.slice(2).join(' · ')}</Apoio>
+                  {pedido.notes && <Apoio>“{pedido.notes}”</Apoio>}
+                </Larga>
+              </th>
               <td>
                 {pedido.status === 'declined' ? (
                   <Selo tipo="retirado" />
                 ) : (
                   <>
-                    <Selo tipo={SELO_DO_PASSO[pedido.delivery_state ?? 'requested']} />
-                    <span className="t-body c-sec bloco">
-                      {ROTULO_DO_PASSO[pedido.delivery_state ?? 'requested']}
-                      {pedido.shipped_at ? ` · saiu ${dataCurta(pedido.shipped_at)}` : ''}
-                      {pedido.delivered_at ? ` · chegou ${dataCurta(pedido.delivered_at)}` : ''}
-                    </span>
+                    <Andamento
+                      rotulo="Andamento da entrega"
+                      passos={PASSOS.map((p) => ({ chave: p, rotulo: ROTULO_DO_PASSO[p] }))}
+                      atual={pedido.delivery_state ?? 'requested'}
+                    />
+                    {(pedido.shipped_at || pedido.delivered_at) && (
+                      <Apoio>
+                        {[
+                          pedido.shipped_at ? `saiu ${dataCurta(pedido.shipped_at)}` : undefined,
+                          pedido.delivered_at ? `chegou ${dataCurta(pedido.delivered_at)}` : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Apoio>
+                    )}
                   </>
                 )}
               </td>
               <td>
-                <span className="t-body">{pedido.tracking_code ?? '—'}</span>
+                <span>{pedido.tracking_code ?? '—'}</span>
                 {podeCorrigirRastreio(pedido) && (
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    data-cy="corrigir-rastreio"
-                    onClick={() => setEmEntrega({ pedido, acao: 'rastreio' })}
-                  >
-                    {pedido.tracking_code ? 'Corrigir' : 'Informar'}
-                  </button>
+                  <Apoio>
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      data-cy="corrigir-rastreio"
+                      onClick={() => setEmEntrega({ pedido, acao: 'rastreio' })}
+                    >
+                      {pedido.tracking_code ? 'Corrigir' : 'Informar'}
+                    </button>
+                  </Apoio>
                 )}
               </td>
               <td>{dataCurta(pedido.requested_at)}</td>
-              <td>
-                {acao === 'atender' && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn pri"
-                      data-cy="atender-pedido"
-                      onClick={() => void atender(pedido)}
-                    >
-                      {ROTULO_DA_ACAO.atender}
-                    </button>
+              <td className="w-acts">
+                <AcoesDaLinha quebra>
+                  {acao === 'atender' && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn danger"
+                        data-cy="recusar-pedido"
+                        onClick={() => void recusar(pedido)}
+                      >
+                        Recusar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn pri"
+                        data-cy="atender-pedido"
+                        onClick={() => void atender(pedido)}
+                      >
+                        {ROTULO_DA_ACAO.atender}
+                      </button>
+                    </>
+                  )}
+                  {podeGravarPlaquinha(pedido) && (
                     <button
                       type="button"
                       className="btn sec"
-                      data-cy="recusar-pedido"
-                      onClick={() => void recusar(pedido)}
+                      data-cy="mostrar-endereco-para-gravar"
+                      onClick={() => setEmGravacao(pedido)}
                     >
-                      Recusar
+                      {ROTULO_DE_GRAVAR}
                     </button>
-                  </>
-                )}
-                {podeGravarPlaquinha(pedido) && (
-                  <button
-                    type="button"
-                    className="btn sec"
-                    data-cy="mostrar-endereco-para-gravar"
-                    onClick={() => setEmGravacao(pedido)}
-                  >
-                    {ROTULO_DE_GRAVAR}
-                  </button>
-                )}
-                {(acao === 'despachar' || acao === 'confirmar') && (
-                  <button
-                    type="button"
-                    className="btn pri"
-                    data-cy={`entrega-${acao}`}
-                    onClick={() => setEmEntrega({ pedido, acao })}
-                  >
-                    {ROTULO_DA_ACAO[acao]}
-                  </button>
-                )}
-                {acao === undefined && <span className="t-body c-sec">—</span>}
+                  )}
+                  {(acao === 'despachar' || acao === 'confirmar') && (
+                    <button
+                      type="button"
+                      className={acao === 'despachar' ? 'btn pri' : 'btn ghost'}
+                      data-cy={`entrega-${acao}`}
+                      onClick={() => setEmEntrega({ pedido, acao })}
+                    >
+                      {ROTULO_DA_ACAO[acao]}
+                    </button>
+                  )}
+                  {acao === undefined && <span className="t-body c-sec">—</span>}
+                </AcoesDaLinha>
               </td>
             </tr>
           );

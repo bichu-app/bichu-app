@@ -18,12 +18,19 @@ export interface EstadoVistoPelaCasca {
   carregandoMais?: boolean;
 }
 
-/** O cabecalho que abre toda fila: o titulo e o que a tela faz, em prosa. */
+/**
+ * O cabecalho que abre toda fila: o titulo e o que a tela faz, em prosa. Na
+ * skin de 19/12/2026 e o mesmo cabecalho de pagina das listas (`pghead`, titulo
+ * carmim): a prosa vem como paragrafos, por isso nao passa pelo
+ * `CabecalhoDaPagina`, que embrulha a descricao num `<p>` so.
+ */
 export function CabecalhoDaFila({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <header className="cab">
-      <h1 className="t-title-lg">{titulo}</h1>
-      {children}
+    <header className="pghead">
+      <div>
+        <h1 className="t-headline">{titulo}</h1>
+        {children}
+      </div>
     </header>
   );
 }
@@ -73,11 +80,15 @@ export function ErroDaFila({
 }) {
   if (estado.fase !== 'erro') return null;
   return (
-    <Banner tipo="erro">
-      Não conseguimos carregar a fila.{' '}
-      <button type="button" className="btn ghost" onClick={aoTentarDeNovo}>
-        Tentar de novo
-      </button>
+    <Banner
+      tipo="erro"
+      acao={
+        <button type="button" className="btn ghost sm" onClick={aoTentarDeNovo}>
+          Tentar de novo
+        </button>
+      }
+    >
+      Não conseguimos carregar a fila.
     </Banner>
   );
 }
@@ -118,29 +129,43 @@ export function ErroDaFila({
 export function TabelaDaFila({
   colunas,
   estado,
+  legenda,
   children,
 }: {
   colunas: string[];
   estado: EstadoVistoPelaCasca;
+  /** O nome da tabela para leitor de tela (`caption`), como na `Tabela` das listas. */
+  legenda?: string;
   children: ReactNode;
 }) {
   return (
-    <table className="tabela">
-      <thead>
-        <tr>
-          {colunas.map((c, i) => (
-            <th key={`${c}#${String(i)}`} scope="col">
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {estado.fase === 'carregando' && <LinhasCarregando linhas={5} colunas={colunas.slice(1)} />}
-        {children}
-      </tbody>
-    </table>
+    <div className="tabwrap">
+      <table className="tabela" aria-busy={estado.fase === 'carregando' || undefined}>
+        {legenda !== undefined && <caption className="sr">{legenda}</caption>}
+        <thead>
+          <tr>
+            {colunas.map((c, i) => (
+              <th key={`${c}#${String(i)}`} scope="col" {...(eColunaDeAcoes(c, i, colunas) ? { className: 'w-acts' } : {})}>
+                {eColunaDeAcoes(c, i, colunas) ? <span className="sr">Ações</span> : c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {estado.fase === 'carregando' && <LinhasCarregando linhas={5} colunas={colunas.slice(1)} />}
+          {children}
+        </tbody>
+      </table>
+    </div>
   );
+}
+
+/**
+ * A ultima coluna das filas e a dos botoes: o rotulo `Ações` (ou vazio) fica so
+ * para leitor de tela, como no `thead` das listas, e a coluna se alinha a direita.
+ */
+function eColunaDeAcoes(rotulo: string, indice: number, colunas: readonly string[]): boolean {
+  return indice === colunas.length - 1 && (rotulo === 'Ações' || rotulo === '');
 }
 
 /**
@@ -175,15 +200,17 @@ export function RodapeDaFila({
         <EstadoVazio titulo="Nada por aqui" corpo={corpoVazio} acao="Ver a fila" destino={destino} />
       )}
       {estado.itens.length < estado.total && (
-        <button
-          type="button"
-          className="btn sec"
-          data-cy="carregar-mais"
-          aria-busy={estado.carregandoMais || undefined}
-          onClick={aoCarregarMais}
-        >
-          Carregar mais
-        </button>
+        <div className="rodape-lista">
+          <button
+            type="button"
+            className="btn ghost"
+            data-cy="carregar-mais"
+            aria-busy={estado.carregandoMais || undefined}
+            onClick={aoCarregarMais}
+          >
+            Carregar mais
+          </button>
+        </div>
       )}
     </>
   );

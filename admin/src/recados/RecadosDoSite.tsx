@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import { CabecalhoDaFila } from '../componentes/casca-de-fila.tsx';
 import { Icone } from '../componentes/Icone.tsx';
+import { Aviso } from '../componentes/pagina.tsx';
+import { CLASSE_DAS_ABAS } from '../filas/pecas.tsx';
 import FilaDeContatos from './FilaDeContatos.tsx';
 import FilaDeInteresses from './FilaDeInteresses.tsx';
 import { ROTULO_DA_ABA_PRINCIPAL, type AbaDoRecado } from './fila.ts';
@@ -22,16 +24,17 @@ export default function RecadosDoSite() {
         <p className="t-body c-sec">
           O que chega pelos formulários públicos do site, da entrada mais nova para a mais
           velha. Nada é enviado quando um recado chega: ele espera aqui. Marcar como atendido{' '}
-          <strong>não apaga nada</strong> — o recado muda de aba e continua guardado até o
+          <strong>não apaga nada</strong>: o recado muda de aba e continua guardado até o
           prazo de retenção (ADR-0034).
-        </p>
-        <p className="t-body c-sec">
-          Estes formulários são de quem <strong>não tem conta</strong>, então a tela mostra o
-          nome e o e-mail de quem escreveu: é o único jeito de responder.
         </p>
       </CabecalhoDaFila>
 
-      <div className="chips" style={{ marginBottom: 16 }}>
+      <Aviso tipo="info">
+        Estes formulários são de quem <strong>não tem conta</strong>, então a tela mostra o
+        nome e o e-mail de quem escreveu: é o único jeito de responder.
+      </Aviso>
+
+      <div className={`chips ${CLASSE_DAS_ABAS ?? ''}`}>
         <div className="chips-grupo" role="tablist" aria-label="Formulário do site">
           {ABAS.map((a) => (
             <button
