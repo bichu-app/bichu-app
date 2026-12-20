@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
-import { Banner, CampoDeTexto, ErroDoCampo } from '../../componentes/basicos.tsx';
+import { Banner, CampoDeTexto, ErroDoCampo, Rotulo } from '../../componentes/basicos.tsx';
 import { CampoDeValorEmReais } from '../../componentes/campos.tsx';
 import {
   BannerDaFalha,
@@ -14,11 +14,13 @@ import {
 import { DIMENSAO_MINIMA, enviarImagem, LIMITE_EM_MB } from '../../componentes/envio-de-imagem.ts';
 import { Galeria } from '../../componentes/Galeria.tsx';
 import { Icone } from '../../componentes/Icone.tsx';
+import { Aviso, CabecalhoDaPagina, CartaoDeSecao, CartaoSituacao, SeloDeStatus } from '../../componentes/pagina.tsx';
 import { SairSemSalvar } from '../../componentes/SairSemSalvar.tsx';
 import { retomarRascunho } from '../../sessao/rascunho.ts';
 import { mensagemDaFalha } from '../api/mensagens.ts';
 import { precisaReler, type Falha } from '../api/redeApi.ts';
 import { DialogoComMotivo, type ResultadoDaAcao } from '../componentes/DialogoComMotivo.tsx';
+import { SeloDoEncontro } from '../componentes/SeloDoEncontro.tsx';
 import {
   corpoDaMudanca,
   cortarEmCodePoints,
@@ -328,8 +330,7 @@ export default function FormularioDoEncontro() {
   if (removido) {
     return (
       <>
-        <VoltarParaARede />
-        <h1 className="t-headline">{encontro?.title}</h1>
+        <CabecalhoDaPagina voltar={{ para: '/rede', rotulo: 'Voltar para a Rede' }} titulo={encontro?.title} />
         <Banner tipo="info">Este evento foi removido. Ele não aparece no app e não pode mais ser alterado.</Banner>
       </>
     );
@@ -338,6 +339,8 @@ export default function FormularioDoEncontro() {
   const centavos = f.pago ? centavosDoTexto(f.valor) : null;
   const previa = centavos ? valorComoOAppMostra(centavos, f.unidade) : `R$ {valor} ${UNIDADES[f.unidade]}`;
   const nErros = erros.length;
+
+  const selo = encontro ? <SeloDoEncontro encontro={encontro} /> : <SeloDeStatus tom="cinza">Rascunho</SeloDeStatus>;
 
   return (
     <form
@@ -348,14 +351,19 @@ export default function FormularioDoEncontro() {
         void salvar();
       }}
     >
-      <VoltarParaARede />
-      <h1 className="t-headline">{editando ? encontro?.title : 'Novo evento'}</h1>
-      {editando && encontro?.visibility === 'private' && (
-        <Link className="btn sec" style={{ alignSelf: 'flex-start' }} to={`/rede/${encontro.slug}/pedidos`}>
-          <Icone nome="groups" tamanho="s20" />
-          Pedidos para participar{encontro.pending_request_count ? ` (${encontro.pending_request_count} pendentes)` : ''}
-        </Link>
-      )}
+      <CabecalhoDaPagina
+        voltar={{ para: '/rede', rotulo: 'Voltar para a Rede' }}
+        titulo={editando ? encontro?.title : 'Novo evento'}
+        descricao="Campos com * são obrigatórios."
+        acoes={
+          editando && encontro?.visibility === 'private' ? (
+            <Link className="btn sec" to={`/rede/${encontro.slug}/pedidos`}>
+              <Icone nome="groups" tamanho="s20" />
+              Pedidos para participar{encontro.pending_request_count ? ` (${encontro.pending_request_count} pendentes)` : ''}
+            </Link>
+          ) : undefined
+        }
+      />
       {encontro?.timing === 'ended' && publicado && (
         <Banner tipo="info">Este evento já aconteceu. Você ainda pode corrigir os dados, e a correção aparece no app.</Banner>
       )}
@@ -379,191 +387,222 @@ export default function FormularioDoEncontro() {
           acao={editando ? 'salvar' : 'salvar o rascunho'}
         />
       )}
-      <p className="t-body-sm c-sec">Campos com * são obrigatórios.</p>
 
-      <CampoDeTexto id="enc-titulo" rotulo="Título *" valor={f.titulo} aoMudar={(v) => mudar('titulo', v)} maximo={120} erro={erroDe('titulo')} />
-      <CampoDaDescricao valor={f.resumo} aoMudar={(v) => mudar('resumo', v)} erro={erroDe('resumo')} />
-      <Galeria
-        id="fotos"
-        titulo="Fotos"
-        principal="Capa"
-        ajuda={AJUDA_DAS_FOTOS}
-        proposito="network_event"
-        imagens={f.fotos}
-        aoMudar={(atualizar) => setF((atual) => ({ ...atual, fotos: atualizar(atual.fotos) }))}
-        enviar={(arquivo, aoProgredir) => enviarImagem(cliente, arquivo, 'network_event', aoProgredir)}
-        mostrarErrosDeDescricao={tentou}
-        descricaoObrigatoria={false}
-        reservaDaDescricao="o título do evento"
-        erro={erroDe('fotos')}
-        marca={(im) => (semEnvio(im) ? MARCA_SEM_ENVIO : undefined)}
-      />
-      {avisoDeFotosSemEnvio(f) && <Banner tipo="alerta">{avisoDeFotosSemEnvio(f)}</Banner>}
-
-      <h2 className={`t-title ${estilos.secao ?? ''}`}>Quando e onde</h2>
-      <fieldset className={estilos.grupo} disabled={travarLugarEAcesso}>
-        <legend className="sr">Quando e onde</legend>
-        <div className="form">
-          <div className="row2">
-            <CampoDeDataEHora id="enc-inicio" rotulo="Início *" valor={f.inicio} aoMudar={(v) => mudar('inicio', v)} erro={erroDe('inicio')} />
-            <CampoDeDataEHora id="enc-fim" rotulo="Fim" valor={f.fim} aoMudar={(v) => mudar('fim', v)} erro={erroDe('fim')} />
-          </div>
-          <div className="row2">
-            <CampoDeTexto
-              id="enc-local"
-              rotulo="Nome do lugar *"
-              valor={f.local}
-              aoMudar={(v) => mudar('local', v)}
-              maximo={80}
-              ajuda="Como o lugar é conhecido, do jeito que aparece no app. Por exemplo: Praça Benedito Calixto ou Parque da Aclimação. Rua e número vão em Endereço."
-              erro={erroDe('local')}
-            />
-            <CampoDoEndereco valor={f.endereco} aoMudar={(v) => mudar('endereco', v)} erro={erroDe('endereco')} />
-          </div>
-          <div className={estilos.row3}>
-            <CampoDeTexto id="enc-bairro" rotulo="Bairro *" valor={f.bairro} aoMudar={(v) => mudar('bairro', v)} maximo={60} erro={erroDe('bairro')} />
-            <CampoDeTexto id="enc-cidade" rotulo="Cidade *" valor={f.cidade} aoMudar={(v) => mudar('cidade', v)} maximo={60} erro={erroDe('cidade')} />
-            <div className="field">
-              <label htmlFor="enc-uf">UF *</label>
-              <select id="enc-uf" className={estilos.selecao} value={f.uf} onChange={(e) => mudar('uf', e.target.value)}>
-                {UFS.map((uf) => (
-                  <option key={uf} value={uf}>
-                    {uf}
-                  </option>
-                ))}
-              </select>
+      <div className="form-com-situacao">
+        <div className="form-secoes">
+          <CartaoDeSecao titulo="O evento">
+            <div className="inteira">
+              <CampoDeTexto id="enc-titulo" rotulo="Título *" valor={f.titulo} aoMudar={(v) => mudar('titulo', v)} maximo={120} erro={erroDe('titulo')} />
             </div>
-          </div>
-        </div>
-      </fieldset>
+            <div className="inteira">
+              <CampoDaDescricao valor={f.resumo} aoMudar={(v) => mudar('resumo', v)} erro={erroDe('resumo')} />
+            </div>
+            <div className="inteira">
+              <Galeria
+                id="fotos"
+                titulo="Fotos"
+                principal="Capa"
+                ajuda={AJUDA_DAS_FOTOS}
+                proposito="network_event"
+                imagens={f.fotos}
+                aoMudar={(atualizar) => setF((atual) => ({ ...atual, fotos: atualizar(atual.fotos) }))}
+                enviar={(arquivo, aoProgredir) => enviarImagem(cliente, arquivo, 'network_event', aoProgredir)}
+                mostrarErrosDeDescricao={tentou}
+                descricaoObrigatoria={false}
+                reservaDaDescricao="o título do evento"
+                erro={erroDe('fotos')}
+                marca={(im) => (semEnvio(im) ? MARCA_SEM_ENVIO : undefined)}
+              />
+            </div>
+            {avisoDeFotosSemEnvio(f) && (
+              <div className="inteira">
+                <Banner tipo="alerta">{avisoDeFotosSemEnvio(f)}</Banner>
+              </div>
+            )}
+          </CartaoDeSecao>
 
-      <h2 className={`t-title ${estilos.secao ?? ''}`}>Participação</h2>
-      <fieldset className={estilos.grupo} disabled={travarLugarEAcesso}>
-        <legend className="sr">Participação</legend>
-        <div className="form">
-          <GrupoDeOpcoes rotulo="Quem pode participar *">
-            <Opcao nome="visibilidade" marcada={f.visibilidade === 'public'} aoMarcar={() => mudar('visibilidade', 'public')} titulo="Público">
-              Qualquer pessoa vê o evento no app e pode ir.
-            </Opcao>
-            <Opcao nome="visibilidade" marcada={f.visibilidade === 'private'} aoMarcar={() => mudar('visibilidade', 'private')} titulo="Privado">
-              Quem quer ir faz um pedido, e você aprova ou recusa aqui. No app, o local e os detalhes só aparecem para quem for aprovado. Quem for recusado não é avisado.
-            </Opcao>
-          </GrupoDeOpcoes>
-          <GrupoDeOpcoes rotulo="Custo *">
-            <Opcao nome="custo" marcada={!f.pago} aoMarcar={() => mudar('pago', false)} titulo="Gratuito">
-              Sem custo para participar.
-            </Opcao>
-            <Opcao nome="custo" marcada={f.pago} aoMarcar={() => mudar('pago', true)} titulo="Pago">
-              O app mostra o valor. O Bichu não cobra, não recebe e não mostra como pagar.
-            </Opcao>
-          </GrupoDeOpcoes>
-          {f.pago && (
-            <div className={estilos.blocoInterno}>
-              <div className="row2">
-                {
-}
-                <CampoDeValorEmReais
-                  id="enc-valor"
-                  rotulo="Valor em reais *"
-                  valor={f.valor}
-                  aoMudar={(v) => mudar('valor', v)}
-                  maximo={12}
-                  erro={erroDe('valor')}
-                />
-                <div className="field">
-                  <label htmlFor="enc-unidade">Cobrado</label>
-                  <select
-                    id="enc-unidade"
-                    className={estilos.selecao}
-                    value={unidadeComoAparece(f.unidade)}
-                    onChange={(e) => mudar('unidade', e.target.value as EstadoDoFormulario['unidade'])}
-                  >
-                    {UNIDADES_OFERECIDAS.map((u) => (
-                      <option key={u} value={u}>
-                        {UNIDADES[u]}
-                      </option>
-                    ))}
-                  </select>
+          <CartaoDeSecao titulo="Quando e onde" grade={false}>
+            <fieldset className={estilos.grupo} disabled={travarLugarEAcesso}>
+              <legend className="sr">Quando e onde</legend>
+              <div className={estilos.grupoCampos}>
+                <div className="grade2">
+                  <CampoDeDataEHora id="enc-inicio" rotulo="Início *" valor={f.inicio} aoMudar={(v) => mudar('inicio', v)} erro={erroDe('inicio')} />
+                  <CampoDeDataEHora id="enc-fim" rotulo="Fim" valor={f.fim} aoMudar={(v) => mudar('fim', v)} erro={erroDe('fim')} />
+                  <CampoDeTexto
+                    id="enc-local"
+                    rotulo="Nome do lugar *"
+                    valor={f.local}
+                    aoMudar={(v) => mudar('local', v)}
+                    maximo={80}
+                    ajuda="Como o lugar é conhecido, do jeito que aparece no app. Por exemplo: Praça Benedito Calixto ou Parque da Aclimação. Rua e número vão em Endereço."
+                    erro={erroDe('local')}
+                  />
+                  <CampoDoEndereco valor={f.endereco} aoMudar={(v) => mudar('endereco', v)} erro={erroDe('endereco')} />
+                </div>
+                <div className={estilos.row3}>
+                  <CampoDeTexto id="enc-bairro" rotulo="Bairro *" valor={f.bairro} aoMudar={(v) => mudar('bairro', v)} maximo={60} erro={erroDe('bairro')} />
+                  <CampoDeTexto id="enc-cidade" rotulo="Cidade *" valor={f.cidade} aoMudar={(v) => mudar('cidade', v)} maximo={60} erro={erroDe('cidade')} />
+                  <div className="field">
+                    <label htmlFor="enc-uf">
+                      <Rotulo texto="UF *" />
+                    </label>
+                    <select id="enc-uf" className={estilos.selecao} value={f.uf} onChange={(e) => mudar('uf', e.target.value)}>
+                      {UFS.map((uf) => (
+                        <option key={uf} value={uf}>
+                          {uf}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
-              <p className="t-body-sm" aria-live="polite">
-                O app mostra: <strong>{previa}</strong>
-              </p>
+            </fieldset>
+          </CartaoDeSecao>
+
+          <CartaoDeSecao titulo="Participação" grade={false}>
+            <fieldset className={estilos.grupo} disabled={travarLugarEAcesso}>
+              <legend className="sr">Participação</legend>
+              <div className={estilos.grupoCampos}>
+                <GrupoDeOpcoes rotulo="Quem pode participar *">
+                  <Opcao nome="visibilidade" marcada={f.visibilidade === 'public'} aoMarcar={() => mudar('visibilidade', 'public')} titulo="Público">
+                    Qualquer pessoa vê o evento no app e pode ir.
+                  </Opcao>
+                  <Opcao nome="visibilidade" marcada={f.visibilidade === 'private'} aoMarcar={() => mudar('visibilidade', 'private')} titulo="Privado">
+                    Quem quer ir faz um pedido, e você aprova ou recusa aqui. No app, o local e os detalhes só aparecem para quem for aprovado. Quem for recusado não é avisado.
+                  </Opcao>
+                </GrupoDeOpcoes>
+                <GrupoDeOpcoes rotulo="Custo *">
+                  <Opcao nome="custo" marcada={!f.pago} aoMarcar={() => mudar('pago', false)} titulo="Gratuito">
+                    Sem custo para participar.
+                  </Opcao>
+                  <Opcao nome="custo" marcada={f.pago} aoMarcar={() => mudar('pago', true)} titulo="Pago">
+                    O app mostra o valor. O Bichu não cobra, não recebe e não mostra como pagar.
+                  </Opcao>
+                </GrupoDeOpcoes>
+                {f.pago && (
+                  <div className={estilos.blocoInterno}>
+                    <div className="grade2">
+                      <CampoDeValorEmReais
+                        id="enc-valor"
+                        rotulo="Valor em reais *"
+                        valor={f.valor}
+                        aoMudar={(v) => mudar('valor', v)}
+                        maximo={12}
+                        erro={erroDe('valor')}
+                      />
+                      <div className="field">
+                        <label htmlFor="enc-unidade">Cobrado</label>
+                        <select
+                          id="enc-unidade"
+                          className={estilos.selecao}
+                          value={unidadeComoAparece(f.unidade)}
+                          onChange={(e) => mudar('unidade', e.target.value as EstadoDoFormulario['unidade'])}
+                        >
+                          {UNIDADES_OFERECIDAS.map((u) => (
+                            <option key={u} value={u}>
+                              {UNIDADES[u]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <p className={estilos.previa} aria-live="polite">
+                      O app mostra: <strong>{previa}</strong>
+                    </p>
+                  </div>
+                )}
+              </div>
+            </fieldset>
+          </CartaoDeSecao>
+
+          <CartaoDeSecao titulo="Links">
+            <div className="inteira">
+              <Aviso>Os dois aparecem para todos no app. Mudar um deles avisa todos os administradores por e-mail, com o antes e o depois.</Aviso>
             </div>
-          )}
+            <CampoDeTexto
+              id="enc-linkDoConvite"
+              rotulo="Link do convite ou ingresso"
+              tipo="url"
+              modoDeEntrada="url"
+              valor={f.linkDoConvite}
+              aoMudar={(v) => mudar('linkDoConvite', v)}
+              maximo={LIMITE_DO_LINK_DO_CONVITE}
+              ajuda="Onde as pessoas se inscrevem ou compram o ingresso. Começa com https://. Opcional."
+              erro={erroDe('linkDoConvite')}
+            />
+            <CampoDoInstagram valor={f.instagram} aoMudar={(v) => mudar('instagram', v)} erro={erroDe('instagram')} />
+          </CartaoDeSecao>
+
+          <CartaoDeSecao titulo="Para o tutor">
+            <div className="inteira">
+              <GrupoDeCaixas
+                rotulo="O que levar"
+                ajuda="Marque o que aparece no app."
+                opcoes={ITENS_PARA_LEVAR}
+                marcadas={f.levar}
+                aoMudar={(v) => mudar('levar', v)}
+              />
+            </div>
+            <div className="inteira">
+              <CampoDeObservacoes valor={f.observacoes} aoMudar={(v) => mudar('observacoes', v)} erro={erroDe('observacoes')} />
+            </div>
+          </CartaoDeSecao>
+
+          <CartaoDeSecao titulo="Detalhes">
+            <div className="inteira">
+              <GrupoDeCaixas
+                id="enc-portes"
+                rotulo="Portes aceitos *"
+                ajuda="Com os quatro marcados, o app mostra “Todos os portes”."
+                opcoes={PORTES}
+                marcadas={f.portes}
+                aoMudar={(v) => mudar('portes', v)}
+                erro={erroDe('portes')}
+              />
+            </div>
+            <div className="inteira">
+              <GrupoDeRadios rotulo="Idade dos cachorros *" nome="idade" opcoes={IDADES} valor={f.idade} aoMudar={(v) => mudar('idade', v)} />
+            </div>
+            <SimOuNao
+              rotulo="Vacinação em dia exigida *"
+              nome="vacina"
+              valor={f.vacina}
+              aoMudar={(v) => mudar('vacina', v)}
+              ajuda="Sim: o app mostra “Vacinação em dia” em Para quais cachorros."
+            />
+            <SimOuNao
+              rotulo="O local tem área cercada para cachorros soltos *"
+              nome="cercada"
+              valor={f.cercada}
+              aoMudar={(v) => mudar('cercada', v)}
+              ajuda="Muda uma linha dos cuidados no app: com área cercada, o cachorro pode ficar solto dentro dela; sem, fica na guia o tempo todo."
+            />
+            <div className="inteira">
+              <GrupoDeCaixas
+                rotulo="Acessibilidade e estrutura do local"
+                ajuda="Marque só o que existe no local."
+                opcoes={ESTRUTURAS}
+                marcadas={f.estrutura}
+                aoMudar={(v) => mudar('estrutura', v)}
+              />
+            </div>
+          </CartaoDeSecao>
         </div>
-      </fieldset>
 
-      <h2 className={`t-title ${estilos.secao ?? ''}`}>Links</h2>
-      <p className="t-body-sm c-sec">Os dois aparecem para todos no app. Mudar um deles avisa todos os administradores por e-mail, com o antes e o depois.</p>
-      <div className="row2">
-        <CampoDeTexto
-          id="enc-linkDoConvite"
-          rotulo="Link do convite ou ingresso"
-          tipo="url"
-          modoDeEntrada="url"
-          valor={f.linkDoConvite}
-          aoMudar={(v) => mudar('linkDoConvite', v)}
-          maximo={LIMITE_DO_LINK_DO_CONVITE}
-          ajuda="Onde as pessoas se inscrevem ou compram o ingresso. Começa com https://. Opcional."
-          erro={erroDe('linkDoConvite')}
+        <CartaoSituacao
+          selo={selo}
+          acoes={
+            <>
+              <button type="submit" className="btn pri" aria-busy={salvando || undefined}>
+                {salvando && <span className="spin" aria-hidden="true" />}
+                {editando ? 'Salvar alterações' : 'Salvar rascunho'}
+              </button>
+              <Link className="btn ghost" to="/rede" aria-disabled={salvando || undefined}>
+                Cancelar
+              </Link>
+            </>
+          }
         />
-        <CampoDoInstagram valor={f.instagram} aoMudar={(v) => mudar('instagram', v)} erro={erroDe('instagram')} />
-      </div>
-
-      <GrupoDeCaixas
-        rotulo="O que levar"
-        ajuda="Marque o que aparece no app."
-        opcoes={ITENS_PARA_LEVAR}
-        marcadas={f.levar}
-        aoMudar={(v) => mudar('levar', v)}
-      />
-
-      <CampoDeObservacoes valor={f.observacoes} aoMudar={(v) => mudar('observacoes', v)} erro={erroDe('observacoes')} />
-
-      <h2 className={`t-title ${estilos.secao ?? ''}`}>Detalhes</h2>
-      <GrupoDeCaixas
-        id="enc-portes"
-        rotulo="Portes aceitos *"
-        ajuda="Com os quatro marcados, o app mostra “Todos os portes”."
-        opcoes={PORTES}
-        marcadas={f.portes}
-        aoMudar={(v) => mudar('portes', v)}
-        erro={erroDe('portes')}
-      />
-      <GrupoDeRadios rotulo="Idade dos cachorros *" nome="idade" opcoes={IDADES} valor={f.idade} aoMudar={(v) => mudar('idade', v)} />
-      <div className="row2">
-        <SimOuNao
-          rotulo="Vacinação em dia exigida *"
-          nome="vacina"
-          valor={f.vacina}
-          aoMudar={(v) => mudar('vacina', v)}
-          ajuda="Sim: o app mostra “Vacinação em dia” em Para quais cachorros."
-        />
-        <SimOuNao
-          rotulo="O local tem área cercada para cachorros soltos *"
-          nome="cercada"
-          valor={f.cercada}
-          aoMudar={(v) => mudar('cercada', v)}
-          ajuda="Muda uma linha dos cuidados no app: com área cercada, o cachorro pode ficar solto dentro dela; sem, fica na guia o tempo todo."
-        />
-      </div>
-      <GrupoDeCaixas
-        rotulo="Acessibilidade e estrutura do local"
-        ajuda="Marque só o que existe no local."
-        opcoes={ESTRUTURAS}
-        marcadas={f.estrutura}
-        aoMudar={(v) => mudar('estrutura', v)}
-      />
-
-      <div className="rodape-form">
-        <Link className="btn sec" to="/rede" aria-disabled={salvando || undefined}>
-          Cancelar
-        </Link>
-        <button type="submit" className="btn pri" aria-busy={salvando || undefined}>
-          {salvando && <span className="spin" aria-hidden="true" />}
-          {editando ? 'Salvar alterações' : 'Salvar rascunho'}
-        </button>
       </div>
 
       <SairSemSalvar sujo={sujo && !salvando} liberado={liberado} />
@@ -599,16 +638,16 @@ function lugarEAcessoDe(b: EstadoDoFormulario): Partial<EstadoDoFormulario> {
 
 function VoltarParaARede() {
   return (
-    <VoltarPara para="/rede" className={estilos.voltar ?? ''}>
-      Voltar para a Rede
-    </VoltarPara>
+    <VoltarPara para="/rede">Voltar para a Rede</VoltarPara>
   );
 }
 
 function CampoDeDataEHora({ id, rotulo, valor, aoMudar, erro }: { id: string; rotulo: string; valor: string; aoMudar: (v: string) => void; erro?: string | undefined }) {
   return (
     <div className={erro ? 'field err' : 'field'}>
-      <label htmlFor={id}>{rotulo}</label>
+      <label htmlFor={id}>
+        <Rotulo texto={rotulo} />
+      </label>
       <input
         className="input"
         id={id}
@@ -640,7 +679,9 @@ function CampoDaDescricao({ valor, aoMudar, erro }: { valor: string; aoMudar: (v
   }, [valor]);
   return (
     <div className={erro ? 'field err' : 'field'}>
-      <label htmlFor={id}>Descrição *</label>
+      <label htmlFor={id}>
+        <Rotulo texto="Descrição *" />
+      </label>
       <textarea
         ref={area}
         id={id}
@@ -651,19 +692,21 @@ function CampoDaDescricao({ valor, aoMudar, erro }: { valor: string; aoMudar: (v
         aria-invalid={erro ? true : undefined}
         aria-describedby={`${id}-ajuda ${id}-contador`}
       />
-      {erro ? (
-        <span className="help err" id={`${id}-ajuda`} aria-live="polite">
-          <Icone nome="error" tamanho="s20" />
-          {erro}
+      <div className="dica-linha">
+        {erro ? (
+          <span className="help err" id={`${id}-ajuda`} aria-live="polite">
+            <Icone nome="error" tamanho="s20" />
+            {erro}
+          </span>
+        ) : (
+          <span className="help" id={`${id}-ajuda`}>
+            Aparece na lista de eventos do app e no topo da página do evento.
+          </span>
+        )}
+        <span className="help contador" id={`${id}-contador`}>
+          {[...valor].length}/{LIMITE_DO_RESUMO}
         </span>
-      ) : (
-        <span className="help" id={`${id}-ajuda`}>
-          Aparece na lista de eventos do app e no topo da página do evento.
-        </span>
-      )}
-      <span className="help contador" id={`${id}-contador`}>
-        {[...valor].length}/{LIMITE_DO_RESUMO}
-      </span>
+      </div>
     </div>
   );
 }
@@ -682,19 +725,21 @@ function CampoDoEndereco({ valor, aoMudar, erro }: { valor: string; aoMudar: (v:
         aria-invalid={erro ? true : undefined}
         aria-describedby={`${id}-ajuda ${id}-contador`}
       />
-      {erro ? (
-        <span className="help err" id={`${id}-ajuda`} aria-live="polite">
-          <Icone nome="error" tamanho="s20" />
-          {erro}
+      <div className="dica-linha">
+        {erro ? (
+          <span className="help err" id={`${id}-ajuda`} aria-live="polite">
+            <Icone nome="error" tamanho="s20" />
+            {erro}
+          </span>
+        ) : (
+          <span className="help" id={`${id}-ajuda`}>
+            Rua e número de um lugar público, nunca de uma casa. No app, só quem tem conta vê. Por exemplo: Rua Mourato Coelho, 1200 – Pinheiros, São Paulo/SP. Opcional.
+          </span>
+        )}
+        <span className="help contador" id={`${id}-contador`}>
+          {[...valor].length}/{LIMITE_DO_ENDERECO}
         </span>
-      ) : (
-        <span className="help" id={`${id}-ajuda`}>
-          Rua e número de um lugar público, nunca de uma casa. No app, só quem tem conta vê. Por exemplo: Rua Mourato Coelho, 1200 – Pinheiros, São Paulo/SP. Opcional.
-        </span>
-      )}
-      <span className="help contador" id={`${id}-contador`}>
-        {[...valor].length}/{LIMITE_DO_ENDERECO}
-      </span>
+      </div>
     </div>
   );
 }
@@ -748,19 +793,21 @@ function CampoDeObservacoes({ valor, aoMudar, erro }: { valor: string; aoMudar: 
         aria-invalid={erro ? true : undefined}
         aria-describedby={`${id}-ajuda ${id}-contador`}
       />
-      {erro ? (
-        <span className="help err" id={`${id}-ajuda`} aria-live="polite">
-          <Icone nome="error" tamanho="s20" />
-          {erro}
+      <div className="dica-linha">
+        {erro ? (
+          <span className="help err" id={`${id}-ajuda`} aria-live="polite">
+            <Icone nome="error" tamanho="s20" />
+            {erro}
+          </span>
+        ) : (
+          <span className="help" id={`${id}-ajuda`}>
+            Aparece para todos, no fim da página do evento. Não coloque telefone, e-mail, chave Pix nem dados de outra pessoa.
+          </span>
+        )}
+        <span className="help contador" id={`${id}-contador`}>
+          {valor.length}/{LIMITE_DAS_OBSERVACOES}
         </span>
-      ) : (
-        <span className="help" id={`${id}-ajuda`}>
-          Aparece para todos, no fim da página do evento. Não coloque telefone, e-mail, chave Pix nem dados de outra pessoa.
-        </span>
-      )}
-      <span className="help contador" id={`${id}-contador`}>
-        {valor.length}/{LIMITE_DAS_OBSERVACOES}
-      </span>
+      </div>
     </div>
   );
 }
@@ -768,22 +815,27 @@ function CampoDeObservacoes({ valor, aoMudar, erro }: { valor: string; aoMudar: 
 function GrupoDeOpcoes({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <fieldset className={`field ${estilos.grupo ?? ''}`}>
-      <legend className="lab">{rotulo}</legend>
+      <legend className="lab">
+        <Rotulo texto={rotulo} />
+      </legend>
       <div className={estilos.opcoes}>{children}</div>
     </fieldset>
   );
 }
 
-function Opcao({ nome, marcada, aoMarcar, titulo, children }: { nome: string; marcada: boolean; aoMarcar: () => void; titulo: string; children: ReactNode }) {
+/** Radio em cartao: o titulo e, quando houver, a ajuda embaixo dele. */
+function Opcao({ nome, marcada, aoMarcar, titulo, children }: { nome: string; marcada: boolean; aoMarcar: () => void; titulo: string; children?: ReactNode }) {
   const id = useId();
   return (
     <label className={estilos.opcao}>
-      <input type="radio" name={nome} checked={marcada} onChange={aoMarcar} aria-describedby={id} />
+      <input type="radio" name={nome} checked={marcada} onChange={aoMarcar} {...(children ? { 'aria-describedby': id } : {})} />
       <span className={estilos.opcaoTexto}>
-        <span className="t-label">{titulo}</span>
-        <span className={`t-body-sm ${estilos.opcaoAjuda ?? ''}`} id={id}>
-          {children}
-        </span>
+        <span className={estilos.opcaoTitulo}>{titulo}</span>
+        {children && (
+          <span className={estilos.opcaoAjuda} id={id}>
+            {children}
+          </span>
+        )}
       </span>
     </label>
   );
@@ -809,7 +861,9 @@ function GrupoDeCaixas<K extends string>({
   const idDaAjuda = useId();
   return (
     <fieldset className={`field ${estilos.grupo ?? ''} ${erro ? 'err' : ''}`} aria-describedby={idDaAjuda} {...(id ? { id, tabIndex: -1 } : {})}>
-      <legend className="lab">{rotulo}</legend>
+      <legend className="lab">
+        <Rotulo texto={rotulo} />
+      </legend>
       <div className="checks">
         {chaves(opcoes).map((k) => (
           <label key={k} className="check">
@@ -835,17 +889,11 @@ function GrupoDeCaixas<K extends string>({
 
 function GrupoDeRadios<K extends string>({ rotulo, nome, opcoes, valor, aoMudar }: { rotulo: string; nome: string; opcoes: Record<K, string>; valor: K; aoMudar: (v: K) => void }) {
   return (
-    <fieldset className={`field ${estilos.grupo ?? ''}`}>
-      <legend className="lab">{rotulo}</legend>
-      <div className="checks">
-        {chaves(opcoes).map((k) => (
-          <label key={k} className="check">
-            <input type="radio" name={nome} checked={valor === k} onChange={() => aoMudar(k)} />
-            <span>{opcoes[k]}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <GrupoDeOpcoes rotulo={rotulo}>
+      {chaves(opcoes).map((k) => (
+        <Opcao key={k} nome={nome} marcada={valor === k} aoMarcar={() => aoMudar(k)} titulo={opcoes[k]} />
+      ))}
+    </GrupoDeOpcoes>
   );
 }
 
@@ -853,16 +901,12 @@ function SimOuNao({ rotulo, nome, valor, aoMudar, ajuda }: { rotulo: string; nom
   const id = useId();
   return (
     <fieldset className={`field ${estilos.grupo ?? ''}`} aria-describedby={id}>
-      <legend className="lab">{rotulo}</legend>
-      <div className="checks">
-        <label className="check">
-          <input type="radio" name={nome} checked={valor} onChange={() => aoMudar(true)} />
-          <span>Sim</span>
-        </label>
-        <label className="check">
-          <input type="radio" name={nome} checked={!valor} onChange={() => aoMudar(false)} />
-          <span>Não</span>
-        </label>
+      <legend className="lab">
+        <Rotulo texto={rotulo} />
+      </legend>
+      <div className={`${estilos.opcoes ?? ''} ${estilos.opcoesEmPilha ?? ''}`}>
+        <Opcao nome={nome} marcada={valor} aoMarcar={() => aoMudar(true)} titulo="Sim" />
+        <Opcao nome={nome} marcada={!valor} aoMarcar={() => aoMudar(false)} titulo="Não" />
       </div>
       <span className="help" id={id}>
         {ajuda}

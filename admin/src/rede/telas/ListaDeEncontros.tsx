@@ -5,6 +5,7 @@ import { BarraDeListagem } from '../../componentes/BarraDeListagem.tsx';
 import { Banner, EstadoVazio, LinhasCarregando } from '../../componentes/basicos.tsx';
 import { DialogoDeConfirmacao, type ResultadoDaAcaoConfirmada } from '../../componentes/DialogoDeConfirmacao.tsx';
 import { Icone } from '../../componentes/Icone.tsx';
+import { CabecalhoDaPagina, CarregarMais, Tabela } from '../../componentes/pagina.tsx';
 import { useAvisoDaNavegacao, useListaPaginada, useParametrosDaLista } from '../../componentes/lista.ts';
 import { MenuDeAcoes, type ItemDoMenu } from '../../componentes/MenuDeAcoes.tsx';
 import { mensagemDaFalha } from '../api/mensagens.ts';
@@ -121,16 +122,16 @@ export default function ListaDeEncontros() {
   }
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Rede</h1>
-        <p className="t-body-sm c-sec">Eventos presenciais de cachorros em praças e parques.</p>
-      </div>
-      <Link className="btn pri" to="/rede/novo">
-        <Icone nome="add" tamanho="s20" />
-        Novo evento
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Rede"
+      descricao="Eventos presenciais de cachorros em praças e parques."
+      acoes={
+        <Link className="btn pri" to="/rede/novo">
+          <Icone nome="add" tamanho="s20" />
+          Novo evento
+        </Link>
+      }
+    />
   );
 
   const avisoVisivel = avisoLocal ?? (aviso ? { tipo: 'ok' as const, texto: aviso } : undefined);
@@ -249,15 +250,11 @@ export default function ListaDeEncontros() {
         aoEscolherChip={(v) => mudar({ filtro: v })}
         rotuloDosChips="Filtrar por status"
         limpar={limpar ? { rotulo: limpar, aoLimpar: limparTudo } : undefined}
+        contagem={estado.fase === 'pronto' && estado.total > 0 ? textoDaContagem(estado.itens.length, estado.total, filtro, q, origem) : undefined}
       />
       {estado.fase === 'carregando' && (
         <p className="t-body-sm c-sec" role="status">
           Carregando eventos…
-        </p>
-      )}
-      {estado.fase === 'pronto' && estado.total > 0 && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {textoDaContagem(estado.itens.length, estado.total, filtro, q, origem)}
         </p>
       )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
@@ -269,48 +266,31 @@ export default function ListaDeEncontros() {
         </div>
       ) : (
         estado.fase !== 'erro' && (
-          <div className="tabwrap">
-            <table aria-busy={estado.fase === 'carregando' || undefined}>
-              <caption className="sr">Eventos da Rede</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Evento, local e acesso</th>
-                  <th scope="col" className={estilos.colData}>
-                    Data
-                  </th>
-                  <th scope="col" className={estilos.colStatus}>
-                    Status
-                  </th>
-                  <th scope="col" className={estilos.colOrigem}>
-                    Origem
-                  </th>
-                  <th scope="col" className="w-upd col-upd">
-                    Atualizado
-                  </th>
-                  <th scope="col" className="w-acts">
-                    <span className="sr">Ações</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {estado.fase === 'carregando' ? (
-                  <LinhasCarregando
-                    linhas={6}
-                    colunas={[estilos.colData ?? '', estilos.colStatus ?? '', estilos.colOrigem ?? '', 'w-upd col-upd', 'w-acts']}
-                  />
-                ) : (
-                  estado.itens.map((e) => <LinhaDoEncontro key={e.slug} encontro={e} itens={itensDoMenu(e)} />)
-                )}
-              </tbody>
-            </table>
-          </div>
+          <Tabela
+            legenda="Eventos da Rede"
+            ocupada={estado.fase === 'carregando'}
+            colunas={[
+              { rotulo: 'Evento, local e acesso' },
+              { rotulo: 'Data', classe: estilos.colData ?? '' },
+              { rotulo: 'Status', classe: estilos.colStatus ?? '' },
+              { rotulo: 'Origem', classe: estilos.colOrigem ?? '' },
+              { rotulo: 'Atualizado', classe: 'w-upd col-upd' },
+              { rotulo: 'Ações', classe: 'w-acts', oculto: true },
+            ]}
+          >
+            {estado.fase === 'carregando' ? (
+              <LinhasCarregando
+                linhas={6}
+                colunas={[estilos.colData ?? '', estilos.colStatus ?? '', estilos.colOrigem ?? '', 'w-upd col-upd', 'w-acts']}
+              />
+            ) : (
+              estado.itens.map((e) => <LinhaDoEncontro key={e.slug} encontro={e} itens={itensDoMenu(e)} />)
+            )}
+          </Tabela>
         )
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <button type="button" className={`btn sec ${estilos.carregarMais ?? ''}`} onClick={carregarMais} aria-busy={estado.carregandoMais || undefined}>
-          {estado.carregandoMais && <span className="spin" aria-hidden="true" />}
-          Carregar mais
-        </button>
+        <CarregarMais aoCarregar={carregarMais} carregando={estado.carregandoMais} />
       )}
       {dialogos}
     </>
@@ -322,7 +302,7 @@ function LinhaDoEncontro({ encontro: e, itens }: { encontro: Encontro; itens: It
   const fuso = e.time_zone;
   return (
     <tr className={removido ? estilos.removido : undefined}>
-      <td>
+      <th scope="row">
         <div className="prod">
           <span className="tx">
             {removido ? (
@@ -334,28 +314,27 @@ function LinhaDoEncontro({ encontro: e, itens }: { encontro: Encontro; itens: It
                 {e.title}
               </Link>
             )}
-            <span className="sub t-body-sm">
+            <span className="sub">
               {e.place.place_name} · {e.place.neighborhood}, {e.place.city}
             </span>
             <span className={estilos.linhaVis}>
-              <span className={`t-caption c-sec ${estilos.vis ?? ''}`}>
+              <span className={estilos.vis}>
                 {e.visibility === 'private' && <Icone nome="hide" tamanho="s16" />}
                 {e.visibility === 'private' ? 'Privado' : 'Público'}
               </span>
-              <span className="t-caption c-sec">· {textoDoAcesso(e)}</span>
+              <span>· {textoDoAcesso(e)}</span>
               {e.visibility === 'private' && e.pending_request_count > 0 && !removido && (
-                <Link className={`${estilos.pendentes ?? ''} t-label`} to={`/rede/${e.slug}/pedidos`}>
+                <Link className={estilos.pendentes} to={`/rede/${e.slug}/pedidos`}>
                   {e.pending_request_count} {e.pending_request_count === 1 ? 'pedido pendente' : 'pedidos pendentes'}
                 </Link>
               )}
             </span>
           </span>
         </div>
-      </td>
+      </th>
       <td className={estilos.colData}>
-        <span className="t-label">{dataCurta(e.starts_at, fuso)}</span>
-        <br />
-        <span className="t-body-sm c-sec">{faixaDeHorario(e.starts_at, e.ends_at, fuso)}</span>
+        <span className={estilos.dataDia}>{dataCurta(e.starts_at, fuso)}</span>
+        <span className={estilos.dataHora}>{faixaDeHorario(e.starts_at, e.ends_at, fuso)}</span>
       </td>
       <td className={estilos.colStatus}>
         <SeloDoEncontro encontro={e} />
@@ -363,7 +342,7 @@ function LinhaDoEncontro({ encontro: e, itens }: { encontro: Encontro; itens: It
       <td className={estilos.colOrigem}>
         <SeloDaOrigem origem={e.origin} />
       </td>
-      <td className="w-upd col-upd t-body-sm c-sec">{dataCurta(e.updated_at, fuso).slice(5)}</td>
+      <td className="w-upd col-upd">{dataCurta(e.updated_at, fuso).slice(5)}</td>
       <td className="w-acts">
         {itens.length > 0 && (
           <div className="acts">

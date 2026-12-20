@@ -2,7 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { Banner, LinhasCarregando } from '../../componentes/basicos.tsx';
+import { VoltarPara } from '../../componentes/casca-de-formulario.tsx';
 import { Icone } from '../../componentes/Icone.tsx';
+import { CabecalhoDaPagina, CarregarMais, SeloDeStatus } from '../../componentes/pagina.tsx';
 import { mensagemDaFalha, textoDeEncontroFechado } from '../api/mensagens.ts';
 import { esperaPorExtenso, type Falha, type Resultado } from '../api/redeApi.ts';
 import { SeloDoEncontro } from '../componentes/SeloDoEncontro.tsx';
@@ -178,29 +180,31 @@ export default function PedidosDoEncontro() {
 
   const cabecalho = (
     <>
-      <Voltar />
-      <header className={estilos.cabecalho}>
-        <div className={estilos.cabecalhoTexto}>
-          <h1 className="t-headline">{encontro.title}</h1>
-          <p className="t-body c-sec">
+      <CabecalhoDaPagina
+        voltar={{ para: '/rede', rotulo: 'Voltar para a Rede' }}
+        titulo={encontro.title}
+        descricao={
+          <>
             {dataCurta(encontro.starts_at, encontro.time_zone)}, {faixaDeHorario(encontro.starts_at, encontro.ends_at, encontro.time_zone)} · {encontro.place.place_name},{' '}
             {encontro.place.neighborhood}
-          </p>
-          <div className={estilos.linhaVis}>
-            <SeloDoEncontro encontro={encontro} />
-            <span className={`t-caption c-sec ${estilos.vis ?? ''}`}>
-              {encontro.visibility === 'private' && <Icone nome="hide" tamanho="s16" />}
-              {encontro.visibility === 'private' ? 'Privado' : 'Público'}
-            </span>
-          </div>
-        </div>
-        {encontro.publication_status !== 'removed' && (
-          <Link className="btn sec" to={`/rede/${encontro.slug}`}>
-            <Icone nome="edit" tamanho="s20" />
-            Editar evento
-          </Link>
-        )}
-      </header>
+          </>
+        }
+        acoes={
+          encontro.publication_status !== 'removed' ? (
+            <Link className="btn sec" to={`/rede/${encontro.slug}`}>
+              <Icone nome="edit" tamanho="s20" />
+              Editar evento
+            </Link>
+          ) : undefined
+        }
+      />
+      <div className={estilos.linhaDoEvento}>
+        <SeloDoEncontro encontro={encontro} />
+        <span className={estilos.vis}>
+          {encontro.visibility === 'private' && <Icone nome="hide" tamanho="s16" />}
+          {encontro.visibility === 'private' ? 'Privado' : 'Público'}
+        </span>
+      </div>
     </>
   );
 
@@ -220,14 +224,14 @@ export default function PedidosDoEncontro() {
     <>
       {cabecalho}
       <section className={estilos.fila} aria-labelledby={`${idDoPainel}-titulo`}>
-        <h2 className="t-title-lg" id={`${idDoPainel}-titulo`}>
-          Pedidos para participar
-        </h2>
-        <p className="t-body-sm c-sec">Aprovar não tem volta: quem foi aprovado já viu o local. Recusar pode ser desfeito, aprovando depois.</p>
-        <p className="t-body-sm c-sec">
-          Aqui aparecem só o nome de exibição, se a conta está validada (e-mail confirmado), o mês em que a conta foi criada e a data do pedido. Pets e contato não
-          aparecem. Quem for aprovado passa a ver no app o local e os detalhes. Não há como mandar mensagem pelo Bichu.
-        </p>
+        <div className={estilos.filaCab}>
+          <h2 id={`${idDoPainel}-titulo`}>Pedidos para participar</h2>
+          <p>Aprovar não tem volta: quem foi aprovado já viu o local. Recusar pode ser desfeito, aprovando depois.</p>
+          <p>
+            Aqui aparecem só o nome de exibição, se a conta está validada (e-mail confirmado), o mês em que a conta foi criada e a data do pedido. Pets e contato não
+            aparecem. Quem for aprovado passa a ver no app o local e os detalhes. Não há como mandar mensagem pelo Bichu.
+          </p>
+        </div>
         {fechado && <Banner tipo="alerta">{textoDeEncontroFechado(encontro)}</Banner>}
         <Banner tipo="info">Recusar não avisa a pessoa. No app, o pedido dela continua como “Pedido enviado” até a data do evento.</Banner>
         {aviso && (
@@ -260,11 +264,11 @@ export default function PedidosDoEncontro() {
               onClick={() => trocarDeAba(k)}
             >
               {ABAS_DE_PEDIDOS[k]}{' '}
-              {contagens[k] !== undefined && <span className={`${estilos.abaN ?? ''} t-label`}>{contagens[k]}</span>}
+              {contagens[k] !== undefined && <span className={estilos.abaN}>{contagens[k]}</span>}
             </button>
           ))}
         </div>
-        <div role="tabpanel" id={idDoPainel} aria-labelledby={`${idDoPainel}-aba-${aba}`} tabIndex={0}>
+        <div role="tabpanel" id={idDoPainel} className={estilos.painelDaFila} aria-labelledby={`${idDoPainel}-aba-${aba}`} tabIndex={0}>
           {fila.fase === 'carregando' && (
             <div className="tabwrap">
               <table aria-busy="true">
@@ -300,14 +304,7 @@ export default function PedidosDoEncontro() {
             </ul>
           )}
           {fila.fase === 'pronto' && fila.itens.length < fila.total && (
-            <button
-              type="button"
-              className={`btn sec ${estilos.carregarMais ?? ''}`}
-              aria-busy={fila.carregandoMais || undefined}
-              onClick={() => carregarMais(fila.pagina + 1)}
-            >
-              Carregar mais
-            </button>
+            <CarregarMais aoCarregar={() => carregarMais(fila.pagina + 1)} carregando={fila.carregandoMais} />
           )}
         </div>
       </section>
@@ -316,12 +313,7 @@ export default function PedidosDoEncontro() {
 }
 
 function Voltar() {
-  return (
-    <Link className={`btn ghost voltar ${estilos.voltar ?? ''}`} to="/rede">
-      <Icone nome="back" tamanho="s20" />
-      Voltar para a Rede
-    </Link>
-  );
+  return <VoltarPara para="/rede">Voltar para a Rede</VoltarPara>;
 }
 
 function LinhaDoPedido({
@@ -343,36 +335,33 @@ function LinhaDoPedido({
   return (
     <li className={estilos.pedido}>
       <div className={estilos.pedidoTexto}>
-        <span className={`t-label ${estilos.pedidoNome ?? ''}`}>
+        <span className={estilos.pedidoNome}>
           <span className={semNome ? estilos.semNome : undefined}>{nome}</span>
-          <span className={`selo t-overline ${p.requester.email_verified ? (estilos.validada ?? '') : (estilos.naoValidada ?? '')}`}>
-            <Icone nome={p.requester.email_verified ? 'check' : 'info'} tamanho="s16" />
-            {p.requester.email_verified ? 'Conta validada' : 'Conta não validada'}
-          </span>
+          <SeloDeStatus tom={p.requester.email_verified ? 'verde' : 'cinza'}>{p.requester.email_verified ? 'Conta validada' : 'Conta não validada'}</SeloDeStatus>
         </span>
-        <span className="t-body-sm c-sec">
+        <span className={estilos.pedidoMeta}>
           Conta criada em {mesPorExtenso(p.requester.member_since)} · Pediu em {dataEHora(p.requested_at, p.event.time_zone)}
         </span>
       </div>
       {desistiu ? (
-        <span className="t-body-sm c-sec">A pessoa desistiu do pedido.</span>
+        <span className={estilos.pedidoEstado}>A pessoa desistiu do pedido.</span>
       ) : fechado ? (
-        aba !== 'pending' && <span className="t-body-sm c-sec">{aba === 'approved' ? 'Aprovado' : 'Recusado'}</span>
+        aba !== 'pending' && <span className={estilos.pedidoEstado}>{aba === 'approved' ? 'Aprovado' : 'Recusado'}</span>
       ) : aba === 'pending' ? (
         <div className={estilos.pedidoAcoes}>
-          <button type="button" className="btn sec" disabled={ocupado} aria-label={`Recusar o pedido de ${nome}`} onClick={() => aoDecidir('recusar')}>
+          <button type="button" className="btn danger" disabled={ocupado} aria-label={`Recusar o pedido de ${nome}`} onClick={() => aoDecidir('recusar')}>
             Recusar
           </button>
-          <button type="button" className="btn pri" aria-busy={ocupado || undefined} aria-label={`Aprovar o pedido de ${nome}`} onClick={() => aoDecidir('aprovar')}>
+          <button type="button" className="btn aprovar" aria-busy={ocupado || undefined} aria-label={`Aprovar o pedido de ${nome}`} onClick={() => aoDecidir('aprovar')}>
             Aprovar
           </button>
         </div>
       ) : aba === 'approved' ? (
-        <span className="t-body-sm c-sec">Aprovado</span>
+        <span className={estilos.pedidoEstado}>Aprovado</span>
       ) : (
         <div className={estilos.pedidoAcoes}>
-          <span className="t-body-sm c-sec">Recusado</span>
-          <button type="button" className="btn ghost sm" aria-busy={ocupado || undefined} aria-label={`Aprovar o pedido de ${nome}`} onClick={() => aoDecidir('aprovar')}>
+          <span className={estilos.pedidoEstado}>Recusado</span>
+          <button type="button" className="btn aprovar sm" aria-busy={ocupado || undefined} aria-label={`Aprovar o pedido de ${nome}`} onClick={() => aoDecidir('aprovar')}>
             Aprovar
           </button>
         </div>
