@@ -407,7 +407,7 @@ Se você precisa que uma página saia do ar com urgência, escreva para privacid
 
 ## 7. Transferência para fora do Brasil
 
-O Firebase Cloud Messaging, o Firebase Analytics, o serviço de notificações da Apple e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD, DECISÃO JURÍDICA], para as finalidades descritas no item 6. Os serviços que o app consulta diretamente (item 6) também podem estar fora do Brasil.
+O Firebase Cloud Messaging, o Firebase Analytics, o reCAPTCHA Enterprise, o serviço de notificações da Apple e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD, DECISÃO JURÍDICA], para as finalidades descritas no item 6. Os serviços que o app consulta diretamente (item 6) também podem estar fora do Brasil.
 
 ## 8. Como protegemos os dados
 
@@ -498,7 +498,7 @@ Quando esta política mudar, a versão e a data no topo mudam junto. Se a mudan�
 
 **O que mudou na versão 0.5, de 19/12/2026:**
 
-- os dois formulários públicos do site passaram a usar a verificação anti-robô do Google, o reCAPTCHA Enterprise, e isso passou a ser descrito (itens 4.20 e 6), com o Google incluído entre os operadores.
+- os dois formulários públicos do site passaram a usar a verificação anti-robô do Google, o reCAPTCHA Enterprise, e isso passou a ser descrito (itens 4.20, 6 e 7), com o Google incluído entre os operadores e na transferência para fora do Brasil.
 
 **O que mudou na versão 0.4, de 18/12/2026:**
 
