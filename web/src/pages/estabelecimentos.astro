@@ -7,13 +7,31 @@ import Site from '../layouts/Site.astro';
 import Ilustra from '../componentes/Ilustra.astro';
 import EnfeitesMarfim from '../componentes/site/EnfeitesMarfim.astro';
 import { ICONES } from '../componentes/site/icones.ts';
-import { ESTABELECIMENTOS } from '../conteudo/site.ts';
+import DesafioDoFormulario from '../componentes/site/DesafioDoFormulario.astro';
+import { CONTATO_PAGINA, DESAFIO_DO_FORMULARIO, ESTABELECIMENTOS } from '../conteudo/site.ts';
 import { clienteDaApi, executar } from '../api/chamar.ts';
 import { reduzirEnvio, type EnvioDoFormulario } from '../dominio/envio-do-formulario.ts';
+import {
+  ACAO_DO_INTERESSE,
+  CAMPO_DO_TOKEN,
+  CSP_DO_DESAFIO,
+  atributosDoDesafio,
+  chaveDoSite,
+  tokenParaAApi,
+} from '../dominio/desafio-do-site.ts';
 
 const { hero, beneficios, indicadosTitulo, indicados, indicadosNota, como, cadastro } = ESTABELECIMENTOS;
 const TIPOS = new Set(cadastro.tipos.map((t) => t.v));
 const CONTATO_TIPOS = new Set(cadastro.contatoTipos.map((t) => t.v));
+const emailContato = CONTATO_PAGINA.canais[0]?.valor ?? 'oi@bichu.app';
+
+// O desafio anti-robo (ADR-0034 emenda 1), como em `contato.astro`.
+const chave = chaveDoSite(process.env);
+if (chave !== undefined) {
+  for (const recurso of ["'self'", ...CSP_DO_DESAFIO.script]) Astro.csp?.insertScriptResource(recurso);
+  Astro.csp?.insertDirective(`frame-src ${CSP_DO_DESAFIO.frame.join(' ')}`);
+}
+const atributosDoForm = atributosDoDesafio(chave, ACAO_DO_INTERESSE, DESAFIO_DO_FORMULARIO.scriptNaoCarregou(emailContato));
 
 // Página institucional indexável (decisão do cliente, 06/12/2026): o GET é
 // cacheável/indexável; só o POST do formulário fica no-store.
@@ -45,6 +63,7 @@ if (Astro.request.method === 'POST') {
 
   const r = await executar(() =>
     api.POST('/public/establishment-interest', {
+      params: { header: { 'X-Captcha-Token': tokenParaAApi(txt(CAMPO_DO_TOKEN), chave) } },
       body: {
         display_name: v.nome,
         kind,
@@ -63,6 +82,7 @@ if (Astro.request.method === 'POST') {
 
   if (envio.estado === 'enviado') Astro.response.status = 202;
   else if (envio.estado === 'muitas-tentativas') Astro.response.status = 429;
+  else if (envio.estado === 'nao-confirmado') Astro.response.status = 403;
   else if (envio.estado === 'fora-do-ar') { Astro.response.status = 503; Astro.response.headers.set('Retry-After', '20'); }
   else Astro.response.status = 400;
 }
@@ -199,9 +219,12 @@ const erroDe = (campo: string) => erros.get(campo);
           <a class="btn btn--secundario" href="/estabelecimentos#cadastro">{cadastro.enviado.botao}</a>
         </div>
       ) : (
-        <form class="form form--grade" method="post" action="/estabelecimentos#cadastro">
+        <form class="form form--grade" method="post" action="/estabelecimentos#cadastro" {...atributosDoForm}>
           {envio?.estado === 'muitas-tentativas' && (
             <p class="form-aviso campo--largo" role="alert">Muitos envios em pouco tempo. Tente de novo mais tarde.</p>
+          )}
+          {envio?.estado === 'nao-confirmado' && (
+            <p class="form-aviso campo--largo" role="alert">{DESAFIO_DO_FORMULARIO.naoConfirmado(emailContato)}</p>
           )}
           {envio?.estado === 'fora-do-ar' && (
             <p class="form-aviso campo--largo" role="alert">Não conseguimos enviar agora. Tente de novo em instantes.</p>
@@ -230,6 +253,7 @@ const erroDe = (campo: string) => erros.get(campo);
           <label class="campo campo--largo">E-mail de contato<input type="email" name="email" required maxlength="254" placeholder="voce@seunegocio.com.br" autocomplete="email" value={v.email} aria-invalid={erros.has('contact_email') ? 'true' : undefined} />{erroDe('contact_email') && <span class="campo-erro">{erroDe('contact_email')}</span>}</label>
           <label class="campo campo--largo">Recado para a revisão (opcional)<textarea name="recado" rows="3" maxlength="2000" placeholder="Algo que ajude a conferir seu negócio.">{v.recado}</textarea>{erroDe('note') && <span class="campo-erro">{erroDe('note')}</span>}</label>
           <button type="submit" class="btn btn--primario campo--largo">Enviar cadastro</button>
+          <DesafioDoFormulario ativo={chave !== undefined} classe="campo--largo" />
         </form>
       )}
     </div>

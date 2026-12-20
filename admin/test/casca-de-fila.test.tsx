@@ -413,7 +413,7 @@ function fonte(relativo: string): string {
  * `onde` diz em quais arquivos ele NAO pode mais aparecer.
  */
 const MARCADORES: { marcador: string; onde: string[] }[] = [
-  { marcador: '<header className="cab">', onde: FILAS },
+  { marcador: '<header className="pghead">', onde: FILAS },
   { marcador: 'className="tabela"', onde: FILAS },
   { marcador: '<LinhasCarregando', onde: FILAS },
   { marcador: '<EstadoVazio', onde: FILAS },
@@ -443,8 +443,8 @@ describe('(2) isca: nenhuma fila volta a escrever a casca a mao', () => {
       'export default function FilaInventada() {',
       '  return (',
       '    <>',
-      '      <header className="cab">',
-      '        <h1 className="t-title-lg">Fila inventada</h1>',
+      '      <header className="pghead">',
+      '        <h1 className="t-headline">Fila inventada</h1>',
       '      </header>',
       '      <table className="tabela" />',
       '      <button type="button" data-cy="carregar-mais">Carregar mais</button>',

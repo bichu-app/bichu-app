@@ -10,7 +10,11 @@
  *   errados de uma vez;
  * - os tetos sao provados nos DOIS lados (o teto exato passa, o teto mais um
  *   reprova), senao um servico que recusasse tudo passaria aqui;
- * - a ordem e gravar e depois avisar, e recado que nao gravou nao avisa.
+ * - a ordem e gravar e depois avisar, e recado que nao gravou nao avisa;
+ * - o desafio anti-robo (ADR-0034 emenda 1) vem ANTES de tudo: token ausente,
+ *   recusado pelo verificador, ou com nota abaixo de 0,5 nao grava, nao avisa
+ *   e nem chega a conferir campo. O verificador e duble: nada aqui chama o
+ *   Google.
  *
  * As conferencias de texto de usuario vem do modulo de rede e sao injetadas
  * pela raiz de composicao; aqui elas sao duble, como nos testes de
@@ -35,13 +39,17 @@ import type {
   RecadosDoSite,
   ReciboDoRecado,
 } from '../ports/recados-do-site.js';
+import type { VerificadorDeCaptcha } from '../../admin-access/ports/verificador-de-captcha.js';
 import {
+  ACAO_DO_CAPTCHA_DO_CONTATO,
+  ACAO_DO_CAPTCHA_DO_INTERESSE,
   criarRecadosDoSiteService,
   type CorpoDoContato,
   type CorpoDoInteresse,
 } from './recados-do-site-service.js';
 
 const AGORA = 1_796_000_000_000 as Instant;
+const HOST_DO_SITE = 'site.exemplo.invalid';
 const RECIBO: ReciboDoRecado = { ref: 'AAAAAAAAAAAAAAAAAAAAAA', criadoEm: AGORA };
 
 /** Uma palavra da lista de recusa, lida da lista e nao escrita aqui. */
@@ -65,10 +73,19 @@ function bancada(
     readonly recusarTexto?: readonly string[];
     /** A gravacao falha com este erro. */
     readonly gravacaoFalha?: Error;
+    /**
+     * O verificador do desafio. Sem ele, um duble que da nota alta a qualquer
+     * pedido: os casos de campo e de ordem nao sao sobre o desafio, e o bloco
+     * do desafio, no fim do arquivo, troca este duble pelo que recusa.
+     */
+    readonly verificador?: VerificadorDeCaptcha;
   } = {},
 ) {
   const passos: Passo[] = [];
   const textos: ChamadaDeTexto[] = [];
+  const avaliacoes: { token: string | undefined; acao: string; host: string | undefined }[] = [];
+  const recusas: { formulario: string; nota: number | null }[] = [];
+  const verificador = opcoes.verificador ?? { avaliar: () => Promise.resolve(0.9) };
 
   const recados = {
     registrarContato: (contato: ContatoParaRegistrar, agora: number) => {
@@ -106,9 +123,21 @@ function bancada(
     },
     relogioParado(AGORA),
     aviso,
+    {
+      verificador: {
+        avaliar: (token, acao, host) => {
+          avaliacoes.push({ token, acao, host });
+          return verificador.avaliar(token, acao, host);
+        },
+      },
+      hostDoSite: HOST_DO_SITE,
+      registrarRecusa: (dados) => {
+        recusas.push(dados);
+      },
+    },
   );
 
-  return { servico, passos, textos };
+  return { servico, passos, textos, avaliacoes, recusas };
 }
 
 /** Os campos recusados, na ordem em que vieram. Reprova se nao houve recusa. */
@@ -791,5 +820,108 @@ void describe('a regua dos formularios do site e o CARACTERE, e nao a unidade UT
       ),
       [{ field: 'public_contact.value', code: 'too_long' }],
     );
+  });
+});
+
+/**
+ * O duble do provedor, com a regra do adaptador de verdade
+ * (`recaptcha-enterprise.ts`): so ha nota para o token conhecido, colhido na
+ * acao e no host certos. Fora disso, `undefined`, que e o que o adaptador
+ * devolve para token invalido, de outra acao ou de outro host.
+ */
+function provedor(notas: Readonly<Record<string, { acao: string; host: string; nota: number }>>): VerificadorDeCaptcha {
+  return {
+    avaliar: (token, acao, host) => {
+      const esperado = token === undefined ? undefined : notas[token];
+      if (esperado === undefined || esperado.acao !== acao || esperado.host !== host) return Promise.resolve(undefined);
+      return Promise.resolve(esperado.nota);
+    },
+  };
+}
+
+const NOTAS = {
+  'token-do-contato': { acao: ACAO_DO_CAPTCHA_DO_CONTATO, host: HOST_DO_SITE, nota: 0.9 },
+  'token-do-interesse': { acao: ACAO_DO_CAPTCHA_DO_INTERESSE, host: HOST_DO_SITE, nota: 0.9 },
+  'token-de-nota-baixa': { acao: ACAO_DO_CAPTCHA_DO_CONTATO, host: HOST_DO_SITE, nota: 0.3 },
+  'token-de-nota-baixa-do-interesse': { acao: ACAO_DO_CAPTCHA_DO_INTERESSE, host: HOST_DO_SITE, nota: 0.3 },
+  'token-no-limiar': { acao: ACAO_DO_CAPTCHA_DO_CONTATO, host: HOST_DO_SITE, nota: 0.5 },
+  'token-de-outro-host': { acao: ACAO_DO_CAPTCHA_DO_CONTATO, host: 'admin.exemplo.invalid', nota: 0.9 },
+  'token-do-painel': { acao: 'admin_login', host: HOST_DO_SITE, nota: 0.9 },
+} as const;
+
+/** A recusa do desafio. Reprova se o pedido foi aceito ou recusado por outro motivo. */
+async function recusaDoDesafio(promessa: Promise<unknown>): Promise<void> {
+  const erro = await promessa.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  assert.ok(erro instanceof AppError, 'REPROVA: o pedido sem pessoa confirmada foi aceito.');
+  assert.equal(erro.problemType, 'captcha-rejected');
+  assert.equal(erro.status, 403);
+}
+
+void describe('o desafio anti-robo dos dois formularios (ADR-0034 emenda 1)', () => {
+  void it('token bom da acao e do host certos grava, e o verificador recebe a acao e o host', async () => {
+    const contato = bancada({ verificador: provedor(NOTAS) });
+    await contato.servico.registrarContato(CONTATO_BOM, 'token-do-contato');
+    assert.equal(contato.passos[0]?.passo, 'gravar-contato');
+    assert.deepEqual(contato.avaliacoes, [
+      { token: 'token-do-contato', acao: 'site_contact', host: HOST_DO_SITE },
+    ]);
+
+    const interesse = bancada({ verificador: provedor(NOTAS) });
+    await interesse.servico.registrarInteresse(INTERESSE_BOM, 'token-do-interesse');
+    assert.equal(interesse.passos[0]?.passo, 'gravar-interesse');
+    assert.deepEqual(interesse.avaliacoes, [
+      { token: 'token-do-interesse', acao: 'site_establishment_interest', host: HOST_DO_SITE },
+    ]);
+  });
+
+  void it('CONTRAPESO do limiar: nota 0,5 exata passa', async () => {
+    const { servico, passos } = bancada({ verificador: provedor(NOTAS) });
+    await servico.registrarContato(CONTATO_BOM, 'token-no-limiar');
+    assert.equal(passos[0]?.passo, 'gravar-contato');
+  });
+
+  void it('faltando, invalido, de outra acao, de outro host ou de nota baixa: 403, nada gravado, nada avisado', async () => {
+    const casos: [string, string | undefined][] = [
+      ['token ausente', undefined],
+      ['token vazio', ''],
+      ['token que o provedor nao conhece', 'token-inventado'],
+      ['token colhido no OUTRO formulario', 'token-do-interesse'],
+      ['token colhido no login do painel', 'token-do-painel'],
+      ['token colhido em outro host', 'token-de-outro-host'],
+      ['nota abaixo de 0,5', 'token-de-nota-baixa'],
+    ];
+    for (const [nome, token] of casos) {
+      const { servico, passos, textos, recusas } = bancada({ verificador: provedor(NOTAS) });
+      await recusaDoDesafio(servico.registrarContato(CONTATO_BOM, token));
+      assert.deepEqual(passos, [], `REPROVA (${nome}): o recado foi gravado ou avisado sem pessoa confirmada`);
+      assert.deepEqual(textos, [], `REPROVA (${nome}): o campo foi conferido antes do desafio`);
+      assert.equal(recusas.length, 1, `REPROVA (${nome}): a recusa nao foi registrada no log`);
+    }
+  });
+
+  void it('no formulario de estabelecimento, as mesmas recusas, e o token do contato nao vale ali', async () => {
+    const casos: [string, string | undefined][] = [
+      ['token ausente', undefined],
+      ['token que o provedor nao conhece', 'token-inventado'],
+      ['token colhido no formulario de CONTATO', 'token-do-contato'],
+      ['token colhido no login do painel', 'token-do-painel'],
+      ['token colhido em outro host', 'token-de-outro-host'],
+      ['nota abaixo de 0,5', 'token-de-nota-baixa-do-interesse'],
+    ];
+    for (const [nome, token] of casos) {
+      const { servico, passos, textos } = bancada({ verificador: provedor(NOTAS) });
+      await recusaDoDesafio(servico.registrarInteresse(INTERESSE_BOM, token));
+      assert.deepEqual(passos, [], `REPROVA (${nome}): o pedido de estabelecimento foi gravado sem pessoa confirmada`);
+      assert.deepEqual(textos, [], `REPROVA (${nome}): o campo foi conferido antes do desafio`);
+    }
+  });
+
+  void it('a recusa vai ao log com o formulario e a nota, e nada do que a pessoa escreveu', async () => {
+    const { servico, recusas } = bancada({ verificador: provedor(NOTAS) });
+    await recusaDoDesafio(servico.registrarContato(CONTATO_BOM, 'token-de-nota-baixa'));
+    assert.deepEqual(recusas, [{ formulario: 'contato', nota: 0.3 }]);
   });
 });

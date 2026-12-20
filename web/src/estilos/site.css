@@ -511,6 +511,13 @@ picture { display: block; }
 .campo-erro { color: var(--carmim); font-size: 0.82rem; font-weight: 600; }
 .campo input[aria-invalid="true"], .campo select[aria-invalid="true"], .campo textarea[aria-invalid="true"] { border-color: var(--carmim); }
 .form__nota { font-size: var(--web-site-px-p13); line-height: 1.5; color: var(--texto-suave); }
+/* O desafio anti-robo (ADR-0034 emenda 1). A regiao do aviso so tem altura
+   quando o navegador poe texto nela. O selo flutuante do reCAPTCHA cobriria o
+   canto da tela no celular: ele sai, e o aviso do Google vai em texto, ao pe do
+   botao, como o provedor permite. */
+.form-desafio:empty { display: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.grecaptcha-badge { visibility: hidden; }
 .form-enviado { display: flex; flex-direction: column; gap: var(--web-site-px-p14); align-items: flex-start; padding: var(--space-2) 0; }
 .form-enviado__marca { width: var(--web-site-px-p120); height: auto; }
 .form-enviado__selo { width: var(--web-site-px-p56); height: var(--web-site-px-p56); border-radius: 50%; background: var(--verde-100); color: var(--verde-700); display: flex; align-items: center; justify-content: center; }

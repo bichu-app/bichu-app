@@ -2510,12 +2510,17 @@ jobs:
           # propria imagem declara, mais as quatro do ADR-0028 (item 9). Chave
           # nova no container que nao esta aqui reprova, seja segredo ou nao --
           # e e assim que um `env_file: [.env]` acrescentado por engano aparece.
+          # As duas do desafio anti-robo (ADR-0034 emenda 1, 19/12/2026) entram
+          # pelo nome, e nenhuma e segredo: `CAPTCHA_SITE_KEY` e a chave PUBLICA
+          # do reCAPTCHA, que vai no HTML, e `CAPTCHA_DESENVOLVIMENTO_LOCAL` e o
+          # interruptor da pilha local, que a `api` hospedada recusa.
           da_imagem=$(docker image inspect bichu-web:local --format '{{range .Config.Env}}{{println .}}{{end}}' | cut -d= -f1 | sed '/^$/d')
           if [ -z "$da_imagem" ]; then
             echo "::error::nao consegui ler o ambiente da imagem; sem lista, a conferencia fica cega"
             exit 1
           fi
-          permitidas=$(printf '%s\n' "$da_imagem" API_INTERNAL_URL MEDIA_PUBLIC_BASE_URL SITE_BASE_URL NODE_OPTIONS | sort -u)
+          permitidas=$(printf '%s\n' "$da_imagem" API_INTERNAL_URL MEDIA_PUBLIC_BASE_URL SITE_BASE_URL NODE_OPTIONS \
+            CAPTCHA_SITE_KEY CAPTCHA_DESENVOLVIMENTO_LOCAL | sort -u)
           recebidas=$(docker inspect $c --format '{{range .Config.Env}}{{println .}}{{end}}' | cut -d= -f1 | sed '/^$/d' | sort -u)
           sobra=$(comm -13 <(printf '%s\n' "$permitidas") <(printf '%s\n' "$recebidas"))
           confere "o site recebeu variavel fora da lista do ADR-0028" "$(printf '%s\n' "$sobra" | tr '\n' ' ' | sed 's/ *$//')" ""

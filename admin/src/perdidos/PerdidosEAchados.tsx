@@ -13,6 +13,8 @@ import {
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { iniciais } from '../componentes/pagina.tsx';
+import { AcoesDaLinha, Apoio, CLASSE_DO_CORPO_DO_DIALOGO, Principal } from '../filas/pecas.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   ABAS,
@@ -206,7 +208,7 @@ function DialogoDeEncerramento({
       descricaoId={idDoCorpo}
       largo
     >
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         <p className="t-body">
           <strong>
             {emFoco.tipo === 'perdidos' ? petDoCaso(emFoco.item) : petDoAchado(emFoco.item)}
@@ -310,7 +312,7 @@ function DialogoDeEncerramento({
   );
 }
 
-function AcoesDaLinha({
+function AcoesDoItem({
   noAr,
   aoVer,
   aoEncerrar,
@@ -320,8 +322,8 @@ function AcoesDaLinha({
   aoEncerrar: () => void;
 }) {
   return (
-    <>
-      <button type="button" className="btn sec" data-cy="ver-item" onClick={aoVer}>
+    <AcoesDaLinha>
+      <button type="button" className="btn ghost" data-cy="ver-item" onClick={aoVer}>
         Ver
       </button>
       {noAr && (
@@ -329,7 +331,7 @@ function AcoesDaLinha({
           Encerrar
         </button>
       )}
-    </>
+    </AcoesDaLinha>
   );
 }
 
@@ -423,29 +425,34 @@ export default function PerdidosEAchados() {
 
       <ErroDaFila estado={estado} aoTentarDeNovo={recarregar} />
 
-      <TabelaDaFila colunas={[...COLUNAS[tipo]]} estado={estado}>
+      <TabelaDaFila
+        colunas={[...COLUNAS[tipo]]}
+        estado={estado}
+        legenda={tipo === 'perdidos' ? 'Casos de pet perdido' : 'Avisos de achado'}
+      >
         {estado.itens.map((linha) =>
           linha.tipo === 'perdidos' ? (
             <tr key={linha.item.id} data-cy="linha-do-caso">
-              <td>
-                <span className="t-label-lg">{linha.item.pet.name}</span>
-                <span className="t-body c-sec bloco">{petDoCaso(linha.item)}</span>
-              </td>
-              <td>
-                <span className="t-body">{apelido(linha.item.owner_handle, 'sem apelido')}</span>
-              </td>
-              <td>
-                <span className="t-body">{linha.item.area_label ?? 'sem área'}</span>
-              </td>
-              <td>
-                <span className="t-body">{dataCurta(linha.item.opened_at)}</span>
-              </td>
+              <th scope="row">
+                <div className="prod">
+                  <span className="thumb iniciais" aria-hidden="true">
+                    {iniciais(linha.item.pet.name)}
+                  </span>
+                  <span className="tx">
+                    <Principal>{linha.item.pet.name}</Principal>
+                    <Apoio>{petDoCaso(linha.item)}</Apoio>
+                  </span>
+                </div>
+              </th>
+              <td>{apelido(linha.item.owner_handle, 'sem apelido')}</td>
+              <td>{linha.item.area_label ?? 'sem área'}</td>
+              <td>{dataCurta(linha.item.opened_at)}</td>
               <td>
                 <Selo tipo={SELO_DO_STATUS_DO_CASO[linha.item.status]} />
-                <span className="t-body c-sec bloco">{ROTULO_DO_STATUS_DO_CASO[linha.item.status]}</span>
+                <Apoio>{ROTULO_DO_STATUS_DO_CASO[linha.item.status]}</Apoio>
               </td>
-              <td>
-                <AcoesDaLinha
+              <td className="w-acts">
+                <AcoesDoItem
                   noAr={casoNoAr(linha.item)}
                   aoVer={() => setEmFoco({ tipo: 'perdidos', acao: 'ver', item: linha.item })}
                   aoEncerrar={() => setEmFoco({ tipo: 'perdidos', acao: 'encerrar', item: linha.item })}
@@ -454,25 +461,26 @@ export default function PerdidosEAchados() {
             </tr>
           ) : (
             <tr key={linha.item.id} data-cy="linha-do-achado">
-              <td>
-                <span className="t-label-lg">{ROTULO_DA_ORIGEM[linha.item.origin]}</span>
-                <span className="t-body c-sec bloco">{petDoAchado(linha.item)}</span>
-              </td>
-              <td>
-                <span className="t-body">{apelido(linha.item.reporter_handle, 'achador sem conta')}</span>
-              </td>
-              <td>
-                <span className="t-body">{linha.item.area_label ?? 'sem área'}</span>
-              </td>
-              <td>
-                <span className="t-body">{dataCurta(linha.item.created_at)}</span>
-              </td>
+              <th scope="row">
+                <div className="prod">
+                  <span className="thumb iniciais" aria-hidden="true">
+                    {linha.item.pet ? iniciais(linha.item.pet.name) : <Icone nome="lupa" tamanho="s20" />}
+                  </span>
+                  <span className="tx">
+                    <Principal>{ROTULO_DA_ORIGEM[linha.item.origin]}</Principal>
+                    <Apoio>{petDoAchado(linha.item)}</Apoio>
+                  </span>
+                </div>
+              </th>
+              <td>{apelido(linha.item.reporter_handle, 'achador sem conta')}</td>
+              <td>{linha.item.area_label ?? 'sem área'}</td>
+              <td>{dataCurta(linha.item.created_at)}</td>
               <td>
                 <Selo tipo={SELO_DO_STATUS_DO_ACHADO[linha.item.status]} />
-                <span className="t-body c-sec bloco">{ROTULO_DO_STATUS_DO_ACHADO[linha.item.status]}</span>
+                <Apoio>{ROTULO_DO_STATUS_DO_ACHADO[linha.item.status]}</Apoio>
               </td>
-              <td>
-                <AcoesDaLinha
+              <td className="w-acts">
+                <AcoesDoItem
                   noAr={achadoNoAr(linha.item)}
                   aoVer={() => setEmFoco({ tipo: 'achados', acao: 'ver', item: linha.item })}
                   aoEncerrar={() => setEmFoco({ tipo: 'achados', acao: 'encerrar', item: linha.item })}

@@ -6,9 +6,18 @@ import Site from '../layouts/Site.astro';
 import Ilustra from '../componentes/Ilustra.astro';
 import EnfeitesBloco from '../componentes/site/EnfeitesBloco.astro';
 import { ICONES } from '../componentes/site/icones.ts';
-import { CONTATO_PAGINA } from '../conteudo/site.ts';
+import DesafioDoFormulario from '../componentes/site/DesafioDoFormulario.astro';
+import { CONTATO_PAGINA, DESAFIO_DO_FORMULARIO } from '../conteudo/site.ts';
 import { clienteDaApi, executar } from '../api/chamar.ts';
 import { reduzirEnvio, type EnvioDoFormulario } from '../dominio/envio-do-formulario.ts';
+import {
+  ACAO_DO_CONTATO,
+  CAMPO_DO_TOKEN,
+  CSP_DO_DESAFIO,
+  atributosDoDesafio,
+  chaveDoSite,
+  tokenParaAApi,
+} from '../dominio/desafio-do-site.ts';
 // A marca do estado "enviado" sai a 120 px (`.form-enviado__marca`), muito
 // acima do piso de 48 px do simbolo completo, entao a variante reduzida (sem
 // olho-que-pisca, sem os tres bigodes e sem os dois brilhos) nao serve aqui.
@@ -18,6 +27,15 @@ const p = CONTATO_PAGINA;
 const ICONE_CANAL: Record<string, string> = { email: ICONES.email!, instagram: ICONES.instagram!, imprensa: ICONES.imprensa! };
 const MOTIVOS = new Set(p.motivos.map((m) => m.v));
 const emailContato = p.canais[0]?.valor ?? 'oi@bichu.app';
+
+// O desafio anti-robo (ADR-0034 emenda 1). A CSP desta pagina, e so dela e da
+// de estabelecimentos, passa a admitir o Google quando ha chave.
+const chave = chaveDoSite(process.env);
+if (chave !== undefined) {
+  for (const recurso of ["'self'", ...CSP_DO_DESAFIO.script]) Astro.csp?.insertScriptResource(recurso);
+  Astro.csp?.insertDirective(`frame-src ${CSP_DO_DESAFIO.frame.join(' ')}`);
+}
+const atributosDoForm = atributosDoDesafio(chave, ACAO_DO_CONTATO, DESAFIO_DO_FORMULARIO.scriptNaoCarregou(emailContato));
 
 // Página institucional indexável (decisão do cliente, 06/12/2026): o GET é
 // cacheável/indexável; só o POST do formulário fica no-store.
@@ -40,6 +58,7 @@ if (Astro.request.method === 'POST') {
 
   const r = await executar(() =>
     api.POST('/public/contact', {
+      params: { header: { 'X-Captcha-Token': tokenParaAApi(txt(CAMPO_DO_TOKEN), chave) } },
       body: {
         reason: (MOTIVOS.has(valores.reason as (typeof p.motivos)[number]['v']) ? valores.reason : 'other') as (typeof p.motivos)[number]['v'],
         name: valores.nome,
@@ -52,6 +71,7 @@ if (Astro.request.method === 'POST') {
 
   if (envio.estado === 'enviado') Astro.response.status = 202;
   else if (envio.estado === 'muitas-tentativas') Astro.response.status = 429;
+  else if (envio.estado === 'nao-confirmado') Astro.response.status = 403;
   else if (envio.estado === 'fora-do-ar') { Astro.response.status = 503; Astro.response.headers.set('Retry-After', '20'); }
   else Astro.response.status = 400;
 }
@@ -89,9 +109,12 @@ const reasonAtual = valores.reason;
           <a class="btn btn--secundario" href="/contato">{p.enviado.botao}</a>
         </div>
       ) : (
-        <form class="form" method="post" action="/contato">
+        <form class="form" method="post" action="/contato" {...atributosDoForm}>
           {envio?.estado === 'muitas-tentativas' && (
             <p class="form-aviso" role="alert">Muitas mensagens em pouco tempo. Tente de novo mais tarde.</p>
+          )}
+          {envio?.estado === 'nao-confirmado' && (
+            <p class="form-aviso" role="alert">{DESAFIO_DO_FORMULARIO.naoConfirmado(emailContato)}</p>
           )}
           {envio?.estado === 'fora-do-ar' && (
             <p class="form-aviso" role="alert">Não conseguimos enviar agora. Tente de novo em instantes ou escreva para {emailContato}.</p>
@@ -117,6 +140,7 @@ const reasonAtual = valores.reason;
           </div>
           <label class="campo">Mensagem<textarea name="mensagem" rows="6" required maxlength="4000" placeholder="Escreva com calma, a gente lê tudo." aria-invalid={erros.has('message') ? 'true' : undefined}>{valores.mensagem}</textarea>{erros.has('message') && <span class="campo-erro">{erros.get('message')}</span>}</label>
           <button type="submit" class="btn btn--primario">Enviar mensagem</button>
+          <DesafioDoFormulario ativo={chave !== undefined} />
           <p class="form__nota">Usamos seus dados só para responder esta mensagem. Veja a <a href="/privacidade">política de privacidade</a>.</p>
         </form>
       )}

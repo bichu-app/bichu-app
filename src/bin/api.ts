@@ -430,19 +430,25 @@ export async function main(): Promise<void> {
     urlDeMidia: (chave) => `${config.mediaPublicBaseUrl.replace(/\/$/, '')}/${chave}`,
   });
 
+  // UM verificador de reCAPTCHA para as tres portas que o usam: o login do
+  // painel (D41) e os dois formularios publicos do site (ADR-0034 emenda 1).
+  // Mesma chave (`CAPTCHA_SITE_KEY`, a do destino), mesmo provedor, mesmo
+  // limiar; o que muda por porta e a acao esperada e, no site, o host.
+  const verificadorDeCaptcha = captchaDeDesenvolvimentoLigado(optionalEnv('CAPTCHA_DESENVOLVIMENTO_LOCAL'))
+    ? captchaDeDesenvolvimentoLocal
+    : criarVerificadorDeCaptcha({
+        transporte: optionalEnv('CAPTCHA_TRANSPORT'),
+        siteKey: optionalEnv('CAPTCHA_SITE_KEY'),
+        projeto: optionalEnv('CAPTCHA_PROJECT'),
+      });
+
   const sessaoAdministrativa = criarSessaoAdministrativaService({
     sessoes: criarSessaoAdministrativaRepository(db),
     contas: criarRepositorioDeContasAdministrativas(db),
     escrita: escritaAuditada,
     trilha,
     contagem: criarContagemNaTrilha(),
-    captcha: captchaDeDesenvolvimentoLigado(optionalEnv('CAPTCHA_DESENVOLVIMENTO_LOCAL'))
-      ? captchaDeDesenvolvimentoLocal
-      : criarVerificadorDeCaptcha({
-          transporte: optionalEnv('CAPTCHA_TRANSPORT'),
-          siteKey: optionalEnv('CAPTCHA_SITE_KEY'),
-          projeto: optionalEnv('CAPTCHA_PROJECT'),
-        }),
+    captcha: verificadorDeCaptcha,
     senhasVazadas: criarListaDeSenhasVazadasPorFaixa(),
     avisos: mailer,
     ids,
@@ -617,6 +623,13 @@ export async function main(): Promise<void> {
       { errosDeTextoDeUsuario, handleDoInstagram },
       systemClock,
       avisoDeRecadoDoSite,
+      {
+        verificador: verificadorDeCaptcha,
+        hostDoSite: new URL(config.webBaseUrl).hostname,
+        registrarRecusa: (dados) => {
+          app.log.warn({ evento: 'site.form.captcha_rejected', ...dados }, 'formulario do site sem pessoa confirmada');
+        },
+      },
     ),
     contrato,
   };
