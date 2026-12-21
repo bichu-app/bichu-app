@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 
 import type { Esquemas } from '../api/cliente.ts';
 import { errosDoProblema, tipoDoProblema, versaoComoEtag } from '../api/problema.ts';
-import { Banner, CampoDeTexto, ErroDoCampo } from '../componentes/basicos.tsx';
+import { Banner, CampoDeTexto, ErroDoCampo, Selo } from '../componentes/basicos.tsx';
 import { CampoDeImagem } from '../componentes/CampoDeImagem.tsx';
 import {
   BannerDaFalha,
@@ -26,6 +26,7 @@ import {
 } from '../componentes/Galeria.tsx';
 import { enviarImagem, LIMITE_EM_MB, DIMENSAO_MINIMA } from '../componentes/envio-de-imagem.ts';
 import { Icone } from '../componentes/Icone.tsx';
+import { CabecalhoDaPagina, CartaoDeSecao, CartaoSituacao, Rotulo } from '../componentes/pagina.tsx';
 import { SairSemSalvar } from '../componentes/SairSemSalvar.tsx';
 import { cepDosOitoDigitos, cepEmOitoDigitos } from '../formato/cep.ts';
 import {
@@ -45,7 +46,6 @@ import { retomarRascunho } from '../sessao/rascunho.ts';
 import {
   ATIVIDADES,
   ESPECIES,
-  frasePendente,
   LIMITE_DO_HORARIO,
   MENSAGEM_DO_SLUG,
   ORDEM_DAS_ATIVIDADES,
@@ -54,6 +54,8 @@ import {
   TIPOS_DE_ENTIDADE,
   PADRAO_DA_UF,
   PADRAO_DO_SLUG,
+  ROTULO_DA_FALTA,
+  SELO_DA_SITUACAO,
   SITUACOES,
   SITUACOES_DA_EDICAO,
   SITUACOES_DO_CADASTRO,
@@ -66,6 +68,7 @@ import {
   type TipoDaEntrada,
   type TipoDeEntidadeDaEntrada,
 } from './dominio.ts';
+import { estilo } from './estilo.ts';
 
 export interface Valores {
   nome: string;
@@ -175,13 +178,13 @@ const ORDEM: Campo[] = [
   'e-atividade',
   'e-servicos',
   'e-sobre',
-  'e-cidade',
-  'e-uf',
   'e-cep',
   'e-logradouro',
   'e-numero',
   'e-complemento',
   'e-bairro',
+  'e-cidade',
+  'e-uf',
   'e-telefone',
   'e-whatsapp',
   'e-site',
@@ -794,7 +797,10 @@ export default function FormularioDaEntrada() {
   const sujo =
     JSON.stringify({ ...valores, slugEditado: 0 }) !==
     JSON.stringify({ ...(editando ? base : VAZIO), slugEditado: 0 });
-  const pendente = entrada ? frasePendente(entrada.missing_to_publish) : undefined;
+  const faltas =
+    entrada && entrada.status !== 'published'
+      ? entrada.missing_to_publish.map((falta) => ROTULO_DA_FALTA[falta])
+      : undefined;
 
   return (
     <>
@@ -806,12 +812,11 @@ export default function FormularioDaEntrada() {
           void salvar();
         }}
       >
-        {voltarLink}
-        <h1 className="t-headline">
-          {entrada ? entrada.display_name : duplicarDe ? 'Cópia de entrada' : 'Nova entrada'}
-        </h1>
-        {
-}
+        <CabecalhoDaPagina
+          voltar={{ para: '/perto', rotulo: 'Voltar para Perto' }}
+          titulo={entrada ? entrada.display_name : duplicarDe ? 'Cópia de entrada' : 'Nova entrada'}
+          descricao="Campos com * são obrigatórios."
+        />
         {duplicarDe && (
           <Banner tipo="info">
             Copiado de <strong>{duplicarDe}</strong>. O identificador ficou em branco porque ele é o
@@ -821,468 +826,459 @@ export default function FormularioDaEntrada() {
         )}
         <ResumoDosCampos referencia={resumo} erros={lista} acao="salvar" />
         <BannerDaFalha falha={falha} aoRecarregar={recarregar} />
-        {
-}
-        {pendente && entrada?.status !== 'published' && <Banner tipo="info">{pendente}</Banner>}
-        <p className="t-body-sm c-sec">Campos com * são obrigatórios.</p>
 
-        <CampoDeTexto
-          id="e-nome"
-          dataCy="entrada-nome"
-          rotulo="Nome *"
-          valor={valores.nome}
-          aoMudar={(v) => mudar({ nome: v })}
-          maximo={120}
-          erro={erros['e-nome']}
-          ajuda="Como aparece na seção Perto do aplicativo."
-        />
-
-        <CampoDeTexto
-          id="e-slug"
-          dataCy="entrada-identificador"
-          rotulo="Identificador *"
-          valor={valores.slug}
-          aoMudar={(v) => mudar({ slug: v.toLowerCase(), slugEditado: true })}
-          maximo={30}
-          erro={erros['e-slug']}
-          semCorrecao
-          ajuda={
-            editando
-              ? 'O endereço público desta entrada. Letras minúsculas, números e hífen. Vem do nome, e você pode mudar. Se mudar, os links já compartilhados para o antigo deixam de resolver.'
-              : 'O endereço público desta entrada. Letras minúsculas, números e hífen. Vem do nome, e você pode mudar.'
-          }
-        />
-
-        {
-
-}
-        <div className="field">
-          <label htmlFor="e-tipo-entidade">Tipo *</label>
-          <div className="ordem sel campo-sel">
-            <select
-              id="e-tipo-entidade"
-              data-cy="entrada-tipo-entidade"
-              value={valores.tipoDeEntidade}
-              onChange={(e) =>
-                mudar({ tipoDeEntidade: e.target.value as TipoDeEntidadeDaEntrada })
-              }
-              aria-describedby="e-tipo-entidade-ajuda"
-            >
-              {ORDEM_DOS_TIPOS_DE_ENTIDADE.map((tipo) => (
-                <option key={tipo} value={tipo}>
-                  {TIPOS_DE_ENTIDADE[tipo]}
-                </option>
-              ))}
-            </select>
-            <Icone nome="expand" tamanho="s20" />
-          </div>
-          <span className="help" id="e-tipo-entidade-ajuda">
-            Uma ONG continua escolhendo a atividade abaixo: o tipo diz o que a entrada é, e a
-            atividade diz o que ela faz.
-          </span>
-        </div>
-
-        {
-
-}
-        <fieldset
-          className={erros['e-atividade'] ? 'field err' : 'field'}
-          aria-describedby="e-atividade-ajuda"
-          aria-invalid={erros['e-atividade'] ? true : undefined}
-        >
-          <legend className="lab">Atividades *</legend>
-          <div className="checks">
-            {ORDEM_DAS_ATIVIDADES.map((tipo) => (
-              <label className="check" key={tipo}>
-                <input
-                  type="checkbox"
-                  data-cy={`entrada-atividade-${tipo}`}
-                  checked={valores.atividades.includes(tipo)}
-                  onChange={(e) =>
-                    mudar({
-                      atividades: e.target.checked
-                        ? ORDEM_DAS_ATIVIDADES.filter(
-                            (x) => x === tipo || valores.atividades.includes(x),
-                          )
-                        : valores.atividades.filter((x) => x !== tipo),
-                    })
-                  }
-                />
-                <span>{ATIVIDADES[tipo]}</span>
-              </label>
-            ))}
-          </div>
-          <span className="help" id="e-atividade-ajuda">
-            O que a entrada faz. Marque todas as que valem — uma clínica que também faz banho e tosa
-            aparece nos dois filtros da seção Perto. Uma ONG também escolhe aqui: o que ela é fica no
-            campo Tipo, acima.
-          </span>
-          {erros['e-atividade'] && <ErroDoCampo id="e-atividade-erro">{erros['e-atividade']}</ErroDoCampo>}
-        </fieldset>
-
-        {
-
-}
-        <fieldset
-          className={erros['e-servicos'] ? 'field err' : 'field'}
-          aria-describedby="e-servicos-ajuda"
-          aria-invalid={erros['e-servicos'] ? true : undefined}
-        >
-          <legend className="lab">Também oferece</legend>
-          <div className="checks">
-            {servicosOferecidos(entrada?.services ?? []).map((servico) => (
-              <label className="check" key={servico.code}>
-                <input
-                  type="checkbox"
-                  data-cy={`entrada-servico-${servico.code}`}
-                  checked={valores.servicos.includes(servico.code)}
-                  onChange={(e) =>
-                    mudar({
-                      servicos: e.target.checked
-                        ? [...valores.servicos, servico.code]
-                        : valores.servicos.filter((x) => x !== servico.code),
-                    })
-                  }
-                />
-                <span>{servico.label}</span>
-              </label>
-            ))}
-          </div>
-          <span className="help" id="e-servicos-ajuda">
-            Opcional, e não muda as atividades acima. Uma clínica que busca e devolve o pet continua
-            sendo clínica, e marca aqui o que ela também faz.
-          </span>
-          {erros['e-servicos'] && <ErroDoCampo id="e-servicos-erro">{erros['e-servicos']}</ErroDoCampo>}
-        </fieldset>
-
-        <CampoDeTexto
-          id="e-sobre"
-          dataCy="entrada-sobre"
-          rotulo="Apresentação"
-          valor={valores.sobre}
-          aoMudar={(v) => mudar({ sobre: v })}
-          maximo={2000}
-          contador
-          linhas={5}
-          erro={erros['e-sobre']}
-          ajuda="Texto puro, do jeito que aparece no app. Sem marcação."
-        />
-
-        <CampoDeTexto
-          id="e-cidade"
-          dataCy="entrada-cidade"
-          rotulo={cobraPublicacao ? 'Cidade *' : 'Cidade'}
-          valor={valores.cidade}
-          aoMudar={(v) => mudar({ cidade: v })}
-          maximo={80}
-          erro={erros['e-cidade']}
-          ajuda={
-            cobraPublicacao
-              ? 'Cobrada para a entrada ficar no ar. Escolha “Rascunho” abaixo se quiser salvar sem ela.'
-              : 'Precisa estar preenchida para a entrada aparecer em Perto.'
-          }
-        />
-
-        <CampoDeTexto
-          id="e-uf"
-          dataCy="entrada-uf"
-          rotulo={cobraPublicacao ? 'UF *' : 'UF'}
-          valor={valores.uf}
-          aoMudar={(v) => mudar({ uf: v.toUpperCase().slice(0, 2) })}
-          maximo={2}
-          semCorrecao
-          erro={erros['e-uf']}
-          ajuda="Duas letras. Por exemplo: SP."
-        />
-
-        <CampoDeCep
-          id="e-cep"
-          dataCy="entrada-cep"
-          rotulo="CEP"
-          valor={valores.cep}
-          aoMudar={(v) => mudar({ cep: v })}
-          aoCompletar={(cep) => {
-            void buscarEndereco(cep);
-          }}
-          erro={erros['e-cep']}
-          erroDeForma={erroDoCep}
-          aoMudarErroDeForma={setErroDoCep}
-          ajuda="Opcional. Ao completar os oito dígitos, buscamos rua, bairro, cidade e UF e preenchemos o que estiver em branco. Nada do que você digitou é alterado, e você pode editar tudo depois."
-        />
-        {
-}
-        {buscaDoCep !== 'ocioso' && (
-          <p className="t-body-sm c-sec" role="status" data-cy="entrada-cep-situacao">
-            {buscaDoCep === 'buscando'
-              ? 'Buscando o endereço do CEP…'
-              : buscaDoCep === 'preenchido'
-                ? 'Preenchemos os campos que estavam em branco. Confira e edite se precisar.'
-                : buscaDoCep === 'nao-encontrado'
-                  ? 'Não encontramos este CEP. Preencha o endereço abaixo; isso não impede salvar.'
-                  : 'Não conseguimos consultar o CEP agora. Preencha o endereço abaixo; isso não impede salvar.'}
-          </p>
-        )}
-
-        <CampoDeTexto
-          id="e-logradouro"
-          dataCy="entrada-logradouro"
-          rotulo="Rua"
-          valor={valores.logradouro}
-          aoMudar={(v) => mudar({ logradouro: v })}
-          maximo={120}
-          erro={erros['e-logradouro']}
-          ajuda="Opcional. Quem atende em casa ou não tem endereço fixo pode deixar em branco."
-        />
-
-        <CampoDeTexto
-          id="e-numero"
-          dataCy="entrada-numero"
-          rotulo="Número"
-          valor={valores.numero}
-          aoMudar={(v) => mudar({ numero: v })}
-          maximo={20}
-          semCorrecao
-          erro={erros['e-numero']}
-          ajuda="Opcional. Texto, e não só dígitos: s/n, 120A e KM 32 são números de porta."
-        />
-
-        <CampoDeTexto
-          id="e-complemento"
-          dataCy="entrada-complemento"
-          rotulo="Complemento"
-          valor={valores.complemento}
-          aoMudar={(v) => mudar({ complemento: v })}
-          maximo={80}
-          erro={erros['e-complemento']}
-          ajuda="Opcional. Sala, andar, conjunto."
-        />
-
-        <CampoDeTexto
-          id="e-bairro"
-          dataCy="entrada-bairro"
-          rotulo="Bairro"
-          valor={valores.bairro}
-          aoMudar={(v) => mudar({ bairro: v })}
-          maximo={80}
-          erro={erros['e-bairro']}
-          ajuda="Aparece no app, junto de cidade e UF. Rua, número e CEP ficam no cadastro e não vão para o cartão que o aplicativo mostra."
-        />
-
-        <CampoDeTelefone
-          id="e-telefone"
-          dataCy="entrada-telefone"
-          rotulo={cobraPublicacao ? 'Telefone comercial *' : 'Telefone comercial'}
-          valor={valores.telefone}
-          aoMudar={(v) => mudar({ telefone: v })}
-          erro={erros['e-telefone']}
-          erroDeForma={erroDoTelefone}
-          aoMudarErroDeForma={setErroDoTelefone}
-          ajuda="Com DDD. É o canal que a publicação cobra: precisa estar preenchido para a entrada aparecer em Perto."
-        />
-
-        {
-
-}
-        <fieldset
-          className={erros['e-whatsapp'] ? 'field err' : 'field'}
-          aria-describedby="e-whatsapp-ajuda"
-          aria-invalid={erros['e-whatsapp'] ? true : undefined}
-        >
-          <legend className="lab">WhatsApp</legend>
-          <div className="checks">
-            <label className="check">
-              <input
-                type="checkbox"
-                id="e-whatsapp"
-                data-cy="entrada-whatsapp"
-                checked={valores.telefoneEhWhatsapp}
-                onChange={(e) => mudar({ telefoneEhWhatsapp: e.target.checked })}
+        <div className="form-com-situacao">
+          <div className="form-secoes">
+            <CartaoDeSecao titulo="Identificação">
+              <CampoDeTexto
+                id="e-nome"
+                dataCy="entrada-nome"
+                rotulo="Nome *"
+                valor={valores.nome}
+                aoMudar={(v) => mudar({ nome: v })}
+                maximo={120}
+                erro={erros['e-nome']}
+                ajuda="Como aparece na seção Perto do aplicativo."
               />
-              <span>Este telefone também recebe mensagem no WhatsApp</span>
-            </label>
-          </div>
-          <span className="help" id="e-whatsapp-ajuda">
-            É o mesmo número acima, e não um segundo telefone. Sem telefone preenchido não dá para
-            marcar.
-          </span>
-          {erros['e-whatsapp'] && <ErroDoCampo id="e-whatsapp-erro">{erros['e-whatsapp']}</ErroDoCampo>}
-        </fieldset>
+              <CampoDeTexto
+                id="e-slug"
+                dataCy="entrada-identificador"
+                rotulo="Identificador *"
+                valor={valores.slug}
+                aoMudar={(v) => mudar({ slug: v.toLowerCase(), slugEditado: true })}
+                maximo={30}
+                erro={erros['e-slug']}
+                semCorrecao
+                ajuda={
+                  editando
+                    ? 'O endereço público desta entrada. Letras minúsculas, números e hífen. Vem do nome, e você pode mudar. Se mudar, os links já compartilhados para o antigo deixam de resolver.'
+                    : 'O endereço público desta entrada. Letras minúsculas, números e hífen. Vem do nome, e você pode mudar.'
+                }
+              />
+              <div className="field inteira">
+                <label htmlFor="e-tipo-entidade">
+                  <Rotulo texto="Tipo *" />
+                </label>
+                <div className="ordem sel campo-sel">
+                  <select
+                    id="e-tipo-entidade"
+                    data-cy="entrada-tipo-entidade"
+                    value={valores.tipoDeEntidade}
+                    onChange={(e) =>
+                      mudar({ tipoDeEntidade: e.target.value as TipoDeEntidadeDaEntrada })
+                    }
+                    aria-describedby="e-tipo-entidade-ajuda"
+                  >
+                    {ORDEM_DOS_TIPOS_DE_ENTIDADE.map((tipo) => (
+                      <option key={tipo} value={tipo}>
+                        {TIPOS_DE_ENTIDADE[tipo]}
+                      </option>
+                    ))}
+                  </select>
+                  <Icone nome="expand" tamanho="s20" />
+                </div>
+                <span className="help" id="e-tipo-entidade-ajuda">
+                  Uma ONG continua escolhendo a atividade abaixo: o tipo diz o que a entrada é, e a
+                  atividade diz o que ela faz.
+                </span>
+              </div>
+              <fieldset
+                className={erros['e-atividade'] ? 'field err inteira' : 'field inteira'}
+                aria-describedby="e-atividade-ajuda"
+                aria-invalid={erros['e-atividade'] ? true : undefined}
+              >
+                <legend className="lab">
+                  <Rotulo texto="Atividades *" />
+                </legend>
+                <div className="checks">
+                  {ORDEM_DAS_ATIVIDADES.map((tipo) => (
+                    <label className="check" key={tipo}>
+                      <input
+                        type="checkbox"
+                        data-cy={`entrada-atividade-${tipo}`}
+                        checked={valores.atividades.includes(tipo)}
+                        onChange={(e) =>
+                          mudar({
+                            atividades: e.target.checked
+                              ? ORDEM_DAS_ATIVIDADES.filter(
+                                  (x) => x === tipo || valores.atividades.includes(x),
+                                )
+                              : valores.atividades.filter((x) => x !== tipo),
+                          })
+                        }
+                      />
+                      <span>{ATIVIDADES[tipo]}</span>
+                    </label>
+                  ))}
+                </div>
+                <span className="help" id="e-atividade-ajuda">
+                  O que a entrada faz. Marque todas as que valem — uma clínica que também faz banho e tosa
+                  aparece nos dois filtros da seção Perto. Uma ONG também escolhe aqui: o que ela é fica no
+                  campo Tipo, acima.
+                </span>
+                {erros['e-atividade'] && <ErroDoCampo id="e-atividade-erro">{erros['e-atividade']}</ErroDoCampo>}
+              </fieldset>
+              <fieldset
+                className={erros['e-servicos'] ? 'field err inteira' : 'field inteira'}
+                aria-describedby="e-servicos-ajuda"
+                aria-invalid={erros['e-servicos'] ? true : undefined}
+              >
+                <legend className="lab">Também oferece</legend>
+                <div className="checks">
+                  {servicosOferecidos(entrada?.services ?? []).map((servico) => (
+                    <label className="check" key={servico.code}>
+                      <input
+                        type="checkbox"
+                        data-cy={`entrada-servico-${servico.code}`}
+                        checked={valores.servicos.includes(servico.code)}
+                        onChange={(e) =>
+                          mudar({
+                            servicos: e.target.checked
+                              ? [...valores.servicos, servico.code]
+                              : valores.servicos.filter((x) => x !== servico.code),
+                          })
+                        }
+                      />
+                      <span>{servico.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <span className="help" id="e-servicos-ajuda">
+                  Opcional, e não muda as atividades acima. Uma clínica que busca e devolve o pet continua
+                  sendo clínica, e marca aqui o que ela também faz.
+                </span>
+                {erros['e-servicos'] && <ErroDoCampo id="e-servicos-erro">{erros['e-servicos']}</ErroDoCampo>}
+              </fieldset>
+              <div className="inteira">
+                <CampoDeTexto
+                  id="e-sobre"
+                  dataCy="entrada-sobre"
+                  rotulo="Apresentação"
+                  valor={valores.sobre}
+                  aoMudar={(v) => mudar({ sobre: v })}
+                  maximo={2000}
+                  contador
+                  linhas={5}
+                  erro={erros['e-sobre']}
+                  ajuda="Texto puro, do jeito que aparece no app. Sem marcação."
+                />
+              </div>
+            </CartaoDeSecao>
 
-        <CampoDeTexto
-          id="e-site"
-          dataCy="entrada-site"
-          rotulo="Site"
-          valor={valores.site}
-          aoMudar={(v) => mudar({ site: v })}
-          maximo={LIMITE_DO_SITE}
-          erro={erros['e-site']}
-          ajuda="Opcional. O endereço completo, começando com https:// — por exemplo https://clinica.exemplo.test/contato. Aparece no app ao lado do telefone. Não substitui o telefone para publicar."
-        />
+            <CartaoDeSecao titulo="Endereço">
+              <div className={estilo.celula}>
+                <CampoDeCep
+                  id="e-cep"
+                  dataCy="entrada-cep"
+                  rotulo="CEP"
+                  valor={valores.cep}
+                  aoMudar={(v) => mudar({ cep: v })}
+                  aoCompletar={(cep) => {
+                    void buscarEndereco(cep);
+                  }}
+                  erro={erros['e-cep']}
+                  erroDeForma={erroDoCep}
+                  aoMudarErroDeForma={setErroDoCep}
+                  ajuda="Opcional. Ao completar os oito dígitos, buscamos rua, bairro, cidade e UF e preenchemos o que estiver em branco. Nada do que você digitou é alterado, e você pode editar tudo depois."
+                />
+                {buscaDoCep !== 'ocioso' && (
+                  <p className="t-body-sm c-sec" role="status" data-cy="entrada-cep-situacao">
+                    {buscaDoCep === 'buscando'
+                      ? 'Buscando o endereço do CEP…'
+                      : buscaDoCep === 'preenchido'
+                        ? 'Preenchemos os campos que estavam em branco. Confira e edite se precisar.'
+                        : buscaDoCep === 'nao-encontrado'
+                          ? 'Não encontramos este CEP. Preencha o endereço abaixo; isso não impede salvar.'
+                          : 'Não conseguimos consultar o CEP agora. Preencha o endereço abaixo; isso não impede salvar.'}
+                  </p>
+                )}
+              </div>
+              <CampoDeTexto
+                id="e-logradouro"
+                dataCy="entrada-logradouro"
+                rotulo="Rua"
+                valor={valores.logradouro}
+                aoMudar={(v) => mudar({ logradouro: v })}
+                maximo={120}
+                erro={erros['e-logradouro']}
+                ajuda="Opcional. Quem atende em casa ou não tem endereço fixo pode deixar em branco."
+              />
+              <CampoDeTexto
+                id="e-numero"
+                dataCy="entrada-numero"
+                rotulo="Número"
+                valor={valores.numero}
+                aoMudar={(v) => mudar({ numero: v })}
+                maximo={20}
+                semCorrecao
+                erro={erros['e-numero']}
+                ajuda="Opcional. Texto, e não só dígitos: s/n, 120A e KM 32 são números de porta."
+              />
+              <CampoDeTexto
+                id="e-complemento"
+                dataCy="entrada-complemento"
+                rotulo="Complemento"
+                valor={valores.complemento}
+                aoMudar={(v) => mudar({ complemento: v })}
+                maximo={80}
+                erro={erros['e-complemento']}
+                ajuda="Opcional. Sala, andar, conjunto."
+              />
+              <CampoDeTexto
+                id="e-bairro"
+                dataCy="entrada-bairro"
+                rotulo="Bairro"
+                valor={valores.bairro}
+                aoMudar={(v) => mudar({ bairro: v })}
+                maximo={80}
+                erro={erros['e-bairro']}
+                ajuda="Aparece no app, junto de cidade e UF. Rua, número e CEP ficam no cadastro e não vão para o cartão que o aplicativo mostra."
+              />
+              <CampoDeTexto
+                id="e-cidade"
+                dataCy="entrada-cidade"
+                rotulo={cobraPublicacao ? 'Cidade *' : 'Cidade'}
+                valor={valores.cidade}
+                aoMudar={(v) => mudar({ cidade: v })}
+                maximo={80}
+                erro={erros['e-cidade']}
+                ajuda={
+                  cobraPublicacao
+                    ? 'Cobrada para a entrada ficar no ar. Escolha “Rascunho” em Situação se quiser salvar sem ela.'
+                    : 'Precisa estar preenchida para a entrada aparecer em Perto.'
+                }
+              />
+              <CampoDeTexto
+                id="e-uf"
+                dataCy="entrada-uf"
+                rotulo={cobraPublicacao ? 'UF *' : 'UF'}
+                valor={valores.uf}
+                aoMudar={(v) => mudar({ uf: v.toUpperCase().slice(0, 2) })}
+                maximo={2}
+                semCorrecao
+                erro={erros['e-uf']}
+                ajuda="Duas letras. Por exemplo: SP."
+              />
+            </CartaoDeSecao>
 
-        {
+            <CartaoDeSecao titulo="Contato e funcionamento">
+              <CampoDeTelefone
+                id="e-telefone"
+                dataCy="entrada-telefone"
+                rotulo={cobraPublicacao ? 'Telefone comercial *' : 'Telefone comercial'}
+                valor={valores.telefone}
+                aoMudar={(v) => mudar({ telefone: v })}
+                erro={erros['e-telefone']}
+                erroDeForma={erroDoTelefone}
+                aoMudarErroDeForma={setErroDoTelefone}
+                ajuda="Com DDD. É o canal que a publicação cobra: precisa estar preenchido para a entrada aparecer em Perto."
+              />
+              <fieldset
+                className={erros['e-whatsapp'] ? 'field err' : 'field'}
+                aria-describedby="e-whatsapp-ajuda"
+                aria-invalid={erros['e-whatsapp'] ? true : undefined}
+              >
+                <legend className="lab">WhatsApp</legend>
+                <div className="checks">
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      id="e-whatsapp"
+                      data-cy="entrada-whatsapp"
+                      checked={valores.telefoneEhWhatsapp}
+                      onChange={(e) => mudar({ telefoneEhWhatsapp: e.target.checked })}
+                    />
+                    <span>Este telefone também recebe mensagem no WhatsApp</span>
+                  </label>
+                </div>
+                <span className="help" id="e-whatsapp-ajuda">
+                  É o mesmo número do telefone comercial, e não um segundo telefone. Sem telefone preenchido não dá para
+                  marcar.
+                </span>
+                {erros['e-whatsapp'] && <ErroDoCampo id="e-whatsapp-erro">{erros['e-whatsapp']}</ErroDoCampo>}
+              </fieldset>
+              <CampoDeTexto
+                id="e-site"
+                dataCy="entrada-site"
+                rotulo="Site"
+                valor={valores.site}
+                aoMudar={(v) => mudar({ site: v })}
+                maximo={LIMITE_DO_SITE}
+                erro={erros['e-site']}
+                ajuda="Opcional. O endereço completo, começando com https:// — por exemplo https://clinica.exemplo.test/contato. Aparece no app ao lado do telefone. Não substitui o telefone para publicar."
+              />
+              <CampoDeTexto
+                id="e-instagram"
+                dataCy="entrada-instagram"
+                rotulo="Instagram"
+                valor={valores.instagram}
+                aoMudar={(v) => mudar({ instagram: v })}
+                maximo={LIMITE_DA_URL_DO_INSTAGRAM}
+                semCorrecao
+                erro={erros['e-instagram']}
+                ajuda={`Opcional. O endereço completo do perfil, começando com https://, por exemplo ${EXEMPLO_DO_INSTAGRAM}. Só @perfil não é aceito. Não substitui o telefone para publicar.`}
+              />
+              <div className="inteira">
+                <CampoDeTexto
+                  id="e-horario"
+                  dataCy="entrada-horario"
+                  rotulo="Horário de funcionamento"
+                  valor={valores.horario}
+                  aoMudar={(v) => mudar({ horario: v })}
+                  maximo={LIMITE_DO_HORARIO}
+                  contador
+                  erro={erros['e-horario']}
+                  ajuda="Opcional, em uma linha só, por exemplo “Seg a Sex, 8h às 18h; sábado, 9h às 13h”. O app mostra o texto como está e não calcula “aberto agora”."
+                />
+              </div>
+              <fieldset
+                className={erros['e-especies'] ? 'field err inteira' : 'field inteira'}
+                aria-describedby="e-especies-ajuda"
+                aria-invalid={erros['e-especies'] ? true : undefined}
+              >
+                <legend className="lab">Espécies atendidas</legend>
+                <div className="checks">
+                  {ORDEM_DAS_ESPECIES.map((especie) => (
+                    <label className="check" key={especie}>
+                      <input
+                        type="checkbox"
+                        data-cy={`entrada-especie-${especie}`}
+                        checked={valores.especies.includes(especie)}
+                        onChange={(e) =>
+                          mudar({
+                            especies: e.target.checked
+                              ? ORDEM_DAS_ESPECIES.filter(
+                                  (x) => x === especie || valores.especies.includes(x),
+                                )
+                              : valores.especies.filter((x) => x !== especie),
+                          })
+                        }
+                      />
+                      <span>{ESPECIES[especie]}</span>
+                    </label>
+                  ))}
+                </div>
+                <span className="help" id="e-especies-ajuda">
+                  Opcional. Aparece como etiqueta na página do local, e hoje não é filtro de busca em
+                  Perto. Entrada sem nenhuma marcada continua valendo.
+                </span>
+                {erros['e-especies'] && <ErroDoCampo id="e-especies-erro">{erros['e-especies']}</ErroDoCampo>}
+              </fieldset>
+            </CartaoDeSecao>
 
-}
-        <CampoDeTexto
-          id="e-instagram"
-          dataCy="entrada-instagram"
-          rotulo="Instagram"
-          valor={valores.instagram}
-          aoMudar={(v) => mudar({ instagram: v })}
-          maximo={LIMITE_DA_URL_DO_INSTAGRAM}
-          semCorrecao
-          erro={erros['e-instagram']}
-          ajuda={`Opcional. O endereço completo do perfil, começando com https://, por exemplo ${EXEMPLO_DO_INSTAGRAM}. Só @perfil não é aceito. Não substitui o telefone para publicar.`}
-        />
-
-        <CampoDeTexto
-          id="e-horario"
-          dataCy="entrada-horario"
-          rotulo="Horário de funcionamento"
-          valor={valores.horario}
-          aoMudar={(v) => mudar({ horario: v })}
-          maximo={LIMITE_DO_HORARIO}
-          contador
-          erro={erros['e-horario']}
-          ajuda="Opcional, em uma linha só, por exemplo “Seg a Sex, 8h às 18h; sábado, 9h às 13h”. O app mostra o texto como está e não calcula “aberto agora”."
-        />
-
-        {
-
-}
-        <fieldset
-          className={erros['e-especies'] ? 'field err' : 'field'}
-          aria-describedby="e-especies-ajuda"
-          aria-invalid={erros['e-especies'] ? true : undefined}
-        >
-          <legend className="lab">Espécies atendidas</legend>
-          <div className="checks">
-            {ORDEM_DAS_ESPECIES.map((especie) => (
-              <label className="check" key={especie}>
-                <input
-                  type="checkbox"
-                  data-cy={`entrada-especie-${especie}`}
-                  checked={valores.especies.includes(especie)}
-                  onChange={(e) =>
-                    mudar({
-                      especies: e.target.checked
-                        ? ORDEM_DAS_ESPECIES.filter(
-                            (x) => x === especie || valores.especies.includes(x),
-                          )
-                        : valores.especies.filter((x) => x !== especie),
-                    })
+            <CartaoDeSecao titulo="Imagens">
+              <div className={estilo.imagens}>
+                <CampoDeImagem
+                  id="e-logo"
+                  dataCy="entrada-logo"
+                  rotulo="Logo"
+                  proposito="directory_logo"
+                  api={api}
+                  uploadId={valores.logoUploadId}
+                  salva={entrada?.logo ?? null}
+                  aoMudar={(v) => mudar({ logoUploadId: v })}
+                  erro={erros['e-logo']}
+                  ajuda="Quadrada. Aparece ao lado do nome na lista e no cartão desta entrada."
+                />
+              </div>
+              <div className={estilo.imagens}>
+                <CampoDeImagem
+                  id="e-foto"
+                  dataCy="entrada-foto"
+                  rotulo="Foto do local"
+                  proposito="directory_photo"
+                  api={api}
+                  uploadId={valores.fotoUploadId}
+                  salva={entrada?.photo ?? null}
+                  aoMudar={(v) => mudar({ fotoUploadId: v })}
+                  erro={erros['e-foto']}
+                  ajuda="A fachada ou o ambiente, em faixa deitada. É a imagem grande da entrada."
+                />
+              </div>
+              <div className="inteira">
+                <Galeria
+                  id="e-galeria"
+                  titulo="Galeria de fotos"
+                  principal="Capa"
+                  proposito="directory_gallery"
+                  imagens={valores.imagens}
+                  aoMudar={(atualizar) =>
+                    mudar({ imagens: atualizar(valores.imagens) })
                   }
+                  enviar={(arquivo, aoProgredir) =>
+                    enviarImagem(api, arquivo, 'directory_gallery', aoProgredir)
+                  }
+                  mostrarErrosDeDescricao={tentou}
+                  descricaoObrigatoria={false}
+                  reservaDaDescricao="o nome da entrada"
+                  ajuda={`JPG, PNG ou WebP, até ${LIMITE_EM_MB} MB cada, com pelo menos ${String(DIMENSAO_MINIMA.directory_gallery.largura)} × ${String(DIMENSAO_MINIMA.directory_gallery.altura)} pixels. A primeira é a capa da galeria. Arraste para reordenar, ou use os botões de mover.`}
+                  erro={erros['e-galeria']}
+                  marca={(im) => (semEnvioNaGaleria(im) ? MARCA_SEM_ENVIO : undefined)}
                 />
-                <span>{ESPECIES[especie]}</span>
-              </label>
-            ))}
+              </div>
+              {avisoDeImagensSemEnvio(valores) && (
+                <div className="inteira">
+                  <Banner tipo="alerta">{avisoDeImagensSemEnvio(valores)}</Banner>
+                </div>
+              )}
+            </CartaoDeSecao>
           </div>
-          <span className="help" id="e-especies-ajuda">
-            Opcional. Aparece como etiqueta na página do local, e hoje não é filtro de busca em
-            Perto. Entrada sem nenhuma marcada continua valendo.
-          </span>
-          {erros['e-especies'] && <ErroDoCampo id="e-especies-erro">{erros['e-especies']}</ErroDoCampo>}
-        </fieldset>
 
-        {
-}
-        <CampoDeImagem
-          id="e-logo"
-          dataCy="entrada-logo"
-          rotulo="Logo"
-          proposito="directory_logo"
-          api={api}
-          uploadId={valores.logoUploadId}
-          salva={entrada?.logo ?? null}
-          aoMudar={(v) => mudar({ logoUploadId: v })}
-          erro={erros['e-logo']}
-          ajuda="Quadrada. Aparece ao lado do nome na lista e no cartão desta entrada."
-        />
-
-        <CampoDeImagem
-          id="e-foto"
-          dataCy="entrada-foto"
-          rotulo="Foto do local"
-          proposito="directory_photo"
-          api={api}
-          uploadId={valores.fotoUploadId}
-          salva={entrada?.photo ?? null}
-          aoMudar={(v) => mudar({ fotoUploadId: v })}
-          erro={erros['e-foto']}
-          ajuda="A fachada ou o ambiente, em faixa deitada. É a imagem grande da entrada."
-        />
-
-        {
-
-}
-        <Galeria
-          id="e-galeria"
-          titulo="Galeria de fotos"
-          principal="Capa"
-          proposito="directory_gallery"
-          imagens={valores.imagens}
-          aoMudar={(atualizar) =>
-            mudar({ imagens: atualizar(valores.imagens) })
-          }
-          enviar={(arquivo, aoProgredir) =>
-            enviarImagem(api, arquivo, 'directory_gallery', aoProgredir)
-          }
-          mostrarErrosDeDescricao={tentou}
-          descricaoObrigatoria={false}
-          reservaDaDescricao="o nome da entrada"
-          ajuda={`JPG, PNG ou WebP, até ${LIMITE_EM_MB} MB cada, com pelo menos ${String(DIMENSAO_MINIMA.directory_gallery.largura)} × ${String(DIMENSAO_MINIMA.directory_gallery.altura)} pixels. A primeira é a capa da galeria. Arraste para reordenar, ou use os botões de mover.`}
-          erro={erros['e-galeria']}
-          marca={(im) => (semEnvioNaGaleria(im) ? MARCA_SEM_ENVIO : undefined)}
-        />
-        {avisoDeImagensSemEnvio(valores) && (
-          <Banner tipo="alerta">{avisoDeImagensSemEnvio(valores)}</Banner>
-        )}
-
-        {
-
-}
-        <fieldset className="field" aria-describedby="e-situacao-ajuda">
-          <legend className="lab">Situação</legend>
-          <div className="checks">
-            {(editando ? SITUACOES_DA_EDICAO : SITUACOES_DO_CADASTRO).map((situacao) => (
-              <label className="check" key={situacao}>
-                <input
-                  type="radio"
-                  name="e-situacao"
-                  data-cy={`entrada-situacao-${situacao}`}
-                  checked={valores.situacao === situacao}
-                  onChange={() => mudar({ situacao })}
-                />
-                <span>{SITUACOES[situacao]}</span>
-              </label>
-            ))}
-          </div>
-          <span className="help" id="e-situacao-ajuda">
-            {editando
-              ? 'Só “No ar” aparece na seção Perto. Editar outros campos não muda a situação: tirar do ar é uma escolha feita aqui. “Removida” tira a entrada do diretório sem apagar o registro.'
-              : '“No ar” é o padrão e publica a entrada em Perto na hora — por isso cidade, UF e telefone são cobrados. “Rascunho” guarda o cadastro incompleto, e ele só aparece em Perto depois de você publicar na edição.'}
-          </span>
-        </fieldset>
-
-        {
-}
-        {entrada && (
-          <p className="t-body-sm c-sec">
-            Verificação:{' '}
-            {entrada.verification.level === 'document_verified'
-              ? 'documento conferido'
-              : entrada.verification.level === 'contact_verified'
-                ? 'contato conferido'
-                : 'nenhuma'}
-            . Isso não é editável aqui: vem do que foi provado para esta entidade.
-          </p>
-        )}
-
-        <RodapeDoFormulario
-          cancelarPara="/perto"
-          rotulo={editando ? 'Salvar alterações' : 'Cadastrar entrada'}
-          salvando={salvando}
-          dataCy="entrada-salvar"
-        />
+          <CartaoSituacao
+            {...(entrada ? { selo: <Selo tipo={SELO_DA_SITUACAO[entrada.status]} /> } : {})}
+            tituloDaFalta="Para esta entrada aparecer em Perto, falta:"
+            faltas={faltas}
+            acoes={
+              <>
+                <fieldset className={estilo.situacoes} aria-describedby="e-situacao-ajuda">
+                  <legend className="sr">Situação</legend>
+                  <div className="checks">
+                    {(editando ? SITUACOES_DA_EDICAO : SITUACOES_DO_CADASTRO).map((situacao) => (
+                      <label className="check" key={situacao}>
+                        <input
+                          type="radio"
+                          name="e-situacao"
+                          data-cy={`entrada-situacao-${situacao}`}
+                          checked={valores.situacao === situacao}
+                          onChange={() => mudar({ situacao })}
+                        />
+                        <span>{SITUACOES[situacao]}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <span className={estilo.ajudaDaSituacao} id="e-situacao-ajuda">
+                    {editando
+                      ? 'Só “No ar” aparece na seção Perto. Editar outros campos não muda a situação: tirar do ar é uma escolha feita aqui. “Removida” tira a entrada do diretório sem apagar o registro.'
+                      : '“No ar” é o padrão e publica a entrada em Perto na hora — por isso cidade, UF e telefone são cobrados. “Rascunho” guarda o cadastro incompleto, e ele só aparece em Perto depois de você publicar na edição.'}
+                  </span>
+                </fieldset>
+                <div className={estilo.rodapeNoCartao}>
+                  <RodapeDoFormulario
+                    cancelarPara="/perto"
+                    rotulo={editando ? 'Salvar alterações' : 'Cadastrar entrada'}
+                    salvando={salvando}
+                    dataCy="entrada-salvar"
+                  />
+                </div>
+              </>
+            }
+            {...(entrada
+              ? {
+                  nota: (
+                    <>
+                      Verificação:{' '}
+                      {entrada.verification.level === 'document_verified'
+                        ? 'documento conferido'
+                        : entrada.verification.level === 'contact_verified'
+                          ? 'contato conferido'
+                          : 'nenhuma'}
+                      . Isso não é editável aqui: vem do que foi provado para esta entidade.
+                    </>
+                  ),
+                }
+              : {})}
+          />
+        </div>
       </form>
       <SairSemSalvar sujo={sujo && !salvando} liberado={liberado} />
     </>

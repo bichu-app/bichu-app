@@ -10,7 +10,10 @@ import {
   TabelaDaFila,
 } from '../componentes/casca-de-fila.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
+import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import { SeloDeStatus } from '../componentes/pagina.tsx';
+import { AcoesDaLinha, Apoio, CLASSE_DO_CORPO_DO_DIALOGO, Principal } from '../filas/pecas.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   contatoPublico,
@@ -67,7 +70,7 @@ function DialogoDoInteresse({
       descricaoId={idDoCorpo}
       largo
     >
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         <p className="t-body c-sec">Chegou em {dataCurta(interesse.created_at)}</p>
         <Campo rotulo="Tipo">{rotuloDoTipo(interesse.kind)}</Campo>
         <Campo rotulo="Onde">
@@ -163,54 +166,49 @@ export default function FilaDeInteresses() {
         }
       />
 
-      <TabelaDaFila colunas={COLUNAS} estado={estado}>
+      <TabelaDaFila colunas={COLUNAS} estado={estado} legenda="Pedidos de estabelecimento do site">
         {itens.map((interesse) => (
           <tr key={interesse.ref} data-cy="linha-do-interesse">
-            <td>
-              <span className="t-label-lg">{interesse.display_name}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{rotuloDoTipo(interesse.kind)}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{ondeFica(interesse)}</span>
-            </td>
-            <td>
-              <span className="t-body c-sec">{dataCurta(interesse.created_at)}</span>
-            </td>
+            <th scope="row">
+              <Principal>{interesse.display_name}</Principal>
+            </th>
+            <td>{rotuloDoTipo(interesse.kind)}</td>
+            <td>{ondeFica(interesse)}</td>
+            <td>{dataCurta(interesse.created_at)}</td>
             <td>
               {interesse.status === 'attended' ? (
                 <>
                   <Selo tipo="ativa" />
-                  <span className="t-body c-sec bloco" data-cy="atendimento">
-                    {atendimentoDe(interesse)}
-                  </span>
+                  <Apoio dataCy="atendimento">{atendimentoDe(interesse)}</Apoio>
                 </>
               ) : (
-                <span className="t-body c-sec">Na fila</span>
+                <SeloDeStatus tom="manteiga">Na fila</SeloDeStatus>
               )}
             </td>
-            <td>
-              <button
-                type="button"
-                className="btn ghost"
-                data-cy="abrir-interesse"
-                onClick={() => setAberto(interesse)}
-              >
-                Abrir
-              </button>
-              {interesse.status === 'open' && (
+            <td className="w-acts">
+              <AcoesDaLinha>
                 <button
                   type="button"
-                  className="btn sec"
-                  data-cy="marcar-atendido"
-                  aria-busy={marcando === interesse.ref || undefined}
-                  disabled={marcando !== undefined}
-                  onClick={() => void marcarAtendido(interesse)}
+                  className="btn ghost"
+                  data-cy="abrir-interesse"
+                  onClick={() => setAberto(interesse)}
                 >
-                  Marcar atendido
+                  Abrir
                 </button>
-              )}
+                {interesse.status === 'open' && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    data-cy="marcar-atendido"
+                    aria-busy={marcando === interesse.ref || undefined}
+                    disabled={marcando !== undefined}
+                    onClick={() => void marcarAtendido(interesse)}
+                  >
+                    <Icone nome="tick" tamanho="s16" />
+                    Marcar atendido
+                  </button>
+                )}
+              </AcoesDaLinha>
             </td>
           </tr>
         ))}

@@ -14,7 +14,11 @@
 //     recusa subir um cenario com campo que o contrato nao tem;
 //   - cabecalho obrigatorio (`Idempotency-Key`) e campo obrigatorio do corpo, com
 //     `minLength`, sao conferidos como o contrato declara, e a falta vira o 400
-//     `validation-failed` que a API responderia.
+//     `validation-failed` que a API responderia;
+//   - a EXCECAO e `X-Captcha-Token`: a API nao valida esse cabecalho pelo
+//     esquema, quem o le e o desafio, e a falta (ou o token que o provedor
+//     reprova, `DESAFIO.recusado`) responde o 403 `captcha-rejected` que a
+//     operacao declara (ADR-0034 emenda 1).
 //
 // Um cenario pode ainda pedir `atrasoMs` (a resposta demora) ou `derrubar` (a
 // API recebe o pedido, e a conexao cai antes da resposta: o que o site ve e
@@ -31,7 +35,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { CENARIOS } from './cenarios.mjs';
+import { CENARIOS, DESAFIO } from './cenarios.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const CONTRATO = resolve(AQUI, '../../../api/openapi.yaml');
@@ -147,8 +151,19 @@ function problema(slug, extra, onde) {
 }
 
 // ---------------------------------------------------------------- validacao do pedido
+const CABECALHO_DO_DESAFIO = 'x-captcha-token';
+
+/** A operacao exige o desafio, e ele faltou ou foi reprovado: o 403 da API. */
+function desafioRecusado(rota, cabecalhos) {
+  const exige = rota.parametros.some((p) => p.in === 'header' && p.required && p.name.toLowerCase() === CABECALHO_DO_DESAFIO);
+  if (!exige) return false;
+  const token = cabecalhos[CABECALHO_DO_DESAFIO];
+  return !token || token === DESAFIO.recusado;
+}
+
 function validarPedido(rota, cabecalhos, corpo) {
   for (const p of rota.parametros) {
+    if (p.in === 'header' && p.name.toLowerCase() === CABECALHO_DO_DESAFIO) continue;
     if (p.in === 'header' && p.required && !cabecalhos[p.name.toLowerCase()]) {
       return { campo: p.name, codigo: 'required' };
     }
@@ -240,6 +255,10 @@ const servidor = createServer(async (req, res) => {
     return enviar({ ...problema('not-found', null, 'rota'), tipo: 'application/problem+json' });
   }
   const params = Object.fromEntries(rota.nomes.map((n, i) => [n, decodeURIComponent(rota.regex.exec(url.pathname)[i + 1])]));
+  if (desafioRecusado(rota, req.headers)) {
+    registro.desafio = 'recusado';
+    return enviar({ ...responder(rota, { slug: 'captcha-rejected', exemplo: 'naoConfirmado' }, 'desafio'), tipo: 'application/problem+json' });
+  }
   const invalido = validarPedido(rota, req.headers, corpo);
   if (invalido || corpo === Symbol.for('invalido')) {
     const { status, corpo: p } = problema('validation-failed', { errors: [{ field: invalido?.campo ?? 'body', code: invalido?.codigo ?? 'json' }] }, 'validacao');

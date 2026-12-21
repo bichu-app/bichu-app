@@ -1,5 +1,14 @@
-// Contraste recalculado sobre o JSON: os pares do paragrafo 7 e os do visual
-// do app, medidos direto de design/tokens.json e nao de uma copia.
+// Contraste recalculado sobre o JSON: os pares do paragrafo 7, os do visual
+// do app e os do painel, medidos direto de design/tokens.json e nao de uma
+// copia.
+//
+// Passaram de 124 a 143 em 19/12/2026 com o visual do backoffice aprovado
+// pelo cliente naquele dia: o painel passou a PINTAR as cores do grupo
+// `painel` de tokens.json, e cor pintada sem par na lista e cor que nenhum
+// portao mede. Sao 19 pares, so no tema claro (o painel e so claro): 15 de
+// texto com piso de 4.5 (AA, o que o handoff pede), a borda de campo com 3.0 e
+// tres contornos decorativos isentos. Nenhum entra com piso de 7.0, entao os
+// cobrados em 7:1 continuam 60. Nenhum par antigo mudou.
 //
 // Passaram de 92 a 124 em 17/12/2026 com o visual do app aprovado pelo
 // cliente naquele dia: o app passou a PINTAR cores que nao sao papeis do
@@ -57,12 +66,13 @@ void main() {
     pares = jsonDecode(arquivo.readAsStringSync()) as Map<String, dynamic>;
   });
 
-  test('a lista tem os 124 pares: os 92 do paragrafo 7 e os 32 do app', () {
+  test('a lista tem os 143 pares: paragrafo 7, app e painel', () {
     expect(
       (pares['pares'] as List).length,
-      124,
+      143,
       reason:
-          'o paragrafo 7 mede 92 pares e o visual do app mais 32. Se o numero '
+          'o paragrafo 7 mede 92 pares, o visual do app mais 32 e o do painel '
+          'mais 19. Se o numero '
           'mudou, a tabela do '
           'documento e este arquivo sairam de sincronia, e o portao passa a '
           'cobrir menos do que anuncia.',

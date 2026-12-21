@@ -496,6 +496,36 @@ dispensas:
     responsavel: cliente
     vence_em: 2027-01-31
 
+  # ---------------------------------------------------------------------------
+  # DESAFIO ANTI-ROBO NOS FORMULARIOS DO SITE (19/12/2026),
+  # frente/recaptcha-site-19-12. ADR-0034 emenda 1.
+  #
+  # Chegaram recados de robo pelo formulario de contato do site, e o cliente
+  # pediu o reCAPTCHA nos dois formularios publicos. O desenho e o do login do
+  # painel: `X-Captcha-Token` OBRIGATORIO, avaliado antes de gravar. Opcional
+  # nao serve: o robo simplesmente nao mandaria o cabecalho.
+  #
+  # MEDIDO com `oasdiff v1.32.1` contra `origin/development`: DUAS entradas de
+  # nivel 3, uma por operacao, a mesma regra. Quem consome as duas operacoes e
+  # SO o servidor do site (ADR-0028 item 4: o navegador nunca chama a API), e
+  # o site deste mesmo commit ja manda o cabecalho. Nao ha app, painel nem
+  # integracao de terceiro chamando estas rotas.
+  #
+  # ESTAS DUAS ENTRADAS SE APAGAM, NAO SE REDATAM: caem sozinhas quando a base
+  # da comparacao carregar este contrato.
+  # ---------------------------------------------------------------------------
+  - portao: oasdiff-desafio-no-contato-do-site
+    mudanca: new-required-request-parameter submitContactMessage
+    motivo: "`X-Captcha-Token` passou a ser obrigatorio em `POST /public/contact` em 19/12/2026, a pedido do cliente, depois de recados de robo chegarem pelo formulario de contato do site. O unico cliente da operacao e o servidor do site, e o site deste mesmo commit ja manda o cabecalho. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
+
+  - portao: oasdiff-desafio-no-interesse-do-site
+    mudanca: new-required-request-parameter submitEstablishmentInterest
+    motivo: "a mesma mudanca de 19/12/2026 no outro formulario publico do site, `POST /public/establishment-interest`. O unico cliente da operacao e o servidor do site, e o site deste mesmo commit ja manda o cabecalho. CAI SOZINHA quando a base da comparacao carregar este contrato: apague a entrada, nao a redate"
+    responsavel: cliente
+    vence_em: 2027-01-31
+
   # A DISPENSA `oasdiff-logout-corpo-obrigatorio` SAIU EM 28/09/2026, E NAO FOI
   # REDATADA. Ela venceria hoje, e o motivo escrito nela CADUCOU pelo unico
   # desfecho que ela mesma previa.

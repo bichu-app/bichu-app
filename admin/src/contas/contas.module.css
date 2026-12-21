@@ -1,0 +1,86 @@
+/*
+ * Contas em exclusao no visual de 19/12/2026 (handoff do backoffice). So
+ * layout: as pecas comuns vem de `theme/componentes.css`; aqui fica o que so
+ * esta tela tem (o cabecalho do cartao do expurgo com o selo e as tres
+ * contagens em cartoes).
+ */
+
+/* O titulo do cartao do expurgo, com o selo do modo a direita. */
+.cabDoBloco {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tituloDoBloco {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-secao);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
+}
+
+/*
+ * As tres contagens, uma por cartao. No DOM o rotulo vem antes do numero, para
+ * o leitor de tela ouvir "Pediram ha menos de 30 dias 7"; na tela o numero fica
+ * em cima (`column-reverse`).
+ */
+.contagens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bichu-space-3);
+}
+.contagem {
+  flex: 1 1 12.5rem;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--bichu-space-1);
+  padding: 18px var(--bichu-space-5);
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-radius-lg);
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.4;
+  color: var(--bichu-painel-cor-corpo);
+}
+.numero {
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-titulo);
+  line-height: 1.15;
+  color: var(--bichu-painel-cor-tinta);
+}
+/* Contagem que nao e zero leva o carmim: e onde ha conta para acompanhar. */
+.numero.temConta {
+  color: var(--bichu-painel-cor-marca);
+}
+
+/* A frase da ultima rodada, no corpo do cartao. */
+.rodada {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.5;
+  color: var(--bichu-painel-cor-corpo);
+}
+.rodada strong {
+  color: var(--bichu-painel-cor-tinta);
+}
+
+/* A situacao longa ("Prazo vencido: ...") quebra a linha dentro do selo. */
+.seloLongo :global(.selo) {
+  white-space: normal;
+}
+.quando {
+  margin-left: var(--bichu-space-2);
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
+}
+.colData {
+  width: 22%;
+}

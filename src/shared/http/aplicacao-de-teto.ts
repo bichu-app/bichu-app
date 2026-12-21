@@ -288,8 +288,11 @@ export const ACOES_QUE_RECUSAM_IMPLEMENTADAS: ReadonlySet<OnExceed> = new Set<On
  * presente não é desafio respondido — é uma string, e ninguém a verifica.
  *
  * A condição certa é medível e não opinativa: existe verificador do desafio
- * NESTA superfície? Hoje, em todo o `src/`, o único leitor de `x-captcha-token`
- * é `admin-access/adapters/http/admin-session-routes.ts` — o login do painel.
+ * NESTA superfície? Hoje, em todo o `src/`, os leitores de `x-captcha-token`
+ * são `admin-access/adapters/http/admin-session-routes.ts` (o login do painel)
+ * e, desde 19/12/2026, `public-forms/adapters/http/rotas-publicas-do-site.ts`
+ * (os dois formulários públicos do site, cujo teto é `deny_429` e não
+ * `challenge`: lá o desafio é cobrado em TODO pedido, não só ao estourar).
  * Portanto não há verificador na superfície do app, e `challenge` recusa lá.
  *
  * Ausente, este predicado significa "nenhuma superfície verifica", que é o

@@ -1,31 +1,33 @@
-import { Icone, type NomeDoIcone } from '../../componentes/Icone.tsx';
+import { SeloDeStatus, type TomDoSelo } from '../../componentes/pagina.tsx';
 import { SELOS, seloDoEncontro, type Selo } from '../dominio/lista.ts';
 import type { Encontro } from '../dominio/tipos.ts';
-import estilos from '../rede.module.css';
 
-const ICONE: Record<Selo, NomeDoIcone> = {
-  rascunho: 'edit',
-  agendado: 'schedule',
-  agora: 'groups',
-  encerrado: 'check',
-  cancelado: 'close',
-  removido: 'delete',
+/**
+ * O tom de cada estado no visual de 19/12/2026 (handoff do backoffice, tela
+ * Rede): verde para o que esta no ar agora, manteiga para o agendado, goiaba
+ * para o cancelado e cinza para rascunho, encerrado e removido.
+ *
+ * O RASCUNHO usava o par de `warning` (15/11/2026, ADR-0027 item 25) para puxar
+ * o olho na lista. O handoff aprovado em 19/12/2026 o poe em cinza, e o
+ * manteiga passa a ser do Agendado: quem procura rascunho usa o filtro
+ * Rascunhos, que continua logo depois de Todos.
+ */
+const TOM: Record<Selo, TomDoSelo> = {
+  rascunho: 'cinza',
+  agendado: 'manteiga',
+  agora: 'verde',
+  encerrado: 'cinza',
+  cancelado: 'goiaba',
+  removido: 'cinza',
 };
 
 /**
- * AGENDADO, ACONTECENDO AGORA e ENCERRADO sao os textos do app (UX 29.5);
- * CANCELADO usa o par neutro invertido, como no app (25.5.2), porque a cor de
- * urgencia e do pet perdido.
- *
+ * AGENDADO, ACONTECENDO AGORA e ENCERRADO sao os textos do app (UX 29.5).
  * RASCUNHO (15/11/2026, ADR-0027 item 25) **nao tem texto no app**, e nao
- * poderia ter: o rascunho nunca chega la. Ele existe so nesta tela.
+ * poderia ter: o rascunho nunca chega la. Ele existe so nesta tela. O texto e o
+ * sinal; a cor so reforca.
  */
 export function SeloDoEncontro({ encontro }: { encontro: Pick<Encontro, 'publication_status' | 'timing'> }) {
   const tipo = seloDoEncontro(encontro);
-  return (
-    <span className={`selo t-overline ${estilos[`selo-${tipo}`] ?? ''}`}>
-      <Icone nome={ICONE[tipo]} tamanho="s16" />
-      {SELOS[tipo]}
-    </span>
-  );
+  return <SeloDeStatus tom={TOM[tipo]}>{SELOS[tipo]}</SeloDeStatus>;
 }

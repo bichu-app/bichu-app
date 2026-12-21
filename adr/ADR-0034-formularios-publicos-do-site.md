@@ -125,3 +125,57 @@ inteiro atrás de um NAT divide o mesmo teto, e isso é aceito, porque a alterna
 chegam, então o teto de 5 por hora por IP é palpite informado, não número
 calibrado. Se o volume legítimo esbarrar no teto, o número se afrouxa sem mexer
 em tabela nem em contrato, só na definição da rota.
+
+## Emenda 1 (19/12/2026): desafio anti-robô nos dois formulários
+
+**Contexto.** Chegaram ao painel, em "Recados do site", recados de robô pelo
+formulário de contato. O teto de 5 por hora por IP não segura robô que troca de
+IP. O cliente pediu, nas palavras dele, "o recaptcha nos dois formulários de
+contato e indicação". "Indicação" aqui é o formulário de estabelecimento
+(`/estabelecimentos#cadastro`, `site_establishment_interest`), que é o outro
+recado que o painel lista. A sugestão de estabelecimento de dentro do app
+(`suggestDirectoryEntry`) exige conta e fica fora.
+
+**Decisão.**
+
+1. **O mesmo desenho do login do painel, e o mesmo verificador.** Cabeçalho
+   `X-Captcha-Token`, **obrigatório** nas duas operações, avaliado pelo
+   `VerificadorDeCaptcha` do `admin-access` (reCAPTCHA Enterprise, chave de
+   pontuação, invisível) ANTES de qualquer conferência de campo e antes de
+   gravar. Ação esperada `site_contact` e `site_establishment_interest`, uma
+   por formulário: token de um formulário não vale no outro nem no painel.
+   Nota mínima 0,5, a mesma do painel. Token ausente, inválido, de outra ação,
+   de outro host ou de nota baixa responde 403 `captcha-rejected` e nada é
+   gravado nem avisado. A recusa vai ao log (`site.form.captcha_rejected`, com
+   o formulário e a nota), sem token e sem dado do formulário.
+2. **O host também é conferido, aqui e não no painel.** O verificador ganhou o
+   `hostEsperado` opcional: os formulários exigem que o token tenha sido
+   colhido no host de `WEB_BASE_URL`. A chave aceita `bichu.app` e todos os
+   subdomínios, então sem isso um token colhido em outra página nossa valeria
+   aqui. O login do painel segue sem a conferência, como estava.
+3. **A chave é a do destino, a mesma do painel.** As duas chaves do projeto
+   (`bichu-app-hml`, `bichu-app`) já admitem o domínio `bichu.app`, que cobre
+   `hml.bichu.app`: não há chave nova nem domínio novo a cadastrar. O site
+   lê `CAPTCHA_SITE_KEY` em tempo de execução, a MESMA variável com que a
+   `api` avalia, repassada pelo `compose.yaml`: as duas não têm como divergir,
+   e a imagem do site continua promovida por digest sem chave assada.
+4. **O Google só entra nas duas páginas, e só quando a pessoa começa a
+   preencher.** A CSP de `/contato` e `/estabelecimentos` ganha
+   `https://www.google.com/recaptcha/` e `https://www.gstatic.com/recaptcha/`
+   em `script-src` e os dois endereços do reCAPTCHA em `frame-src`, por página
+   e só com chave. Nenhuma outra página muda, e a regra do ADR-0028 (nenhum
+   script de terceiro em página que carrega token) segue intacta: estas duas
+   não carregam. O script do site baixa o do Google no primeiro foco ou toque
+   no formulário, ou no envio. O selo flutuante fica escondido, e o aviso
+   obrigatório do Google aparece em português ao pé do botão, com os links.
+5. **Sem script não há token, e a recusa não é muda.** Quem envia sem
+   JavaScript, ou com o Google bloqueado, recebe a página de volta preenchida,
+   com o aviso do que aconteceu e o e-mail de contato como saída. É o preço
+   aceito: o ADR-0020 (ausência de token nunca recusa) vale para as entradas do
+   produto, e estes dois formulários são abertos a quem não tem conta, que é
+   exatamente o alvo do robô.
+
+**Pendente, e é do cliente.** A Política de Privacidade (item 6) diz hoje que
+o reCAPTCHA "não é usada no app nem no site". O texto novo foi proposto ao
+cliente e NÃO entra por esta frente: esta mudança não pode ir ao ar antes de a
+política nova ser publicada.

@@ -237,6 +237,8 @@ O site tem dois formulários que você pode enviar **sem ter conta**. Em ambos, 
 
 Nenhum dos dois pede foto, documento (CNPJ ou CRMV) ou dado de outra pessoa. O CEP do estabelecimento serve só para quem avalia o pedido e **não aparece em nenhuma página pública**. Enquanto o pedido espera atendimento, ele segue o mesmo prazo de 180 dias: atender é marcar que respondemos, não é apagar na hora.
 
+**Verificação anti-robô.** Para barrar envios automáticos, os formulários de contato e de estabelecimento usam o reCAPTCHA Enterprise, do Google. Quando você começa a preencher e envia, o navegador manda ao Google dados técnicos da visita (endereço IP, informações do navegador e do aparelho e a interação com a página), e o Google devolve uma nota de risco. A Bichu não guarda a nota nem esses dados: registra só que um envio foi recusado. Base legal: legítimo interesse na prevenção de abuso e fraude (art. 7º, IX, da LGPD). Valem também a Política de Privacidade e os Termos de Serviço do Google.
+
 ### 4.21 O seu perfil: apelido, foto e vitrine
 
 | O que | Para quê | Base legal | Por quanto tempo |
@@ -389,6 +391,7 @@ Se você precisa que uma página saia do ar com urgência, escreva para privacid
 | Firebase Analytics (Google) | Medição de uso do app (item 4.32) | As telas abertas, os erros, as ações concluídas e os dados do aparelho descritos no item 4.32 | Estados Unidos e outros países onde o Google opera |
 | Apple | Entrega das notificações no iPhone, junto com o Firebase Cloud Messaging | O identificador de notificação do iPhone e o texto da notificação | Estados Unidos e outros países onde a Apple opera |
 | Postmark (ActiveCampaign) | Envio de e-mails | O seu endereço de e-mail e o conteúdo da mensagem | Estados Unidos |
+| reCAPTCHA Enterprise (Google) | Verificação anti-robô dos formulários do site e da entrada do painel | Dados técnicos da visita à página do formulário | Estados Unidos e outros países onde o Google opera |
 
 **Serviços que o app consulta diretamente**, e que recebem só o necessário para responder:
 
@@ -400,11 +403,11 @@ Se você precisa que uma página saia do ar com urgência, escreva para privacid
 
 **Buscadores**, como o Google, não são operadores do Bichu: as páginas do Bichu que mostram pet, caso ou encontro pedem a eles que não as mostrem na busca (item 5).
 
-**O que o Bichu não usa hoje:** relatório de falhas de terceiros (Crashlytics, Sentry), publicidade e Google Maps. A verificação anti-robô do Google (reCAPTCHA) **não é usada no app nem no site**: ela existe só na entrada do painel interno da equipe do Bichu. Se alguma dessas ferramentas passar a ser usada com os seus dados, esta política será atualizada **antes** de ela começar a recebê-los.
+**O que o Bichu não usa hoje:** relatório de falhas de terceiros (Crashlytics, Sentry), publicidade e Google Maps. A verificação anti-robô (reCAPTCHA Enterprise, do Google) é usada na entrada do painel interno e nos dois formulários públicos do site (item 4.20); não é usada no app. Se alguma dessas ferramentas passar a ser usada com os seus dados, esta política será atualizada **antes** de ela começar a recebê-los.
 
 ## 7. Transferência para fora do Brasil
 
-O Firebase Cloud Messaging, o Firebase Analytics, o serviço de notificações da Apple e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD, DECISÃO JURÍDICA], para as finalidades descritas no item 6. Os serviços que o app consulta diretamente (item 6) também podem estar fora do Brasil.
+O Firebase Cloud Messaging, o Firebase Analytics, o reCAPTCHA Enterprise, o serviço de notificações da Apple e o Postmark tratam dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita com base em [HIPÓTESE DO ART. 33 DA LGPD, DECISÃO JURÍDICA], para as finalidades descritas no item 6. Os serviços que o app consulta diretamente (item 6) também podem estar fora do Brasil.
 
 ## 8. Como protegemos os dados
 
@@ -492,6 +495,10 @@ Quem avisa pela plaquinha sem conta não precisa informar nenhum dado pessoal. S
 ## 12. Mudanças nesta política
 
 Quando esta política mudar, a versão e a data no topo mudam junto. Se a mudança for importante, vamos avisar pelo app ou por e-mail antes de ela valer. [JURÍDICO: definir o que é mudança importante e se ela exige novo aceite]
+
+**O que mudou na versão 0.5, de 19/12/2026:**
+
+- os dois formulários públicos do site passaram a usar a verificação anti-robô do Google, o reCAPTCHA Enterprise, e isso passou a ser descrito (itens 4.20, 6 e 7), com o Google incluído entre os operadores e na transferência para fora do Brasil.
 
 **O que mudou na versão 0.4, de 18/12/2026:**
 

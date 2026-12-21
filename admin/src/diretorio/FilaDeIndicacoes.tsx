@@ -1,10 +1,18 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-import { Banner, EstadoVazio, LinhasCarregando, Selo } from '../componentes/basicos.tsx';
+import { Banner, EstadoVazio, LinhasCarregando } from '../componentes/basicos.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import {
+  CabecalhoDaPagina,
+  CarregarMais,
+  SeloDeStatus,
+  Tabela,
+  type ColunaDaTabela,
+  type TomDoSelo,
+} from '../componentes/pagina.tsx';
 import {
   ERRO_AO_SAIR_DO_TELEFONE,
   LIMITE_DO_TELEFONE,
@@ -32,6 +40,7 @@ import {
   type EstadoDaIndicacao,
   type Indicacao,
 } from './fila.ts';
+import { estilo } from './estilo.ts';
 import { ImagensDaIndicacao, LogoDaIndicacao } from './ImagensDaIndicacao.tsx';
 
 const POR_PAGINA = 50;
@@ -44,11 +53,24 @@ function plural(n: number) {
   return n === 1 ? 'indicação' : 'indicações';
 }
 
+/**
+ * O selo de cada estado nos tons da skin de 19/12/2026: a que espera revisao
+ * fica em manteiga e leva o nome da aba ("Na fila"); aprovada e recusada
+ * mantem o texto de antes.
+ */
 const SELO_DA_ABA = {
-  pending: 'rascunho',
-  approved: 'publicado',
-  declined: 'retirado',
-} as const satisfies Record<EstadoDaIndicacao, 'rascunho' | 'publicado' | 'retirado'>;
+  pending: ['manteiga', ROTULO_DA_ABA.pending],
+  approved: ['verde', 'Publicado'],
+  declined: ['goiaba', 'Retirado'],
+} as const satisfies Record<EstadoDaIndicacao, readonly [TomDoSelo, string]>;
+
+const COLUNAS: ColunaDaTabela[] = [
+  { rotulo: 'Indicação' },
+  { rotulo: 'Onde atende', classe: 'w-preco' },
+  { rotulo: 'Contato público', classe: estilo.colContatoPublico },
+  { rotulo: 'Situação', classe: 'w-status' },
+  { rotulo: 'Ações', classe: estilo.colDecisao, oculto: true },
+];
 
 function quando(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -82,19 +104,16 @@ export default function FilaDeIndicacoes() {
   const { estado, carregarMais, recarregar } = useListaPaginada<Indicacao>(chave, buscar);
 
   const cabecalho = (
-    <header className="pghead">
-      <div>
-        <h1 className="t-headline">Indicações do Perto</h1>
-        <p className="t-body-sm c-sec">
-          O que as pessoas indicaram pelo aplicativo. Nada aparece na seção Perto antes de alguém
-          aprovar aqui. Quem indicou não aparece nesta tela.
-        </p>
-      </div>
-      <Link className="btn sec" to="/perto">
-        <Icone nome="search" tamanho="s20" />
-        Ver o diretório
-      </Link>
-    </header>
+    <CabecalhoDaPagina
+      titulo="Indicações do Perto"
+      descricao="O que as pessoas indicaram pelo aplicativo. Nada aparece na seção Perto antes de alguém aprovar aqui. Quem indicou não aparece nesta tela."
+      acoes={
+        <Link className="btn sec" to="/perto">
+          <Icone nome="search" tamanho="s20" />
+          Ver o diretório
+        </Link>
+      }
+    />
   );
 
   if (estado.fase === 'pronto' && estado.total === 0 && aba === 'pending' && pendentes === 0) {
@@ -131,8 +150,6 @@ export default function FilaDeIndicacoes() {
           Não conseguimos carregar a fila de indicações.
         </Banner>
       )}
-      {
-}
       <div className="chips">
         <div className="chips-grupo" role="radiogroup" aria-label="Filtrar por situação">
           {ABAS.map((k) => (
@@ -151,125 +168,101 @@ export default function FilaDeIndicacoes() {
             </button>
           ))}
         </div>
-      </div>
-      <div id={idDoPainel}>
         {estado.fase === 'pronto' && (
-          <p className="t-body-sm c-sec" aria-live="polite">
+          <p className="barra-contagem" aria-live="polite">
             {estado.itens.length < estado.total
               ? `Mostrando ${estado.itens.length} de ${estado.total} ${plural(estado.total)}`
               : `${estado.total} ${plural(estado.total)}`}
           </p>
         )}
+      </div>
+      <div id={idDoPainel}>
         {estado.fase === 'pronto' && estado.total === 0 ? (
           <div className="semres">
             <p className="t-title">{VAZIO_DA_ABA[aba]}</p>
           </div>
         ) : (
           estado.fase !== 'erro' && (
-            <div className="tabwrap">
-              <table aria-busy={estado.fase === 'carregando' || undefined}>
-                <caption className="sr">Indicações da comunidade para o diretório de Perto</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Indicação</th>
-                    <th scope="col" className="w-preco">
-                      Onde atende
-                    </th>
-                    <th scope="col" className="w-upd">
-                      Contato público
-                    </th>
-                    <th scope="col" className="w-status">
-                      Situação
-                    </th>
-                    <th scope="col" className="w-acts">
-                      <span className="sr">Ações</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estado.fase === 'carregando' ? (
-                    <LinhasCarregando
-                      linhas={5}
-                      colunas={['w-preco', 'w-upd', 'w-status', 'w-acts']}
-                    />
-                  ) : (
-                    estado.itens.map((i) => (
-                      <tr key={i.reference} data-cy="indicacao-linha" data-ref={i.reference}>
-                        <td>
-                          <div className="prod">
-                            <LogoDaIndicacao indicacao={i} />
-                            <span className="tx">
-                              <span className="t-label">{i.display_name}</span>
-                              <span className="t-caption c-sec">
-                                {TIPOS_DE_ENTIDADE[i.entity_kind]} · {ATIVIDADES[i.kind]} · indicada
-                                em {quando(i.created_at)}
-                              </span>
-                              <span className="t-caption fotos-marca" data-cy="marca-de-fotos">
-                                {marcaDasFotos(i)}
-                              </span>
-                              {i.note && <span className="t-caption c-sec">“{i.note}”</span>}
-                              {i.decline_reason && (
-                                <span className="t-caption c-sec">
-                                  Recusada: {i.decline_reason}
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="w-preco t-body-sm">{lugarDa(i)}</td>
-                        <td className="w-upd t-body-sm">
-                          {CONTATOS[i.public_contact.kind]}: {i.public_contact.value}
-                        </td>
-                        <td className="w-status">
-                          <Selo tipo={SELO_DA_ABA[i.review_status]} />
-                        </td>
-                        <td className="w-acts">
-                          {i.review_status === 'pending' ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn sec"
-                                data-cy="recusar"
-                                aria-label={`Recusar a indicação de ${i.display_name}`}
-                                onClick={() => setRecusando(i)}
-                              >
-                                Recusar
-                              </button>{' '}
-                              <button
-                                type="button"
-                                className="btn pri"
-                                data-cy="aprovar"
-                                aria-label={`Aprovar a indicação de ${i.display_name}`}
-                                onClick={() => setDecidindo(i)}
-                              >
-                                Aprovar
-                              </button>
-                            </>
-                          ) : i.entry_slug ? (
-                            <Link className="t-label" to={`/perto/${i.entry_slug}`}>
-                              Ver a entrada
-                            </Link>
-                          ) : (
-                            <span className="t-body-sm c-sec">—</span>
+            <Tabela
+              legenda="Indicações da comunidade para o diretório de Perto"
+              colunas={COLUNAS}
+              ocupada={estado.fase === 'carregando'}
+            >
+              {estado.fase === 'carregando' ? (
+                <LinhasCarregando
+                  linhas={5}
+                  colunas={['w-preco', estilo.colContatoPublico, 'w-status', estilo.colDecisao]}
+                />
+              ) : (
+                estado.itens.map((i) => (
+                  <tr key={i.reference} data-cy="indicacao-linha" data-ref={i.reference}>
+                    <th scope="row">
+                      <div className="prod">
+                        <LogoDaIndicacao indicacao={i} />
+                        <span className="tx">
+                          <span className="nome">{i.display_name}</span>
+                          <span className={estilo.apoio}>
+                            {TIPOS_DE_ENTIDADE[i.entity_kind]} · {ATIVIDADES[i.kind]} · indicada
+                            em {quando(i.created_at)}
+                          </span>
+                          <span className="t-caption fotos-marca" data-cy="marca-de-fotos">
+                            {marcaDasFotos(i)}
+                          </span>
+                          {i.note && <span className={estilo.apoio}>“{i.note}”</span>}
+                          {i.decline_reason && (
+                            <span className={estilo.apoio}>Recusada: {i.decline_reason}</span>
                           )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        </span>
+                      </div>
+                    </th>
+                    <td className="w-preco">{lugarDa(i)}</td>
+                    <td className={estilo.colContatoPublico}>
+                      {CONTATOS[i.public_contact.kind]}: {i.public_contact.value}
+                    </td>
+                    <td className="w-status">
+                      <SeloDeStatus tom={SELO_DA_ABA[i.review_status][0]}>
+                        {SELO_DA_ABA[i.review_status][1]}
+                      </SeloDeStatus>
+                    </td>
+                    <td className={estilo.colDecisao}>
+                      {i.review_status === 'pending' ? (
+                        <div className="acts">
+                          <button
+                            type="button"
+                            className="btn danger"
+                            data-cy="recusar"
+                            aria-label={`Recusar a indicação de ${i.display_name}`}
+                            onClick={() => setRecusando(i)}
+                          >
+                            Recusar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn aprovar"
+                            data-cy="aprovar"
+                            aria-label={`Aprovar a indicação de ${i.display_name}`}
+                            onClick={() => setDecidindo(i)}
+                          >
+                            <Icone nome="tick" tamanho="s16" />
+                            Aprovar
+                          </button>
+                        </div>
+                      ) : i.entry_slug ? (
+                        <Link className="t-label" to={`/perto/${i.entry_slug}`}>
+                          Ver a entrada
+                        </Link>
+                      ) : (
+                        <span className="t-body-sm c-sec">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </Tabela>
           )
         )}
         {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-          <button
-            type="button"
-            className="btn sec"
-            aria-busy={estado.carregandoMais || undefined}
-            onClick={carregarMais}
-          >
-            Carregar mais
-          </button>
+          <CarregarMais aoCarregar={carregarMais} carregando={estado.carregandoMais} />
         )}
       </div>
       {decidindo && (
@@ -463,7 +456,7 @@ function DialogoDeAprovacao({
           </button>
           <button
             type="submit"
-            className="btn pri"
+            className="btn aprovar"
             data-cy="confirmar-aprovacao"
             aria-busy={carregando || undefined}
           >

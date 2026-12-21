@@ -13,6 +13,15 @@ import {
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { Icone } from '../componentes/Icone.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
+import {
+  AcoesDaLinha,
+  Apoio,
+  CLASSE_DA_MINIATURA,
+  CLASSE_DO_CONTEUDO,
+  CLASSE_DO_CORPO_DO_DIALOGO,
+  Etiqueta,
+  Principal,
+} from '../filas/pecas.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
   ABAS,
@@ -147,7 +156,7 @@ function DialogoDaDecisao({
       descricaoId={idDoCorpo}
       largo
     >
-      <div id={idDoCorpo}>
+      <div id={idDoCorpo} className={CLASSE_DO_CORPO_DO_DIALOGO}>
         <p className="t-body">
           <strong>{ROTULO_DA_ORIGEM[item.origin]}</strong> · {item.subject} · {repeticaoDe(item)}
         </p>
@@ -376,110 +385,96 @@ export default function FilaDeModeracao() {
 
       <ErroDaFila estado={estado} aoTentarDeNovo={recarregar} />
 
-      <TabelaDaFila colunas={COLUNAS} estado={estado}>
+      <TabelaDaFila colunas={COLUNAS} estado={estado} legenda="Denúncias">
         {itens.map((item) => {
           const conteudo = conteudoDo(item);
           return (
             <tr key={`${item.origin}|${item.target_ref}`} data-cy="linha-da-denuncia">
+              <th scope="row">
+                <Etiqueta>{ROTULO_DA_ORIGEM[item.origin]}</Etiqueta>
+                <Apoio>{item.subject}</Apoio>
+                {item.rating !== null && item.rating !== undefined && <Apoio>Nota {notaDe(item)}</Apoio>}
+              </th>
               <td>
-                <span className="t-label-lg">{ROTULO_DA_ORIGEM[item.origin]}</span>
-                <span className="t-body c-sec bloco">{item.subject}</span>
-                {item.rating !== null && item.rating !== undefined && (
-                  <span className="t-body c-sec bloco">Nota {notaDe(item)}</span>
-                )}
+                <div className={CLASSE_DO_CONTEUDO}>
+                  {item.photo_url && (
+                    <a
+                      className={`thumb ${CLASSE_DA_MINIATURA ?? ''}`}
+                      href={item.photo_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cy="miniatura-da-foto"
+                    >
+                      <img
+                        src={item.photo_url}
+                        alt={
+                          item.origin === 'photo'
+                            ? `Foto denunciada de ${item.subject}`
+                            : `Foto do perfil de ${item.subject}`
+                        }
+                        loading="lazy"
+                        width={48}
+                        height={48}
+                      />
+                    </a>
+                  )}
+                  {conteudo.ausente ? (
+                    <Apoio>{conteudo.texto}</Apoio>
+                  ) : (
+                    <Principal>“{conteudo.texto}”</Principal>
+                  )}
+                  {item.detail && <Apoio dataCy="relato-do-denunciante">Relato: “{item.detail}”</Apoio>}
+                </div>
               </td>
               <td>
-                {item.photo_url && (
-                  <a
-                    className="thumb"
-                    href={item.photo_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-cy="miniatura-da-foto"
-                  >
-                    <img
-                      src={item.photo_url}
-                      alt={
-                        item.origin === 'photo'
-                          ? `Foto denunciada de ${item.subject}`
-                          : `Foto do perfil de ${item.subject}`
-                      }
-                      loading="lazy"
-                      width={48}
-                      height={48}
-                    />
-                  </a>
-                )}
-                <span className={conteudo.ausente ? 't-body c-sec' : 't-body'}>
-                  {conteudo.ausente ? conteudo.texto : `“${conteudo.texto}”`}
-                </span>
-                {item.detail && (
-                  <span className="t-body c-sec bloco" data-cy="relato-do-denunciante">
-                    Relato: “{item.detail}”
-                  </span>
-                )}
-              </td>
-              <td>
-                <span className="t-body">{rotuloDoMotivo(item.reason)}</span>
-                {item.reasons.length > 1 && (
-                  <span className="t-body c-sec bloco">
-                    {item.reasons.map(rotuloDoMotivo).join(' · ')}
-                  </span>
-                )}
+                <span>{rotuloDoMotivo(item.reason)}</span>
+                {item.reasons.length > 1 && <Apoio>{item.reasons.map(rotuloDoMotivo).join(' · ')}</Apoio>}
               </td>
               <td data-cy="repeticao">
                 {
 }
-                <span className={eInsistente(item) ? 't-label-lg' : 't-body'}>
-                  {repeticaoDe(item)}
-                </span>
-                {eInsistente(item) && (
-                  <span className="t-body c-sec bloco">Muitos denunciantes diferentes.</span>
-                )}
+                {eInsistente(item) ? <Principal>{repeticaoDe(item)}</Principal> : <span>{repeticaoDe(item)}</span>}
+                {eInsistente(item) && <Apoio>Muitos denunciantes diferentes.</Apoio>}
               </td>
               <td>
-                <span className="t-body">{dataCurta(item.first_reported_at)}</span>
+                <span>{dataCurta(item.first_reported_at)}</span>
                 {item.last_reported_at !== item.first_reported_at && (
-                  <span className="t-body c-sec bloco">
-                    última {dataCurta(item.last_reported_at)}
-                  </span>
+                  <Apoio>última {dataCurta(item.last_reported_at)}</Apoio>
                 )}
               </td>
-              <td>
+              <td className="w-acts">
                 {item.resolution ? (
                   <>
                     <Selo tipo={SELO_DA_DECISAO[item.resolution]} />
-                    <span className="t-body c-sec bloco">
+                    <Apoio>
                       {ROTULO_DA_DECISAO[item.resolution]} · {dataCurta(item.resolved_at)}
-                    </span>
-                    {item.resolution_reason && (
-                      <span className="t-body c-sec bloco">“{item.resolution_reason}”</span>
-                    )}
+                    </Apoio>
+                    {item.resolution_reason && <Apoio>“{item.resolution_reason}”</Apoio>}
                   </>
                 ) : (
                   <>
-                    {!item.content_removed && (
+                    <AcoesDaLinha>
                       <button
                         type="button"
-                        className="btn danger"
-                        data-cy="remover-conteudo"
-                        onClick={() => setEmDecisao({ item, acao: 'remover' })}
+                        className="btn ghost"
+                        data-cy="descartar-denuncia"
+                        onClick={() => setEmDecisao({ item, acao: 'descartar' })}
                       >
-                        {BOTAO_DA_ACAO.remover}
+                        {BOTAO_DA_ACAO.descartar}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn sec"
-                      data-cy="descartar-denuncia"
-                      onClick={() => setEmDecisao({ item, acao: 'descartar' })}
-                    >
-                      {BOTAO_DA_ACAO.descartar}
-                    </button>
+                      {!item.content_removed && (
+                        <button
+                          type="button"
+                          className="btn danger"
+                          data-cy="remover-conteudo"
+                          onClick={() => setEmDecisao({ item, acao: 'remover' })}
+                        >
+                          {BOTAO_DA_ACAO.remover}
+                        </button>
+                      )}
+                    </AcoesDaLinha>
                     {item.content_removed && (
-                      <span className="t-body c-sec bloco">
-                        O conteúdo já está fora do ar. Resta decidir a denúncia.
-                      </span>
+                      <Apoio>O conteúdo já está fora do ar. Resta decidir a denúncia.</Apoio>
                     )}
                   </>
                 )}

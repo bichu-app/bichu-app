@@ -47,7 +47,7 @@ export function criarVerificadorDeCaptcha(
   }
 
   return {
-    async avaliar(tokenDoDesafio, acaoEsperada) {
+    async avaliar(tokenDoDesafio, acaoEsperada, hostEsperado) {
       if (tokenDoDesafio === undefined || tokenDoDesafio === '') return undefined;
       try {
         const credencial = await tokenDaInstancia();
@@ -65,6 +65,10 @@ export function criarVerificadorDeCaptcha(
         const analise = corpo['riskAnalysis'];
         if (!ehObjeto(propriedades) || propriedades['valid'] !== true) return undefined;
         if (propriedades['action'] !== acaoEsperada) return undefined;
+        // O host em que o token foi colhido. A chave aceita `bichu.app` e os
+        // subdominios todos (painel, homologacao), entao o dominio da chave nao
+        // separa o formulario do site de outra pagina: quem separa e isto.
+        if (hostEsperado !== undefined && propriedades['hostname'] !== hostEsperado) return undefined;
         if (!ehObjeto(analise) || typeof analise['score'] !== 'number') return undefined;
         return analise['score'];
       } catch {

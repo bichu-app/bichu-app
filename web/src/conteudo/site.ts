@@ -298,3 +298,18 @@ export const CONTATO_PAGINA = {
     botao: { href: '/estabelecimentos', texto: 'Quero divulgar' },
   },
 };
+
+/**
+ * Os dois textos do desafio anti-robo dos formularios publicos (ADR-0034
+ * emenda 1). Os dois dizem que nada saiu, por que, o que fazer, e a saida que
+ * nao depende do Google: o e-mail. O que a pessoa escreveu fica na tela nos
+ * dois casos (o primeiro nem navega; o segundo volta preenchido).
+ */
+export const DESAFIO_DO_FORMULARIO = {
+  /** No navegador: o script do Google nao carregou, ou nao respondeu. */
+  scriptNaoCarregou: (email: string) =>
+    `Não conseguimos carregar a verificação anti-robô do Google, e sem ela o envio não sai. Se você usa bloqueador de anúncios ou de rastreamento, libere este site e tente de novo, ou escreva para ${email}. O que você escreveu continua aqui.`,
+  /** No servidor: a API respondeu `captcha-rejected` (sem token, ou nota baixa). */
+  naoConfirmado: (email: string) =>
+    `Não conseguimos confirmar que foi uma pessoa que enviou, e nada foi enviado. Confira se o JavaScript está ligado e se nenhum bloqueador impede a verificação do Google, e tente de novo. Se continuar, escreva para ${email}.`,
+} as const;

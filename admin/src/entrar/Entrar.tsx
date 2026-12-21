@@ -5,7 +5,7 @@ import { esperaPorExtenso, segundosDeEspera, tipoDoProblema } from '../api/probl
 import { Banner, CampoDeSenha } from '../componentes/basicos.tsx';
 import { CampoDeEmail } from '../componentes/campos.tsx';
 import { emailParaEnvio } from '../formato/email.ts';
-import { LogoHorizontal } from '../componentes/Icone.tsx';
+import { LockupDoLogin } from '../componentes/Icone.tsx';
 import { lerMotivo, voltaSegura } from '../sessao/entrar-url.ts';
 import { CaptchaIndisponivel, type ObterTokenDoCaptcha } from './captcha.ts';
 
@@ -129,10 +129,10 @@ export function Entrar({ obterToken, busca, navegarParaFora, fetch }: PropsDoEnt
         }}
       >
         <div className="marca">
-          <LogoHorizontal />
-          <span className="t-overline c-sec">Backoffice</span>
+          <LockupDoLogin />
+          <span className="t-overline">Backoffice</span>
         </div>
-        <h1 className="t-title-lg" id="titulo-entrar">
+        <h1 id="titulo-entrar">
           Entrar no backoffice
         </h1>
         {}
@@ -171,6 +171,7 @@ export function Entrar({ obterToken, busca, navegarParaFora, fetch }: PropsDoEnt
           {entrando && <span className="spin" aria-hidden="true" />}
           Entrar
         </button>
+        <p className="login-nota">Acesso restrito à equipe do Bichu. Protegido por reCAPTCHA.</p>
       </form>
     </main>
   );

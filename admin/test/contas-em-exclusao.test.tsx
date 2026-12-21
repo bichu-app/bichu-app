@@ -132,10 +132,14 @@ describe('Contas em exclusão (19/12/2026)', () => {
       'GET /admin/account-purge': json(200, estado({ enabled: true, counts: { waiting: 7, due: 2, purged: 11 } })),
     });
     expect(await screen.findByText('Ligado')).toBeInTheDocument();
-    const contagens = screen.getByRole('table', { name: 'Contas em exclusão por situação' });
-    expect(within(contagens).getByRole('row', { name: /Pediram há menos de 30 dias 7/ })).toBeInTheDocument();
-    expect(within(contagens).getByRole('row', { name: /Prazo vencido, ainda não expurgadas 2/ })).toBeInTheDocument();
-    expect(within(contagens).getByRole('row', { name: /Expurgadas 11/ })).toBeInTheDocument();
+    // As contagens sao cartoes numa lista (visual de 19/12/2026): cada item diz
+    // o rotulo e o numero, nesta ordem, para o leitor de tela.
+    const contagens = screen.getByRole('list', { name: 'Contas em exclusão por situação' });
+    const itens = within(contagens).getAllByRole('listitem');
+    expect(itens).toHaveLength(3);
+    expect(itens[0]).toHaveTextContent(/^Pediram há menos de 30 dias 7$/);
+    expect(itens[1]).toHaveTextContent(/^Prazo vencido, ainda não expurgadas 2$/);
+    expect(itens[2]).toHaveTextContent(/^Expurgadas 11$/);
     expect(screen.getByText(/O expurgo ainda não rodou/)).toBeInTheDocument();
   });
 

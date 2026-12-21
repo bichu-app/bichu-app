@@ -9,6 +9,9 @@
  *                      mapa campo -> mensagem para marcar cada campo no formulário.
  *   muitas-tentativas  429: o teto por IP (5/1h e 20/24h). `esperaSegundos` do
  *                      Retry-After, quando veio.
+ *   nao-confirmado     403 `captcha-rejected`: o desafio anti-robo (ADR-0034
+ *                      emenda 1) nao confirmou uma pessoa. Nada foi gravado, e
+ *                      a pagina volta preenchida dizendo o que fazer.
  *   fora-do-ar         5xx, tempo limite ou falha de rede: o recado não saiu.
  */
 import type { Resultado } from './resultado.ts';
@@ -22,6 +25,7 @@ export type EnvioDoFormulario =
   | { estado: 'enviado'; referencia: string }
   | { estado: 'invalido'; erros: Map<string, string>; mensagemGeral: string | null }
   | { estado: 'muitas-tentativas'; esperaSegundos: number | null }
+  | { estado: 'nao-confirmado' }
   | { estado: 'fora-do-ar' };
 
 /** Mensagem legível para um `code` de validação quando o contrato não trouxe `message`. */
@@ -37,6 +41,10 @@ export function reduzirEnvio(r: Resultado<Recibo>): EnvioDoFormulario {
   if (r.tipo === 'falha') return { estado: 'fora-do-ar' };
 
   if (r.status === 429) return { estado: 'muitas-tentativas', esperaSegundos: r.esperaSegundos };
+
+  // Pelo TIPO, e nao so pelo status: outro 403 (que estas operacoes nao
+  // declaram) e defeito, e cai em `fora-do-ar` como qualquer resposta inesperada.
+  if (r.slug === 'captcha-rejected') return { estado: 'nao-confirmado' };
 
   if (r.status === 400) {
     const erros = new Map<string, string>();

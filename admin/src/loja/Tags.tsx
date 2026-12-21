@@ -6,6 +6,7 @@ import { BarraDeListagem, rotuloDeLimpar } from '../componentes/BarraDeListagem.
 import { Banner, CampoDeTexto, LinhasCarregando, Selo } from '../componentes/basicos.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
 import { Icone } from '../componentes/Icone.tsx';
+import { CabecalhoDaPagina, CarregarMais } from '../componentes/pagina.tsx';
 import { useListaPaginada, useParametrosDaLista } from '../componentes/lista.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import { ALFABETO_DA_TAG, conferirRotulo, DialogoCriarTag, mensagemDeErroDaTag } from './DialogoCriarTag.tsx';
@@ -96,16 +97,16 @@ export default function Tags() {
 
   return (
     <>
-      <header className="pghead">
-        <div>
-          <h1 className="t-headline">Tags</h1>
-          <p className="t-body-sm c-sec">O vocabulário que os produtos usam. Cada produto escolhe até {MAXIMO_DE_TAGS} destas.</p>
-        </div>
-        <button type="button" className="btn pri" data-cy="tag-criar" disabled={cheio} aria-describedby={cheio ? 'tags-limite' : undefined} onClick={() => setCriar(true)}>
-          <Icone nome="add" tamanho="s20" />
-          Criar tag
-        </button>
-      </header>
+      <CabecalhoDaPagina
+        titulo="Tags"
+        descricao={`O vocabulário que os produtos usam. Cada produto escolhe até ${MAXIMO_DE_TAGS} destas.`}
+        acoes={
+          <button type="button" className="btn pri" data-cy="tag-criar" disabled={cheio} aria-describedby={cheio ? 'tags-limite' : undefined} onClick={() => setCriar(true)}>
+            <Icone nome="add" tamanho="s20" />
+            Criar tag
+          </button>
+        }
+      />
       {aviso && (
         <Banner tipo={aviso.tipo} aoFechar={() => setAviso(undefined)}>
           {aviso.texto}
@@ -138,12 +139,12 @@ export default function Tags() {
         aoEscolherChip={(v) => mudar({ situacao: v })}
         rotuloDosChips="Filtrar por situação"
         limpar={limpar ? { rotulo: limpar, aoLimpar: () => mudar({ q: '', situacao: 'todas' }) } : undefined}
+        contagem={
+          contagem
+            ? `${contagem.ativas} de ${MAXIMO_DE_TAGS_ATIVAS} tags ativas · ${contagem.inativas} ${contagem.inativas === 1 ? 'inativa' : 'inativas'}`
+            : undefined
+        }
       />
-      {contagem && (
-        <p className="t-body-sm c-sec" aria-live="polite">
-          {contagem.ativas} de {MAXIMO_DE_TAGS_ATIVAS} tags ativas · {contagem.inativas} {contagem.inativas === 1 ? 'inativa' : 'inativas'}
-        </p>
-      )}
       {estado.fase === 'pronto' && estado.total === 0 ? (
         <div className="semres">
           <p className="t-title">{temBusca ? `Nenhuma tag com “${q}”.` : temFiltro ? 'Nenhuma tag nesta situação.' : 'Nenhuma tag cadastrada ainda.'}</p>
@@ -178,8 +179,10 @@ export default function Tags() {
                 ) : (
                   estado.itens.map((tag) => (
                     <tr key={tag.slug} data-cy="tag-linha" data-slug={tag.slug}>
-                      <td className="t-label">{tag.label}</td>
-                      <td className="w-upd t-body-sm">{tag.item_count}</td>
+                      <th scope="row" className="tag-nome">
+                        {tag.label}
+                      </th>
+                      <td className="w-upd">{tag.item_count}</td>
                       <td className="w-status">
                         <Selo tipo={tag.active ? 'ativa' : 'inativa'} />
                       </td>
@@ -209,11 +212,7 @@ export default function Tags() {
         )
       )}
       {estado.fase === 'pronto' && estado.itens.length < estado.total && (
-        <div className="rodape-lista">
-          <button type="button" className="btn sec" onClick={carregarMais}>
-            Carregar mais
-          </button>
-        </div>
+        <CarregarMais aoCarregar={carregarMais} />
       )}
       {criar && (
         <DialogoCriarTag

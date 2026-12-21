@@ -7,9 +7,10 @@ import {
   ResumoDosCampos,
   useRascunhoDoFormulario,
   useResumoDeErros,
-  VoltarPara,
 } from '../componentes/casca-de-formulario.tsx';
 import { Dialogo } from '../componentes/Dialogo.tsx';
+import { Icone } from '../componentes/Icone.tsx';
+import { CabecalhoDaPagina } from '../componentes/pagina.tsx';
 import { SairSemSalvar } from '../componentes/SairSemSalvar.tsx';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import { retomarRascunho } from '../sessao/rascunho.ts';
@@ -130,92 +131,102 @@ export default function FormularioDeComunicado() {
           void verPrevia();
         }}
       >
-        <VoltarPara para={CAMINHO_DA_LISTA}>Voltar para Comunicados</VoltarPara>
-        <h1 className="t-headline">Novo comunicado</h1>
-        <p className="t-body c-sec">
-          Vai para a caixa de notificações de todo mundo. Veja a prévia antes de disparar: depois de disparado, o comunicado
-          não pode ser desfeito, editado nem apagado.
-        </p>
+        <CabecalhoDaPagina titulo="Novo comunicado" voltar={{ para: CAMINHO_DA_LISTA, rotulo: 'Voltar para Comunicados' }} />
         <ResumoDosCampos referencia={resumo} erros={lista} acao="ver a prévia" />
         <BannerDaFalha falha={falha === undefined ? undefined : { texto: falha }} />
-        <p className="t-body-sm c-sec">Campos com * são obrigatórios.</p>
-        <CampoDeTexto
-          id="c-titulo"
-          dataCy="comunicado-titulo"
-          rotulo="Título *"
-          valor={valores.titulo}
-          aoMudar={(v) => mudar({ titulo: v })}
-          maximo={LIMITE_DO_TITULO}
-          contador
-          erro={erros['c-titulo']}
-          ajuda="A primeira linha da notificação. Diga o assunto em poucas palavras."
-        />
-        <CampoDeTexto
-          id="c-corpo"
-          dataCy="comunicado-corpo"
-          rotulo="Mensagem *"
-          valor={valores.corpo}
-          aoMudar={(v) => mudar({ corpo: v })}
-          maximo={LIMITE_DO_CORPO}
-          contador
-          linhas={8}
-          erro={erros['c-corpo']}
-          ajuda="Texto puro. A quebra de linha que você digitar aparece na caixa; etiquetas de HTML aparecem como letras."
-        />
-        <div className="acoes">
-          <button
-            type="submit"
-            className="btn sec"
-            data-cy="comunicado-previa"
-            aria-busy={carregandoPrevia || undefined}
-            disabled={carregandoPrevia}
-          >
-            {carregandoPrevia && <span className="spin" aria-hidden="true" />}
-            Ver prévia
-          </button>
-        </div>
-        {guardada && (
-          <section className="bloco" aria-labelledby={idDaPrevia} data-cy="comunicado-previa-caixa">
-            <h2 className="t-title" id={idDaPrevia}>
-              Prévia
-            </h2>
-            {vencida && <Banner tipo="alerta">{motivoDaTrava('previa-vencida', guardada.janela)}</Banner>}
-            <p className="t-body-sm c-sec">Como a notificação vai aparecer:</p>
-            <div className={estilos.caixa}>
-              <strong className="t-label-lg" data-cy="previa-titulo">
-                {guardada.rascunho.title}
-              </strong>
-              {
-}
-              <p className={`t-body ${estilos.corpo ?? ''}`} data-cy="previa-corpo">
-                {guardada.rascunho.body}
-              </p>
+        <div className={estilos.disparo}>
+          <div className={`bloco ${estilos.cartao ?? ''}`}>
+            <div className={`banner aviso ${estilos.avisoDaMarca ?? ''}`}>
+              <Icone nome="info" />
+              <div className="bt">
+                <span className="t-body-sm">
+                  Vai para a caixa de notificações de todo mundo. Veja a prévia antes de disparar: depois de disparado, o
+                  comunicado não pode ser desfeito, editado nem apagado.
+                </span>
+              </div>
             </div>
-            <p className="t-body-sm c-sec">{alcanceEmPalavras(guardada.janela.would_reach)}</p>
-            <p className="t-body-sm c-sec" data-cy="previa-teto">
-              {tetoEmPalavras(guardada.janela.remaining_today, guardada.janela.daily_cap)}
-            </p>
-          </section>
-        )}
-        {trava !== undefined && (
-          <p className="t-body-sm c-sec" id={idDaTrava} data-cy="comunicado-trava" role="status">
-            {motivoDaTrava(trava, guardada?.janela)}
-          </p>
-        )}
-        <div className="rodape-form">
-          <Link className="btn sec" to={CAMINHO_DA_LISTA}>
-            Cancelar
-          </Link>
-          <button
-            type="button"
-            className="btn pri"
-            data-cy="comunicado-disparar"
-            disabled={trava !== undefined}
-            {...(trava !== undefined ? { 'aria-describedby': idDaTrava } : {})}
-            onClick={() => setConfirmando(true)}
-          >
-            Disparar comunicado
-          </button>
+            <p className={estilos.nota}>Campos com * são obrigatórios.</p>
+            <CampoDeTexto
+              id="c-titulo"
+              dataCy="comunicado-titulo"
+              rotulo="Título *"
+              valor={valores.titulo}
+              aoMudar={(v) => mudar({ titulo: v })}
+              maximo={LIMITE_DO_TITULO}
+              contador
+              erro={erros['c-titulo']}
+              ajuda="A primeira linha da notificação. Diga o assunto em poucas palavras."
+            />
+            <CampoDeTexto
+              id="c-corpo"
+              dataCy="comunicado-corpo"
+              rotulo="Mensagem *"
+              valor={valores.corpo}
+              aoMudar={(v) => mudar({ corpo: v })}
+              maximo={LIMITE_DO_CORPO}
+              contador
+              linhas={8}
+              erro={erros['c-corpo']}
+              ajuda="Texto puro. A quebra de linha que você digitar aparece na caixa; etiquetas de HTML aparecem como letras."
+            />
+            {trava !== undefined && (
+              <p className={estilos.nota} id={idDaTrava} data-cy="comunicado-trava" role="status">
+                {motivoDaTrava(trava, guardada?.janela)}
+              </p>
+            )}
+            <div className={estilos.acoes}>
+              <button
+                type="submit"
+                className="btn sec"
+                data-cy="comunicado-previa"
+                aria-busy={carregandoPrevia || undefined}
+                disabled={carregandoPrevia}
+              >
+                {carregandoPrevia && <span className="spin" aria-hidden="true" />}
+                Ver prévia
+              </button>
+              <span className={estilos.empurra} />
+              <Link className="btn ghost" to={CAMINHO_DA_LISTA}>
+                Cancelar
+              </Link>
+              <button
+                type="button"
+                className="btn pri"
+                data-cy="comunicado-disparar"
+                disabled={trava !== undefined}
+                {...(trava !== undefined ? { 'aria-describedby': idDaTrava } : {})}
+                onClick={() => setConfirmando(true)}
+              >
+                Disparar comunicado
+              </button>
+            </div>
+          </div>
+          {guardada && (
+            <section className={estilos.previa} aria-labelledby={idDaPrevia} data-cy="comunicado-previa-caixa">
+              <h2 className={estilos.tituloDaPrevia} id={idDaPrevia}>
+                Prévia
+              </h2>
+              {vencida && <Banner tipo="alerta">{motivoDaTrava('previa-vencida', guardada.janela)}</Banner>}
+              <p className={estilos.nota}>Como a notificação vai aparecer:</p>
+              <div className={estilos.notificacao}>
+                <span className={estilos.iconeDaNotificacao} aria-hidden="true">
+                  <Icone nome="megafone" tamanho="s20" />
+                </span>
+                <div className={estilos.caixa}>
+                  <strong className={estilos.tituloDaNotificacao} data-cy="previa-titulo">
+                    {guardada.rascunho.title}
+                  </strong>
+                  <p className={estilos.corpo} data-cy="previa-corpo">
+                    {guardada.rascunho.body}
+                  </p>
+                </div>
+              </div>
+              <p className={estilos.nota}>{alcanceEmPalavras(guardada.janela.would_reach)}</p>
+              <p className={estilos.nota} data-cy="previa-teto">
+                {tetoEmPalavras(guardada.janela.remaining_today, guardada.janela.daily_cap)}
+              </p>
+            </section>
+          )}
         </div>
       </form>
       {confirmando && guardada && (

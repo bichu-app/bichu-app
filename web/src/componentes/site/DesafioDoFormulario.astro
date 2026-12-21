@@ -1,0 +1,40 @@
+---
+/**
+ * O desafio anti-robo dentro de um formulario publico do site (ADR-0034
+ * emenda 1). Vai logo depois do botao de enviar, e poe ali:
+ *
+ *   - o campo escondido em que o navegador deixa o token;
+ *   - a regiao em que o navegador avisa quando o script do Google nao carrega
+ *     (vazia ate la: nada escondido por CSS, so texto que aparece quando
+ *     existe);
+ *   - o aviso do Google, obrigatorio porque o selo flutuante fica escondido
+ *     (`.grecaptcha-badge` em `site.css`): ele cobriria o canto da tela no
+ *     celular.
+ *
+ * Sem chave, so o script entra (e nao acha formulario para agir): nada do
+ * Google carrega e nenhum aviso sobre o Google aparece.
+ */
+import { CAMPO_DO_TOKEN, LINKS_DO_GOOGLE } from '../../dominio/desafio-do-site.ts';
+
+interface Props {
+  ativo: boolean;
+  /** Classe extra dos blocos, para a grade do formulario de estabelecimentos. */
+  classe?: string;
+}
+
+const { ativo, classe } = Astro.props;
+---
+{ativo && (
+  <>
+    <input type="hidden" name={CAMPO_DO_TOKEN} value="" />
+    <div class:list={['form-desafio', classe]} data-desafio-aviso aria-live="assertive"></div>
+    <p class:list={['form__nota', classe]}>
+      Este site é protegido pelo reCAPTCHA, e se aplicam a{' '}
+      <a href={LINKS_DO_GOOGLE.privacidade} target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os{' '}
+      <a href={LINKS_DO_GOOGLE.termos} target="_blank" rel="noopener noreferrer">Termos de Serviço</a> do Google.
+    </p>
+  </>
+)}
+<script>
+  import '../../scripts/desafio.ts';
+</script>

@@ -1,92 +1,80 @@
 /*
- * RASCUNHO (decisao do cliente de 15/11/2026, ADR-0027 item 25). O par de
- * `warning`, e nao o de `info` nem o neutro: o rascunho nao e um estado estavel
- * como "Agendado", e tambem nao e inerte como "Encerrado" -- ele e trabalho
- * PARADO esperando uma pessoa, e o selo tem de puxar o olho na lista.
- * A cor de urgencia nao entra: ela e do pet perdido.
+ * A area Rede no visual de 19/12/2026 (handoff do backoffice, telas Rede e
+ * RedeEvento). So layout e estilo, e so tokens do painel (`--bichu-painel-*`).
+ * As pecas comuns (cabecalho, tabela, cartao de secao, Situacao, selo) vem de
+ * `componentes/pagina.tsx`; aqui fica so o que e da Rede.
  */
-.selo-rascunho {
-  background: var(--bichu-cor-warning-container);
-  color: var(--bichu-cor-warning);
+
+/* ORIGEM (19/12/2026): Equipe em carmim suave, Comunidade em manteiga. */
+.origemEquipe {
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
 }
-.selo-agendado {
-  background: var(--bichu-cor-info-container);
-  color: var(--bichu-cor-info);
-}
-.selo-agora {
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
-}
-.selo-encerrado,
-.selo-removido {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-secondary);
-}
-.selo-cancelado {
-  background: var(--bichu-cor-surface-inverse);
-  color: var(--bichu-cor-text-on-inverse);
+.origemComunidade {
+  background: var(--bichu-painel-cor-atencao-fundo);
+  color: var(--bichu-painel-cor-atencao);
 }
 
+/* LISTA DE EVENTOS */
 .colData {
   width: 12.5rem;
 }
 .colStatus {
-  width: 11.5rem;
+  width: 11rem;
 }
-/* A origem (19/12/2026): "Equipe" ou "Comunidade", o selo mais largo das duas. */
+/* "Equipe" ou "Comunidade", o selo mais largo das duas. */
 .colOrigem {
-  width: 9.5rem;
+  width: 8.5rem;
+}
+.dataDia,
+.dataHora {
+  display: block;
+}
+.dataDia {
+  font-weight: var(--bichu-font-weight-semibold);
+  color: var(--bichu-painel-cor-tinta);
+}
+.dataHora {
+  margin-top: 3px;
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
 }
 .linhaVis {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--bichu-space-2);
+  gap: var(--bichu-space-1);
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-corpo);
 }
 .vis {
   display: inline-flex;
   align-items: center;
   gap: var(--bichu-space-1);
 }
+/* Os pedidos pendentes do evento privado: um link carmim na linha do acesso. */
 .pendentes {
   display: inline-flex;
   align-items: center;
-  min-height: var(--bichu-space-8);
-  padding: 0 var(--bichu-space-3);
+  margin-left: var(--bichu-space-1);
+  padding: 2px var(--bichu-space-2);
   border-radius: var(--bichu-radius-full);
-  background: var(--bichu-cor-primary-container);
-  color: var(--bichu-cor-on-primary-container);
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
+  font-weight: var(--bichu-font-weight-semibold);
   text-decoration: none;
 }
 .pendentes:hover {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-primary);
+  text-decoration: underline;
 }
-.removido {
-  color: var(--bichu-cor-text-secondary);
-}
-.carregarMais {
-  align-self: center;
+.removido,
+.removido .linhaVis {
+  color: var(--bichu-painel-cor-suave);
 }
 
-.voltar {
-  align-self: flex-start;
-}
-.secao {
-  margin: var(--bichu-space-4) 0 0;
-  padding-top: var(--bichu-space-4);
-  border-top: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-}
-.row3 {
-  display: grid;
-  gap: var(--bichu-space-4);
-  grid-template-columns: 1fr;
-}
-@media (min-width: 40rem) {
-  .row3 {
-    grid-template-columns: 1fr 1fr 7rem;
-  }
-}
+/* FORMULARIO DO EVENTO */
+/* O fieldset que trava data, lugar e acesso e so agrupamento: sem moldura. */
 .grupo {
   border: 0;
   margin: 0;
@@ -96,126 +84,230 @@
 .grupo:disabled {
   opacity: 1;
 }
+/*
+ * Evento cancelado: data, lugar e acesso nao mudam mais. O campo travado vai
+ * para a faixa, para nao parecer editavel (o `disabled` continua sendo o sinal).
+ */
+.grupo:disabled :global(.input),
+.grupo:disabled .selecao,
+.grupo:disabled .opcao:not(:has(input:checked)) {
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-corpo);
+}
+/* A legenda do grupo encosta no rotulo dos campos: sem o recuo do navegador. */
+.grupo > legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.grupoCampos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.row3 {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 40rem) {
+  .row3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 7rem;
+  }
+}
+/* Opcao com titulo e ajuda (Publico/Privado, Gratuito/Pago), em cartao. */
 .opcoes {
   display: grid;
-  gap: var(--bichu-space-3);
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.opcoesEmPilha {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 47.9375rem) {
+  .opcoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .opcao {
   display: flex;
-  gap: var(--bichu-space-3);
+  gap: 10px;
   align-items: flex-start;
-  padding: var(--bichu-space-4);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
+  padding: 14px var(--bichu-space-4);
+  border: 1.5px solid var(--bichu-painel-cor-borda-forte);
+  border-radius: 14px;
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-tinta);
   cursor: pointer;
 }
 .opcao:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
 }
 .opcao:has(input:checked) {
-  border: var(--bichu-border-medium) solid var(--bichu-cor-primary);
-  background: var(--bichu-cor-primary-container);
+  border-color: var(--bichu-painel-cor-marca);
+  background: var(--bichu-painel-cor-marca-suave);
 }
-.opcao:has(input:checked) .opcaoAjuda {
-  color: var(--bichu-cor-on-primary-container);
+.opcao:has(input:focus-visible) {
+  outline: var(--bichu-focus-width) solid var(--bichu-cor-focus-ring);
+  outline-offset: var(--bichu-focus-offset);
 }
 .opcao:has(input:disabled) {
   cursor: default;
 }
 .opcao input {
-  accent-color: var(--bichu-cor-primary);
-  width: var(--bichu-icon-size-inline);
-  height: var(--bichu-icon-size-inline);
-  margin: 0;
+  accent-color: var(--bichu-painel-cor-marca);
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
   flex: none;
 }
 .opcaoTexto {
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-1);
+  gap: 2px;
+}
+.opcaoTitulo {
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-semibold);
 }
 .opcaoAjuda {
-  color: var(--bichu-cor-text-secondary);
+  font-weight: var(--bichu-font-weight-regular);
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.4;
+  color: var(--bichu-painel-cor-corpo);
 }
+/* O valor do evento pago, logo abaixo do Custo. */
 .blocoInterno {
   display: flex;
   flex-direction: column;
   gap: var(--bichu-space-3);
   padding: var(--bichu-space-4);
-  border-radius: var(--bichu-radius-md);
-  background: var(--bichu-cor-surface-sunken);
+  border-radius: 14px;
+  background: var(--bichu-painel-cor-faixa);
+}
+.previa {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-interface);
+  color: var(--bichu-painel-cor-corpo);
+}
+.previa strong {
+  color: var(--bichu-painel-cor-tinta);
 }
 .selecao {
-  height: var(--bichu-space-12);
-  padding: 0 var(--bichu-space-4);
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline-control);
-  border-radius: var(--bichu-radius-md);
-  background: var(--bichu-cor-surface);
-  color: var(--bichu-cor-text-primary);
+  height: var(--bichu-painel-medida-campo);
+  padding: 0 var(--bichu-space-3);
+  border: 1.5px solid var(--bichu-painel-cor-controle);
+  border-radius: var(--bichu-painel-raio-campo);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-tinta);
   font: inherit;
+  font-size: var(--bichu-painel-tipo-interface);
   width: 100%;
+}
+.selecao:hover {
+  border-color: var(--bichu-painel-cor-corpo);
 }
 .area {
   min-height: 7rem;
-  padding: var(--bichu-space-3) var(--bichu-space-4);
+  padding: var(--bichu-space-3) 14px;
   resize: vertical;
   height: auto;
+  line-height: 1.5;
+}
+.areaQueCresce {
+  min-height: 5.5rem;
+  height: auto;
+  padding: var(--bichu-space-3) 14px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
 }
 
-.cabecalho {
+/* PEDIDOS PARA PARTICIPAR */
+.linhaDoEvento {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bichu-space-4);
-  align-items: flex-end;
+  align-items: center;
+  gap: var(--bichu-space-2);
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-corpo);
 }
-.cabecalhoTexto {
-  flex: 1;
+.fila {
+  background: var(--bichu-painel-cor-papel);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-cartao);
+  padding: var(--bichu-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-4);
   min-width: 0;
+}
+.filaCab {
   display: flex;
   flex-direction: column;
   gap: var(--bichu-space-1);
 }
-
-.fila {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bichu-space-4);
+.filaCab h2 {
+  margin: 0;
+  font-family: var(--bichu-font-family-marca), var(--bichu-font-family-sistema);
+  font-weight: var(--bichu-font-weight-extrabold);
+  font-size: var(--bichu-painel-tipo-secao);
+  line-height: 1.3;
+  color: var(--bichu-painel-cor-tinta);
 }
+.filaCab p {
+  margin: 0;
+  font-size: var(--bichu-painel-tipo-apoio);
+  line-height: 1.45;
+  color: var(--bichu-painel-cor-suave);
+}
+/* As abas no segmentado de pilulas da barra de filtros. */
 .abas {
   display: flex;
-  gap: var(--bichu-space-1);
-  border-bottom: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .aba {
   display: inline-flex;
   align-items: center;
   gap: var(--bichu-space-2);
-  min-height: var(--bichu-target-min);
-  padding: 0 var(--bichu-space-4);
-  border: 0;
-  border-bottom: var(--bichu-border-thick) solid transparent;
-  background: none;
-  color: var(--bichu-cor-text-secondary);
+  min-height: var(--bichu-painel-medida-pilula);
+  padding: 0 14px;
+  border: 1.5px solid var(--bichu-painel-cor-borda-forte);
+  border-radius: var(--bichu-radius-full);
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-corpo);
   font: inherit;
-  font-weight: var(--bichu-type-label-font-weight);
+  font-size: var(--bichu-painel-tipo-apoio);
+  font-weight: var(--bichu-font-weight-semibold);
   cursor: pointer;
   white-space: nowrap;
 }
-.aba[aria-selected='true'] {
-  color: var(--bichu-cor-primary);
-  border-bottom-color: var(--bichu-cor-primary);
-}
 .aba:hover {
-  background: var(--bichu-cor-surface-sunken);
+  background: var(--bichu-painel-cor-faixa);
+}
+.aba[aria-selected='true'] {
+  border-color: var(--bichu-painel-cor-marca);
+  background: var(--bichu-painel-cor-marca-suave);
+  color: var(--bichu-painel-cor-marca);
 }
 .abaN {
-  min-width: var(--bichu-space-6);
-  padding: 0 var(--bichu-space-2);
+  min-width: var(--bichu-space-5);
+  padding: 0 6px;
   border-radius: var(--bichu-radius-full);
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-primary);
+  background: var(--bichu-painel-cor-faixa);
+  color: var(--bichu-painel-cor-corpo);
+  font-size: var(--bichu-painel-tipo-mini);
   text-align: center;
+}
+.aba[aria-selected='true'] .abaN {
+  background: var(--bichu-painel-cor-papel);
+  color: var(--bichu-painel-cor-marca);
+}
+.painelDaFila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bichu-space-4);
 }
 .pedidos {
   list-style: none;
@@ -223,31 +315,43 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  border: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
-  border-radius: var(--bichu-radius-lg);
+  border: 1px solid var(--bichu-painel-cor-borda);
+  border-radius: var(--bichu-painel-raio-tabela);
+  background: var(--bichu-painel-cor-papel);
 }
 .pedido {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--bichu-space-4);
-  padding: var(--bichu-space-4);
+  padding: 14px var(--bichu-space-4);
 }
 .pedido + .pedido {
-  border-top: var(--bichu-border-hairline) solid var(--bichu-cor-outline);
+  border-top: 1px solid var(--bichu-painel-cor-borda);
 }
 .pedidoTexto {
   flex: 1;
   min-width: 12rem;
   display: flex;
   flex-direction: column;
-  gap: var(--bichu-space-1);
+  gap: 3px;
 }
 .pedidoNome {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--bichu-space-2);
+  font-size: var(--bichu-painel-tipo-interface);
+  font-weight: var(--bichu-font-weight-semibold);
+  color: var(--bichu-painel-cor-tinta);
+}
+.pedidoMeta {
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-suave);
+}
+.pedidoEstado {
+  font-size: var(--bichu-painel-tipo-apoio);
+  color: var(--bichu-painel-cor-corpo);
 }
 .pedidoAcoes {
   display: flex;
@@ -255,23 +359,6 @@
   align-items: center;
 }
 .semNome {
-  color: var(--bichu-cor-text-secondary);
+  color: var(--bichu-painel-cor-suave);
   font-style: italic;
-}
-.validada {
-  background: var(--bichu-cor-success-container);
-  color: var(--bichu-cor-success);
-}
-.naoValidada {
-  background: var(--bichu-cor-surface-sunken);
-  color: var(--bichu-cor-text-secondary);
-}
-
-.areaQueCresce {
-  min-height: 5.5rem;
-  height: auto;
-  padding: var(--bichu-space-3) var(--bichu-space-4);
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
 }

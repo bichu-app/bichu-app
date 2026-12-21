@@ -22,7 +22,9 @@ export interface SeletorDaBarra {
 
 /**
  * A Barra de listagem (`BO/Barra de listagem`, padrao de listagem do projeto):
- * busca, filtros e ordenacao no topo do corpo, nunca na barra do app.
+ * busca, filtros e ordenacao no topo do corpo, nunca na barra do app. Na skin
+ * de 19/12/2026 e a "barra de filtros": busca e seletores na primeira linha, o
+ * segmentado de pilulas na segunda e a contagem a direita dele.
  */
 export function BarraDeListagem({
   rotuloDaBusca,
@@ -36,6 +38,7 @@ export function BarraDeListagem({
   rotuloDosChips,
   limpar,
   extra,
+  contagem,
 }: {
   rotuloDaBusca: string;
   placeholder: string;
@@ -48,6 +51,8 @@ export function BarraDeListagem({
   rotuloDosChips?: string;
   limpar?: { rotulo: string; aoLimpar: () => void } | undefined;
   extra?: ReactNode;
+  /** "Mostrando 6 de 20 produtos": a direita do segmentado, anunciada ao mudar. */
+  contagem?: ReactNode;
 }) {
   const [texto, setTexto] = useState(busca);
   const [enviado, setEnviado] = useState(busca);
@@ -124,7 +129,7 @@ export function BarraDeListagem({
         ))}
         {extra}
       </div>
-      {(chips || limpar) && (
+      {(chips || limpar || contagem !== undefined) && (
         <div className="chips">
           <div className="chips-grupo" role="radiogroup" aria-label={rotuloDosChips ?? 'Filtrar'}>
           {chips?.map((c) => (
@@ -146,6 +151,11 @@ export function BarraDeListagem({
             <button type="button" className="btn ghost sm limpar" onClick={limpar.aoLimpar}>
               {limpar.rotulo}
             </button>
+          )}
+          {contagem !== undefined && (
+            <p className="barra-contagem" aria-live="polite">
+              {contagem}
+            </p>
           )}
         </div>
       )}

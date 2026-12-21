@@ -413,7 +413,7 @@ function fonte(relativo: string): string {
  * `onde` diz em quais arquivos ele NAO pode mais aparecer.
  */
 const MARCADORES: { marcador: string; onde: string[] }[] = [
-  { marcador: '<header className="cab">', onde: FILAS },
+  { marcador: '<header className="pghead">', onde: FILAS },
   { marcador: 'className="tabela"', onde: FILAS },
   { marcador: '<LinhasCarregando', onde: FILAS },
   { marcador: '<EstadoVazio', onde: FILAS },
@@ -443,8 +443,8 @@ describe('(2) isca: nenhuma fila volta a escrever a casca a mao', () => {
       'export default function FilaInventada() {',
       '  return (',
       '    <>',
-      '      <header className="cab">',
-      '        <h1 className="t-title-lg">Fila inventada</h1>',
+      '      <header className="pghead">',
+      '        <h1 className="t-headline">Fila inventada</h1>',
       '      </header>',
       '      <table className="tabela" />',
       '      <button type="button" data-cy="carregar-mais">Carregar mais</button>',
@@ -568,9 +568,13 @@ describe('(3) o que a medicao disse para NAO unificar', () => {
     expect(comunicados).not.toContain('className="semres"');
     expect(parceiros).toContain('className="semres"');
 
-    // A fila de indicacoes e, estruturalmente, uma lista de cadastro.
-    expect(indicacoes).toContain('className="pghead"');
-    expect(indicacoes).not.toContain('className="cab"');
+    // A fila de indicacoes e, estruturalmente, uma lista de cadastro: o
+    // cabecalho e o das listas, e nao o da casca de fila. Desde a skin de
+    // 19/12 as duas cascas desenham `pghead`, e por isso a fronteira e o
+    // componente (e o import), e nao mais a classe (`cab` saiu do painel).
+    expect(indicacoes).toContain('<CabecalhoDaPagina');
+    expect(indicacoes).not.toContain('<CabecalhoDaFila');
+    expect(indicacoes).not.toContain("componentes/casca-de-fila.tsx'");
 
     // E ela nao usa a BarraDeListagem porque la a busca nao existe.
     expect(indicacoes).not.toContain('<BarraDeListagem');
