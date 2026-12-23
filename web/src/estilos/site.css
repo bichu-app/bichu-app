@@ -366,7 +366,11 @@ picture { display: block; }
    SELOS DAS LOJAS
    ======================================================================= */
 .selos-lojas { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-.selos-lojas__link { display: flex; }
+/* Os dois selos sao link (a App Store desde 23/12/2026), e todo link tem 48 px
+   de alvo de toque (a11y). Onde a arte e mais baixa que isso (o selo da App
+   Store tem 44 px na secao Baixar e 40 no rodape), o link cresce em volta dela
+   e a arte fica centrada: o desenho nao se mexe, so a area clicavel aumenta. */
+.selos-lojas__link { display: flex; align-items: center; min-height: var(--alvo-min); }
 .selos-lojas img { height: var(--web-site-px-p56); width: auto; }
 .selos-lojas .selo-google { height: var(--web-site-px-p73); margin-block: var(--web-site-px-n8); }
 .baixar .selos-lojas img { height: var(--web-site-px-p44); }

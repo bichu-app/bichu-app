@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { resultadoDeProblema, type Resultado } from '../../src/dominio/resultado.ts';
 import { telaDoCaso, type CasoPublico } from '../../src/dominio/telas-do-caso.ts';
 import { descricaoDoPet } from '../../src/dominio/texto-do-pet.ts';
-import { LOJAS } from '../../src/conteudo/comum.ts';
+import { ABERTURA_DA_LOJA, LOJAS } from '../../src/conteudo/comum.ts';
 import { tipoDeProblema as tipo, url } from './hosts.ts';
 
 const problema = (status: number, slug: string, retry: string | null = null) =>
@@ -63,8 +63,16 @@ test('a frase dos sinais serve ao caso publico como serve a plaquinha', () => {
   assert.equal(descricaoDoPet(CASO), 'Cão, SRD, porte médio, caramelo.');
 });
 
-test('lojas: o Google Play leva a pagina do app publicado, e a App Store nao leva a lugar nenhum', () => {
+// 23/12/2026: o app saiu na App Store, e o selo dela deixou de ser figura (ate
+// 22/12 este caso cobrava `url: null`). Agora os dois selos levam a pagina do
+// app publicado, e o clique abre em nova aba (pedido do cliente, 23/12/2026).
+test('lojas: o Google Play e a App Store levam cada um a pagina do app publicado', () => {
   const porChave = Object.fromEntries(LOJAS.itens.map((l) => [l.chave, l.url]));
+  assert.deepEqual(Object.keys(porChave).sort(), ['app-store', 'google-play']);
   assert.equal(porChave['google-play'], url('play.google.com', '/store/apps/details?id=app.bichu'));
-  assert.equal(porChave['app-store'], null);
+  assert.equal(porChave['app-store'], url('apps.apple.com', '/br/app/bichu-app/id6849285782'));
+});
+
+test('lojas: o clique no selo abre a loja em nova aba, sem dar a loja acesso a pagina de origem', () => {
+  assert.deepEqual(ABERTURA_DA_LOJA, { target: '_blank', rel: 'noopener noreferrer' });
 });

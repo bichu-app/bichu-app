@@ -1,9 +1,10 @@
 ---
 // Os dois selos das lojas (cliente, 02/11/2026). O destino de cada um vem de
-// `LOJAS` (`../conteudo/comum.ts`), o unico lugar do endereco: selo com
-// endereco e link para a loja (Google Play, desde 18/12/2026, com o app
-// publicado); selo sem endereco continua FIGURA, porque `<a>` sem destino ou
-// `<button>` sem efeito produzem clique morto (App Store, sem app la).
+// `LOJAS` (`../conteudo/comum.ts`), o unico lugar do endereco, e os dois sao
+// link para a loja: o Google Play desde 18/12/2026 e a App Store desde
+// 23/12/2026, cada um com o app publicado. Ate 22/12 a App Store foi FIGURA,
+// sem `<a>`, porque nao havia app la. O clique abre a loja em nova aba
+// (`ABERTURA_DA_LOJA`, pedido do cliente de 23/12/2026).
 //
 // A ARTE E A OFICIAL DAS DUAS LOJAS, desde 28/11/2026, e entra INTACTA: os
 // arquivos de `../assets/lojas/` saem por `<img>` como vieram, sem passar pelo
@@ -25,7 +26,7 @@
 // cortado: a margem transparente continua la, so nao empurra o vizinho.
 import appStore from '../assets/lojas/app-store.svg';
 import googlePlay from '../assets/lojas/google-play.png';
-import { LOJAS } from '../conteudo/comum.ts';
+import { ABERTURA_DA_LOJA, LOJAS } from '../conteudo/comum.ts';
 
 const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
 ---
@@ -35,7 +36,7 @@ const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
     const selo = <img class={`loja__selo loja__selo--${loja.chave}`} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />;
     return (
       <li class="loja">
-        {loja.url ? <a class="loja__link" href={loja.url} rel="noopener">{selo}</a> : selo}
+        <a class="loja__link" href={loja.url} target={ABERTURA_DA_LOJA.target} rel={ABERTURA_DA_LOJA.rel}>{selo}</a>
       </li>
     );
   })}

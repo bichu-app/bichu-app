@@ -141,10 +141,10 @@ h1, h2, h3, h4 { color: var(--cor-text-primary); }
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* Os dois selos das lojas (cliente, 02/11/2026). Desde 18/12/2026 o do Google
-   Play e link para a loja (`.loja__link`, com o foco visivel global); o da App
-   Store continua figura, sem :hover e sem cursor de ponteiro, porque nao ha app
-   publicado la e nada aqui finge ser clicavel.
+/* Os dois selos das lojas (cliente, 02/11/2026). Os dois sao link para a loja
+   (`.loja__link`, com o foco visivel global): o do Google Play desde 18/12/2026
+   e o da App Store desde 23/12/2026, quando o app saiu la. Ate 22/12 o da App
+   Store foi figura, sem link.
 
    A ARTE E A OFICIAL (28/11/2026) e as duas lojas pedem a mesma coisa: selo
    intacto e area de respiro de um quarto da altura dele. `--selo-altura` e a
