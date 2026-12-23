@@ -125,7 +125,32 @@ BINARIO="app/build/ios/iphoneos/Runner.app/Frameworks/App.framework/App"
 API_BASE_URL_ESPERADO="${API_BASE_URL_ESPERADO:-https://hml.bichu.app}"
 API_BASE_URL="${API_BASE_URL:-$API_BASE_URL_ESPERADO}"
 ENVIRONMENT="${ENVIRONMENT:-hml}"
-TERMS_VERSION="${TERMS_VERSION:-2026-09-17}"
+# A VERSAO DOS TERMOS NAO E ESCRITA AQUI: sai da FONTE UNICA, do mesmo jeito
+# que em `verificar-apk.sh` (leia la a cicatriz de 01/11/2026). Esta linha era
+# `TERMS_VERSION="${TERMS_VERSION:-2026-09-17}"`, o literal que o Android
+# perdeu em 01/11 e o iOS manteve: o iOS 1.0.2 saiu gravando `2026-09-17` em
+# `accepted_terms_version`, data de texto legal nenhum publicado, e no 1.0.3 o
+# valor foi passado a mao. A sobrescrita por ambiente continua, e
+# `conferir_versao_dos_termos` reprova antes do build quando ela diverge do site.
+FONTE_DA_VERSAO_LEGAL="web/src/conteudo/versao-legal.json"
+PORTAO_DA_VERSAO_LEGAL="infra/verificacao/verificar-versao-dos-termos.mjs"
+if [ -n "${TERMS_VERSION:-}" ]; then
+  # Veio do ambiente. Fica, e o portao decide se podia.
+  :
+else
+  [ -f "$FONTE_DA_VERSAO_LEGAL" ] || {
+    echo "REPROVA: nao existe $FONTE_DA_VERSAO_LEGAL, que e a FONTE UNICA da versao dos termos. Sem ela este script voltaria a inventar um literal" >&2
+    exit 1
+  }
+  TERMS_VERSION=$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1], encoding="utf-8")); v = d.get("publicadaEm"); sys.stdout.write(v if isinstance(v, str) else "")' "$FONTE_DA_VERSAO_LEGAL") || {
+    echo "REPROVA: nao consegui ler \`publicadaEm\` de $FONTE_DA_VERSAO_LEGAL. Enquanto esse valor nao sai de um lugar so, o aceite grava uma versao e o site publica outra" >&2
+    exit 1
+  }
+  [ -n "$TERMS_VERSION" ] || {
+    echo "REPROVA: \`publicadaEm\` de $FONTE_DA_VERSAO_LEGAL veio VAZIO. O aceite seria gravado sem versao" >&2
+    exit 1
+  }
+fi
 TERMS_URL="${TERMS_URL:-https://bichu.app/termos}"
 PRIVACY_URL="${PRIVACY_URL:-https://bichu.app/privacidade}"
 
@@ -554,8 +579,35 @@ conferir_literalidade() {
 }
 
 # ---------------------------------------------------------------------------
+# A VERSAO DOS TERMOS, ANTES DE GASTAR UM BUILD. A mesma funcao de
+# `verificar-apk.sh`: o portao recebe o valor JA RESOLVIDO (com a sobrescrita
+# por ambiente aplicada) e reprova quando ele nao e o que o site publica.
+# ---------------------------------------------------------------------------
+conferir_versao_dos_termos() {
+  [ -f "$PORTAO_DA_VERSAO_LEGAL" ] || {
+    echo "REPROVA: nao existe $PORTAO_DA_VERSAO_LEGAL. Sem ele nada compara a versao que o aceite grava com a versao que o site publica" >&2
+    return 1
+  }
+  command -v node >/dev/null 2>&1 || {
+    echo "REPROVA: \`node\` nao existe nesta maquina, e o portao da versao dos termos e um modulo Node. Pular a conferencia por falta de ferramenta e aprovar por vazio" >&2
+    return 1
+  }
+  node "$PORTAO_DA_VERSAO_LEGAL" --versao-do-app "$TERMS_VERSION" --script "$0"
+}
+
+# ---------------------------------------------------------------------------
 # MODOS
 # ---------------------------------------------------------------------------
+
+# `--imprimir-versao-dos-termos`: imprime o valor que o comando de build vai
+# passar em `--dart-define=TERMS_VERSION`, com a sobrescrita por ambiente ja
+# aplicada. Existe para que `verificar-versao-dos-termos.mjs` OBSERVE a
+# resolucao de verdade, como faz com `verificar-apk.sh`.
+if [ "${1:-}" = "--imprimir-versao-dos-termos" ]; then
+  printf '%s\n' "$TERMS_VERSION"
+  exit 0
+fi
+
 if [ "${1:-}" = "--autoteste" ]; then
   # As iscas do conferidor de valor. Nao compila nada e nao precisa de Xcode.
   # SEM `conferir_destino_do_build` AQUI, de proposito: o autoteste mede se as
@@ -700,6 +752,9 @@ conferir_destino_do_build || exit 1
 
 # O NUMERO ANTES DO BUILD, pela mesma razao do destino.
 conferir_numero_do_build || exit 1
+
+# A VERSAO DOS TERMOS ANTES DO BUILD, pela mesma razao.
+conferir_versao_dos_termos || exit 1
 
 echo "compilando o iOS de $MODO de $ENVIRONMENT, versao $BUILD_NAME+$BUILD_NUMBER (de $PUBSPEC), commit $BUILD_COMMIT (de HEAD)..."
 echo "  (--no-codesign: nao toca certificado, perfil nem conta Apple)"
