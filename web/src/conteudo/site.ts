@@ -164,6 +164,12 @@ export const SOBRE = {
   },
 };
 
+// Loja parceira (pedido do cliente, 22/12/2026): o link sai na seção Loja de
+// /recursos, em nova aba. Host e caminho separados pela mesma regra do
+// Instagram e do Google Play em `comum.ts` (portão de portabilidade).
+const LOJA_PARCEIRA_HOST = 'petz.com.br';
+const LOJA_PARCEIRA_CAMINHO = '/parceiro/BICHU';
+
 export const RECURSOS = {
   titulo: 'Recursos',
   descricao: 'Tudo num app só: perfil do pet com tag NFC, eventos e indicações da Rede, Mural, Loja com cupom e conversas entre tutores.',
@@ -176,7 +182,7 @@ export const RECURSOS = {
     { id: 'pets', nome: 'Pets', fundo: 'verde', chamada: 'O perfil do seu pet', texto: 'Foto, jeito, cuidados e tudo o que faz dele único, num cadastro ligado à tag com NFC da coleira.', pontos: ['Foto, sinais e microchip num só lugar', 'Tag com NFC: quem encontrar aproxima o celular e sabe a quem avisar', 'Seus contatos protegidos, sempre'], previa: 'pets' },
     { id: 'rede', nome: 'Rede', fundo: 'goiaba', chamada: 'Eventos e contatos de confiança', texto: 'Duas abas: Eventos, com os próximos encontros, e Comunidade, com quem atende bem.', pontos: ['Encontros, feiras e mutirões com data e local', 'Veterinários, pet shops, adestradores e ONGs', 'Indicações de tutores que já foram atendidos'], previa: 'rede' },
     { id: 'mural', nome: 'Mural', fundo: 'manteiga', chamada: 'O dia a dia da sua turma', texto: 'A linha do tempo com as publicações de quem você segue, das fotos do passeio ao recado do evento.', pontos: ['Textos curtos, de até 280 caracteres, com foto', 'Fotos dos encontros compartilhadas por quem foi', 'Denúncia em cada publicação, revisada pela equipe'], previa: 'mural' },
-    { id: 'loja', nome: 'Loja', fundo: 'carmim', chamada: 'Vantagens de quem é da rede', texto: 'Uma seleção de produtos com link direto para a loja do parceiro e cupom exclusivo Bichu.', pontos: ['Cupom de desconto para membros da rede', 'Preço com data de consulta, para você saber se está atualizado', 'Compra feita direto no site do parceiro'], previa: 'loja' },
+    { id: 'loja', nome: 'Loja', fundo: 'carmim', chamada: 'Vantagens de quem é da rede', texto: 'Uma seleção de produtos com link direto para a loja do parceiro e cupom exclusivo Bichu.', pontos: ['Cupom de desconto para membros da rede', 'Preço com data de consulta, para você saber se está atualizado', 'Compra feita direto no site do parceiro'], link: { href: `https://${LOJA_PARCEIRA_HOST}${LOJA_PARCEIRA_CAMINHO}`, texto: 'Ver a loja parceira' }, previa: 'loja' },
     { id: 'auau', nome: 'Mensagens', fundo: 'verde', chamada: 'Conversa entre tutores', texto: 'O canal para combinar um passeio, continuar a conversa do evento ou pedir uma dica a quem já passou pelo mesmo.', pontos: ['Mensagens entre membros da rede', 'Sem precisar trocar telefone', 'Conversas privadas, visíveis só para os participantes'], previa: 'auau' },
   ],
   eventosTitulo: { eyebrow: 'Rede · Eventos', titulo: 'Próximos eventos', link: { href: '/#baixar', texto: 'Ver agenda completa no app' } },
