@@ -10,8 +10,12 @@ class ConversasApi {
 
   final ApiClient _api;
 
-  /// O limite que o app pede.
-  static const int limitePadrao = 20;
+  /// O limite das MENSAGENS de uma conversa: **dez** (decisao do cliente de
+  /// 23/12/2026: "o app deve mostrar as ultimas 10 mensagens, e conforme o
+  /// usuario rolar ... trazer de 10 em 10"). A abertura traz as dez mais novas
+  /// e cada pagina do cursor, as dez anteriores. O padrao do servidor continua
+  /// 20, que e o que o app 1.0.3 das lojas pede.
+  static const int limitePadrao = 10;
 
   /// O limite da LISTA de conversas: **dez**.
   static const int limiteDaLista = 10;
