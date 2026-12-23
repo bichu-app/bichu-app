@@ -31,6 +31,7 @@ function obrigatoriosDeSchema(nome: string): readonly string[] {
 function conversaVisivel(): ConversaVisivel {
   return {
     id: CONVERSA,
+    ref: 'RefDaConversaDeTeste01',
     origem: 'found_report',
     foundReportId: AVISO,
     fotoAlcancaOutroLado: true,

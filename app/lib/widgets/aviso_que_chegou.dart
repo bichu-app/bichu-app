@@ -64,6 +64,11 @@ class _Faixa extends StatelessWidget {
         );
       case DestinoDoAviso.areaDeMensagens:
         context.go(AvisoQueChegou.rotaDoAvisoDaPlaquinha);
+      case DestinoDoAviso.conversa:
+        // O mesmo caminho do toque na notificacao do sistema
+        // (`AberturaDaConversaPeloToque`): resolve a referencia e abre a
+        // conversa, ou a lista quando ela nao resolve.
+        ouvinte.abrirPeloToque(aviso);
       case DestinoDoAviso.mostrarNoApp:
         break;
     }
@@ -79,6 +84,7 @@ class _Faixa extends StatelessWidget {
       DestinoDoAviso.registrarAchado => AvisoQueChegou.rotuloDeVerAgora,
       DestinoDoAviso.areaDeMensagens =>
         AvisoQueChegou.rotuloDoAvisoDaPlaquinha,
+      DestinoDoAviso.conversa => AvisoQueChegou.rotuloDeVerAMensagem,
       DestinoDoAviso.mostrarNoApp => AvisoQueChegou.rotuloDeVerAgora,
     };
     final urgente = aviso.tipo == TipoDeAvisoRecebido.tagEscaneada;

@@ -29,6 +29,8 @@ import { retencaoDestaMensagem } from '../domain/retencao-para-revisao.js';
 import { chaveHigienizadaOuRecusa } from '../domain/foto-anexada.js';
 import { fotoAlcancaOutroLado } from '../domain/leitura-da-foto.js';
 import type { FotoDaConversa } from '../ports/foto-da-conversa.js';
+import type { FilaDoAvisoDeMensagem } from '../ports/aviso-de-mensagem.js';
+import { enfileirarAvisoDeMensagem } from './enfileirar-aviso-de-mensagem.js';
 import { codificarCursor } from '../domain/paginacao.js';
 import {
   primeiraMensagemDoSistema,
@@ -54,6 +56,8 @@ export interface Chamador {
 /** A conversa como as rotas autenticadas a devolvem. */
 export interface ConversaVisivel {
   readonly id: ConversationId;
+  /** `Conversation.ref`: a referência pública e opaca, a mesma do push. */
+  readonly ref: string;
   /** De onde ela nasceu (`Conversation.origin`). */
   readonly origem: OrigemDaConversa;
   /** O aviso que abriu a conversa. Nulo na conversa de conexão. */
@@ -124,6 +128,11 @@ export interface DependenciasDaConversa {
   readonly ids: IdGenerator;
   readonly clock: Clock;
   readonly trilha: AuditLog;
+  /**
+   * O push de mensagem nova (cliente, 23/12/2026). O envio só ENFILEIRA; o
+   * worker monta e manda. Ver `ports/aviso-de-mensagem.ts`.
+   */
+  readonly avisoDeMensagem: FilaDoAvisoDeMensagem;
 }
 
 export class ConversationService {
@@ -205,7 +214,7 @@ export class ConversationService {
     const [conversas, naoLidas, total] = await Promise.all([
       this.deps.repositorio.listarDoChamador(chamador.userId, pagina),
       this.deps.repositorio.contarParaOSino(chamador.userId),
-      this.deps.repositorio.contarDoChamador(chamador.userId, pagina.termo),
+      this.deps.repositorio.contarDoChamador(chamador.userId, pagina.termo, pagina.ref),
     ]);
     return {
       items: conversas.map((c) => this.comoVisivel(c, [], null)),
@@ -277,6 +286,7 @@ export class ConversationService {
     }
 
     await this.avaliarRetencao(conversa, encontrada, chamador);
+    await enfileirarAvisoDeMensagem(this.deps.avisoDeMensagem, gravada.id);
     return gravada;
   }
 
@@ -435,6 +445,7 @@ export class ConversationService {
   ): ConversaVisivel {
     return {
       id: conversa.id,
+      ref: conversa.ref,
       origem: conversa.origem,
       foundReportId: conversa.foundReportId,
       fotoAlcancaOutroLado: fotoAlcancaOutroLado(conversa),
@@ -467,7 +478,8 @@ export class ConversationService {
   }
 }
 
-function sinaisDe(conversa: ConversaDoChamador): SinaisDeEstado {
+/** Os sinais de estado da conversa como o chamador a lê. */
+export function sinaisDe(conversa: ConversaDoChamador): SinaisDeEstado {
   return {
     encerradaEm: conversa.encerradaEm,
     bloqueadaEm: conversa.bloqueadaEm,

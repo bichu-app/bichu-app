@@ -225,3 +225,71 @@ export function montarAvisoDePedidoAprovado(tituloDoEncontro: string): ConteudoD
   assegurarSuperficiePublica(conteudo);
   return conteudo;
 }
+
+/** O teto do corpo do push de mensagem nova, em caracteres (pedido de 23/12/2026). */
+export const TETO_DO_CORPO_DA_MENSAGEM = 100;
+
+/** O corpo quando a mensagem é só foto, sem texto. */
+export const CORPO_DA_MENSAGEM_SO_FOTO = 'Enviou uma foto.';
+
+/**
+ * O corpo quando o texto não pode aparecer na tela bloqueada: a porteira achou
+ * nele forma de endereço, telefone, CEP ou coordenada. O push sai mesmo assim,
+ * sem o texto: quem recebe abre a conversa e lê lá dentro.
+ */
+export const CORPO_DA_MENSAGEM_RETIDO = 'Enviou uma mensagem.';
+
+/** O que o worker tem em mãos para avisar uma mensagem nova. */
+export interface AvisoDeMensagemNova {
+  /** Como a conversa de quem RECEBE nomeia quem enviou. */
+  readonly nomeDoRemetente: string;
+  /** O corpo gravado, já redigido pelo canal mediado. */
+  readonly texto: string;
+  readonly temFoto: boolean;
+  /** `conversations.ref`: a referência pública e opaca da conversa. */
+  readonly refDaConversa: string;
+}
+
+/** O conteúdo, e se o texto ficou de fora por causa da porteira. */
+export interface ConteudoDaMensagemNova {
+  readonly conteudo: ConteudoDoPush;
+  /** `true` quando o corpo virou {@link CORPO_DA_MENSAGEM_RETIDO}. */
+  readonly textoRetido: boolean;
+}
+
+function corpoDaMensagem(texto: string, temFoto: boolean): string {
+  const limpo = texto.replace(/\s+/gu, ' ').trim();
+  if (limpo === '') return temFoto ? CORPO_DA_MENSAGEM_SO_FOTO : CORPO_DA_MENSAGEM_RETIDO;
+  // Por ponto de código, e não por unidade UTF-16: cortar no meio de um emoji
+  // deixaria meio par substituto no fim do corpo.
+  const simbolos = Array.from(limpo);
+  if (simbolos.length <= TETO_DO_CORPO_DA_MENSAGEM) return limpo;
+  return `${simbolos.slice(0, TETO_DO_CORPO_DA_MENSAGEM - 1).join('').trimEnd()}…`;
+}
+
+/**
+ * O push de MENSAGEM NOVA (cliente, 23/12/2026): título é quem enviou, corpo é o
+ * começo do texto, e o toque abre a conversa pela referência opaca.
+ *
+ * A chave de agrupamento é a conversa: várias mensagens da mesma conversa viram
+ * UMA notificação no aparelho (a última), e não uma pilha.
+ */
+export function montarAvisoDeMensagemNova(aviso: AvisoDeMensagemNova): ConteudoDaMensagemNova {
+  const base = {
+    titulo: aviso.nomeDoRemetente,
+    dados: { tipo: 'mensagemNova', ref: aviso.refDaConversa },
+    chaveDeAgrupamento: `mensagemNova:${aviso.refDaConversa}`,
+    validadeEmSegundos: VINTE_E_QUATRO_HORAS,
+    prioridade: 'alta' as const,
+  };
+  const comTexto: ConteudoDoPush = { ...base, corpo: corpoDaMensagem(aviso.texto, aviso.temFoto) };
+  try {
+    assegurarSuperficiePublica(comTexto);
+    return { conteudo: comTexto, textoRetido: false };
+  } catch (erro: unknown) {
+    if (!(erro instanceof VazamentoNoPushError) || erro.campo !== 'corpo') throw erro;
+  }
+  const semTexto: ConteudoDoPush = { ...base, corpo: CORPO_DA_MENSAGEM_RETIDO };
+  assegurarSuperficiePublica(semTexto);
+  return { conteudo: semTexto, textoRetido: true };
+}

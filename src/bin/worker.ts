@@ -83,6 +83,15 @@ import { criarLeituraDoAvisoAoTutor } from '../modules/tags/adapters/persistence
 import { avisarTutorDoAchado } from '../modules/tags/application/avisar-tutor-do-achado.js';
 import { criarAvisoAoTutorPorPush } from '../modules/notifications/adapters/external/aviso-ao-tutor-por-push.js';
 
+import { TRABALHO_DO_AVISO_DE_MENSAGEM } from '../modules/messaging/ports/aviso-de-mensagem.js';
+import {
+  avisarMensagemNova,
+  criarLeituraDaMensagemParaAviso,
+} from '../modules/messaging/application/avisar-mensagem-nova.js';
+import { criarOrigemDaMensagemParaAviso } from '../modules/messaging/adapters/persistence/kysely-origem-da-mensagem-para-aviso.js';
+import { criarConversationRepository } from '../modules/messaging/adapters/persistence/kysely-conversation-repository.js';
+import { criarAvisoDeMensagemPorPush } from '../modules/notifications/adapters/external/aviso-de-mensagem-por-push.js';
+
 import type { CaseId } from '../shared/types/brands.js';
 
 const INTERVALO_DO_EXPURGO_EM_MILISSEGUNDOS = 6 * 60 * 60 * 1000;
@@ -305,6 +314,18 @@ export async function main(): Promise<void> {
     contas: criarEmailVerificadoDoChamador(banco.db),
   };
 
+  const avisoDeMensagem = {
+    leitura: criarLeituraDaMensagemParaAviso({
+      origem: criarOrigemDaMensagemParaAviso(banco.db),
+      conversas: criarConversationRepository(banco.db),
+    }),
+    entrega: criarAvisoDeMensagemPorPush({
+      aparelhos: criarRegistroDeAparelhos(banco.db, ids),
+      push,
+      revogarPorTokenRecusado: (token) => aparelhos.revogarPorTokenRecusado(token),
+    }),
+  };
+
   /**
    * Trata UM trabalho do começo ao fim. Todo ramo termina em `fila.complete` ou
    * `fila.fail`, e o `catch` devolve o que estourou à fila com espera: é isso
@@ -347,6 +368,14 @@ export async function main(): Promise<void> {
         const desfecho = await avisarTutorDoAchado(avisoAoTutor, avisoId, config.webBaseUrl);
         await fila.complete(trabalho.id);
         console.info(JSON.stringify({ evento: 'tag.scan_notify', ...desfecho }));
+        return;
+      }
+
+      if (trabalho.kind === TRABALHO_DO_AVISO_DE_MENSAGEM) {
+        const { message_id: mensagemId } = trabalho.payload as { message_id: string };
+        const desfecho = await avisarMensagemNova(avisoDeMensagem, mensagemId);
+        await fila.complete(trabalho.id);
+        console.info(JSON.stringify({ evento: 'conversation.message_notify', ...desfecho }));
         return;
       }
 

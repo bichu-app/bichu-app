@@ -11,6 +11,7 @@ import '../../widgets/recorte_de_imagem.dart';
 import '../../api/modelos_conversa.dart';
 import '../../api/problem.dart';
 import '../../roteamento/saida_da_mensagem.dart';
+import '../../dispositivo/avisos_recebidos.dart';
 import '../../dispositivo/camera_e_galeria.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
@@ -34,6 +35,7 @@ class TelaDaConversa extends StatefulWidget {
     this.camera,
     this.envioDeFoto,
     this.intencaoDeFoto,
+    this.avisos,
   });
 
   /// O cliente de conversa. Nulo usa o do [Escopo].
@@ -47,6 +49,9 @@ class TelaDaConversa extends StatefulWidget {
 
   /// Quem emite a autorizacao de upload da foto desta conversa.
   final IntencaoDeFotoDeAchado? intencaoDeFoto;
+
+  /// Quem ouve o push. Nulo: o do `Escopo`, quando houver.
+  final OuvinteDeAvisos? avisos;
 
   /// O id vem do caminho. **Nao e pintado em lugar nenhum** (ADR-0010).
   final String conversaId;
@@ -113,6 +118,10 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
 
   bool _emLeitura = false;
 
+  /// Quem ouve o push, e a referencia com que esta tela se registrou nele.
+  OuvinteDeAvisos? _ouvinte;
+  String? _refRegistrada;
+
   @override
   void initState() {
     super.initState();
@@ -121,9 +130,57 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
 
   @override
   void dispose() {
+    _sairDoOuvinte();
     _controlador.dispose();
     _focoDoCampo.dispose();
     super.dispose();
+  }
+
+  /// Diz ao ouvinte do push que ESTA conversa esta aberta (23/12/2026): o aviso
+  /// de mensagem nova dela nao vira faixa por cima da tela, e a mensagem nova
+  /// aparece aqui dentro.
+  void _entrarNoOuvinte(Conversa conversa) {
+    final ref = conversa.ref;
+    if (ref == null || ref == _refRegistrada) return;
+    _sairDoOuvinte();
+    final ouvinte = widget.avisos ?? Escopo.talvezDe(context)?.avisosRecebidos;
+    if (ouvinte == null) return;
+    ouvinte.entrarNaConversa(ref, _buscarMensagemNova);
+    _ouvinte = ouvinte;
+    _refRegistrada = ref;
+  }
+
+  void _sairDoOuvinte() {
+    final ref = _refRegistrada;
+    if (ref != null) _ouvinte?.sairDaConversa(ref);
+    _ouvinte = null;
+    _refRegistrada = null;
+  }
+
+  /// Chegou push de mensagem nova DESTA conversa: rele a conversa sem o
+  /// indicador de carga, para a mensagem aparecer onde a pessoa ja esta.
+  ///
+  /// A mesma leitura da abertura (`buscar`), que tambem marca a conversa como
+  /// lida. Durante um envio nao rele: a resposta do envio ja poe a mensagem
+  /// na lista, e as duas escritas na mesma lista brigariam.
+  Future<void> _buscarMensagemNova() async {
+    if (!mounted || _carregando || _enviando) return;
+    try {
+      final conversa = await _api.buscar(widget.conversaId);
+      if (!mounted || _enviando) return;
+      setState(() {
+        _conversa = conversa;
+        _mensagens
+          ..clear()
+          ..addAll(conversa.messages);
+        _cursor = conversa.nextCursor;
+        _emLeitura = !conversa.status.aceitaMensagem;
+      });
+    } on FalhaDeChamada {
+      return;
+    } on FormatException {
+      return;
+    }
   }
 
   Future<void> _carregar() async {
@@ -144,6 +201,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
         _emLeitura = !conversa.status.aceitaMensagem;
         _carregando = false;
       });
+      _entrarNoOuvinte(conversa);
     } on FalhaDaApi catch (falha) {
       if (!mounted) return;
       setState(() {

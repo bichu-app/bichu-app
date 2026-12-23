@@ -2937,6 +2937,12 @@ export interface paths {
          *     a autorizacao continua no `WHERE` (ADR-0021), nenhuma conversa de
          *     terceiro entra no recorte, e um termo que nao casa nada responde `200`
          *     com `items: []` -- nunca `404`.
+         *
+         *     `ref` recorta UMA conversa pela referencia publica (`Conversation.ref`):
+         *     e como o toque no push de mensagem nova chega a conversa certa, porque
+         *     o push leva a referencia e nunca o `id`. Mesma autorizacao no `WHERE`:
+         *     a referencia de uma conversa de terceiro responde `200` com
+         *     `items: []`, igual a uma referencia que nao existe.
          */
         get: operations["listConversations"];
         put?: never;
@@ -11663,6 +11669,23 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /**
+             * @description A REFERENCIA PUBLICA E OPACA da conversa: 128 bits em base64url, 22
+             *     simbolos, sorteados por conversa e imutaveis (`conversations.ref`).
+             *
+             *     **E o que o push de mensagem nova leva**, e nao o `id`: o push
+             *     `mensagemNova` chega com `data.tipo = mensagemNova` e
+             *     `data.ref = <esta referencia>`, porque push aparece sem desbloqueio,
+             *     passa por terceiro e fica no historico do aparelho, e o `id` e UUID
+             *     interno (ADR-0010 item 6; a mesma regra de
+             *     `NotificationItem.destination_ref`). O toque resolve a referencia em
+             *     `listConversations?ref=`, que so devolve a conversa a quem e
+             *     participante dela.
+             *
+             *     O app tambem a usa para nao mostrar o aviso de uma mensagem da
+             *     conversa que ja esta aberta na tela.
+             */
+            readonly ref: string;
+            /**
              * @description De onde a conversa nasceu. `found_report`: do aviso de quem achou o
              *     pet (plaquinha lida ou achado confirmado). `connection`: aberta por
              *     uma das duas pessoas de uma conexao aceita
@@ -20016,6 +20039,12 @@ export interface components {
          *     das conversas de quem chamou**. Nao e busca de pessoas.
          */
         ConversationSearch: string;
+        /**
+         * @description A referencia publica de UMA conversa (`Conversation.ref`), a que o push
+         *     `mensagemNova` leva em `data.ref`. Recorta **dentro das conversas de
+         *     quem chamou**: nao resolve conversa de terceiro.
+         */
+        ConversationRef: string;
         Limit: number;
         /**
          * @description Token do reCAPTCHA Enterprise, verificado **no servidor** contra o
@@ -23471,6 +23500,12 @@ export interface operations {
                  *     das conversas de quem chamou**. Nao e busca de pessoas.
                  */
                 q?: components["parameters"]["ConversationSearch"];
+                /**
+                 * @description A referencia publica de UMA conversa (`Conversation.ref`), a que o push
+                 *     `mensagemNova` leva em `data.ref`. Recorta **dentro das conversas de
+                 *     quem chamou**: nao resolve conversa de terceiro.
+                 */
+                ref?: components["parameters"]["ConversationRef"];
             };
             header?: never;
             path?: never;

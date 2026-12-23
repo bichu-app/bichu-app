@@ -59,6 +59,8 @@ interface Cenario {
   readonly bancoSemFiltro?: boolean;
   readonly mensagensDoAchadorEm24h?: number;
   readonly tutorDesabilitado?: boolean;
+  /** A fila do push de mensagem nova recusa: o envio tem de sair `201` mesmo assim. */
+  readonly filaDoAvisoFalha?: boolean;
 }
 
 interface Bancada {
@@ -69,6 +71,8 @@ interface Bancada {
   readonly bloqueios: number[];
   readonly retencoes: string[];
   readonly eventos: AuditEvent[];
+  /** Os ids de mensagem que o envio entregou a fila do push. */
+  readonly avisosEnfileirados: string[];
 }
 
 function mensagemComExtras(parcial: Partial<MensagemGravada>): MensagemGravada {
@@ -91,6 +95,7 @@ function bancada(cenario: Cenario = {}): Bancada {
   const bloqueios: number[] = [];
   const retencoes: string[] = [];
   const eventos: AuditEvent[] = [];
+  const avisosEnfileirados: string[] = [];
   const resumoCerto = hashDeToken(TOKEN);
 
   const conversa = {
@@ -229,6 +234,15 @@ function bancada(cenario: Cenario = {}): Bancada {
           return Promise.resolve();
         },
       },
+      avisoDeMensagem: {
+        enfileirar: (mensagemId) => {
+          if (cenario.filaDoAvisoFalha === true) {
+            return Promise.reject(new Error('fila fora do ar nesta bancada'));
+          }
+          avisosEnfileirados.push(mensagemId);
+          return Promise.resolve();
+        },
+      },
     }),
     contrato: carregarContrato('api/openapi.yaml'),
     idempotencia: {
@@ -241,7 +255,7 @@ function bancada(cenario: Cenario = {}): Bancada {
     clock,
   });
 
-  return { app, argumentos, gravadas, denuncias, bloqueios, retencoes, eventos };
+  return { app, argumentos, gravadas, denuncias, bloqueios, retencoes, eventos, avisosEnfileirados };
 }
 
 interface Resposta {
@@ -683,5 +697,45 @@ void describe('blockFinderConversation e reportFinderConversation', () => {
     await app.close();
     assert.equal(resposta.status, 400);
     assert.equal(denuncias.length, 0);
+  });
+});
+
+void describe('postFinderMessage enfileira o push ao tutor (cliente, 23/12/2026)', () => {
+  void it('a mensagem do achador vai à fila pelo id gravado, e o aviso do Bichu não vai', async () => {
+    const { app, gravadas, avisosEnfileirados } = bancada();
+    const resposta = await pedir(app, {
+      metodo: 'POST',
+      url: '/finder/conversation/messages',
+      corpo: { body: 'Estou com ela! Me liga 11 99876-5432' },
+    });
+    await app.close();
+    assert.equal(resposta.status, 201);
+    const doAchador = gravadas.find((g) => g.senderRole === 'finder');
+    assert.ok(doAchador !== undefined);
+    assert.deepEqual(avisosEnfileirados, [doAchador.id]);
+  });
+
+  void it('ISCA: a fila fora do ar não derruba o envio: 201 e a mensagem gravada', async () => {
+    const { app, gravadas } = bancada({ filaDoAvisoFalha: true });
+    const resposta = await pedir(app, {
+      metodo: 'POST',
+      url: '/finder/conversation/messages',
+      corpo: { body: 'Oi' },
+    });
+    await app.close();
+    assert.equal(resposta.status, 201);
+    assert.equal(gravadas.filter((g) => g.senderRole === 'finder').length, 1);
+  });
+
+  void it('ISCA: conversa bloqueada recusa e não enfileira', async () => {
+    const { app, avisosEnfileirados } = bancada({ bloqueada: true });
+    const resposta = await pedir(app, {
+      metodo: 'POST',
+      url: '/finder/conversation/messages',
+      corpo: { body: 'Oi' },
+    });
+    await app.close();
+    assert.equal(resposta.status, 410);
+    assert.deepEqual(avisosEnfileirados, []);
   });
 });

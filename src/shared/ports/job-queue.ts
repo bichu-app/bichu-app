@@ -30,7 +30,12 @@ export type JobKind =
    * ADR-0027 item 17: o push de pedido aprovado para encontro privado, so com o
    * titulo.
    */
-  | 'network.join_request_approved';
+  | 'network.join_request_approved'
+  /**
+   * O push de MENSAGEM NOVA ao outro lado da conversa (cliente, 23/12/2026;
+   * `messaging/ports/aviso-de-mensagem.ts`).
+   */
+  | 'conversation.message_notify';
 
 export interface JobRecord<P = unknown> {
   readonly id: string;
