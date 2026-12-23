@@ -35,15 +35,17 @@ import 'dart:convert';
 import 'package:bichu/api/api_client.dart';
 import 'package:bichu/api/conversas_api.dart';
 import 'package:bichu/config/app_config.dart';
+import 'package:bichu/dispositivo/avisos_recebidos.dart';
 import 'package:bichu/telas/mensagens/tela_da_conversa.dart';
 import 'package:bichu/theme/bichu_theme.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 const String idDaConversa = '0192f3a1-7b2c-7def-8a01-000000000001';
-const int total = 25;
+const String refDaConversa = 'Qx7pZr3XmBvNs2TdLk9wAa';
 
 String _rotulo(int i) => 'msg ${i.toString().padLeft(2, '0')}';
 
@@ -66,7 +68,7 @@ Map<String, dynamic> _mensagem(int i, {String? corpo}) => <String, dynamic>{
     };
 
 /// O servidor corrigido: as `limit` mais novas antes do cursor, cronologicas.
-Map<String, dynamic> _pagina(Uri url) {
+Map<String, dynamic> _pagina(Uri url, int total) {
   final limite = int.parse(url.queryParameters['limit'] ?? '20');
   final cursor = url.queryParameters['cursor'];
   final antesDe = cursor == null
@@ -78,6 +80,7 @@ Map<String, dynamic> _pagina(Uri url) {
   final cheia = ids.length == limite;
   return <String, dynamic>{
     'id': idDaConversa,
+    'ref': refDaConversa,
     'origin': 'found_report',
     'case_id': null,
     'pet_display_name': 'Pet',
@@ -112,6 +115,9 @@ const Map<String, String> _json = <String, String>{
 
 class _Servidor {
   final List<Uri> leituras = <Uri>[];
+
+  /// Quantas mensagens a conversa tem: o push faz subir para 26.
+  int total = 25;
 
   /// Quando nao nulo, a leitura COM cursor espera por ele.
   Completer<void>? segurarAnteriores;
@@ -148,7 +154,7 @@ class _Servidor {
                 segurar != null) {
               await segurar.future;
             }
-            return http.Response(jsonEncode(_pagina(req.url)), 200,
+            return http.Response(jsonEncode(_pagina(req.url, total)), 200,
                 headers: _json);
           }
           if (req.method == 'POST' &&
@@ -241,7 +247,38 @@ Future<List<String>> _ordemInteira(WidgetTester tester) async {
   return sequencia;
 }
 
-Future<_Servidor> _abrir(WidgetTester tester, {double altura = 812}) async {
+/// A porta do FCM, falsa: o teste empurra o push com o app aberto.
+class _PortaDoPush implements MensagensDePush {
+  final _aberto = StreamController<RemoteMessage>.broadcast();
+  final _toque = StreamController<RemoteMessage>.broadcast();
+
+  @override
+  Stream<RemoteMessage> get comOAppAberto => _aberto.stream;
+
+  @override
+  Stream<RemoteMessage> get aoTocarNoAviso => _toque.stream;
+
+  @override
+  Future<RemoteMessage?> oAvisoQueAbriuOApp() async => null;
+
+  void chegou() => _aberto.add(
+        const RemoteMessage(
+          notification: RemoteNotification(title: 'Achador', body: 'msg 26'),
+          data: <String, dynamic>{'tipo': 'mensagemNova', 'ref': refDaConversa},
+        ),
+      );
+
+  Future<void> encerrar() async {
+    await _aberto.close();
+    await _toque.close();
+  }
+}
+
+Future<_Servidor> _abrir(
+  WidgetTester tester, {
+  double altura = 812,
+  OuvinteDeAvisos? avisos,
+}) async {
   tester.view.physicalSize = Size(375 * 3, altura * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -249,7 +286,11 @@ Future<_Servidor> _abrir(WidgetTester tester, {double altura = 812}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: BichuTheme.claro,
-      home: TelaDaConversa(conversaId: idDaConversa, conversas: servidor.api()),
+      home: TelaDaConversa(
+        conversaId: idDaConversa,
+        conversas: servidor.api(),
+        avisos: avisos,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -401,5 +442,76 @@ void main() {
     expect(tela.last, 'enviada agora');
     expect(tela[tela.length - 2], 'msg 25');
     expect(_naJanela(tester).last, 'enviada agora');
+  });
+
+  group('ISCA: mensagem que chega por push com a conversa aberta (uniao com o PR #273)', () {
+    Future<(OuvinteDeAvisos, _PortaDoPush)> ouvinteLigado(WidgetTester tester) async {
+      final porta = _PortaDoPush();
+      final ouvinte = OuvinteDeAvisos(mensagens: porta);
+      addTearDown(ouvinte.dispose);
+      addTearDown(porta.encerrar);
+      await ouvinte.ligar();
+      return (ouvinte, porta);
+    }
+
+    testWidgets(
+        'duas paginas carregadas (06 a 25), chega a 26: a lista fica com 06 a 26, '
+        'as antigas intactas, o cursor intacto, e quem le la em cima nao sai do lugar',
+        (tester) async {
+      final (ouvinte, porta) = await ouvinteLigado(tester);
+      final servidor = await _abrir(tester, avisos: ouvinte);
+      for (var k = 0; k < 10 && servidor.leituras.length < 2; k++) {
+        await tester.drag(_lista, const Offset(0, 300));
+        await tester.pumpAndSettle();
+      }
+      expect(servidor.leituras, hasLength(2));
+      expect(_naLista(tester), _faixa(6, 25));
+
+      // A pessoa esta lendo LA EM CIMA, longe do fundo.
+      final lendo = find.text(_corpo(10));
+      await tester.dragUntilVisible(lendo, _lista, const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(servidor.leituras, hasLength(2),
+          reason: 'a 10 ainda tem quatro acima: a terceira pagina nao veio');
+      expect(_naJanela(tester), contains('msg 10'));
+      final leituras = servidor.leituras.length;
+      final antes = tester.getTopLeft(lendo).dy;
+
+      servidor.total = 26;
+      porta.chegou();
+      await tester.pumpAndSettle();
+
+      expect(servidor.leituras.length, leituras + 1);
+      expect(servidor.leituras.last.queryParameters.containsKey('cursor'), isFalse,
+          reason: 'o push le a pagina mais NOVA');
+      expect(_naLista(tester), _faixa(6, 26),
+          reason: 'REPROVA: o push trocou a lista pela primeira pagina e apagou '
+              'as anteriores que a pessoa ja tinha carregado');
+      expect(tester.getTopLeft(lendo).dy, closeTo(antes, 0.5),
+          reason: 'a mensagem nova entra no fundo e nao pode empurrar o que '
+              'a pessoa le la em cima');
+
+      // O cursor continua apontando para antes da 06: subir traz 01 a 05.
+      for (var k = 0; k < 15 && servidor.leituras.length < leituras + 2; k++) {
+        await tester.drag(_lista, const Offset(0, 300));
+        await tester.pumpAndSettle();
+      }
+      expect(servidor.leituras.length, leituras + 2);
+      expect(_naLista(tester), _faixa(1, 26));
+    });
+
+    testWidgets('no FIM da conversa, a mensagem que chega aparece e a tela acompanha',
+        (tester) async {
+      final (ouvinte, porta) = await ouvinteLigado(tester);
+      final servidor = await _abrir(tester, avisos: ouvinte);
+      expect(_naJanela(tester).last, 'msg 25');
+
+      servidor.total = 26;
+      porta.chegou();
+      await tester.pumpAndSettle();
+
+      expect(_naLista(tester), _faixa(16, 26));
+      expect(_naJanela(tester).last, 'msg 26');
+    });
   });
 }

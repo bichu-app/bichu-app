@@ -159,4 +159,58 @@ void main() {
       },
     );
   });
+
+  // -------------------------------------------------------------------------
+  // AS SETAS SOBRE A FOTO (cliente, 23/12/2026: "pode colocar as setas sobre
+  // a foto na loja")
+  // -------------------------------------------------------------------------
+  group('as setas sobre a foto nao saem do app', () {
+    testWidgets('ISCA -- tocar na seta `Próxima foto` troca a foto e NAO abre '
+        'o site do parceiro', (tester) async {
+      // DESLIGAR PARA VER REPROVAR: em `_SetaSobreAFoto`
+      // (`lib/widgets/carrossel_de_fotos.dart`), troque o `GestureDetector`
+      // por um `IgnorePointer`. O toque passa para o `InkWell` do cartao e a
+      // pessoa sai do app em vez de ver a segunda foto.
+      await _abrirComCarrossel(tester);
+      expect(find.bySemanticsLabel('Foto 1 de 3'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Próxima foto'));
+      await tester.pumpAndSettle();
+
+      expect(saida.links, isEmpty,
+          reason: 'REPROVA: a seta sobre a foto abriu o site do parceiro.');
+      expect(find.bySemanticsLabel('Foto 2 de 3'), findsOneWidget,
+          reason: 'REPROVA: a seta nao levou a segunda foto.');
+    });
+
+    testWidgets('a seta DESABILITADA (na primeira foto) tambem engole o toque',
+        (tester) async {
+      await _abrirComCarrossel(tester);
+
+      await tester.tap(find.byTooltip('Foto anterior'));
+      await tester.pumpAndSettle();
+
+      expect(saida.links, isEmpty,
+          reason: 'REPROVA: o toque na seta desabilitada vazou para o cartao '
+              'e abriu o site do parceiro.');
+      expect(find.bySemanticsLabel('Foto 1 de 3'), findsOneWidget);
+    });
+
+    testWidgets('as setas e o contador ficam DENTRO da foto, com alvo de 48 dp',
+        (tester) async {
+      await _abrirComCarrossel(tester);
+
+      final foto = tester.getRect(find.byType(PageView));
+      for (final rotulo in <String>['Foto anterior', 'Próxima foto']) {
+        final seta = tester.getRect(find.byTooltip(rotulo));
+        expect(foto.contains(seta.center), isTrue,
+            reason: 'REPROVA: a seta "$rotulo" saiu de cima da foto.');
+        expect(seta.width, greaterThanOrEqualTo(48));
+        expect(seta.height, greaterThanOrEqualTo(48));
+      }
+      final contador = tester.getRect(find.text('1/3'));
+      expect(foto.contains(contador.center), isTrue,
+          reason: 'REPROVA: o contador saiu de cima da foto.');
+    });
+  });
 }

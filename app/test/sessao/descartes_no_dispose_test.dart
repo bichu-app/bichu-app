@@ -160,6 +160,14 @@ const Map<String, ProvaDoDescarte> descartesRegistrados =
         'Mesmo caso do vigia: mensuravel pelo descarte do notificador, sem '
         'isca escrita ate hoje.',
   ),
+  // O TOQUE NO PUSH DE MENSAGEM NOVA (23/12/2026). Ouve `_avisosRecebidos`
+  // e navega; sem o `desligar()` o ouvinte guardaria a referencia ao roteador
+  // do app que ja saiu.
+  '_aberturaDaConversa': (
+    arquivo: 'test/dispositivo/push_de_mensagem_nova_test.dart',
+    grupo: 'ISCA: a abertura pelo toque e DESLIGADA com o app',
+    semIsca: null,
+  ),
   '_sessao': (
     arquivo: null,
     grupo: null,

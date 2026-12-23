@@ -11,6 +11,7 @@ import '../../widgets/recorte_de_imagem.dart';
 import '../../api/modelos_conversa.dart';
 import '../../api/problem.dart';
 import '../../roteamento/saida_da_mensagem.dart';
+import '../../dispositivo/avisos_recebidos.dart';
 import '../../dispositivo/camera_e_galeria.dart';
 import '../../escopo.dart';
 import '../../theme/bichu_colors.dart';
@@ -34,6 +35,7 @@ class TelaDaConversa extends StatefulWidget {
     this.camera,
     this.envioDeFoto,
     this.intencaoDeFoto,
+    this.avisos,
   });
 
   /// O cliente de conversa. Nulo usa o do [Escopo].
@@ -47,6 +49,9 @@ class TelaDaConversa extends StatefulWidget {
 
   /// Quem emite a autorizacao de upload da foto desta conversa.
   final IntencaoDeFotoDeAchado? intencaoDeFoto;
+
+  /// Quem ouve o push. Nulo: o do `Escopo`, quando houver.
+  final OuvinteDeAvisos? avisos;
 
   /// O id vem do caminho. **Nao e pintado em lugar nenhum** (ADR-0010).
   final String conversaId;
@@ -111,7 +116,12 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
   /// A que distancia do TOPO da conversa a carga das anteriores comeca, em dp.
   static const double _margemParaCarregarAnteriores = 240;
 
-  /// A rolagem da lista: so lida, para saber se a pagina encheu a tela.
+  /// Ate quantos dp do FUNDO a pessoa ainda esta "no fim" da conversa: a
+  /// mensagem que chega por push entra e a tela acompanha.
+  static const double _margemDoFimDaConversa = 48;
+
+  /// A rolagem da lista: para saber se a pagina encheu a tela, e para manter
+  /// a posicao de leitura quando chega mensagem nova.
   final ScrollController _rolagem = ScrollController();
   bool _enviando = false;
 
@@ -128,6 +138,10 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
 
   bool _emLeitura = false;
 
+  /// Quem ouve o push, e a referencia com que esta tela se registrou nele.
+  OuvinteDeAvisos? _ouvinte;
+  String? _refRegistrada;
+
   @override
   void initState() {
     super.initState();
@@ -136,10 +150,84 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
 
   @override
   void dispose() {
+    _sairDoOuvinte();
     _controlador.dispose();
     _focoDoCampo.dispose();
     _rolagem.dispose();
     super.dispose();
+  }
+
+  /// Diz ao ouvinte do push que ESTA conversa esta aberta (23/12/2026): o aviso
+  /// de mensagem nova dela nao vira faixa por cima da tela, e a mensagem nova
+  /// aparece aqui dentro.
+  void _entrarNoOuvinte(Conversa conversa) {
+    final ref = conversa.ref;
+    if (ref == null || ref == _refRegistrada) return;
+    _sairDoOuvinte();
+    final ouvinte = widget.avisos ?? Escopo.talvezDe(context)?.avisosRecebidos;
+    if (ouvinte == null) return;
+    ouvinte.entrarNaConversa(ref, _buscarMensagemNova);
+    _ouvinte = ouvinte;
+    _refRegistrada = ref;
+  }
+
+  void _sairDoOuvinte() {
+    final ref = _refRegistrada;
+    if (ref != null) _ouvinte?.sairDaConversa(ref);
+    _ouvinte = null;
+    _refRegistrada = null;
+  }
+
+  /// Chegou push de mensagem nova DESTA conversa: le a pagina mais nova sem
+  /// o indicador de carga e ACRESCENTA no fim so o que ainda nao esta na
+  /// lista.
+  ///
+  /// A mesma leitura da abertura (`buscar`, sem cursor), que tambem marca a
+  /// conversa como lida. Durante um envio nao le: a resposta do envio ja poe
+  /// a mensagem na lista, e as duas escritas na mesma lista brigariam.
+  ///
+  /// **Nao substitui a lista nem mexe no `_cursor`** (23/12/2026, na uniao com
+  /// a paginacao de 10 em 10): a primeira pagina sao so as dez mais novas, e
+  /// trocar a lista por ela apagaria as paginas anteriores que a pessoa ja
+  /// carregou, e o cursor voltaria para o comeco. Se chegarem mais de dez de
+  /// uma vez, as que ficarem antes das dez nao entram ate a conversa ser
+  /// aberta de novo.
+  ///
+  /// **E nao tira a pessoa de onde ela le.** Na lista invertida a rolagem e
+  /// medida do fundo: no fim (posicao perto de zero) a mensagem nova aparece
+  /// e a tela acompanha; la em cima, o que entra no fundo empurraria o texto
+  /// que ela le, entao a rolagem e compensada pela altura que a lista ganhou.
+  Future<void> _buscarMensagemNova() async {
+    if (!mounted || _carregando || _enviando) return;
+    try {
+      final conversa = await _api.buscar(widget.conversaId);
+      if (!mounted || _enviando) return;
+      final jaNaLista = <String>{for (final m in _mensagens) m.id};
+      final novas = conversa.messages
+          .where((m) => !jaNaLista.contains(m.id))
+          .toList(growable: false);
+      final temRolagem = _rolagem.hasClients;
+      final estavaNoFim =
+          !temRolagem || _rolagem.offset <= _margemDoFimDaConversa;
+      final posicaoAntes = temRolagem ? _rolagem.offset : 0.0;
+      final extensaoAntes =
+          temRolagem ? _rolagem.position.maxScrollExtent : 0.0;
+      setState(() {
+        _conversa = conversa;
+        _mensagens.addAll(novas);
+        _emLeitura = !conversa.status.aceitaMensagem;
+      });
+      if (novas.isEmpty || estavaNoFim) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_rolagem.hasClients) return;
+        final cresceu = _rolagem.position.maxScrollExtent - extensaoAntes;
+        if (cresceu > 0) _rolagem.jumpTo(posicaoAntes + cresceu);
+      });
+    } on FalhaDeChamada {
+      return;
+    } on FormatException {
+      return;
+    }
   }
 
   Future<void> _carregar() async {
@@ -161,6 +249,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
         _emLeitura = !conversa.status.aceitaMensagem;
         _carregando = false;
       });
+      _entrarNoOuvinte(conversa);
       _encherATelaDepoisDoQuadro();
     } on FalhaDaApi catch (falha) {
       if (!mounted) return;

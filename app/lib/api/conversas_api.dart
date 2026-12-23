@@ -38,6 +38,23 @@ class ConversasApi {
     return _ler(() => PaginaDeConversas.doJson(json));
   }
 
+  /// `GET /v1/conversations?ref=` (`listConversations`, 23/12/2026): a conversa
+  /// da referencia publica que o push `mensagemNova` levou, ou nulo.
+  ///
+  /// O push nunca leva o id (ADR-0010 item 6), e por isso o toque passa por
+  /// aqui. Nulo quando a referencia nao e de conversa minha: o servidor recorta
+  /// pelo chamador e responde lista vazia, igual a referencia que nao existe.
+  Future<Conversa?> porReferencia(String ref) async {
+    final limpa = ref.trim();
+    if (limpa.isEmpty) return null;
+    final json = await _api.get(
+      '/conversations',
+      query: <String, String>{'limit': '1', 'ref': limpa},
+    );
+    final pagina = _ler(() => PaginaDeConversas.doJson(json));
+    return pagina.items.isEmpty ? null : pagina.items.first;
+  }
+
   /// `GET /v1/conversations/{conversationId}` (`getConversation`) -- a conversa
   /// e as mensagens dela.
   Future<Conversa> buscar(

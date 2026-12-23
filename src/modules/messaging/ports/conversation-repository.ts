@@ -48,6 +48,11 @@ export interface ConversaDaConexao {
 /** A conversa como as duas rotas autenticadas a leem. */
 export interface ConversaDoChamador {
   readonly id: ConversationId;
+  /**
+   * A referência PÚBLICA e opaca (`conversations.ref`, `20261223000201`): o
+   * `data.ref` do push `mensagemNova`, e o `Conversation.ref` do contrato.
+   */
+  readonly ref: string;
   /** De onde ela nasceu (`20261218000001`). */
   readonly origem: OrigemDaConversa;
   /** O AVISO que abriu esta conversa. Nulo na conversa de conexão. */
@@ -192,6 +197,12 @@ export interface Pagina {
 export interface PaginaDaLista extends Pagina {
   /** O termo da busca, já sem espaço nas pontas, ou `undefined`. */
   readonly termo: string | undefined;
+  /**
+   * A referência pública de UMA conversa (`listConversations?ref=`), ou
+   * `undefined`. É como o toque no push `mensagemNova` chega à conversa: o push
+   * leva a referência, e nunca o id.
+   */
+  readonly ref?: string | undefined;
 }
 
 export interface ConversationRepository {
@@ -217,7 +228,11 @@ export interface ConversationRepository {
   ): Promise<readonly ConversaDoChamador[]>;
 
   /** Quantas conversas o recorte tem, **sem `limit`** (`ConversationPage.total`). */
-  contarDoChamador(chamador: UserId, termo: string | undefined): Promise<number>;
+  contarDoChamador(
+    chamador: UserId,
+    termo: string | undefined,
+    ref?: string,
+  ): Promise<number>;
 
   buscarDoChamador(
     conversa: ConversationId,

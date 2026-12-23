@@ -110,6 +110,7 @@ import { criarFoundReportRepository } from '../modules/found/adapters/persistenc
 import { FoundReportService } from '../modules/found/application/found-report-service.js';
 import { registrarRotasDeAchado } from '../modules/found/adapters/http/found-report-routes.js';
 import { criarJobQueue } from '../shared/queue/kysely-job-queue.js';
+import { criarFilaDoAvisoDeMensagem } from '../modules/messaging/adapters/persistence/fila-do-aviso-de-mensagem.js';
 import { criarIdempotencia } from '../shared/http/idempotency.js';
 import { criarSecretCipher } from '../modules/tags/adapters/external/aes-gcm-secret-cipher.js';
 import { criarRasterizadorDeQr } from '../modules/tags/adapters/external/sharp-rasterizador-de-qr.js';
@@ -473,6 +474,10 @@ export async function main(): Promise<void> {
 
   const evidenciasDeCanal = criarLeitorDeEvidenciasDeCanal(db);
 
+  // O push de mensagem nova (cliente, 23/12/2026): o envio só enfileira, e quem
+  // manda é o worker (`conversation.message_notify` em src/bin/worker.ts).
+  const avisoDeMensagem = criarFilaDoAvisoDeMensagem(criarJobQueue(db, ids));
+
   const conversas = new ConversationService({
     repositorio: criarConversationRepository(db),
     evidencias: evidenciasDeCanal,
@@ -480,6 +485,7 @@ export async function main(): Promise<void> {
     ids,
     clock: systemClock,
     trilha,
+    avisoDeMensagem,
   });
 
   const conversaDoAchador = new ConversaDoAchadorService({
@@ -488,6 +494,7 @@ export async function main(): Promise<void> {
     ids,
     clock: systemClock,
     trilha,
+    avisoDeMensagem,
   });
 
   const assinarFotoDaConversa = (chave: string): Promise<AbsoluteUrl> =>

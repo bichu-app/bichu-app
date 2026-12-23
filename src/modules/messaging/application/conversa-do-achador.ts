@@ -31,6 +31,8 @@ import { retencaoDestaMensagem } from '../domain/retencao-para-revisao.js';
 import { AVISO_DE_DADO_RETIRADO } from '../domain/primeira-mensagem.js';
 import { chaveHigienizadaOuRecusa } from '../domain/foto-anexada.js';
 import type { FotoDaConversa } from '../ports/foto-da-conversa.js';
+import type { FilaDoAvisoDeMensagem } from '../ports/aviso-de-mensagem.js';
+import { enfileirarAvisoDeMensagem } from './enfileirar-aviso-de-mensagem.js';
 
 const VINTE_E_QUATRO_HORAS_EM_MS = 24 * 60 * 60 * 1000;
 
@@ -71,6 +73,8 @@ export interface DependenciasDaConversaDoAchador {
   readonly ids: IdGenerator;
   readonly clock: Clock;
   readonly trilha: AuditLog;
+  /** O push de mensagem nova ao TUTOR (cliente, 23/12/2026). Só enfileira. */
+  readonly avisoDeMensagem: FilaDoAvisoDeMensagem;
 }
 
 interface Resolvida {
@@ -152,6 +156,7 @@ export class ConversaDoAchadorService {
     }
 
     await this.avaliarRetencao(conversa, origem);
+    await enfileirarAvisoDeMensagem(this.deps.avisoDeMensagem, gravada.id);
     return paraOAchador(gravada);
   }
 

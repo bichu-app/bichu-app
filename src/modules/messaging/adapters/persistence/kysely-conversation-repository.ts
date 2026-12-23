@@ -35,6 +35,7 @@ import type {
 
 interface LinhaDaConversa {
   id: string;
+  ref: string;
   origin: OrigemDaConversa;
   found_report_id: string | null;
   finder_user_id: string | null;
@@ -70,6 +71,7 @@ interface LinhaDaMensagem {
 function comoConversa(linha: LinhaDaConversa): ConversaDoChamador {
   return {
     id: linha.id as ConversationId,
+    ref: linha.ref,
     origem: linha.origin === 'connection' ? 'connection' : 'found_report',
     foundReportId:
       linha.found_report_id === null ? null : (linha.found_report_id as FoundReportId),
@@ -169,6 +171,7 @@ export function construtorDaLeituraDoChamador(db: Db, chamador: UserId) {
     )
     .select((eb) => [
       'conversations.id',
+      'conversations.ref',
       'conversations.origin',
       'conversations.found_report_id',
       'conversations.case_id',
@@ -244,6 +247,8 @@ export function construtorDaListaDoChamador(db: Db, chamador: UserId, pagina: Pa
     .limit(pagina.limit);
   const termo = pagina.termo;
   if (termo !== undefined && termo !== '') base = base.where(recorteDoTermo(termo));
+  const ref = pagina.ref;
+  if (ref !== undefined && ref !== '') base = base.where('conversations.ref', '=', ref);
   const depois = pagina.depoisDe;
   if (depois === undefined) return base;
   return base.where(
@@ -256,11 +261,14 @@ export function construtorDaContagemDoChamador(
   db: Db,
   chamador: UserId,
   termo: string | undefined,
+  ref?: string,
 ) {
   const base = construtorDaLeituraDoChamador(db, chamador);
   const comTermo =
     termo === undefined || termo === '' ? base : base.where(recorteDoTermo(termo));
-  return comTermo.clearSelect().clearOrderBy().select(sql<number | string>`count(*)`.as('n'));
+  const comRef =
+    ref === undefined || ref === '' ? comTermo : comTermo.where('conversations.ref', '=', ref);
+  return comRef.clearSelect().clearOrderBy().select(sql<number | string>`count(*)`.as('n'));
 }
 
 function recorteDoTermo(termo: string) {
@@ -627,11 +635,12 @@ export function criarConversationRepository(db: Db): ConversationRepository {
       return (linhas as unknown as LinhaDaConversa[]).map(comoConversa);
     },
 
-    async contarDoChamador(chamador, termo): Promise<number> {
+    async contarDoChamador(chamador, termo, ref): Promise<number> {
       const linha = await construtorDaContagemDoChamador(
         db,
         chamador,
         termo,
+        ref,
       ).executeTakeFirstOrThrow();
       return Number(linha.n);
     },

@@ -15,6 +15,7 @@ const BASE_DE_MIDIA = 'https://midia.test' as AbsoluteUrl;
 function conversaDeConexao(): ConversaVisivel {
   return {
     id: CONVERSA,
+    ref: 'RefDaConversaDeTeste01',
     origem: 'connection',
     foundReportId: null,
     fotoAlcancaOutroLado: fotoAlcancaOutroLado({ achadorTemConta: true, origem: 'connection' }),

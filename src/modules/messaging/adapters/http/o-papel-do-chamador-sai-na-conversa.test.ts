@@ -34,6 +34,7 @@ function schemaDoContrato(nome: string): {
 function conversaVista(papelDoChamador: PapelHumano): ConversaVisivel {
   return {
     id: CONVERSA,
+    ref: 'RefDaConversaDeTeste01',
     origem: 'found_report',
     foundReportId: AVISO,
     fotoAlcancaOutroLado: true,

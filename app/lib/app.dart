@@ -62,6 +62,7 @@ import 'sessao/controlador_de_sessao.dart';
 import 'sessao/releitura_do_cadastro.dart';
 import 'sessao/fiacao_do_passkey.dart';
 import 'sessao/deposito_de_sessao.dart';
+import 'telas/mensagens/area_de_mensagens.dart';
 import 'telas/perfil/meus_pets.dart';
 import 'telas/atualizacao/atualizacao_em_segundo_plano.dart';
 import 'telas/atualizacao/portao_de_versao.dart';
@@ -212,6 +213,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
   late final AvisoDeCadastro _avisoDeCadastro;
   late final VigiaDeAviso _vigiaDeAviso;
   late final OuvinteDeAvisos _avisosRecebidos;
+  late final AberturaDaConversaPeloToque _aberturaDaConversa;
   late final ConversasApi _conversas;
 
   late final ContadoresDeNaoLido _contadores;
@@ -351,6 +353,22 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     );
     _releituraDoCadastro = ReleituraDoCadastro(sessao: _sessao, me: _me);
     _roteador = criarRoteador(_sessao);
+    // O toque no push de MENSAGEM NOVA abre a conversa (23/12/2026). Ligado
+    // antes de `_avisosRecebidos.ligar()` (em `_arrancar`), para que o aviso
+    // que abriu o app encerrado tambem chegue aqui.
+    _aberturaDaConversa = AberturaDaConversaPeloToque(
+      ouvinte: _avisosRecebidos,
+      idDaConversa: (ref) async => (await _conversas.porReferencia(ref))?.id,
+      abrirConversa: (id) =>
+          unawaited(_roteador.push<void>(RotasDeMensagens.conversaDe(id))),
+      abrirArea: () => _roteador.go(RotasDeMensagens.area),
+    )..ligar();
+    // Mensagem nova com o app aberto nao vira faixa (decisao do cliente de
+    // 23/12/2026): o contador de nao lidas rele, e o selo da aba mostra. Sem
+    // `removeListener` no `dispose()`: o sinal e do `_avisosRecebidos`, e o
+    // `dispose()` dele descarta o sinal junto com quem o escuta.
+    _avisosRecebidos.mensagemNovaComOAppAberto
+        .addListener(_aoChegarMensagemComOAppAberto);
     // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
     ligarTelaVista(_roteador, _analitica);
     unawaited(
@@ -407,6 +425,8 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     }
   }
 
+  void _aoChegarMensagemComOAppAberto() => unawaited(_contarNaoLidas());
+
   Future<void> _contarNaoLidas() async {
     try {
       if (await _sessao.tokenValido() == null) return;
@@ -432,6 +452,7 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _vigiaDeAviso.dispose();
     _contadorDeAvisos.dispose();
+    _aberturaDaConversa.desligar();
     _avisosRecebidos.dispose();
     _sessao.dispose();
     _contadores.dispose();
