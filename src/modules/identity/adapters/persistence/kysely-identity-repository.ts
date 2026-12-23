@@ -25,6 +25,10 @@ import { EnvioDeFotoNaoServe, type FotoDoPerfil } from '../../ports/identity-rep
 import { TRABALHO_DE_IMAGEM_DE_CATALOGO } from '../../../media/ports/imagem-de-catalogo.js';
 import { conferirJanela, type JanelaDeReautenticacao } from '../../domain/reautenticacao.js';
 import { problemas } from '../../../../shared/http/errors.js';
+import {
+  ehApelidoOcupado,
+  recusaDoApelidoOcupado,
+} from '../../../../shared/apelido/apelido.js';
 
 const DIAS_ENTRE_TROCAS_DE_APELIDO = 60;
 
@@ -35,6 +39,36 @@ function ehViolacaoDeUnicidade(erro: unknown): boolean {
     typeof erro === 'object' &&
     erro !== null &&
     (erro as { code?: unknown }).code === VIOLACAO_DE_UNICIDADE
+  );
+}
+
+/**
+ * A recusa com o motivo real quando o `INSERT` em `handles` colidiu, ou
+ * `undefined` quando o erro é outro.
+ *
+ * Roda DEPOIS da transação desfeita (a colisão aborta a transação, e nela nada
+ * mais pode ser lido). O ocupante é achado pelo esqueleto, que é o que o índice
+ * único compara: a mesma busca acha o igual e o parecido. Se ele sumiu no meio
+ * do caminho, a recusa diz só que o apelido está em uso.
+ */
+async function recusaDoApelidoQueColidiu(
+  db: Db,
+  erro: unknown,
+  apelido: string | undefined,
+  quemPede?: string,
+): Promise<Error | undefined> {
+  if (apelido === undefined || !ehApelidoOcupado(erro)) return undefined;
+  const ocupante = await db
+    .selectFrom('handles')
+    .select(['handle', 'kind', 'user_id'])
+    .where('handle_esqueleto', '=', sql<string>`handle_esqueleto(${apelido})`)
+    .executeTakeFirst();
+  return recusaDoApelidoOcupado(
+    apelido,
+    ocupante === undefined
+      ? undefined
+      : { handle: String(ocupante.handle), kind: ocupante.kind, userId: ocupante.user_id },
+    quemPede,
   );
 }
 
@@ -285,6 +319,10 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
           return paraConta(conta as LinhaSelecionada);
         });
       } catch (erro) {
+        // O apelido colidindo também é violação de unicidade, e até 23/12/2026
+        // caía aqui e saía como "E-mail já cadastrado".
+        const doApelido = await recusaDoApelidoQueColidiu(db, erro, nova.handle);
+        if (doApelido !== undefined) throw doApelido;
         if (ehViolacaoDeUnicidade(erro)) return undefined;
         throw erro;
       }
@@ -453,6 +491,8 @@ export function criarIdentityRepository(db: Db, ids: IdGenerator): IdentityRepos
         });
       } catch (erro) {
         if (erro instanceof ContaSumiuNaTransacao) return undefined;
+        const doApelido = await recusaDoApelidoQueColidiu(db, erro, apelidoNovo, id);
+        if (doApelido !== undefined) throw doApelido;
         throw erro;
       }
     },

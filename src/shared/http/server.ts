@@ -9,7 +9,8 @@ import type { DependenciasDoTeto } from './aplicacao-de-teto.js';
 import type { RegistradorDeRotas, VerificadorDeReautenticacao } from './registrar-rota.js';
 import { AppError, problemas } from './errors.js';
 import { ocultarCodigoDaTagNaUrl } from './redacao-de-url.js';
-import { camposDoSchema } from './erros-de-schema.js';
+import { camposDoSchema, type CampoComErro } from './erros-de-schema.js';
+import { recusaDoApelidoNoEsquema } from '../apelido/apelido.js';
 import {
   montarProblema,
   TIPO_DE_CONTEUDO_DO_PROBLEMA,
@@ -48,14 +49,35 @@ function ehErroDoFastify(
   return typeof erro === 'object' && erro !== null && 'message' in erro;
 }
 
-function traduzir(erro: unknown): AppError {
+/**
+ * O apelido recusado pelo esquema do contrato ganha a frase do motivo real
+ * (cliente, 23/12/2026), no lugar da frase em inglês do validador. Os outros
+ * campos passam como vieram.
+ */
+function comMotivoDoApelido(
+  campos: readonly CampoComErro[],
+  corpo: unknown,
+): readonly CampoComErro[] {
+  const valor =
+    typeof corpo === 'object' && corpo !== null
+      ? (corpo as Record<string, unknown>)['handle']
+      : undefined;
+  const motivo = recusaDoApelidoNoEsquema(valor);
+  if (motivo === undefined) return campos;
+  const outros = campos.filter((campo) => campo.field !== 'handle');
+  return outros.length === campos.length ? campos : [...outros, motivo];
+}
+
+function traduzir(erro: unknown, corpo?: unknown): AppError {
   if (erro instanceof AppError) return erro;
   if (!ehErroDoFastify(erro)) return problemas.interno(erro);
 
   const status = erro.statusCode ?? 500;
   if (erro.code === 'FST_ERR_VALIDATION' || status === 400) {
     const campos = camposDoSchema(erro.validation);
-    if (campos !== undefined) return problemas.validacao(campos, 'Confira os dados enviados.');
+    if (campos !== undefined) {
+      return problemas.validacao(comMotivoDoApelido(campos, corpo), 'Confira os dados enviados.');
+    }
     return problemas.validacao(
       [{ field: '', code: 'schema', message: 'Um ou mais campos não passaram na validação.' }],
       'Confira os dados enviados.',
@@ -153,7 +175,7 @@ export function criarServidor(opcoes: OpcoesDoServidor): RegistradorDeRotas {
   });
 
   app.setErrorHandler((erro, request, reply) => {
-    const traduzido = traduzir(erro);
+    const traduzido = traduzir(erro, request.body);
     if (traduzido.status >= 500) {
       request.log.error({ err: erro }, 'falha não tratada');
     } else {

@@ -9920,9 +9920,10 @@ export interface components {
          *     **NAO EXISTE ROTA DE "ESTE APELIDO ESTA DISPONIVEL?"**, e a ausencia e
          *     a decisao: ela deixaria varrer a base. A disponibilidade e decidida
          *     **no envio**, pelo indice unico -- quem repetir recebe 400
-         *     `validation-failed` com `code: taken`, e a tela oferece tres sugestoes
-         *     derivadas do que foi digitado. Nenhum cliente deve conferir antes e
-         *     confiar: a janela entre conferir e gravar e onde a corrida mora.
+         *     `validation-failed` com `code: taken` (igual) ou `code: similar`
+         *     (parecido), e a tela oferece tres sugestoes derivadas do que foi
+         *     digitado. Nenhum cliente deve conferir antes e confiar: a janela entre
+         *     conferir e gravar e onde a corrida mora.
          *
          *     **O espaco de nomes e COMPARTILHADO com `pets.slug`**: o site publica o
          *     pet em `/@{slug}` (ADR-0028) e o `@` e um simbolo so para quem le.
@@ -9935,7 +9936,34 @@ export interface components {
          *
          *     **Palavras reservadas sao recusadas** com `code: reserved`. Para
          *     `bichu` a regra e **CONTEM**, em qualquer posicao e sobre o esqueleto:
-         *     `@suporte-bichu` e `@b1chu-suporte` sao a forma real do golpe.
+         *     `@suporte-bichu` e `@b1chu-suporte` sao a forma real do golpe, e a
+         *     recusa tem codigo proprio, `code: contains_bichu`.
+         *
+         *     **CADA RECUSA DIZ O MOTIVO REAL** (cliente, 23/12/2026: *"melhorar
+         *     tambem a mensagem de erro do apelido, com o motivo real"*). Ate entao
+         *     reservada, `bichu` e tomado davam a mesma frase. As regras nao mudaram;
+         *     mudaram o `code` e a `message` de `errors[]` (`field: handle`), e a
+         *     `message` e a frase que a tela mostra:
+         *
+         *     - `required`: campo vazio;
+         *     - `format`: diz o que nao cabe (espaco, ponto, sublinhado, acento, `@`,
+         *       maiuscula, outro simbolo, ou hifen no comeco ou no fim). Vale tambem
+         *       para o que o `pattern` acima recusa: a frase do validador e trocada
+         *       pela do motivo;
+         *     - `too_short` e `too_long`: a faixa, com o numero;
+         *     - `contains_bichu`: contem `bichu`, inclusive escrito como `b1chu` ou
+         *       `bi-chu`, e a frase cita o trecho;
+         *     - `reserved`: palavra reservada, ou parecida com uma, e a frase cita a
+         *       palavra;
+         *     - `taken`: igual a um apelido que ja existe; a frase diz se e de outra
+         *       pessoa, de um pet, o apelido anterior de quem pede ou um apelido ja
+         *       usado que ficou guardado. **Nunca diz quem o tem**;
+         *     - `similar`: mesmo esqueleto de um apelido que ja existe. A frase
+         *       explica a regra do esqueleto e **nao cita o apelido parecido**, que
+         *       quem pede nao sabia (o perfil de pessoa so abre para quem sabe o
+         *       apelido);
+         *     - `too_soon`: troca antes de 60 dias da anterior, com os dias que
+         *       faltam (so em `updateMe`).
          */
         Handle: string;
         /**
