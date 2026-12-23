@@ -50,3 +50,36 @@ void describe('fiação do push em src/bin/worker.ts', () => {
     }
   });
 });
+
+void describe('fiação do push de mensagem nova (cliente, 23/12/2026)', () => {
+  void it('o worker trata `conversation.message_notify` e entrega pelo adaptador de push', () => {
+    const worker = ler(DO_WORKER);
+    assert.match(
+      worker,
+      /trabalho\.kind === TRABALHO_DO_AVISO_DE_MENSAGEM/,
+      'o worker não trata mais o trabalho do push de mensagem nova: ele cai em ' +
+        '"tipo sem tratador" e falha, e nenhuma mensagem avisa ninguém.',
+    );
+    assert.match(
+      worker,
+      /criarAvisoDeMensagemPorPush\(\{[\s\S]*?push,/,
+      'o worker não monta a entrega do push de mensagem com o remetente escolhido',
+    );
+  });
+
+  void it('a API entrega a MESMA fila aos dois envios: com conta e do achador por token', () => {
+    const api = ler(DA_API);
+    assert.match(api, /criarFilaDoAvisoDeMensagem\(criarJobQueue\(db, ids\)\)/);
+    const montagens = api.match(
+      /new (?:ConversationService|ConversaDoAchadorService)\(\{[\s\S]*?\n {2}\}\);/g,
+    );
+    assert.equal(montagens?.length, 2, 'a API não monta mais os dois serviços de conversa');
+    for (const montagem of montagens ?? []) {
+      assert.match(
+        montagem,
+        /avisoDeMensagem,/,
+        'um dos serviços de envio não recebe a fila do push: aquele lado da conversa nunca avisa',
+      );
+    }
+  });
+});

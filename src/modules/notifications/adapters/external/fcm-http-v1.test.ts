@@ -120,23 +120,58 @@ void describe('o que vai para o fio é o que o ADR-0008 descreve', () => {
     assert.equal(android['priority'], 'HIGH');
   });
 
-  void it('NÃO manda bloco de iOS: a chave APNs é pendência de BICHUS-136', async () => {
+  // ATÉ 23/12/2026 este caso cobrava a AUSÊNCIA do bloco `apns`, com a razão
+  // "a chave APNs é pendência de BICHUS-136". A chave ausente faz o transporte
+  // recusar a entrega no aparelho Apple (`credencial-apns`), com ou sem o bloco;
+  // o bloco não muda isso, e o Android o ignora. O pedido de 23/12/2026 (push de
+  // mensagem nova, agrupado por conversa) precisa dele para o `thread-id`.
+  void it('o bloco do iOS agrupa pela mesma chave: `thread-id` e `apns-collapse-id`, sem badge', async () => {
     const { buscar, chamadas } = buscarFalso(() => aceito());
     await criarPushSenderFcm(CONFIG, buscar).enviar(mensagem());
     const envio = chamadas.find((c) => c.url !== METADADOS_EXATO);
     const message = (JSON.parse(envio?.corpo ?? '{}') as { message: Record<string, unknown> })
       .message;
-    assert.equal(message['apns'], undefined);
+    assert.deepEqual(message['apns'], {
+      headers: { 'apns-collapse-id': 'tagEscaneada:k7QpZr3XmBvNs2Td' },
+      payload: { aps: { 'thread-id': 'tagEscaneada:k7QpZr3XmBvNs2Td' } },
+    });
   });
 
-  void it('sem foto, não vai bloco de notificação do Android com imagem vazia', async () => {
+  void it('chave acima de 64 bytes sai SEM `apns-collapse-id`: a Apple recusaria a mensagem inteira', async () => {
+    const longa = `mensagemNova:${'x'.repeat(60)}`;
+    const { buscar, chamadas } = buscarFalso(() => aceito());
+    await criarPushSenderFcm(CONFIG, buscar).enviar(mensagem({ chaveDeAgrupamento: longa }));
+    const envio = chamadas.find((c) => c.url !== METADADOS_EXATO);
+    const apns = (JSON.parse(envio?.corpo ?? '{}') as {
+      message: { apns: Record<string, unknown> };
+    }).message.apns;
+    assert.equal(apns['headers'], undefined);
+    assert.deepEqual(apns['payload'], { aps: { 'thread-id': longa } });
+  });
+
+  void it('a bandeja do Android junta pela `tag`, e sem foto não vai imagem vazia', async () => {
     const { buscar, chamadas } = buscarFalso(() => aceito());
     await criarPushSenderFcm(CONFIG, buscar).enviar(mensagem());
     const envio = chamadas.find((c) => c.url !== METADADOS_EXATO);
     const android = (JSON.parse(envio?.corpo ?? '{}') as {
       message: { android: Record<string, unknown> };
     }).message.android;
-    assert.equal(android['notification'], undefined);
+    assert.deepEqual(android['notification'], { tag: 'tagEscaneada:k7QpZr3XmBvNs2Td' });
+  });
+
+  void it('com foto, a imagem vai ao lado da `tag`', async () => {
+    const { buscar, chamadas } = buscarFalso(() => aceito());
+    await criarPushSenderFcm(CONFIG, buscar).enviar(
+      mensagem({ imagemUrl: 'https://midia.bichu.test/card/nina.jpg' }),
+    );
+    const envio = chamadas.find((c) => c.url !== METADADOS_EXATO);
+    const android = (JSON.parse(envio?.corpo ?? '{}') as {
+      message: { android: Record<string, unknown> };
+    }).message.android;
+    assert.deepEqual(android['notification'], {
+      tag: 'tagEscaneada:k7QpZr3XmBvNs2Td',
+      image: 'https://midia.bichu.test/card/nina.jpg',
+    });
   });
 });
 

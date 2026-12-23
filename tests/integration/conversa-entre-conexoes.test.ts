@@ -252,6 +252,9 @@ async function servidorPara(quemChama: UserId) {
       },
       clock: { now: () => AGORA },
       trilha: trilhaInerte,
+      // O push de mensagem nova tem caso proprio
+      // (`push-de-mensagem-nova.test.ts`); aqui ele so precisa existir.
+      avisoDeMensagem: { enfileirar: () => Promise.resolve() },
     }),
     autenticador: { autenticar: () => Promise.resolve({ userId: quemChama }) },
     contrato: carregarContrato('api/openapi.yaml'),

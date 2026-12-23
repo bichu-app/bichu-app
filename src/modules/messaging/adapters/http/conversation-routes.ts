@@ -170,11 +170,13 @@ function paginaDaQuery(request: FastifyRequest): Pagina {
 }
 
 function paginaDaListaDaQuery(request: FastifyRequest): PaginaDaLista {
-  const { q } = request.query as { q?: string };
+  const { q, ref } = request.query as { q?: string; ref?: string };
   const termo = typeof q === 'string' ? q.trim() : '';
+  const referencia = typeof ref === 'string' ? ref.trim() : '';
   return {
     ...paginaDaQuery(request),
     termo: termo === '' ? undefined : termo,
+    ref: referencia === '' ? undefined : referencia,
   };
 }
 
@@ -223,6 +225,7 @@ export async function comoResposta(
   const base = baseDeMidia.replace(/\/$/, '');
   return {
     id: conversa.id,
+    ref: conversa.ref,
     origin: conversa.origem,
     // A conversa de CONEXAO nao tem aviso, caso nem pet: os tres campos NAO SAEM,
     // em vez de sair nulos -- o contrato os declara opcionais e nao anulaveis.
