@@ -606,13 +606,6 @@ class CartaoDaLoja extends StatelessWidget {
   static String rotuloAcessivelDeSaida(ItemDaLoja item) =>
       '$rotuloDeSaida, ${item.titulo}, no site ${item.parceiro.nome}';
 
-  /// A altura do carrossel: a foto e, com mais de uma, a linha das setas
-  /// embaixo (o `SizedBox` justo e o que deixa a grade medir a altura sem
-  /// perguntar ao `PageView`).
-  double get _alturaDoCarrossel => item.fotosDoCartao.length > 1
-      ? ladoDaFoto + BichuEspaco.e2 + BichuAlvoDeToque.min
-      : ladoDaFoto;
-
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
@@ -646,13 +639,19 @@ class CartaoDaLoja extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   if (fotos.isNotEmpty) ...<Widget>[
+                    // As setas vao SOBRE a foto (cliente, 23/12/2026): com
+                    // uma ou com oito fotos o carrossel tem a altura da foto,
+                    // e o cartao vizinho nao ganha vao. O `SizedBox` justo e o
+                    // que deixa a grade medir a altura sem perguntar ao
+                    // `PageView`.
                     SizedBox(
-                      height: _alturaDoCarrossel,
+                      height: ladoDaFoto,
                       child: CarrosselDeFotos(
                         fotos: fotos,
                         titulo: item.titulo,
                         altura: ladoDaFoto,
                         largura: ladoDaFoto,
+                        controlesSobreAFoto: true,
                       ),
                     ),
                     const SizedBox(height: BichuEspaco.e2),

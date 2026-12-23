@@ -211,6 +211,53 @@ void main() {
     });
   });
 
+  group('o carrossel nao alonga o cartao', () {
+    testWidgets('ISCA -- com 3 fotos o cartao tem a MESMA altura de um com 1',
+        (tester) async {
+      // DESLIGAR PARA VER REPROVAR: em `CartaoDaLoja.build`, troque
+      // `controlesSobreAFoto: true` por `false` e a altura do `SizedBox` por
+      // `fotos.length > 1 ? ladoDaFoto + 56 : ladoDaFoto` (o desenho
+      // anterior, setas embaixo da foto). Medido: o cartao com 3 fotos passa
+      // a 339 dp e o de 1 foto fica em 283, o vao que o cliente viu no cartao
+      // vizinho em 23/12/2026.
+      final tresFotos = itemDoContrato(
+        slug: 'tres',
+        title: 'Com tres fotos',
+        imageUrl: 'https://midia.bichu.test/1.webp',
+      )..['images'] = <Map<String, dynamic>>[
+          for (final n in <int>[1, 2, 3])
+            <String, dynamic>{
+              'url': 'https://midia.bichu.test/$n.webp',
+              'alt_text': null,
+            },
+        ];
+      Map<String, dynamic> umaFoto(String slug, String titulo) => itemDoContrato(
+        slug: slug,
+        title: titulo,
+        imageUrl: 'https://midia.bichu.test/$slug.webp',
+      );
+      await _abrir(
+        tester,
+        largura: 390,
+        itens: <Map<String, dynamic>>[
+          tresFotos,
+          umaFoto('um', 'Com uma foto'),
+          umaFoto('dois', 'Outra com uma'),
+          umaFoto('tres-b', 'Mais uma foto'),
+        ],
+      );
+
+      final comTres = tester.getRect(_cartaoDe('Com tres fotos'));
+      final segundaLinha = tester.getRect(_cartaoDe('Outra com uma'));
+      expect(segundaLinha.top, greaterThan(comTres.bottom),
+          reason: 'controle: os dois cartoes estao em linhas diferentes');
+      expect(comTres.height, closeTo(segundaLinha.height, 0.5),
+          reason: 'REPROVA: o cartao com 3 fotos mede ${comTres.height} dp e '
+              'o de 1 foto ${segundaLinha.height} dp. As setas voltaram a '
+              'ocupar altura embaixo da foto.');
+    });
+  });
+
   group('tela estreita e fonte grande', () {
     testWidgets('a 320 dp e 200% nada estoura, e o botao tem alvo de 48 dp',
         (tester) async {

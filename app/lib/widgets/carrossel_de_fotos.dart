@@ -11,6 +11,7 @@ class CarrosselDeFotos extends StatefulWidget {
     required this.titulo,
     required this.altura,
     this.largura,
+    this.controlesSobreAFoto = false,
     super.key,
   });
 
@@ -30,6 +31,17 @@ class CarrosselDeFotos extends StatefulWidget {
   /// dp, e o indicador vira o contador `1/3`, porque os pontos nao cabem entre
   /// duas setas numa coluna estreita.
   final double? largura;
+
+  /// As setas e o contador vao SOBRE a foto, e o carrossel ocupa so a
+  /// [altura] da foto (cliente, 23/12/2026, na grade de duas colunas da
+  /// `Loja`: *"pode colocar as setas sobre a foto na loja"*). Desligado, as
+  /// setas ficam embaixo da foto, como antes.
+  ///
+  /// Cada seta e um circulo de `surface` com contorno `outlineControl` e a
+  /// sombra `sm`, legivel sobre foto clara e escura; o alvo continua com 48
+  /// dp. A seta desabilitada (na ponta) ENGOLE o toque, para ele nao vazar
+  /// para o cartao de baixo e abrir o site do parceiro.
+  final bool controlesSobreAFoto;
 
   @override
   State<CarrosselDeFotos> createState() => _CarrosselDeFotosState();
@@ -78,23 +90,74 @@ class _CarrosselDeFotosState extends State<CarrosselDeFotos> {
       );
     }
 
+    final quadros = PageView.builder(
+      controller: _quadros,
+      itemCount: fotos.length,
+      onPageChanged: (indice) => setState(() => _atual = indice),
+      itemBuilder: (contexto, indice) => _Quadro(
+        foto: fotos[indice],
+        titulo: widget.titulo,
+        altura: widget.altura,
+        largura: widget.largura,
+      ),
+    );
+
+    if (widget.controlesSobreAFoto) {
+      return SizedBox(
+        height: widget.altura,
+        width: widget.largura,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(child: quadros),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _SetaSobreAFoto(
+                  icone: Icons.chevron_left,
+                  rotulo: 'Foto anterior',
+                  aoTocar: _atual == 0 ? null : () => _ir(_atual - 1),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _SetaSobreAFoto(
+                  icone: Icons.chevron_right,
+                  rotulo: 'Próxima foto',
+                  aoTocar: _atual == fotos.length - 1
+                      ? null
+                      : () => _ir(_atual + 1),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: BichuEspaco.e2,
+              child: Center(
+                child: _ContadorSobreAFoto(
+                  atual: _atual,
+                  total: fotos.length,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SizedBox(
           height: widget.altura,
           width: widget.largura,
-          child: PageView.builder(
-            controller: _quadros,
-            itemCount: fotos.length,
-            onPageChanged: (indice) => setState(() => _atual = indice),
-            itemBuilder: (contexto, indice) => _Quadro(
-              foto: fotos[indice],
-              titulo: widget.titulo,
-              altura: widget.altura,
-              largura: widget.largura,
-            ),
-          ),
+          child: quadros,
         ),
         const SizedBox(height: BichuEspaco.e2),
         _Controles(
@@ -283,6 +346,105 @@ class _Seta extends StatelessWidget {
         minimumSize: const Size.square(BichuAlvoDeToque.min),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(BichuRaio.sm),
+        ),
+      ),
+    );
+  }
+}
+
+/// O contador `1/3` sobre a foto: pilula de `surface` com contorno
+/// `outlineControl`.
+class _ContadorSobreAFoto extends StatelessWidget {
+  const _ContadorSobreAFoto({required this.atual, required this.total});
+
+  final int atual;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    return Semantics(
+      label: 'Foto ${atual + 1} de $total',
+      container: true,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BichuEspaco.e2,
+          vertical: BichuEspaco.e0,
+        ),
+        decoration: BoxDecoration(
+          color: cores.surface,
+          borderRadius: BorderRadius.circular(BichuRaio.full),
+          border: Border.all(
+            color: cores.outlineControl,
+            width: BichuBorda.hairline,
+          ),
+          boxShadow: BichuSombra.sm,
+        ),
+        child: Text(
+          '${atual + 1}/$total',
+          style: textos.labelMedium?.copyWith(color: cores.textPrimary),
+        ),
+      ),
+    );
+  }
+}
+
+/// Uma seta SOBRE a foto: circulo de 32 dp de `surface` dentro de um alvo de
+/// 48 dp. Desabilitada, continua visivel e ENGOLE o toque.
+class _SetaSobreAFoto extends StatelessWidget {
+  const _SetaSobreAFoto({
+    required this.icone,
+    required this.rotulo,
+    required this.aoTocar,
+  });
+
+  final IconData icone;
+  final String rotulo;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final ativa = aoTocar != null;
+    return Semantics(
+      button: true,
+      enabled: ativa,
+      label: rotulo,
+      excludeSemantics: true,
+      onTap: aoTocar,
+      child: Tooltip(
+        message: rotulo,
+        excludeFromSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // Desabilitada, o toque e consumido aqui e nao chega ao cartao.
+          onTap: aoTocar ?? () {},
+          excludeFromSemantics: true,
+          child: SizedBox.square(
+            dimension: BichuAlvoDeToque.min,
+            child: Center(
+              child: Container(
+                width: BichuEspaco.e8,
+                height: BichuEspaco.e8,
+                decoration: BoxDecoration(
+                  color: cores.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: cores.outlineControl,
+                    width: BichuBorda.hairline,
+                  ),
+                  boxShadow: BichuSombra.sm,
+                ),
+                child: Icon(
+                  icone,
+                  size: 24,
+                  color: ativa ? cores.textPrimary : cores.onDisabled,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
