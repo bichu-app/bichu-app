@@ -1,39 +1,59 @@
 #!/usr/bin/env node
-// Gera o PACOTE DE FALLBACK do icone do site (`web/public/`).
+// Gera os ICONES DO SITE: o SVG da aba e o pacote de fallback de `public/`.
 //
-// O icone principal continua sendo o SVG (`src/assets/marca/simbolo-reduzido.svg`,
-// servido por `<link rel="icon" type="image/svg+xml">`), e ele nao muda. O que
-// faltava era o que o SVG nao atende:
+// Desde 23/12/2026 o icone do site e o ICONE DO APLICATIVO: o simbolo completo
+// em Marfim, com os dois brilhos em Manteiga, sobre o quadrado Carmim de cantos
+// arredondados. E a construcao que a folha do cliente usa
+// (`design/marca/referencia/03-icone-do-app.png`), que `design/marca/README.md`
+// ja dava como "icone de loja, favicon", e a que o par. 10.2 do design system
+// pede ("simbolo sobre `primary`"). O cliente aprovou em 23/12/2026.
 //
-//   - `favicon.ico`, com 32 e 48 px dentro. E o que o navegador busca sozinho na
-//     raiz quando nao le o `<link>` (barra de endereco, favorito antigo, atalho
-//     da area de trabalho do Windows), e o que o Safari mais velho usa;
-//   - `apple-touch-icon.png`, 180 px. E o icone do atalho na tela de inicio do
-//     iOS, que NAO aceita SVG nem transparencia: o iOS pinta de preto o que for
-//     transparente.
+// Antes era o `simbolo-reduzido.svg` em Carmim sobre transparente, e ele falhava
+// duas vezes: sem os brilhos amarelos (a reducao da folha do cliente mantem os
+// brilhos) e quase invisivel na aba escura (Carmim contra #35363A da 1,47:1).
+// Com o quadrado de fundo a leitura nao depende mais da cor da aba.
 //
-// NADA e redesenhado, como no gerador das imagens do e-mail:
-//   - o `.ico` sai do `simbolo-reduzido.svg`, a variante que a marca declara
-//     para 24 a 48 px (secao 3.10 do design system), com fundo transparente,
-//     igual ao SVG que ele substitui;
-//   - o `apple-touch-icon.png` sai do `icone-app.png`, que e o icone do
-//     aplicativo em 1024 px, ja opaco e de sangria cheia.
+// Sao tres arquivos, e NADA e redesenhado:
+//
+//   - `src/assets/marca/favicon.svg`, o principal, servido por
+//     `<link rel="icon" type="image/svg+xml">`. Sai de `simbolo.svg` por troca de
+//     atributo, como `design/marca/vetor/README.md` preve para a versao clara: o
+//     grupo `tinta` passa para Marfim, o grupo `manteiga` fica como esta, e entra
+//     o quadrado Carmim com o raio do `selo-reduzido.svg`. Proporcao e
+//     deslocamento optico sao os de `design/marca/app/gerar-arte-do-app.py`;
+//   - `public/favicon.ico`, com 16, 32 e 48 px dentro. E o que o navegador busca
+//     sozinho na raiz quando nao le o `<link>` (favorito antigo, atalho do
+//     Windows, Safari mais velho). Sai de `icone-app.png`, o icone do aplicativo
+//     em 1024 px, com os mesmos cantos arredondados. O 16 voltou: com o quadrado
+//     quem carrega a marca em 16 px e o fundo, e o desenho dentro dele le;
+//   - `public/apple-touch-icon.png`, 180 px. E o atalho na tela de inicio do iOS,
+//     que NAO aceita SVG nem transparencia (o iOS pinta de preto o transparente
+//     e arredonda os cantos sozinho). Sai de `icone-app.png` sem mascara.
 //
 // Os arquivos gerados entram no git. Rode de novo quando a arte mudar:
 //   node scripts/gerar-favicons.mjs
 
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MARCA = resolve(WEB, 'src/assets/marca');
 const DESTINO = resolve(WEB, 'public');
 mkdirSync(DESTINO, { recursive: true });
 
-/** As medidas que entram no `.ico`. 16 px fica de fora: ali nem a reduzida segura o desenho. */
-const MEDIDAS_DO_ICO = [32, 48];
+const MEDIDAS_DO_ICO = [16, 32, 48];
 const MEDIDA_DO_APPLE_TOUCH = 180;
+
+/** Raio do canto, em fracao do lado: o do `selo-reduzido.svg` (244,80 sobre 1112,71). */
+const RAIO_DO_CANTO = 244.8 / 1112.71;
+/** Largura do simbolo dentro do quadrado, e o quanto ele sobe: os do gerador da arte do app. */
+const PROPORCAO_NO_QUADRADO = 0.86;
+const DESLOCAMENTO_OPTICO_Y = -0.01;
+
+const CARMIM = '#9E0B3A';
+const MARFIM = '#FFF7E8';
 
 /**
  * Monta um `.ico` com um PNG por medida. O formato e um cabecalho de 6 bytes,
@@ -68,29 +88,60 @@ function montarIco(imagens) {
 
 const relatorio = [];
 
-// ----------------------------------------------------------------- favicon.ico
+// ----------------------------------------------------------------- favicon.svg
 {
-  const origem = resolve(WEB, 'src/assets/marca/simbolo-reduzido.svg');
+  const simbolo = readFileSync(resolve(MARCA, 'simbolo.svg'), 'utf8');
+  const caixa = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(simbolo);
+  const tinta = /<g id="tinta"[\s\S]*?<\/g>/.exec(simbolo)?.[0];
+  const manteiga = /<g id="manteiga"[\s\S]*?<\/g>/.exec(simbolo)?.[0];
+  // Recusa em vez de adivinhar: simbolo com outra forma exige revisao humana.
+  if (!caixa || !tinta || !manteiga || !tinta.includes(`fill="${CARMIM}"`)) {
+    throw new Error('simbolo.svg nao tem a forma esperada (viewBox 0 0 L A, grupos tinta em Carmim e manteiga)');
+  }
+  const [largura, altura] = [Number(caixa[1]), Number(caixa[2])];
+  const lado = largura / PROPORCAO_NO_QUADRADO;
+  const x = largura / 2 - lado / 2;
+  const y = altura / 2 - DESLOCAMENTO_OPTICO_Y * lado - lado / 2;
+  const f = (n) => n.toFixed(2);
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x)} ${f(y)} ${f(lado)} ${f(lado)}" width="32" height="32" role="img" aria-label="Bichu">
+  <title>Bichu</title>
+  <desc>Icone do site: o icone do app (referencia/03-icone-do-app.png) em vetor. Gerado por web/scripts/gerar-favicons.mjs a partir de simbolo.svg: grupo tinta em Marfim, grupo manteiga intacto, sobre o quadrado Carmim com o raio do selo-reduzido.svg. Nenhuma curva acrescentada ou movida.</desc>
+  <rect x="${f(x)}" y="${f(y)}" width="${f(lado)}" height="${f(lado)}" rx="${f(RAIO_DO_CANTO * lado)}" ry="${f(RAIO_DO_CANTO * lado)}" fill="${CARMIM}"/>
+  ${tinta.replace(`fill="${CARMIM}"`, `fill="${MARFIM}"`)}
+  ${manteiga}
+</svg>
+`;
+  const destino = resolve(MARCA, 'favicon.svg');
+  writeFileSync(destino, svg);
+  relatorio.push(`src/assets/marca/favicon.svg: ${statSync(destino).size} bytes`);
+}
+
+// ----------------------------------------------------------------- favicon.ico
+const iconeDoApp = resolve(MARCA, 'icone-app.png');
+{
   const imagens = [];
   for (const medida of MEDIDAS_DO_ICO) {
-    // `density` alta: o rasterizador do sharp le o SVG nessa resolucao antes de
-    // encolher, e sem isso a curva fina do contorno sai serrilhada.
-    const png = await sharp(origem, { density: 600 })
-      .resize(medida, medida, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    const raio = RAIO_DO_CANTO * medida;
+    const mascara = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${medida}" height="${medida}"><rect width="${medida}" height="${medida}" rx="${raio}" ry="${raio}"/></svg>`,
+    );
+    const reduzido = await sharp(iconeDoApp).resize(medida, medida, { kernel: 'lanczos3' }).ensureAlpha().png().toBuffer();
+    const png = await sharp(reduzido)
+      .composite([{ input: mascara, blend: 'dest-in' }])
       .png({ compressionLevel: 9, effort: 10 })
       .toBuffer();
     imagens.push({ medida, png });
   }
   const destino = resolve(DESTINO, 'favicon.ico');
   writeFileSync(destino, montarIco(imagens));
-  relatorio.push(`favicon.ico: ${MEDIDAS_DO_ICO.join(' e ')} px, ${statSync(destino).size} bytes`);
+  relatorio.push(`favicon.ico: ${MEDIDAS_DO_ICO.join(', ')} px, ${statSync(destino).size} bytes`);
 }
 
 // ---------------------------------------------------------- apple-touch-icon
 {
-  const origem = resolve(WEB, 'src/assets/marca/icone-app.png');
   const destino = resolve(DESTINO, 'apple-touch-icon.png');
-  const info = await sharp(origem)
+  const info = await sharp(iconeDoApp)
     .resize(MEDIDA_DO_APPLE_TOUCH, MEDIDA_DO_APPLE_TOUCH, { fit: 'cover' })
     // Sem canal alfa: o iOS pinta de preto o transparente do atalho.
     .flatten({ background: '#FFFFFF' })
