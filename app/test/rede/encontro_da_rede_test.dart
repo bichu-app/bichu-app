@@ -992,42 +992,59 @@ void main() {
     // linha desenhava o MESMO `MarcaSimbolo` a 24 px para as duas origens, e
     // abaixo de 48 px ele cai na variante REDUZIDA, a amputada de proposito
     // (sem o olho que pisca, os bigodes e os brilhos), o mesmo defeito que
-    // 81f3f092 consertou no site. E a comunidade levava a marca do Bichu,
-    // como se a equipe tivesse publicado.
-    testWidgets('o selo da EQUIPE é o símbolo COMPLETO da marca',
-        (tester) async {
-      await abrirEncontro(
-        tester,
-        logado: false,
-        titulo: tituloPublico,
-        rede: redeDoEncontro(encontro: encontroPublico(origin: 'admin')),
-      );
-      final selo = tester.widget<MarcaSimbolo>(find.byType(MarcaSimbolo));
-      expect(
-        MarcaSimbolo.varianteParaAltura(selo.altura),
-        same(MarcaVetor.simbolo),
-        reason: 'REPROVA: o selo da equipe desenha a variante REDUZIDA da '
-            'marca (${selo.altura} px, abaixo do piso de 48 px do símbolo '
-            'completo).',
-      );
-    });
-
-    testWidgets('o selo da COMUNIDADE não usa a marca do Bichu',
-        (tester) async {
-      await abrirEncontro(
-        tester,
-        logado: false,
-        titulo: tituloPublico,
-        rede: redeDoEncontro(encontro: encontroPublico(origin: 'community')),
-      );
-      expect(
-        find.byType(MarcaSimbolo),
-        findsNothing,
-        reason: 'REPROVA: o evento da comunidade leva a marca do Bichu, como '
-            'se a equipe tivesse publicado.',
-      );
-      expect(find.byIcon(TelaDoEncontro.iconeDaComunidade), findsOneWidget);
-    });
+    // 81f3f092 consertou no site. Decisao do cliente em 23/12/2026: as DUAS
+    // origens levam o simbolo COMPLETO da marca do Bichu, a 48 px, e so o
+    // texto muda.
+    for (final caso in <({String origin, String texto})>[
+      (origin: 'admin', texto: TelaDoEncontro.cadastradoPelaEquipe),
+      (origin: 'community', texto: TelaDoEncontro.cadastradoPelaComunidade),
+    ]) {
+      testWidgets(
+          'o selo da origem ${caso.origin} é o símbolo COMPLETO da marca, '
+          'a 48 px, na linha do texto', (tester) async {
+        await abrirEncontro(
+          tester,
+          logado: false,
+          titulo: tituloPublico,
+          rede: redeDoEncontro(encontro: encontroPublico(origin: caso.origin)),
+        );
+        final linha = find
+            .ancestor(of: find.text(caso.texto), matching: find.byType(Row))
+            .first;
+        final achados = find.descendant(
+          of: linha,
+          matching: find.byType(MarcaSimbolo),
+        );
+        expect(
+          achados,
+          findsOneWidget,
+          reason: 'REPROVA: a linha "${caso.texto}" nao desenha a marca.',
+        );
+        final selo = tester.widget<MarcaSimbolo>(achados);
+        expect(
+          selo.altura,
+          MarcaVetor.simbolo.pisoPx,
+          reason: 'REPROVA: o selo da origem ${caso.origin} saiu a '
+              '${selo.altura} px, e nao no piso de 48 px do simbolo completo.',
+        );
+        expect(
+          MarcaSimbolo.varianteParaAltura(selo.altura),
+          same(MarcaVetor.simbolo),
+          reason: 'REPROVA: o selo da origem ${caso.origin} desenha a '
+              'variante REDUZIDA da marca, sem os brilhos e os bigodes.',
+        );
+        expect(
+          MarcaSimbolo.varianteParaAltura(selo.altura),
+          isNot(same(MarcaVetor.simboloReduzido)),
+        );
+        expect(
+          find.descendant(of: linha, matching: find.byType(Icon)),
+          findsNothing,
+          reason: 'REPROVA: a linha da origem ${caso.origin} ainda leva um '
+              'icone no lugar da marca.',
+        );
+      });
+    }
 
     testWidgets('sem origem a ficha CALA, e não chuta a equipe', (tester) async {
       // `origin: ''` monta o encontro SEM o campo, que e o gravado antes de

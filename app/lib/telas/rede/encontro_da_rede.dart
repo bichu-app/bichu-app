@@ -41,9 +41,10 @@ class TelaDoEncontro extends StatefulWidget {
   /// Cadastrado por uma conta do app (`origin: community`).
   static const String cadastradoPelaComunidade = 'Cadastrado pela comunidade';
 
-  /// O selo da comunidade: um icone NEUTRO de grupo, e nunca a marca do Bichu,
-  /// que diria que a equipe publicou (Trello, 18/12/2026).
-  static const IconData iconeDaComunidade = Icons.groups_outlined;
+  /// A altura do selo da origem: o piso do simbolo COMPLETO da marca do Bichu
+  /// (48 px, secao 3.10). Abaixo dele o `MarcaSimbolo` cai na variante
+  /// reduzida, sem os brilhos, os bigodes e o olho que pisca.
+  static double get alturaDoSeloDaOrigem => MarcaVetor.simbolo.pisoPx;
 
   /// O rotulo da origem, ou **nulo quando o servidor nao disse**.
   static String? rotuloDaOrigem(OrigemDoEncontro? origem) {
@@ -414,19 +415,15 @@ class _TelaDoEncontroState extends State<TelaDoEncontro> {
               children: <Widget>[
                 // O SELO DA ORIGEM (Trello, 18/12/2026: *"o selo usa a logo
                 // errada"*). A 24 px o `MarcaSimbolo` caia na variante
-                // REDUZIDA, a amputada de proposito, e servia as duas origens.
-                // A equipe leva o simbolo COMPLETO, no piso dele (48 px, secao
-                // 3.10, o mesmo conserto de 81f3f092 no site); a comunidade
-                // leva um icone neutro, porque a marca diria que a equipe
-                // publicou.
+                // REDUZIDA, a amputada de proposito. As DUAS origens levam o
+                // simbolo COMPLETO, no piso dele (48 px, secao 3.10, o mesmo
+                // conserto de 81f3f092 no site), e so o texto muda. Decisao
+                // do cliente em 23/12/2026: o evento da comunidade usa a
+                // marca completa do Bichu tambem; sai o icone neutro de grupo.
                 ExcludeSemantics(
-                  child: conteudo?.origem == OrigemDoEncontro.equipe
-                      ? MarcaSimbolo(altura: MarcaVetor.simbolo.pisoPx)
-                      : Icon(
-                          TelaDoEncontro.iconeDaComunidade,
-                          size: BichuEspaco.e6,
-                          color: cores.textSecondary,
-                        ),
+                  child: MarcaSimbolo(
+                    altura: TelaDoEncontro.alturaDoSeloDaOrigem,
+                  ),
                 ),
                 const SizedBox(width: BichuEspaco.e2),
                 Expanded(

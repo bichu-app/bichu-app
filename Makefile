@@ -307,8 +307,11 @@ verificar-cd-iscas: ## o caminho REAL do CD contra um registro local: arvore err
 # `users.accepted_terms_version`, entao o aceite gravado no banco apontava para
 # uma versao que nunca esteve no ar. A fonte unica passou a ser
 # `web/src/conteudo/versao-legal.json`, e estes dois alvos sao o que impede a
-# volta. O portao NAO opina sobre qual versao e a certa: o texto e rascunho
-# pendente de revisao juridica, e isso e decisao do cliente.
+# volta. Desde 23/12/2026 o portao roda os DOIS scripts de build
+# (`verificar-apk.sh` e `verificar-ios.sh`): ate ali so o do Android lia a fonte,
+# e o do iOS manteve o literal `2026-09-17` com o portao verde. O portao NAO
+# opina sobre qual versao e a certa: o texto e rascunho pendente de revisao
+# juridica, e isso e decisao do cliente.
 verificar-versao-dos-termos: ## a versao que o aceite grava e a MESMA que o site publica (fonte unica); nomeia as duas quando divergem
 	node infra/verificacao/verificar-versao-dos-termos.mjs
 

@@ -49,8 +49,12 @@
  *       reconhecendo a prosa por expressao regular. Fecha "alguem voltou a
  *       escrever a versao a mao no aviso".
  *   (C) O QUE O APLICATIVO VAI GRAVAR. Obtido RODANDO
- *       `verificar-apk.sh --imprimir-versao-dos-termos`, que e a resolucao de
- *       verdade do valor -- com a sobrescrita por ambiente ja aplicada. Fecha
+ *       `verificar-apk.sh --imprimir-versao-dos-termos` E
+ *       `verificar-ios.sh --imprimir-versao-dos-termos`, que sao a resolucao de
+ *       verdade do valor -- com a sobrescrita por ambiente ja aplicada. Os dois
+ *       scripts, e nao so o do Android: ate 23/12/2026 o portao rodava so o do
+ *       APK, e o do iOS guardou o literal `2026-09-17` que o Android perdeu em
+ *       01/11, com o portao verde; o iOS 1.0.2 saiu gravando esse valor. Fecha
  *       "alguem voltou a escrever o literal no script" E
  *       "alguem rodou o build com `TERMS_VERSION=` do ambiente apontando para
  *       outra coisa". O segundo caso e o unico que a fonte unica NAO fecha
@@ -87,6 +91,8 @@ import { join, resolve } from 'node:path';
 const FONTE_PADRAO = 'web/src/conteudo/versao-legal.json';
 const PUBLICADO_PADRAO = 'web/src/conteudo/legal.ts';
 const SCRIPT_DO_APK = 'infra/verificacao/verificar-apk.sh';
+const SCRIPT_DO_IOS = 'infra/verificacao/verificar-ios.sh';
+const SCRIPTS_DO_APP = [SCRIPT_DO_APK, SCRIPT_DO_IOS];
 
 class Reprova extends Error {}
 
@@ -217,7 +223,7 @@ function lerVersaoDoApp(script) {
   return valor;
 }
 
-function conferir({ fonte, publicado, versaoDoApp }) {
+function conferir({ fonte, publicado, versaoDoApp, script = SCRIPT_DO_APK }) {
   const laudo = [];
   const a = lerFonte(fonte);
   laudo.push(`  fonte      ${fonte}: ${a.publicadaEm} (rotulo ${a.rotulo})`);
@@ -265,12 +271,12 @@ function conferir({ fonte, publicado, versaoDoApp }) {
         'que esta em qualquer binario, e aprovaria qualquer pacote.',
     );
   }
-  laudo.push(`  aplicativo registra:  ${versaoDoApp}`);
+  laudo.push(`  aplicativo registra:  ${versaoDoApp} (via ${script})`);
   if (versaoDoApp !== a.publicadaEm) {
     throw new Reprova(
       'A VERSAO QUE O APLICATIVO GRAVA NAO E A QUE O SITE PUBLICA.\n' +
         `  o site publica  ${a.publicadaEm}  (${fonte}; aviso: ${JSON.stringify(b.versao)})\n` +
-        `  o aplicativo grava  ${versaoDoApp}  (--dart-define=TERMS_VERSION, via ${SCRIPT_DO_APK})\n` +
+        `  o aplicativo grava  ${versaoDoApp}  (--dart-define=TERMS_VERSION, via ${script})\n` +
         'Esse valor vai para `users.accepted_terms_version`: enquanto eles diferem, o banco ' +
         'guarda consentimento apontando para uma versao que nao e a que esteve no ar. ' +
         'Conserte mexendo SO em ' +
@@ -434,11 +440,14 @@ function autoteste() {
   // O CONTROLE POSITIVO DA ARVORE DE VERDADE, e nao de uma isca: sem ele o
   // portao poderia estar certo sobre arquivos de brinquedo e cego sobre os
   // arquivos que o produto publica.
-  esperarAprova('a ARVORE DE VERDADE deste repositorio', {
-    fonte: FONTE_PADRAO,
-    publicado: PUBLICADO_PADRAO,
-    versaoDoApp: lerVersaoDoApp(SCRIPT_DO_APK),
-  });
+  for (const script of SCRIPTS_DO_APP) {
+    esperarAprova(`a ARVORE DE VERDADE deste repositorio, via ${script}`, {
+      fonte: FONTE_PADRAO,
+      publicado: PUBLICADO_PADRAO,
+      versaoDoApp: lerVersaoDoApp(script),
+      script,
+    });
+  }
 
   rmSync(tmp, { recursive: true, force: true });
   if (falhou) return 1;
@@ -457,12 +466,20 @@ function main(argv) {
   };
   const fonte = pegar('--fonte', FONTE_PADRAO);
   const publicado = pegar('--publicado', PUBLICADO_PADRAO);
-  const script = pegar('--script', SCRIPT_DO_APK);
-  const versaoDoApp = pegar('--versao-do-app', undefined) ?? lerVersaoDoApp(script);
+  // Sem `--script` nem `--versao-do-app`, confere OS DOIS scripts de build
+  // (Android e iOS): cada um resolve o valor por conta propria, e um literal
+  // num so passaria calado. `--versao-do-app` sem `--script` continua sendo a
+  // chamada de `verificar-apk.sh`.
+  const script = pegar('--script', undefined);
+  const versaoDeclarada = pegar('--versao-do-app', undefined);
+  const scripts = script ? [script] : versaoDeclarada !== undefined ? [SCRIPT_DO_APK] : SCRIPTS_DO_APP;
 
-  const laudo = conferir({ fonte, publicado, versaoDoApp });
-  console.log('APROVA: a versao gravada no aceite e a versao publicada sao a mesma');
-  for (const linha of laudo) console.log(linha);
+  for (const s of scripts) {
+    const versaoDoApp = versaoDeclarada ?? lerVersaoDoApp(s);
+    const laudo = conferir({ fonte, publicado, versaoDoApp, script: s });
+    console.log(`APROVA: a versao gravada no aceite e a versao publicada sao a mesma (${s})`);
+    for (const linha of laudo) console.log(linha);
+  }
   return 0;
 }
 
