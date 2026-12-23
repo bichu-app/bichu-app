@@ -277,7 +277,19 @@ export function construtorDaBuscaDoChamador(db: Db, conversa: ConversationId, ch
   return construtorDaLeituraDoChamador(db, chamador).where('conversations.id', '=', conversa);
 }
 
-/** As mensagens, com o dono no `WHERE` da PRÓPRIA consulta. */
+/**
+ * As mensagens, com o dono no `WHERE` da PRÓPRIA consulta.
+ *
+ * **Da mais NOVA para a mais antiga** (23/12/2026), e o cursor anda para TRÁS
+ * no tempo: a primeira página são as mensagens mais recentes, e cada página
+ * seguinte são as imediatamente ANTERIORES. Até 23/12 a ordem era ascendente
+ * e o cursor andava para a frente, e numa conversa com mais mensagens do que
+ * o `limit` a tela abria nas mais ANTIGAS e o "carregar anteriores" punha as
+ * mais novas no topo (medido com 25 mensagens: 01 a 20, e depois 21 a 25
+ * acima da 01). Quem devolve a página em ordem cronológica é
+ * `mensagens()`, abaixo, que inverte as linhas: o SQL ordena pela mais nova
+ * porque é o `LIMIT` que precisa cortar as antigas, e não as novas.
+ */
 export function construtorDasMensagens(
   db: Db,
   conversa: ConversationId,
@@ -303,13 +315,13 @@ export function construtorDasMensagens(
       ]),
     )
     .where('conversations.moderation_removed_at', 'is', null)
-    .orderBy('conversation_messages.created_at', 'asc')
-    .orderBy('conversation_messages.id', 'asc')
+    .orderBy('conversation_messages.created_at', 'desc')
+    .orderBy('conversation_messages.id', 'desc')
     .limit(pagina.limit);
   const depois = pagina.depoisDe;
   if (depois === undefined) return base;
   return base.where(
-    sql<boolean>`(conversation_messages.created_at, conversation_messages.id) > (${depois.criadaEm}, ${depois.id})`,
+    sql<boolean>`(conversation_messages.created_at, conversation_messages.id) < (${depois.criadaEm}, ${depois.id})`,
   );
 }
 
@@ -448,7 +460,13 @@ export function construtorDaLeituraDoAchador(db: Db, resumo: Uint8Array) {
     .where('conversations.moderation_removed_at', 'is', null);
 }
 
-/** As mensagens pelo token, na ordem da conversa, pela posição. */
+/**
+ * As mensagens pelo token, pela posição, **contada a partir da mais NOVA**
+ * (23/12/2026): `deslocamento` 0 são as mais recentes, e o cursor seguinte
+ * traz as anteriores. A mesma regra de `construtorDasMensagens`, mantendo o
+ * cursor por posição desta rota (ver `acesso-do-achador.ts`).
+ * `mensagensPeloTokenDoAchador` inverte a página para a ordem cronológica.
+ */
 export function construtorDasMensagensDoAchador(
   db: Db,
   resumo: Uint8Array,
@@ -467,8 +485,8 @@ export function construtorDasMensagensDoAchador(
           .where('conversations.moderation_removed_at', 'is', null),
       ),
     )
-    .orderBy('created_at', 'asc')
-    .orderBy('id', 'asc')
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
     .offset(pagina.deslocamento)
     .limit(pagina.limit);
 }
@@ -625,7 +643,8 @@ export function criarConversationRepository(db: Db): ConversationRepository {
 
     async mensagens(conversa, chamador, pagina): Promise<readonly MensagemGravada[]> {
       const linhas = await construtorDasMensagens(db, conversa, chamador, pagina).execute();
-      return (linhas as unknown as LinhaDaMensagem[]).map(comoMensagem);
+      // O SQL vem da mais nova para a mais antiga; a página sai cronológica.
+      return (linhas as unknown as LinhaDaMensagem[]).map(comoMensagem).reverse();
     },
 
     gravarMensagem: (mensagem: NovaMensagem) => inserir(db, mensagem),
@@ -724,7 +743,8 @@ export function criarConversationRepository(db: Db): ConversationRepository {
 
     async mensagensPeloTokenDoAchador(resumo, pagina): Promise<readonly MensagemGravada[]> {
       const linhas = await construtorDasMensagensDoAchador(db, resumo, pagina).execute();
-      return (linhas as unknown as LinhaDaMensagem[]).map(comoMensagem);
+      // O SQL vem da mais nova para a mais antiga; a página sai cronológica.
+      return (linhas as unknown as LinhaDaMensagem[]).map(comoMensagem).reverse();
     },
 
     async bloquearPeloAchador(resumo, agora): Promise<void> {

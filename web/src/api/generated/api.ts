@@ -3030,7 +3030,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Conversa e mensagens */
+        /**
+         * Conversa e mensagens
+         * @description As mensagens vem paginadas DA MAIS NOVA PARA TRAS: a primeira pagina
+         *     (sem `cursor`) e a das `limit` mais recentes, e cada `next_cursor` traz
+         *     as imediatamente anteriores. Dentro da pagina a ordem e cronologica.
+         *     Ver `Conversation.messages`.
+         */
         get: operations["getConversation"];
         put?: never;
         post?: never;
@@ -11382,7 +11388,18 @@ export interface components {
                  */
                 display_name: string;
             }[];
+            /**
+             * @description **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+             *     primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+             *     `limit` mensagens mais novas da conversa; com `cursor`, a das
+             *     `limit` imediatamente ANTERIORES a pagina que o devolveu. A mesma
+             *     regra de `Conversation.messages` (23/12/2026).
+             */
             messages: components["schemas"]["FinderMessage"][];
+            /**
+             * @description Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+             *     nunca para as mais novas. Nulo quando nao ha mensagem mais antiga.
+             */
             next_cursor?: string | null;
         };
         /**
@@ -11898,6 +11915,21 @@ export interface components {
                  */
                 photo_icon_url?: string | null;
             }[];
+            /**
+             * @description **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+             *     primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+             *     `limit` mensagens mais novas da conversa; com o `next_cursor` de
+             *     uma pagina, a das `limit` mensagens imediatamente ANTERIORES a ela.
+             *     Quem pinta a conversa abre no fim da lista e poe cada pagina
+             *     seguinte ACIMA da que ja tem.
+             *
+             *     Ate 23/12/2026 a ordem era a mesma dentro da pagina, mas a primeira
+             *     pagina era a das mensagens mais ANTIGAS e o cursor andava para as
+             *     mais novas: numa conversa com mais mensagens do que o `limit`, a
+             *     tela abria no comeco da conversa e o "carregar anteriores" punha as
+             *     mais novas no topo. O formato nao mudou, so o recorte; o app 1.0.3,
+             *     que insere a pagina do cursor no topo, passa a ficar certo.
+             */
             messages: components["schemas"]["Message"][];
             /**
              * @description Esta conversa tem mensagem que o chamador ainda nao leu.
@@ -11932,6 +11964,11 @@ export interface components {
              *     abrir cada conversa. Nulo junto com `last_message_preview`.
              */
             last_message_at?: string | null;
+            /**
+             * @description Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+             *     nunca para as mais novas. Nulo quando a pagina veio menor que o
+             *     `limit`, que e quando nao ha mensagem mais antiga.
+             */
             next_cursor?: string | null;
         };
         ConversationPage: {

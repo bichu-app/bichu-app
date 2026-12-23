@@ -5641,6 +5641,11 @@ paths:
       tags: [conversations]
       x-effects: []
       summary: Conversa e mensagens
+      description: |
+        As mensagens vem paginadas DA MAIS NOVA PARA TRAS: a primeira pagina
+        (sem `cursor`) e a das `limit` mais recentes, e cada `next_cursor` traz
+        as imediatamente anteriores. Dentro da pagina a ordem e cronologica.
+        Ver `Conversation.messages`.
       security:
         - bearerAuth: []
       parameters:
@@ -19039,7 +19044,18 @@ components:
         messages:
           type: array
           items: { $ref: '#/components/schemas/FinderMessage' }
-        next_cursor: { type: string, nullable: true }
+          description: |
+            **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+            primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+            `limit` mensagens mais novas da conversa; com `cursor`, a das
+            `limit` imediatamente ANTERIORES a pagina que o devolveu. A mesma
+            regra de `Conversation.messages` (23/12/2026).
+        next_cursor:
+          type: string
+          nullable: true
+          description: |
+            Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+            nunca para as mais novas. Nulo quando nao ha mensagem mais antiga.
 
     FinderMessage:
       type: object
@@ -19592,6 +19608,20 @@ components:
         messages:
           type: array
           items: { $ref: '#/components/schemas/Message' }
+          description: |
+            **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+            primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+            `limit` mensagens mais novas da conversa; com o `next_cursor` de
+            uma pagina, a das `limit` mensagens imediatamente ANTERIORES a ela.
+            Quem pinta a conversa abre no fim da lista e poe cada pagina
+            seguinte ACIMA da que ja tem.
+
+            Ate 23/12/2026 a ordem era a mesma dentro da pagina, mas a primeira
+            pagina era a das mensagens mais ANTIGAS e o cursor andava para as
+            mais novas: numa conversa com mais mensagens do que o `limit`, a
+            tela abria no comeco da conversa e o "carregar anteriores" punha as
+            mais novas no topo. O formato nao mudou, so o recorte; o app 1.0.3,
+            que insere a pagina do cursor no topo, passa a ficar certo.
         unread:
           type: boolean
           description: |
@@ -19629,7 +19659,13 @@ components:
           description: |
             Quando foi a ultima mensagem, para a lista mostrar "quando" sem
             abrir cada conversa. Nulo junto com `last_message_preview`.
-        next_cursor: { type: string, nullable: true }
+        next_cursor:
+          type: string
+          nullable: true
+          description: |
+            Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+            nunca para as mais novas. Nulo quando a pagina veio menor que o
+            `limit`, que e quando nao ha mensagem mais antiga.
 
     ConversationPage:
       type: object

@@ -490,11 +490,16 @@ function proximoDaLista(
   });
 }
 
+/**
+ * O cursor das mensagens ANTERIORES: a mais antiga da página, que é a PRIMEIRA
+ * (a página vem cronológica do repositório). Até 23/12/2026 era a última, e o
+ * cursor andava para as mais novas.
+ */
 function proximoCursor(mensagens: readonly MensagemGravada[], limite: number): string | null {
   if (mensagens.length < limite) return null;
-  const ultima = mensagens[mensagens.length - 1];
-  if (ultima === undefined) return null;
-  return codificarCursor({ criadaEm: ultima.createdAt, id: ultima.id });
+  const maisAntiga = mensagens[0];
+  if (maisAntiga === undefined) return null;
+  return codificarCursor({ criadaEm: maisAntiga.createdAt, id: maisAntiga.id });
 }
 
 function comoOrigem(chamador: Chamador): { correlationId?: string; actorIp?: string } {
