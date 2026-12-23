@@ -57,6 +57,11 @@ class TelaDaConversa extends StatefulWidget {
 
 class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
   final TextEditingController _controlador = TextEditingController();
+
+  /// O foco do campo de escrever. O envio aceito o solta e o teclado fecha
+  /// (relato do cliente, 23/12/2026); o envio que falha nao mexe nele.
+  final FocusNode _focoDoCampo = FocusNode(debugLabel: 'campo da conversa');
+
   final List<MensagemDaConversa> _mensagens = <MensagemDaConversa>[];
 
   ConversasApi get _api =>
@@ -117,6 +122,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
   @override
   void dispose() {
     _controlador.dispose();
+    _focoDoCampo.dispose();
     super.dispose();
   }
 
@@ -397,6 +403,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
         _faseDaFoto = FaseDaFotoEscolhida.subindo;
       });
       _controlador.clear();
+      _focoDoCampo.unfocus();
     } on FalhaDaApi catch (falha) {
       if (!mounted) return;
       if (fotoUploadId != null &&
@@ -642,6 +649,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
             Expanded(
               child: TextField(
                 controller: _controlador,
+                focusNode: _focoDoCampo,
                 minLines: 1,
                 maxLines: 4,
                 onChanged: (_) {
