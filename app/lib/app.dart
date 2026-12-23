@@ -363,6 +363,10 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
           unawaited(_roteador.push<void>(RotasDeMensagens.conversaDe(id))),
       abrirArea: () => _roteador.go(RotasDeMensagens.area),
     )..ligar();
+    // Mensagem nova com o app aberto nao vira faixa (decisao do cliente de
+    // 23/12/2026): o contador de nao lidas rele, e o selo da aba mostra.
+    _avisosRecebidos.mensagemNovaComOAppAberto
+        .addListener(_aoChegarMensagemComOAppAberto);
     // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
     ligarTelaVista(_roteador, _analitica);
     unawaited(
@@ -419,6 +423,8 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     }
   }
 
+  void _aoChegarMensagemComOAppAberto() => unawaited(_contarNaoLidas());
+
   Future<void> _contarNaoLidas() async {
     try {
       if (await _sessao.tokenValido() == null) return;
@@ -445,6 +451,8 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     _vigiaDeAviso.dispose();
     _contadorDeAvisos.dispose();
     _aberturaDaConversa.desligar();
+    _avisosRecebidos.mensagemNovaComOAppAberto
+        .removeListener(_aoChegarMensagemComOAppAberto);
     _avisosRecebidos.dispose();
     _sessao.dispose();
     _contadores.dispose();

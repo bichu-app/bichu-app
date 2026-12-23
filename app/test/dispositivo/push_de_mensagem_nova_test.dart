@@ -4,7 +4,10 @@
 // do `notification`. Aqui se mede o que o app faz com ele nos tres estados:
 //
 //   * app ABERTO dentro da propria conversa: nenhuma faixa, a conversa rele;
-//   * app ABERTO em outra tela: a faixa de sempre, com "Ver a mensagem";
+//   * app ABERTO em outra tela: NENHUMA faixa (decisao do cliente de
+//     23/12/2026: "com o app aberto, nao deve enviar a notificacao pro
+//     usuario, pois ele consegue visualizar na tela"); o contador de nao
+//     lidas e a lista de conversas releem. Os outros tipos mantem a faixa;
 //   * TOQUE (segundo plano ou encerrado): abre a conversa direto.
 //
 // A rede e um `MockClient` atravessando o caminho de verdade (tela -> api ->
@@ -18,13 +21,17 @@ import 'package:bichu/api/conversas_api.dart';
 import 'package:bichu/api/modelos_conversa.dart';
 import 'package:bichu/config/app_config.dart';
 import 'package:bichu/dispositivo/avisos_recebidos.dart';
+import 'package:bichu/telas/mensagens/area_de_mensagens.dart';
 import 'package:bichu/telas/mensagens/tela_da_conversa.dart';
 import 'package:bichu/theme/bichu_theme.dart';
+import 'package:bichu/widgets/aviso_que_chegou.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import '../telas/ajuda_de_tela.dart';
 
 const String _ref = 'Qx7pZr3XmBvNs2TdLk9wAa';
 const String _outraRef = 'Bb2kLm9QwErTyUiOpAsDfG';
@@ -156,7 +163,7 @@ void main() {
       addTearDown(porta.encerrar);
       await ouvinte.ligar();
 
-      porta.aberto(_push());
+      porta.aberto(_push(tipo: 'tagEscaneada'));
       await _giro();
       expect(ouvinte.ultimoAviso?.porToque, isFalse);
       ouvinte.reconhecer();
@@ -185,7 +192,7 @@ void main() {
       expect(ouvinte.ignoradosNaConversaEmTela, 1);
     });
 
-    test('em OUTRA conversa, a faixa de sempre aparece', () async {
+    test('ISCA: em OUTRA conversa, nenhuma faixa: o sinal de reler sobe', () async {
       final porta = _Porta();
       final ouvinte = OuvinteDeAvisos(mensagens: porta);
       addTearDown(ouvinte.dispose);
@@ -197,24 +204,68 @@ void main() {
       porta.aberto(_push());
       await _giro();
 
-      expect(ouvinte.ultimoAviso?.tipo, TipoDeAvisoRecebido.mensagemNova);
-      expect(ouvinte.ultimoAviso?.referencia, _ref);
-      expect(releituras, 0);
+      expect(
+        ouvinte.ultimoAviso,
+        isNull,
+        reason: 'decisao de 23/12/2026: com o app aberto, mensagem nova nao vira faixa',
+      );
+      expect(releituras, 0, reason: 'a conversa aberta e outra e nao rele');
+      expect(ouvinte.silenciadosComOAppAberto, 1);
+      expect(ouvinte.mensagemNovaComOAppAberto.value, 1);
     });
 
-    test('a conversa que saiu nao segura mais o aviso', () async {
+    test('a conversa que saiu nao segura mais o aviso: o sinal sobe, e nao a releitura dela', () async {
       final porta = _Porta();
       final ouvinte = OuvinteDeAvisos(mensagens: porta);
       addTearDown(ouvinte.dispose);
       addTearDown(porta.encerrar);
       await ouvinte.ligar();
+      var releituras = 0;
       ouvinte
-        ..entrarNaConversa(_ref, () {})
+        ..entrarNaConversa(_ref, () => releituras += 1)
         ..sairDaConversa(_ref);
 
       porta.aberto(_push());
       await _giro();
-      expect(ouvinte.ultimoAviso?.referencia, _ref);
+      expect(ouvinte.ultimoAviso, isNull);
+      expect(releituras, 0);
+      expect(ouvinte.ignoradosNaConversaEmTela, 0);
+      expect(ouvinte.mensagemNovaComOAppAberto.value, 1);
+    });
+
+    test('dentro da propria conversa, o sinal da lista NAO sobe', () async {
+      final porta = _Porta();
+      final ouvinte = OuvinteDeAvisos(mensagens: porta);
+      addTearDown(ouvinte.dispose);
+      addTearDown(porta.encerrar);
+      await ouvinte.ligar();
+      ouvinte.entrarNaConversa(_ref, () {});
+
+      porta.aberto(_push());
+      await _giro();
+      expect(ouvinte.mensagemNovaComOAppAberto.value, 0);
+      expect(ouvinte.ignoradosNaConversaEmTela, 1);
+    });
+
+    test('CONTRAPROVA: os outros tipos com o app aberto continuam virando faixa', () async {
+      final porta = _Porta();
+      final ouvinte = OuvinteDeAvisos(mensagens: porta);
+      addTearDown(ouvinte.dispose);
+      addTearDown(porta.encerrar);
+      await ouvinte.ligar();
+
+      for (final tipo in <String>[
+        'tagEscaneada',
+        'alertaDeVizinhanca',
+        'possivelCorrespondencia',
+        'lembreteDeDesfecho',
+      ]) {
+        porta.aberto(_push(tipo: tipo, ref: 'st_abc'));
+        await _giro();
+        expect(ouvinte.ultimoAviso?.tipo.valorDoServidor, tipo, reason: '`$tipo` perdeu a faixa');
+        ouvinte.reconhecer();
+      }
+      expect(ouvinte.mensagemNovaComOAppAberto.value, 0);
     });
 
     test('ISCA: a tela antiga que sai DEPOIS da nova entrar nao apaga a nova', () {
@@ -324,18 +375,23 @@ void main() {
       expect(releituras, 1);
     });
 
-    test('a faixa tocada segue o mesmo caminho do toque no sistema', () async {
+    test('com o app aberto, a mensagem nova nao abre nada sozinha e nao vira faixa', () async {
       final b = montar();
       await b.ouvinte.ligar();
       b.porta.aberto(_push());
       await _giro();
-      final aviso = b.ouvinte.ultimoAviso!;
-      expect(aviso.porToque, isFalse);
-      expect(b.abertas, isEmpty, reason: 'com o app aberto quem decide e a pessoa, pela faixa');
+      await _giro();
+      expect(b.ouvinte.ultimoAviso, isNull);
+      expect(b.abertas, isEmpty, reason: 'chegar com o app aberto nao e toque');
+      expect(b.areas, isEmpty);
+    });
 
-      b.ouvinte
-        ..reconhecer()
-        ..abrirPeloToque(aviso);
+    test('`abrirPeloToque` segue o mesmo caminho do toque no sistema', () async {
+      final b = montar();
+      await b.ouvinte.ligar();
+      b.ouvinte.abrirPeloToque(
+        const AvisoRecebido(tipo: TipoDeAvisoRecebido.mensagemNova, referencia: _ref),
+      );
       await _giro();
       await _giro();
       expect(b.abertas, <String>[_id]);
@@ -469,5 +525,133 @@ void main() {
         reason: 'a tela saiu e continuou registrada: o aviso dela nunca mais viraria faixa',
       );
     });
+  });
+
+  group('ISCA: app ABERTO em outra aba (decisao do cliente de 23/12/2026)', () {
+    testWidgets(
+      'chega `mensagemNova`: nenhuma faixa, e o contador de nao lidas rele; '
+      'CONTRAPROVA: um aviso de outro tipo ainda mostra a faixa',
+      (tester) async {
+        var contagens = 0;
+        Future<http.Response> rede(http.Request req) async {
+          if (req.method == 'GET' && req.url.path == '/v1/conversations') {
+            contagens += 1;
+            return _json(<String, dynamic>{
+              'items': <Object>[],
+              'unread_count': contagens,
+              'total': 0,
+              'next_cursor': null,
+            });
+          }
+          if (req.method == 'GET' && req.url.path == '/v1/pets') {
+            return json200(<String, dynamic>{'items': <dynamic>[]});
+          }
+          if (req.url.path.endsWith('/reference-data')) {
+            return json200(referenciaDeTeste());
+          }
+          return http.Response('', 404);
+        }
+
+        final porta = _Porta();
+        addTearDown(porta.encerrar);
+        await abrirOApp(
+          tester,
+          deposito: depositoLogado(),
+          rede: rede,
+          mensagensDePush: porta,
+        );
+        await tester.pumpAndSettle();
+        final contagensAntes = contagens;
+
+        porta.aberto(_push());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Josiane'),
+          findsNothing,
+          reason: 'REPROVA: com o app aberto, a mensagem nova virou faixa. O '
+              'cliente decidiu em 23/12/2026 que nao: a pessoa ve na tela.',
+        );
+        expect(find.text('Oi, ele está bem?'), findsNothing);
+        expect(find.text(AvisoQueChegou.rotuloDeVerAMensagem), findsNothing);
+        expect(
+          contagens,
+          greaterThan(contagensAntes),
+          reason: 'REPROVA: sem faixa, o contador de nao lidas tem de reler, '
+              'ou a mensagem nova some calada.',
+        );
+
+        porta.aberto(_push(tipo: 'tagEscaneada', ref: 'st_abc'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Josiane'),
+          findsOneWidget,
+          reason: 'CONTRAPROVA: o aviso de outro tipo perdeu a faixa; o '
+              'silencio e so para `mensagemNova`.',
+        );
+      },
+    );
+  });
+
+  group('a lista de conversas', () {
+    testWidgets(
+      'rele sozinha quando chega mensagem nova com o app aberto, sem marcar a '
+      'lista como vista',
+      (tester) async {
+        var listagens = 0;
+        var vistas = 0;
+        final api = _api((req) async {
+          if (req.method == 'GET' && req.url.path == '/v1/conversations') {
+            listagens += 1;
+            return _json(<String, dynamic>{
+              'items': <Object>[if (listagens > 1) _conversa()],
+              'unread_count': listagens > 1 ? 1 : 0,
+              'total': listagens > 1 ? 1 : 0,
+              'next_cursor': null,
+            });
+          }
+          if (req.method == 'POST' &&
+              req.url.path == '/v1/me/conversations-seen') {
+            vistas += 1;
+            return http.Response('', 204);
+          }
+          return http.Response('', 404);
+        });
+        final porta = _Porta();
+        final ouvinte = OuvinteDeAvisos(mensagens: porta);
+        addTearDown(ouvinte.dispose);
+        addTearDown(porta.encerrar);
+        await ouvinte.ligar();
+        final naoLidas = <int>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: BichuTheme.claro,
+            home: AreaDeMensagens(
+              conversas: ConversasApi(api),
+              avisos: ouvinte,
+              aoContarNaoLidas: naoLidas.add,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Josiane'), findsNothing);
+        expect(listagens, 1);
+        expect(vistas, 1);
+
+        porta.aberto(_push());
+        await tester.pumpAndSettle();
+
+        expect(listagens, 2, reason: 'a lista nao releu com a mensagem nova');
+        expect(find.text('Josiane'), findsOneWidget);
+        expect(naoLidas.last, 1);
+        expect(
+          vistas,
+          1,
+          reason: 'a releitura do push nao e a pessoa vendo a lista',
+        );
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
   });
 }

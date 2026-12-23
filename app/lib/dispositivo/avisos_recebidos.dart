@@ -202,6 +202,20 @@ class OuvinteDeAvisos extends ChangeNotifier {
   /// propria conversa, e por isso nao viraram faixa.
   int ignoradosNaConversaEmTela = 0;
 
+  /// Quantos avisos de mensagem nova chegaram com o app aberto FORA da
+  /// conversa deles, e por isso tambem nao viraram faixa (decisao do cliente
+  /// de 23/12/2026: "com o app aberto, nao deve enviar a notificacao pro
+  /// usuario, pois ele consegue visualizar na tela").
+  int silenciadosComOAppAberto = 0;
+
+  final ValueNotifier<int> _mensagemNovaComOAppAberto = ValueNotifier<int>(0);
+
+  /// Sobe a cada mensagem nova que chega com o app aberto fora da propria
+  /// conversa. Sem faixa, e por aqui que o contador de nao lidas e a lista de
+  /// conversas sabem que precisam reler.
+  ValueListenable<int> get mensagemNovaComOAppAberto =>
+      _mensagemNovaComOAppAberto;
+
   String? _conversaEmTela;
   VoidCallback? _aoChegarNaConversaEmTela;
 
@@ -241,6 +255,13 @@ class OuvinteDeAvisos extends ChangeNotifier {
         if (ehDaConversaEmTela(aviso)) {
           ignoradosNaConversaEmTela += 1;
           avisarConversaEmTela();
+          return;
+        }
+        // Mensagem nova com o app aberto NAO vira faixa, em tela nenhuma
+        // (23/12/2026): o contador e a lista releem, e a pessoa ve ali.
+        if (aviso.tipo == TipoDeAvisoRecebido.mensagemNova) {
+          silenciadosComOAppAberto += 1;
+          _mensagemNovaComOAppAberto.value += 1;
           return;
         }
         _entregar(aviso);
@@ -302,6 +323,7 @@ class OuvinteDeAvisos extends ChangeNotifier {
       inscricao.cancel();
     }
     _inscricoes.clear();
+    _mensagemNovaComOAppAberto.dispose();
     super.dispose();
   }
 }

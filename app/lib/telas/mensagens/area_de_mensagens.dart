@@ -1,6 +1,7 @@
 /// A AREA DE MENSAGENS: a lista de conversas, e a porta da conversa aberta.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +9,7 @@ import '../../api/falhas.dart';
 import '../../api/conversas_api.dart';
 import '../../api/mensagens_de_erro.dart';
 import '../../api/modelos_conversa.dart';
+import '../../dispositivo/avisos_recebidos.dart';
 import '../../escopo.dart';
 import '../../formato/quando.dart';
 import '../../theme/bichu_colors.dart';
@@ -144,6 +146,7 @@ class AreaDeMensagens extends StatefulWidget {
     this.conversas,
     this.aoContarNaoLidas,
     this.aoVerAArea,
+    this.avisos,
   });
 
   /// O cliente de conversa. Nulo usa o do [Escopo], que e o caminho do app.
@@ -154,6 +157,9 @@ class AreaDeMensagens extends StatefulWidget {
 
   /// **A SEGUNDA COSTURA: a area foi VISTA** (20/10/2026).
   final VoidCallback? aoVerAArea;
+
+  /// Quem ouve o push. Nulo: o do `Escopo`, quando houver.
+  final OuvinteDeAvisos? avisos;
 
   @override
   State<AreaDeMensagens> createState() => _EstadoDaAreaDeMensagens();
@@ -183,15 +189,35 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
 
   int _naoLidas = 0;
 
+  /// O sinal de mensagem nova com o app aberto que esta lista escuta.
+  ValueListenable<int>? _mensagemNova;
+
   @override
   void initState() {
     super.initState();
     _rolagem.addListener(_aoRolar);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _carregar());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ouvirMensagemNova();
+      _carregar();
+    });
   }
+
+  /// Mensagem nova com o app aberto nao vira faixa (decisao do cliente de
+  /// 23/12/2026): a lista rele sozinha, sem o indicador de carga, e a conversa
+  /// sobe com a mensagem nao lida.
+  void _ouvirMensagemNova() {
+    final ouvinte = widget.avisos ?? Escopo.talvezDe(context)?.avisosRecebidos;
+    if (ouvinte == null) return;
+    _mensagemNova = ouvinte.mensagemNovaComOAppAberto
+      ..addListener(_aoChegarMensagemNova);
+  }
+
+  void _aoChegarMensagemNova() => _carregar(emSilencio: true);
 
   @override
   void dispose() {
+    _mensagemNova?.removeListener(_aoChegarMensagemNova);
     _rolagem
       ..removeListener(_aoRolar)
       ..dispose();
@@ -217,15 +243,23 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _completarATela());
   }
 
-  Future<void> _carregar() async {
-    setState(() {
-      _carregando = true;
-      _falha = null;
-      _faltaConta = false;
-    });
+  /// [emSilencio]: a releitura que o push pediu. Nao mostra o indicador de
+  /// carga, nao briga com uma carga em andamento, e falha deixa a lista como
+  /// estava.
+  Future<void> _carregar({bool emSilencio = false}) async {
+    if (emSilencio) {
+      if (!mounted || _carregando || _carregandoMais) return;
+    } else {
+      setState(() {
+        _carregando = true;
+        _falha = null;
+        _faltaConta = false;
+      });
+    }
     try {
       final pagina = await _api.listar(termo: _termoAplicado);
       if (!mounted) return;
+      if (emSilencio && (_carregando || _carregandoMais)) return;
       setState(() {
         _conversas
           ..clear()
@@ -234,14 +268,19 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
         _naoLidas = pagina.unreadCount;
         _total = pagina.total;
         _carregando = false;
+        _falha = null;
+        _faltaConta = false;
       });
       _aposOQuadro();
       widget.aoContarNaoLidas?.call(_naoLidas);
+      // A releitura do push nao e a pessoa vendo a lista: ela pode estar numa
+      // conversa empilhada por cima.
+      if (emSilencio) return;
       await _api.marcarListaVista();
       if (!mounted) return;
       widget.aoVerAArea?.call();
     } on FalhaDeChamada catch (falha) {
-      if (!mounted) return;
+      if (!mounted || emSilencio) return;
       setState(() {
         _conversas.clear();
         _total = 0;
@@ -250,7 +289,7 @@ class _EstadoDaAreaDeMensagens extends State<AreaDeMensagens> {
         _falha = _faltaConta ? null : TextosDasMensagens.naoConseguimosCarregar;
       });
     } on FormatException {
-      if (!mounted) return;
+      if (!mounted || emSilencio) return;
       setState(() {
         _conversas.clear();
         _total = 0;
