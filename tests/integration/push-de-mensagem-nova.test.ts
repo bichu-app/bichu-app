@@ -37,6 +37,7 @@ import {
   type ResultadoDoEnvio,
 } from '../../src/modules/notifications/ports/push-sender.js';
 import type { AuditLog } from '../../src/modules/audit/ports/audit-log.js';
+import { systemClock, type Clock } from '../../src/shared/time/clock.js';
 import type {
   ConversationId,
   FoundReportId,
@@ -180,13 +181,13 @@ async function darAparelho(
   return { id: r.aparelho.id, token };
 }
 
-function servico(): ConversationService {
+function servico(relogio: Clock = { now: () => AGORA }): ConversationService {
   return new ConversationService({
     repositorio: criarConversationRepository(db),
     evidencias: criarLeitorDeEvidenciasDeCanal(db),
     fotos: criarFotoDaConversa(db),
     ids,
-    clock: { now: () => AGORA },
+    clock: relogio,
     trilha: trilhaInerte,
     avisoDeMensagem: criarFilaDoAvisoDeMensagem(criarJobQueue(db, ids)),
   });
@@ -386,7 +387,13 @@ void describe('o envio enfileira, e o worker entrega a quem recebe', () => {
     await darAparelho(achador, 'achador');
     const mensagem = await servico().enviar(conversa, 'Oi', chamador(tutor));
     await trabalhoDa(mensagem.id);
-    await servico().buscar(conversa, chamador(achador), { limit: 20, depoisDe: undefined });
+    // O relogio do SISTEMA, e nao o fixo dos outros casos: `created_at` da
+    // mensagem e o `now()` do banco, e a leitura gravada com o instante fixo
+    // (anterior) deixaria a mensagem sempre nao lida.
+    await servico(systemClock).buscar(conversa, chamador(achador), {
+      limit: 20,
+      depoisDe: undefined,
+    });
     const push = remetente();
     assert.deepEqual(await processar(mensagem.id, push), { tipo: 'ja_lida' });
     assert.equal(push.enviados.length, 0);

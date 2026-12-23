@@ -81,7 +81,7 @@ Map<String, dynamic> _conversa({
 }) =>
     <String, dynamic>{
       'id': _id,
-      if (ref != null) 'ref': ref,
+      'ref': ?ref,
       'origin': 'connection',
       'status': 'open',
       'viewer_role': 'tutor',
@@ -348,6 +348,29 @@ void main() {
       await _giro();
       expect(b.ouvinte.ultimoAviso?.tipo, TipoDeAvisoRecebido.tagEscaneada);
       expect(b.abertas, isEmpty);
+    });
+  });
+
+  group('ISCA: a abertura pelo toque e DESLIGADA com o app', () {
+    test('depois de `desligar()`, o toque nao abre mais nada', () async {
+      final porta = _Porta();
+      final ouvinte = OuvinteDeAvisos(mensagens: porta);
+      addTearDown(ouvinte.dispose);
+      addTearDown(porta.encerrar);
+      final abertas = <String>[];
+      final abertura = AberturaDaConversaPeloToque(
+        ouvinte: ouvinte,
+        idDaConversa: (_) async => _id,
+        abrirConversa: abertas.add,
+        abrirArea: () {},
+      )..ligar();
+      await ouvinte.ligar();
+      abertura.desligar();
+
+      porta.tocaram(_push());
+      await _giro();
+      await _giro();
+      expect(abertas, isEmpty, reason: 'o app saiu e o toque ainda navegou');
     });
   });
 
