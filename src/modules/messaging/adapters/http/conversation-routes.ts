@@ -161,10 +161,14 @@ function conversaDoCaminho(request: FastifyRequest): ConversationId {
 }
 
 function paginaDaQuery(request: FastifyRequest): Pagina {
-  const { cursor, limit } = request.query as { cursor?: string; limit?: number };
+  // `limit` chega como TEXTO da query: nada a converte antes daqui. Ate
+  // 23/12/2026 o `as number` mentia, `limiteEfetivo('10')` caia no padrao, e
+  // todo `limit` pedido virava 20 (medido: `?limit=10` devolvia 20
+  // mensagens). A rota do achador ja convertia com `Number`.
+  const { cursor, limit } = request.query as { cursor?: string; limit?: number | string };
   const posicao = decodificarCursor(cursor);
   return {
-    limit: limiteEfetivo(limit),
+    limit: limiteEfetivo(limit === undefined ? undefined : Number(limit)),
     ...(posicao === undefined ? { depoisDe: undefined } : { depoisDe: posicao }),
   };
 }
