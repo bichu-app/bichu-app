@@ -103,6 +103,17 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
   String _comSugestoes(String recusa) =>
       IdentificadorDoApelido.comSugestoes(recusa, _apelido.text);
 
+  /// `true` entre o filtro avisar o descarte e o `onChanged` da MESMA edicao,
+  /// para o `onChanged` nao apagar o aviso que acabou de aparecer.
+  bool _avisoDoFiltroNestaEdicao = false;
+
+  /// O filtro descartou um caractere: a tela diz qual e por que (cliente,
+  /// 23/12/2026: o motivo real de nao aceitar).
+  void _avisarDescarte(String motivo, {required bool mudouOTexto}) {
+    _avisoDoFiltroNestaEdicao = mudouOTexto;
+    setState(() => _erroDoApelido = motivo);
+  }
+
   Future<void> _criarConta() async {
     setState(() {
       _erroDoNome = null;
@@ -233,8 +244,10 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
       final campoDoApelido = falha.problem.campo('handle');
       if (campoDoApelido != null) {
         setState(
-          () => _erroDoApelido = _comSugestoes(
-            campoDoApelido.mensagem ?? IdentificadorDoApelido.indisponivel,
+          () => _erroDoApelido = IdentificadorDoApelido.doServidor(
+            campoDoApelido.codigo,
+            campoDoApelido.mensagem,
+            _apelido.text,
           ),
         );
         _levarAte(_alvoDoApelido);
@@ -355,13 +368,21 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                     erro: _erroDoApelido,
                     limite: maximoDoApelido,
                     exemplo: 'maria-silva',
-                    formatadores: const <TextInputFormatter>[FiltroDeApelido()],
+                    formatadores: <TextInputFormatter>[
+                      FiltroDeApelido(aoDescartar: _avisarDescarte),
+                    ],
                     correcaoAutomatica: false,
                     capitalizacao: TextCapitalization.none,
                     acaoDeTeclado: TextInputAction.next,
-                    aoMudar: (_) => setState(() {
-                      if (_erroDoApelido != null) _erroDoApelido = null;
-                    }),
+                    aoMudar: (_) {
+                      if (_avisoDoFiltroNestaEdicao) {
+                        _avisoDoFiltroNestaEdicao = false;
+                        return;
+                      }
+                      if (_erroDoApelido != null) {
+                        setState(() => _erroDoApelido = null);
+                      }
+                    },
                   ),
                   const SizedBox(height: BichuEspaco.e6),
                   BichuField(

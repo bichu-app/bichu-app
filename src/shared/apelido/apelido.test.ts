@@ -8,12 +8,35 @@ import {
   FORMA_DO_APELIDO,
   MAXIMO_DO_APELIDO,
   MINIMO_DO_APELIDO,
+  ehApelidoOcupado,
+  motivoDaReserva,
   normalizarApelido,
-  recusaDeApelidoTomado,
+  recusaDoApelidoNoEsquema,
+  recusaDoApelidoOcupado,
   RESERVADAS,
   sugestoesDeApelido,
+  TEXTOS_DO_APELIDO,
   verificarApelido,
 } from './apelido.js';
+
+function recusaDoCampo(erro: unknown): { code: string; message: string } {
+  assert.ok(erro instanceof AppError, 'o módulo fala por AppError, e não por Error cru');
+  const detalhes = erro as unknown as {
+    errors?: readonly { field?: string; code?: string; message?: string }[];
+  };
+  const achado = detalhes.errors?.find((e) => e.field === 'handle');
+  assert.ok(achado?.code !== undefined, 'a recusa não nomeou `handle` com um código');
+  return { code: achado.code, message: achado.message ?? '' };
+}
+
+function recusaDe(executar: () => unknown): { code: string; message: string } {
+  try {
+    executar();
+  } catch (erro) {
+    return recusaDoCampo(erro);
+  }
+  throw new assert.AssertionError({ message: 'a chamada deveria ter sido recusada' });
+}
 
 function codigoDaRecusa(executar: () => unknown): string {
   try {
@@ -122,14 +145,14 @@ void describe('o esqueleto: parecidos não coexistem', () => {
 
 void describe('as reservadas: `bichu` é CONTÉM, e a conferência é sobre o esqueleto', () => {
   void it('@B1CHU-suporte é recusado', () => {
-    assert.equal(codigoDaRecusa(() => verificarApelido('B1CHU-suporte')), 'reserved');
+    assert.equal(codigoDaRecusa(() => verificarApelido('B1CHU-suporte')), 'contains_bichu');
   });
 
   void it('CONTÉM e não começa-com: @suporte-bichu e @oi-bichu caem', () => {
     for (const golpe of ['suporte-bichu', 'oi-bichu', 'bichu-oficial', 'xxbichuxx']) {
       assert.equal(
         codigoDaRecusa(() => verificarApelido(golpe)),
-        'reserved',
+        'contains_bichu',
         `"${golpe}" é a forma real do golpe e precisa ser recusado`,
       );
     }
@@ -181,48 +204,140 @@ void describe('as reservadas: `bichu` é CONTÉM, e a conferência é sobre o es
   });
 });
 
-void describe('a disponibilidade é do banco, e a tradução é daqui', () => {
-  void it('o 23505 de handles vira recusa de campo com `taken`', () => {
-    const doPostgres = {
-      code: '23505',
-      constraint: 'handles_pkey',
-      message: 'duplicate key value violates unique constraint "handles_pkey"',
-    };
-    const recusa = recusaDeApelidoTomado(doPostgres);
-    assert.ok(recusa instanceof AppError);
-    const detalhes = recusa as unknown as {
-      errors?: readonly { field?: string; code?: string; message?: string }[];
-    };
-    const erro = detalhes.errors?.[0];
-    assert.equal(erro?.field, 'handle');
-    assert.equal(erro?.code, 'taken');
-    assert.ok(
-      !(erro?.message ?? '').includes('@'),
-      'a mensagem não pode dizer DE QUEM é o apelido: o que pode vazar é que ele ' +
-        'está tomado, nunca quem o tem',
-    );
-  });
-
-  void it('o índice do ESQUELETO também vira `taken`', () => {
-    const recusa = recusaDeApelidoTomado({
-      code: '23505',
-      constraint: 'handles_esqueleto_unico',
-      message: 'duplicate key value violates unique constraint "handles_esqueleto_unico"',
+void describe('ISCA: cada motivo chega com o seu código e a sua frase (cliente, 23/12/2026)', () => {
+  const casos: ReadonlyArray<readonly [string, string, string]> = [
+    ['oi-bichu', 'contains_bichu', 'Apelidos com “bichu” são reservados à equipe do Bichu.'],
+    [
+      'b1chu-fan',
+      'contains_bichu',
+      'Apelidos com “bichu”, mesmo escrito como “b1chu”, são reservados à equipe do Bichu.',
+    ],
+    [
+      'fa-bi-chu',
+      'contains_bichu',
+      'Apelidos com “bichu”, mesmo escrito como “bi-chu”, são reservados à equipe do Bichu.',
+    ],
+    ['suporte', 'reserved', '“suporte” é uma palavra reservada do Bichu. Escolha outro apelido.'],
+    [
+      '5uporte',
+      'reserved',
+      'Parecido demais com “suporte”, uma palavra reservada do Bichu. Escolha outro apelido.',
+    ],
+    ['maria.silva', 'format', 'Apelido não aceita ponto. Para separar palavras, use hífen.'],
+    [
+      'maria_silva',
+      'format',
+      'Apelido não aceita sublinhado (_). Para separar palavras, use hífen.',
+    ],
+    ['mariá-silva', 'format', 'Sem acento nem ç: use letras de a a z.'],
+    ['maria silva', 'format', 'Apelido não aceita espaço. Para separar palavras, use hífen.'],
+    ['@maria', 'format', 'Não precisa do @: escreva só o apelido.'],
+    ['maria!', 'format', 'Apelido não aceita “!”. Use letras de a a z, números e hífen.'],
+    ['-maria', 'format', 'O hífen não pode ficar no começo nem no fim.'],
+    ['maria-', 'format', 'O hífen não pode ficar no começo nem no fim.'],
+    ['abcd', 'too_short', 'Use no mínimo 5 caracteres no apelido.'],
+    ['abcdefghij01234567890', 'too_long', 'Use no máximo 20 caracteres no apelido.'],
+  ];
+  for (const [entrada, codigo, frase] of casos) {
+    void it(`"${entrada}" -> ${codigo}`, () => {
+      const recusa = recusaDe(() => verificarApelido(entrada));
+      assert.equal(recusa.code, codigo);
+      assert.equal(recusa.message, frase);
     });
-    assert.ok(recusa instanceof AppError);
+  }
+
+  void it('nenhuma frase de recusa é a antiga, que servia para tudo', () => {
+    for (const [entrada] of casos) {
+      const recusa = recusaDe(() => verificarApelido(entrada));
+      assert.notEqual(recusa.message, 'Esse apelido não está disponível.');
+      assert.notEqual(recusa.message, TEXTOS_DO_APELIDO.forma, `"${entrada}" caiu na frase genérica`);
+    }
   });
 
-  void it('erro que NÃO é de apelido passa adiante', () => {
+  void it('a REGRA não mudou: quem passava continua passando', () => {
+    for (const bom of ['maria-silva', 'abcde', 'abcdefghij0123456789', 'bidu-2026', 'a--b-c']) {
+      assert.equal(verificarApelido(bom), bom);
+    }
+  });
+
+  void it('motivoDaReserva diz o trecho e a palavra', () => {
+    assert.deepEqual(motivoDaReserva('B1CHU-suporte'), { tipo: 'contem_bichu', trecho: 'b1chu' });
+    assert.deepEqual(motivoDaReserva('m0derador'), {
+      tipo: 'reservada',
+      palavra: 'moderador',
+      igual: false,
+    });
+    assert.deepEqual(motivoDaReserva('no-reply'), {
+      tipo: 'reservada',
+      palavra: 'no-reply',
+      igual: true,
+    });
+    assert.equal(motivoDaReserva('maria-silva'), undefined);
+  });
+});
+
+void describe('o recusado pelo ESQUEMA do contrato ganha a frase real', () => {
+  void it('maiúscula, ponto, curto e hífen na ponta', () => {
+    assert.deepEqual(recusaDoApelidoNoEsquema('Maria'), {
+      field: 'handle',
+      code: 'format',
+      message: 'Use só letras minúsculas no apelido.',
+    });
+    assert.equal(recusaDoApelidoNoEsquema('maria.silva')?.message, TEXTOS_DO_APELIDO.ponto);
+    assert.equal(recusaDoApelidoNoEsquema('ab')?.code, 'too_short');
+    assert.equal(recusaDoApelidoNoEsquema('maria-')?.message, TEXTOS_DO_APELIDO.hifenNaPonta);
+    assert.equal(recusaDoApelidoNoEsquema('   ')?.code, 'required');
+  });
+
+  void it('campo que não é texto fica com a recusa do esquema', () => {
+    assert.equal(recusaDoApelidoNoEsquema(undefined), undefined);
+    assert.equal(recusaDoApelidoNoEsquema(42), undefined);
+    assert.equal(recusaDoApelidoNoEsquema('maria-silva'), undefined);
+  });
+});
+
+void describe('a disponibilidade é do banco, e o motivo é daqui', () => {
+  void it('as duas restrições de handles são "ocupado"; o resto passa adiante', () => {
+    assert.ok(ehApelidoOcupado({ code: '23505', constraint: 'handles_pkey' }));
+    assert.ok(ehApelidoOcupado({ code: '23505', constraint: 'handles_esqueleto_unico' }));
+    assert.equal(ehApelidoOcupado({ code: '23505', constraint: 'users_email_unico' }), false);
     assert.equal(
-      recusaDeApelidoTomado({
-        code: '23505',
-        constraint: 'users_email_unico',
-        message: 'duplicate key value violates unique constraint "users_email_unico"',
-      }),
-      undefined,
+      ehApelidoOcupado({ code: '23505', constraint: 'handles_uma_pessoa_um_apelido' }),
+      false,
     );
-    assert.equal(recusaDeApelidoTomado({ code: '23503' }), undefined);
-    assert.equal(recusaDeApelidoTomado(new Error('conexão caiu')), undefined);
+    assert.equal(ehApelidoOcupado({ code: '23503', constraint: 'handles_pkey' }), false);
+    assert.equal(ehApelidoOcupado(new Error('conexão caiu')), false);
+    assert.equal(ehApelidoOcupado(null), false);
+  });
+
+  const casos: ReadonlyArray<
+    readonly [string, string, Parameters<typeof recusaDoApelidoOcupado>[1], string, string]
+  > = [
+    ['igual, de pessoa', 'maria-silva', { handle: 'maria-silva', kind: 'pessoa', userId: 'u1' }, 'taken', '@maria-silva já é de outro usuário.'],
+    ['igual, de pet', 'bidu-2026', { handle: 'bidu-2026', kind: 'pet', userId: null }, 'taken', '@bidu-2026 já é o apelido de um pet no Bichu.'],
+    ['igual, guardado de outra conta', 'joana-vet', { handle: 'joana-vet', kind: 'reservado', userId: 'u1' }, 'taken', '@joana-vet já foi usado no Bichu e continua guardado.'],
+    ['igual, o anterior de quem pede', 'joana-vet', { handle: 'joana-vet', kind: 'reservado', userId: 'eu' }, 'taken', '@joana-vet foi o seu apelido anterior e fica guardado: não dá para voltar a ele.'],
+    ['parecido', 'mariasilva', { handle: 'maria-silva', kind: 'pessoa', userId: 'u1' }, 'similar', TEXTOS_DO_APELIDO.parecido],
+    ['parecido com o anterior de quem pede', 'mariasilva', { handle: 'maria-silva', kind: 'reservado', userId: 'eu' }, 'similar', TEXTOS_DO_APELIDO.parecidoComSeuAnterior],
+    ['palavra da lista guardada no banco', 'sorteio', { handle: 'sorteio', kind: 'reservado', userId: null }, 'reserved', '“sorteio” é uma palavra reservada do Bichu. Escolha outro apelido.'],
+    ['o ocupante sumiu antes da leitura', 'maria-silva', undefined, 'taken', '@maria-silva já está em uso. Escolha outro.'],
+  ];
+  for (const [nome, pedido, ocupante, codigo, frase] of casos) {
+    void it(nome, () => {
+      const recusa = recusaDoCampo(recusaDoApelidoOcupado(pedido, ocupante, 'eu'));
+      assert.equal(recusa.code, codigo);
+      assert.equal(recusa.message, frase);
+    });
+  }
+
+  void it('o parecido NÃO cita o apelido que já existe, nem diz de quem é', () => {
+    const recusa = recusaDoCampo(
+      recusaDoApelidoOcupado('mariasilva', { handle: 'maria-silva', kind: 'pessoa', userId: 'u1' }),
+    );
+    assert.ok(
+      !recusa.message.includes('maria-silva') && !recusa.message.includes('@'),
+      'citar o parecido entregaria um apelido que quem pede não sabia',
+    );
   });
 });
 
