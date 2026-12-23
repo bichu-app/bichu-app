@@ -364,7 +364,9 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
       abrirArea: () => _roteador.go(RotasDeMensagens.area),
     )..ligar();
     // Mensagem nova com o app aberto nao vira faixa (decisao do cliente de
-    // 23/12/2026): o contador de nao lidas rele, e o selo da aba mostra.
+    // 23/12/2026): o contador de nao lidas rele, e o selo da aba mostra. Sem
+    // `removeListener` no `dispose()`: o sinal e do `_avisosRecebidos`, e o
+    // `dispose()` dele descarta o sinal junto com quem o escuta.
     _avisosRecebidos.mensagemNovaComOAppAberto
         .addListener(_aoChegarMensagemComOAppAberto);
     // O `screen_view` de TODA tela, inclusive a troca entre as cinco abas.
@@ -451,8 +453,6 @@ class _BichuAppState extends State<BichuApp> with WidgetsBindingObserver {
     _vigiaDeAviso.dispose();
     _contadorDeAvisos.dispose();
     _aberturaDaConversa.desligar();
-    _avisosRecebidos.mensagemNovaComOAppAberto
-        .removeListener(_aoChegarMensagemComOAppAberto);
     _avisosRecebidos.dispose();
     _sessao.dispose();
     _contadores.dispose();
