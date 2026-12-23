@@ -228,7 +228,7 @@ void describe('o token resolve a conversa, e só a dele', () => {
 });
 
 void describe('mensagens, bloqueio e denúncia pelo token', () => {
-  void it('as mensagens saem na ordem, pela posição, e o bloqueio vale uma vez só', async () => {
+  void it('as mensagens saem da mais nova para trás, pela posição, e o bloqueio vale uma vez só', async () => {
     const tutor = await criarConta('Beto');
     const pet = await criarPet(tutor);
     const tag = await criarPlaquinha(pet);
@@ -255,8 +255,14 @@ void describe('mensagens, bloqueio e denúncia pelo token', () => {
     });
     // Nenhuma mensagem de sistema foi gravada aqui: a conversa foi aberta pelo
     // repositório, sem o serviço, então as três são as do achador.
+    //
+    // Desde 23/12/2026 a posição conta a partir da mais NOVA e cada página sai
+    // cronológica: a primeira são as duas mais recentes, e a segunda, a
+    // anterior a elas. Quem pinta põe a segunda ACIMA da primeira.
+    assert.deepEqual(primeira.map((m) => m.body), ['dois', 'três']);
+    assert.deepEqual(segunda.map((m) => m.body), ['um']);
     assert.deepEqual(
-      [...primeira, ...segunda].map((m) => m.body),
+      [...segunda, ...primeira].map((m) => m.body),
       ['um', 'dois', 'três'],
     );
     assert.deepEqual(

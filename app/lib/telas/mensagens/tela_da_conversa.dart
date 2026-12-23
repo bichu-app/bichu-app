@@ -100,9 +100,29 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
   ];
 
   Conversa? _conversa;
+
+  /// O cursor das mensagens ANTERIORES (mais antigas) as que estao na lista.
+  /// Desde 23/12/2026 o servidor pagina da mais nova para tras: a abertura
+  /// traz as dez mais recentes e cada cursor, as dez anteriores.
   String? _cursor;
   bool _carregando = true;
   bool _carregandoAnteriores = false;
+
+  /// A ultima carga das anteriores falhou. A rolagem para de tentar sozinha
+  /// (cada quadro da rolagem perto do topo seria um pedido novo) e o botao
+  /// "Carregar mensagens anteriores" fica como a saida.
+  bool _anterioresFalharam = false;
+
+  /// A que distancia do TOPO da conversa a carga das anteriores comeca, em dp.
+  static const double _margemParaCarregarAnteriores = 240;
+
+  /// Ate quantos dp do FUNDO a pessoa ainda esta "no fim" da conversa: a
+  /// mensagem que chega por push entra e a tela acompanha.
+  static const double _margemDoFimDaConversa = 48;
+
+  /// A rolagem da lista: para saber se a pagina encheu a tela, e para manter
+  /// a posicao de leitura quando chega mensagem nova.
+  final ScrollController _rolagem = ScrollController();
   bool _enviando = false;
 
   String? _falhaDeCarga;
@@ -133,6 +153,7 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     _sairDoOuvinte();
     _controlador.dispose();
     _focoDoCampo.dispose();
+    _rolagem.dispose();
     super.dispose();
   }
 
@@ -157,24 +178,50 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     _refRegistrada = null;
   }
 
-  /// Chegou push de mensagem nova DESTA conversa: rele a conversa sem o
-  /// indicador de carga, para a mensagem aparecer onde a pessoa ja esta.
+  /// Chegou push de mensagem nova DESTA conversa: le a pagina mais nova sem
+  /// o indicador de carga e ACRESCENTA no fim so o que ainda nao esta na
+  /// lista.
   ///
-  /// A mesma leitura da abertura (`buscar`), que tambem marca a conversa como
-  /// lida. Durante um envio nao rele: a resposta do envio ja poe a mensagem
-  /// na lista, e as duas escritas na mesma lista brigariam.
+  /// A mesma leitura da abertura (`buscar`, sem cursor), que tambem marca a
+  /// conversa como lida. Durante um envio nao le: a resposta do envio ja poe
+  /// a mensagem na lista, e as duas escritas na mesma lista brigariam.
+  ///
+  /// **Nao substitui a lista nem mexe no `_cursor`** (23/12/2026, na uniao com
+  /// a paginacao de 10 em 10): a primeira pagina sao so as dez mais novas, e
+  /// trocar a lista por ela apagaria as paginas anteriores que a pessoa ja
+  /// carregou, e o cursor voltaria para o comeco. Se chegarem mais de dez de
+  /// uma vez, as que ficarem antes das dez nao entram ate a conversa ser
+  /// aberta de novo.
+  ///
+  /// **E nao tira a pessoa de onde ela le.** Na lista invertida a rolagem e
+  /// medida do fundo: no fim (posicao perto de zero) a mensagem nova aparece
+  /// e a tela acompanha; la em cima, o que entra no fundo empurraria o texto
+  /// que ela le, entao a rolagem e compensada pela altura que a lista ganhou.
   Future<void> _buscarMensagemNova() async {
     if (!mounted || _carregando || _enviando) return;
     try {
       final conversa = await _api.buscar(widget.conversaId);
       if (!mounted || _enviando) return;
+      final jaNaLista = <String>{for (final m in _mensagens) m.id};
+      final novas = conversa.messages
+          .where((m) => !jaNaLista.contains(m.id))
+          .toList(growable: false);
+      final temRolagem = _rolagem.hasClients;
+      final estavaNoFim =
+          !temRolagem || _rolagem.offset <= _margemDoFimDaConversa;
+      final posicaoAntes = temRolagem ? _rolagem.offset : 0.0;
+      final extensaoAntes =
+          temRolagem ? _rolagem.position.maxScrollExtent : 0.0;
       setState(() {
         _conversa = conversa;
-        _mensagens
-          ..clear()
-          ..addAll(conversa.messages);
-        _cursor = conversa.nextCursor;
+        _mensagens.addAll(novas);
         _emLeitura = !conversa.status.aceitaMensagem;
+      });
+      if (novas.isEmpty || estavaNoFim) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_rolagem.hasClients) return;
+        final cresceu = _rolagem.position.maxScrollExtent - extensaoAntes;
+        if (cresceu > 0) _rolagem.jumpTo(posicaoAntes + cresceu);
       });
     } on FalhaDeChamada {
       return;
@@ -198,10 +245,12 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
           ..clear()
           ..addAll(conversa.messages);
         _cursor = conversa.nextCursor;
+        _anterioresFalharam = false;
         _emLeitura = !conversa.status.aceitaMensagem;
         _carregando = false;
       });
       _entrarNoOuvinte(conversa);
+      _encherATelaDepoisDoQuadro();
     } on FalhaDaApi catch (falha) {
       if (!mounted) return;
       setState(() {
@@ -230,29 +279,75 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     }
   }
 
+  /// Traz as dez mensagens ANTERIORES as que estao na lista e as poe no TOPO.
+  ///
+  /// A pagina vem do servidor em ordem cronologica e e a imediatamente mais
+  /// antiga que a primeira da lista, entao entra inteira no indice 0. A lista
+  /// e invertida (`reverse: true`, ver [_corpo]): o que cresce no topo nao
+  /// move o que a pessoa esta lendo.
   Future<void> _carregarAnteriores() async {
     final cursor = _cursor;
     if (cursor == null || _carregandoAnteriores) return;
-    setState(() => _carregandoAnteriores = true);
+    setState(() {
+      _carregandoAnteriores = true;
+      _anterioresFalharam = false;
+    });
     try {
       final pagina = await _api.buscar(widget.conversaId, cursor: cursor);
       if (!mounted) return;
       setState(() {
-        _mensagens.insertAll(0, pagina.messages);
+        final jaNaLista = <String>{for (final m in _mensagens) m.id};
+        _mensagens.insertAll(
+          0,
+          pagina.messages.where((m) => !jaNaLista.contains(m.id)),
+        );
         _cursor = pagina.nextCursor;
         _carregandoAnteriores = false;
       });
+      _encherATelaDepoisDoQuadro();
     } on FalhaDeChamada {
       if (!mounted) return;
       setState(() {
         _carregandoAnteriores = false;
+        _anterioresFalharam = true;
         _falhaDeEnvio = null;
         _falhaDeCarga = null;
       });
     } on FormatException {
       if (!mounted) return;
-      setState(() => _carregandoAnteriores = false);
+      setState(() {
+        _carregandoAnteriores = false;
+        _anterioresFalharam = true;
+      });
     }
+  }
+
+  /// Dez mensagens curtas cabem na tela, e lista que nao rola nunca produz
+  /// a rolagem que dispara [_aoRolar]: a pessoa tentaria rolar e nada viria.
+  /// Depois de cada pagina, se a lista ainda nao rola, traz a anterior, ate
+  /// encher a tela ou acabar o cursor.
+  void _encherATelaDepoisDoQuadro() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_rolagem.hasClients) return;
+      if (_cursor == null || _carregandoAnteriores || _anterioresFalharam) {
+        return;
+      }
+      if (_rolagem.position.maxScrollExtent <= 0) _carregarAnteriores();
+    });
+  }
+
+  /// A rolagem chegou perto do TOPO da conversa: carrega as anteriores sem
+  /// esperar o toque no botao. Na lista invertida o topo e o FIM da rolagem,
+  /// entao o que se mede e `extentAfter`.
+  bool _aoRolar(ScrollUpdateNotification aviso) {
+    if (aviso.depth != 0 || aviso.metrics.axis != Axis.vertical) return false;
+    if (_cursor == null || _carregandoAnteriores || _anterioresFalharam) {
+      return false;
+    }
+    if (aviso.metrics.extentAfter < _margemParaCarregarAnteriores) {
+      _carregarAnteriores();
+    }
+    return false;
   }
 
   String? get _avisoDoAchado => _conversa?.foundReportId;
@@ -611,33 +706,51 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
 
     final falhaDeEnvio = _falhaDeEnvio;
 
-    return ListView(
-      padding: const EdgeInsets.all(BichuEspaco.e4),
-      children: <Widget>[
-        if (_cursor != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: BichuEspaco.e4),
-            child: BotaoSecundario(
-              rotulo: TextosDasMensagens.carregarAnteriores,
-              aoTocar: _carregarAnteriores,
-              carregando: _carregandoAnteriores,
+    // A LISTA E INVERTIDA (23/12/2026), e e isso que faz a conversa abrir na
+    // mensagem MAIS NOVA: com `reverse: true` a posicao zero da rolagem e o
+    // fundo da tela. Os filhos vao de baixo para cima -- a faixa de falha, a
+    // mensagem mais nova, ..., a mais antiga, e o botao no topo -- e a ordem
+    // na TELA continua cronologica de cima para baixo.
+    //
+    // A carga das anteriores cresce o FIM da lista invertida, que e o topo da
+    // tela. Como a rolagem e medida a partir do fundo, o que a pessoa esta
+    // lendo nao sai do lugar. A mensagem enviada entra no fundo.
+    //
+    // Quando a pagina nao enche a tela, a anterior vem sozinha
+    // (`_encherATelaDepoisDoQuadro`). O botao fica como saida acessivel e
+    // como a nova tentativa depois de uma carga que falhou.
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: _aoRolar,
+      child: ListView(
+        key: const ValueKey<String>('lista-da-conversa'),
+        controller: _rolagem,
+        reverse: true,
+        padding: const EdgeInsets.all(BichuEspaco.e4),
+        children: <Widget>[
+          if (falhaDeEnvio != null) _faixaDeFalhaDeEnvio(falhaDeEnvio),
+          for (final mensagem in _mensagens.reversed)
+            Padding(
+              key: ValueKey<String>('mensagem-${mensagem.id}'),
+              padding: const EdgeInsets.only(bottom: BichuEspaco.e3),
+              child: _Bolha(
+                mensagem: mensagem,
+                autor: _autorDe(mensagem),
+                aoBuscarDeNovo: _carregar,
+                fotoAlcancaOOutroLado: _fotoAlcancaOOutroLado,
+                papelDoChamador: _papelDoChamador,
+              ),
             ),
-          ),
-        for (final mensagem in _mensagens)
-          Padding(
-            key: ValueKey<String>('mensagem-${mensagem.id}'),
-            padding: const EdgeInsets.only(bottom: BichuEspaco.e3),
-            child: _Bolha(
-              mensagem: mensagem,
-              autor: _autorDe(mensagem),
-              aoBuscarDeNovo: _carregar,
-              fotoAlcancaOOutroLado: _fotoAlcancaOOutroLado,
-              papelDoChamador: _papelDoChamador,
+          if (_cursor != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: BichuEspaco.e4),
+              child: BotaoSecundario(
+                rotulo: TextosDasMensagens.carregarAnteriores,
+                aoTocar: _carregarAnteriores,
+                carregando: _carregandoAnteriores,
+              ),
             ),
-          ),
-        if (falhaDeEnvio != null)
-          _faixaDeFalhaDeEnvio(falhaDeEnvio),
-      ],
+        ],
+      ),
     );
   }
 
@@ -661,9 +774,28 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
     );
   }
 
+  /// A altura do campo com UMA linha, lida do tema: o `contentPadding` de
+  /// `inputDecorationTheme` em cima e embaixo, mais a linha do `bodyLarge`
+  /// (que e o estilo do texto digitado) na escala de texto da pessoa.
+  double _alturaDoCampoDeUmaLinha(BuildContext context) {
+    final tema = Theme.of(context);
+    final estilo = tema.textTheme.bodyLarge;
+    final tamanho = estilo?.fontSize ?? 16;
+    final linha = MediaQuery.textScalerOf(context).scale(tamanho) *
+        (estilo?.height ?? 1.5);
+    final recuo = tema.inputDecorationTheme.contentPadding
+            ?.resolve(Directionality.of(context))
+            .vertical ??
+        2 * BichuEspaco.e4;
+    return linha + recuo;
+  }
+
   Widget _caixa() {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
+    final rotuloDoCampo = _foto == null
+        ? TextosDasMensagens.campoDeMensagem
+        : TextosDaFotoNaConversa.campoDeLegenda;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: cores.outline)),
@@ -689,55 +821,89 @@ class _EstadoDaTelaDaConversa extends State<TelaDaConversa> {
                   style: textos.bodySmall?.copyWith(color: cores.textMuted),
                 ),
               ),
+            // O CAMPO TEM PLACEHOLDER, E NAO ROTULO FLUTUANTE (relato do
+            // cliente, 23/12/2026: "esta por cima da linha e parece
+            // desalinhado"). Com `labelText` o rotulo subia para cima da
+            // borda no foco, e a altura que ele reservava desalinhava o campo
+            // do botao de enviar. O `hintText` fica dentro do campo e some ao
+            // digitar; o leitor de tela continua ouvindo o mesmo texto pelo
+            // `Semantics` em volta.
+            //
+            // Os botoes ficam embaixo (`CrossAxisAlignment.end`), como em
+            // aplicativo de conversa, mas cada um numa caixa da altura do
+            // campo de UMA linha: com uma linha os centros coincidem, e com
+            // varias os botoes acompanham a ultima. Antes o botao de 40 dp
+            // ficava colado ao fundo do campo de 56, com o centro 4 dp abaixo
+            // do centro do campo (medido).
             Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            if (_podeAnexarFoto && _foto == null) ...<Widget>[
-              IconButton(
-                onPressed: _anexarFoto,
-                tooltip: TextosDaFotoNaConversa.anexarFoto,
-                constraints: const BoxConstraints(
-                  minWidth: BichuAlvoDeToque.min,
-                  minHeight: BichuAlvoDeToque.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                if (_podeAnexarFoto && _foto == null) ...<Widget>[
+                  SizedBox(
+                    height: _alturaDoCampoDeUmaLinha(context),
+                    child: Center(
+                      child: IconButton(
+                        onPressed: _anexarFoto,
+                        tooltip: TextosDaFotoNaConversa.anexarFoto,
+                        constraints: const BoxConstraints(
+                          minWidth: BichuAlvoDeToque.min,
+                          minHeight: BichuAlvoDeToque.min,
+                        ),
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: BichuEspaco.e1),
+                ],
+                Expanded(
+                  child: Semantics(
+                    label: rotuloDoCampo,
+                    child: TextField(
+                      key: const ValueKey<String>('campo-da-conversa'),
+                      controller: _controlador,
+                      focusNode: _focoDoCampo,
+                      minLines: 1,
+                      maxLines: 4,
+                      onChanged: (_) {
+                        if (_foto != null) setState(() {});
+                      },
+                      maxLength: 1000,
+                      textCapitalization: TextCapitalization.sentences,
+                      keyboardType: TextInputType.multiline,
+                      onTapOutside: (PointerDownEvent _) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      // O placeholder numa linha so: quebrado em duas (tela
+                      // estreita ou texto grande) ele empurraria o campo
+                      // vazio de 56 para 80 dp e o tiraria do centro do
+                      // botao. Medido com a fonte de largura uniforme dos
+                      // testes, que quebra "Escreva uma mensagem" a 375 dp.
+                      decoration: InputDecoration(
+                        hintText: rotuloDoCampo,
+                        hintMaxLines: 1,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
                 ),
-                icon: const Icon(Icons.add_a_photo_outlined),
-              ),
-              const SizedBox(width: BichuEspaco.e1),
-            ],
-            Expanded(
-              child: TextField(
-                controller: _controlador,
-                focusNode: _focoDoCampo,
-                minLines: 1,
-                maxLines: 4,
-                onChanged: (_) {
-                  if (_foto != null) setState(() {});
-                },
-                maxLength: 1000,
-                textCapitalization: TextCapitalization.sentences,
-                keyboardType: TextInputType.multiline,
-                onTapOutside: (PointerDownEvent _) =>
-                    FocusManager.instance.primaryFocus?.unfocus(),
-                decoration: InputDecoration(
-                  labelText: _foto == null
-                      ? TextosDasMensagens.campoDeMensagem
-                      : TextosDaFotoNaConversa.campoDeLegenda,
-                  counterText: '',
+                const SizedBox(width: BichuEspaco.e2),
+                SizedBox(
+                  height: _alturaDoCampoDeUmaLinha(context),
+                  child: Center(
+                    child: IconButton.filled(
+                      key: const ValueKey<String>('enviar-da-conversa'),
+                      onPressed:
+                          (_enviando || !_fotoPermiteEnviar) ? null : _enviar,
+                      tooltip: TextosDasMensagens.enviar,
+                      icon: _enviando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.arrow_upward),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: BichuEspaco.e2),
-            IconButton.filled(
-              onPressed: (_enviando || !_fotoPermiteEnviar) ? null : _enviar,
-              tooltip: TextosDasMensagens.enviar,
-              icon: _enviando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.arrow_upward),
-            ),
               ],
             ),
           ],

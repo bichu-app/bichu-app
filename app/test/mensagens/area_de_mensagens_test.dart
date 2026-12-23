@@ -987,7 +987,7 @@ void main() {
     );
 
     testWidgets(
-      'as mensagens ANTERIORES tambem vem por cursor, e entram no comeco',
+      'as mensagens ANTERIORES tambem vem por cursor, e entram no comeco (no topo da tela)',
       (tester) async {
         final servidor = ServidorDeConversas(
           <String, http.Response Function(http.Request)>{
@@ -1022,9 +1022,11 @@ void main() {
           rotaInicial: RotasDeMensagens.conversaDe(idDaMinha),
         );
 
-        await tester.tap(find.text('Carregar mensagens anteriores'));
-        await tester.pumpAndSettle();
-
+        // Uma mensagem so nao enche a tela e a lista nao rola: desde
+        // 23/12/2026 a tela traz as anteriores SOZINHA nesse caso, sem
+        // esperar o toque no botao (`_encherATelaDepoisDoQuadro`). O botao e
+        // a rolagem ate o topo tem caso proprio em
+        // `conversa_abre_na_mais_nova_test.dart`.
         expect(
           servidor
               .chamadasA('GET /v1/conversations/$idDaMinha')

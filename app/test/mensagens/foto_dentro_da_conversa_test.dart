@@ -539,7 +539,12 @@ void main() {
             'de cada lado -- e a tela nao desenhou duas imagens. Desenhar so a '
             'recebida deixaria quem mandou sem ver o que mandou.',
       );
-      expect(fotos.first.url, urlDaFotoDaMensagem);
+      // Pelo papel, e nao pela posicao: a lista da conversa e invertida
+      // (23/12/2026) e a ordem da arvore e a inversa da ordem na tela.
+      expect(
+        fotos.firstWhere((f) => f.papel == PapelNaConversa.achador).url,
+        urlDaFotoDaMensagem,
+      );
       expect(
         fotos.map((f) => f.papel).toSet(),
         <Object>{PapelNaConversa.achador, PapelNaConversa.tutor},
@@ -1545,6 +1550,15 @@ void main() {
             )
             .toList();
         expect(fotos.length, 2, reason: 'as duas fotos foram desenhadas');
+        // A conversa abre no FIM (23/12/2026), e a mensagem do tutor e a mais
+        // antiga: duas fotos 4:3 nao cabem juntas na janela, e a frase dela so
+        // e construida quando a bolha chega perto da vista. Sobe ate ela.
+        await tester.dragUntilVisible(
+          find.text('Olha ele aqui'),
+          find.byType(ListView).first,
+          const Offset(0, 200),
+        );
+        await tester.pumpAndSettle();
         expect(
           textoDaTela(tester),
           contains('não vê fotos'),

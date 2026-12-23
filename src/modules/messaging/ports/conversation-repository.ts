@@ -185,7 +185,11 @@ export interface NovaDenuncia {
 /** Janela de leitura. `limit` já veio limitado pelo teto do contrato. */
 export interface Pagina {
   readonly limit: number;
-  /** `created_at` e `id` da última linha da página anterior. */
+  /**
+   * `created_at` e `id` de onde a página anterior parou. Na lista de conversas
+   * e nas mensagens a caminhada é da mais nova para a mais antiga, então a
+   * página seguinte é a das linhas ESTRITAMENTE anteriores a esta posição.
+   */
   readonly depoisDe: { readonly criadaEm: Date; readonly id: string } | undefined;
 }
 
@@ -235,7 +239,12 @@ export interface ConversationRepository {
     chamador: UserId,
   ): Promise<ConversaDoChamador | undefined>;
 
-  /** As mensagens, com o chamador no `WHERE` da própria consulta. */
+  /**
+   * As mensagens, com o chamador no `WHERE` da própria consulta: as `limit`
+   * mais NOVAS antes de `pagina.depoisDe` (ou as mais novas de todas, sem
+   * cursor), devolvidas em ordem CRONOLÓGICA. O cursor da página seguinte é a
+   * PRIMEIRA da lista, que é a mais antiga da página.
+   */
   mensagens(
     conversa: ConversationId,
     chamador: UserId,
@@ -298,7 +307,10 @@ export interface ConversationRepository {
    */
   buscarPeloTokenDoAchador(resumo: Uint8Array): Promise<ConversaDoAchador | undefined>;
 
-  /** As mensagens, com o resumo do token no `WHERE` da própria consulta. */
+  /**
+   * As mensagens, com o resumo do token no `WHERE` da própria consulta. A
+   * posição conta a partir da mais NOVA, e a página sai em ordem cronológica.
+   */
   mensagensPeloTokenDoAchador(
     resumo: Uint8Array,
     pagina: PaginaDoAchador,
