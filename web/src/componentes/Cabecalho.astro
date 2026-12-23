@@ -5,11 +5,20 @@ import { MARCA, NAVEGACAO } from '../conteudo/comum.ts';
 
 interface Props {
   atual: string;
-  /** A pagina tem a secao #baixe-app? Se nao tiver, a acao leva a da home. */
+  /**
+   * A pagina tem a secao #baixe-app (com os selos das lojas)? Se nao tiver, a
+   * acao leva a secao dos selos da home, `#baixar`.
+   *
+   * 23/12/2026: ate esta data a reserva era `/#baixe-app`, ancora que a home
+   * deixou de ter quando foi refeita pelo handoff (ela usa `#baixar`), e a
+   * pagina do encontro passava `temBaixeApp` sempre, mesmo nas telas sem a
+   * secao (indisponivel, espere, fora do ar, erro), onde o clique nao fazia
+   * nada.
+   */
   temBaixeApp: boolean;
 }
 const { atual, temBaixeApp } = Astro.props;
-const acao = temBaixeApp ? '#baixe-app' : '/#baixe-app';
+const acao = temBaixeApp ? '#baixe-app' : '/#baixar';
 const links = NAVEGACAO.links.map((l) => ({ ...l, atual: l.href === atual }));
 ---
 <header class="cabecalho">
