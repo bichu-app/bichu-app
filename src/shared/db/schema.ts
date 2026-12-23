@@ -829,6 +829,12 @@ export interface ConversationsTable {
   /** UUIDv7 gerado pela aplicação. */
   id: string;
   /**
+   * A referência PÚBLICA e opaca (`20261223000201`): 22 símbolos de base64url,
+   * sorteados pelo banco. É o `data.ref` do push `mensagemNova`, porque o id é
+   * UUID interno e a porteira do push o recusa.
+   */
+  ref: Generated<string>;
+  /**
    * De onde a conversa nasceu (`20261218000001`). `found_report` exige aviso e pet;
    * `connection` não tem nenhum dos dois, e ali `tutor_user_id`/`finder_user_id`
    * são as POSIÇÕES do par ordenado (menor id, maior id).

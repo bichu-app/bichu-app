@@ -161,20 +161,26 @@ function conversaDoCaminho(request: FastifyRequest): ConversationId {
 }
 
 function paginaDaQuery(request: FastifyRequest): Pagina {
-  const { cursor, limit } = request.query as { cursor?: string; limit?: number };
+  // `limit` chega como TEXTO da query: nada a converte antes daqui. Ate
+  // 23/12/2026 o `as number` mentia, `limiteEfetivo('10')` caia no padrao, e
+  // todo `limit` pedido virava 20 (medido: `?limit=10` devolvia 20
+  // mensagens). A rota do achador ja convertia com `Number`.
+  const { cursor, limit } = request.query as { cursor?: string; limit?: number | string };
   const posicao = decodificarCursor(cursor);
   return {
-    limit: limiteEfetivo(limit),
+    limit: limiteEfetivo(limit === undefined ? undefined : Number(limit)),
     ...(posicao === undefined ? { depoisDe: undefined } : { depoisDe: posicao }),
   };
 }
 
 function paginaDaListaDaQuery(request: FastifyRequest): PaginaDaLista {
-  const { q } = request.query as { q?: string };
+  const { q, ref } = request.query as { q?: string; ref?: string };
   const termo = typeof q === 'string' ? q.trim() : '';
+  const referencia = typeof ref === 'string' ? ref.trim() : '';
   return {
     ...paginaDaQuery(request),
     termo: termo === '' ? undefined : termo,
+    ref: referencia === '' ? undefined : referencia,
   };
 }
 
@@ -223,6 +229,7 @@ export async function comoResposta(
   const base = baseDeMidia.replace(/\/$/, '');
   return {
     id: conversa.id,
+    ref: conversa.ref,
     origin: conversa.origem,
     // A conversa de CONEXAO nao tem aviso, caso nem pet: os tres campos NAO SAEM,
     // em vez de sair nulos -- o contrato os declara opcionais e nao anulaveis.

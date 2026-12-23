@@ -119,6 +119,33 @@ function motivoDoErro(
   );
 }
 
+/** O teto do `apns-collapse-id`, em bytes, pela documentação da Apple. */
+const TETO_DO_COLLAPSE_ID_EM_BYTES = 64;
+
+/**
+ * O agrupamento no iOS, pela mesma chave do Android.
+ *
+ * `thread-id` agrupa na Central de Notificações (as mensagens de uma conversa
+ * ficam juntas); `apns-collapse-id` faz a nova SUBSTITUIR a anterior, que é o
+ * equivalente da `tag` do Android. O cabeçalho tem teto de 64 bytes e a Apple
+ * recusa a mensagem inteira acima dele: chave maior sai só com `thread-id`.
+ *
+ * SEM `badge`, de propósito: nenhum aviso deste servidor mantém contador no
+ * ícone, e um número que só sobe e nunca é zerado pelo app seria pior que
+ * nenhum.
+ */
+function apnsDe(chave: string): {
+  headers?: Record<string, string>;
+  payload: { aps: { 'thread-id': string } };
+} {
+  return {
+    ...(Buffer.byteLength(chave, 'utf8') <= TETO_DO_COLLAPSE_ID_EM_BYTES
+      ? { headers: { 'apns-collapse-id': chave } }
+      : {}),
+    payload: { aps: { 'thread-id': chave } },
+  };
+}
+
 export function criarPushSenderFcm(
   config: FcmConfig,
   buscar: Buscar = globalThis.fetch,
@@ -174,10 +201,18 @@ export function criarPushSenderFcm(
             priority: mensagem.prioridade === 'alta' ? 'HIGH' : 'NORMAL',
             ttl: `${String(mensagem.validadeEmSegundos)}s`,
             collapse_key: mensagem.chaveDeAgrupamento,
-            ...(mensagem.imagemUrl === undefined
-              ? {}
-              : { notification: { image: mensagem.imagemUrl } }),
+            // `collapse_key` só junta o que ainda NÃO foi entregue (aparelho
+            // desligado). Quem junta na BANDEJA é a `tag`: notificação nova com a
+            // mesma tag substitui a anterior em vez de empilhar. É ela que cumpre
+            // o que a porta promete em `chaveDeAgrupamento` ("uma chave, uma
+            // notificação visível"), e o que o pedido de 23/12/2026 pede para a
+            // conversa: várias mensagens, uma notificação.
+            notification: {
+              tag: mensagem.chaveDeAgrupamento,
+              ...(mensagem.imagemUrl === undefined ? {} : { image: mensagem.imagemUrl }),
+            },
           },
+          apns: apnsDe(mensagem.chaveDeAgrupamento),
         },
       };
 

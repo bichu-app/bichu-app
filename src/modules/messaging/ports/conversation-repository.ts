@@ -48,6 +48,11 @@ export interface ConversaDaConexao {
 /** A conversa como as duas rotas autenticadas a leem. */
 export interface ConversaDoChamador {
   readonly id: ConversationId;
+  /**
+   * A referência PÚBLICA e opaca (`conversations.ref`, `20261223000201`): o
+   * `data.ref` do push `mensagemNova`, e o `Conversation.ref` do contrato.
+   */
+  readonly ref: string;
   /** De onde ela nasceu (`20261218000001`). */
   readonly origem: OrigemDaConversa;
   /** O AVISO que abriu esta conversa. Nulo na conversa de conexão. */
@@ -180,7 +185,11 @@ export interface NovaDenuncia {
 /** Janela de leitura. `limit` já veio limitado pelo teto do contrato. */
 export interface Pagina {
   readonly limit: number;
-  /** `created_at` e `id` da última linha da página anterior. */
+  /**
+   * `created_at` e `id` de onde a página anterior parou. Na lista de conversas
+   * e nas mensagens a caminhada é da mais nova para a mais antiga, então a
+   * página seguinte é a das linhas ESTRITAMENTE anteriores a esta posição.
+   */
   readonly depoisDe: { readonly criadaEm: Date; readonly id: string } | undefined;
 }
 
@@ -188,6 +197,12 @@ export interface Pagina {
 export interface PaginaDaLista extends Pagina {
   /** O termo da busca, já sem espaço nas pontas, ou `undefined`. */
   readonly termo: string | undefined;
+  /**
+   * A referência pública de UMA conversa (`listConversations?ref=`), ou
+   * `undefined`. É como o toque no push `mensagemNova` chega à conversa: o push
+   * leva a referência, e nunca o id.
+   */
+  readonly ref?: string | undefined;
 }
 
 export interface ConversationRepository {
@@ -213,14 +228,23 @@ export interface ConversationRepository {
   ): Promise<readonly ConversaDoChamador[]>;
 
   /** Quantas conversas o recorte tem, **sem `limit`** (`ConversationPage.total`). */
-  contarDoChamador(chamador: UserId, termo: string | undefined): Promise<number>;
+  contarDoChamador(
+    chamador: UserId,
+    termo: string | undefined,
+    ref?: string,
+  ): Promise<number>;
 
   buscarDoChamador(
     conversa: ConversationId,
     chamador: UserId,
   ): Promise<ConversaDoChamador | undefined>;
 
-  /** As mensagens, com o chamador no `WHERE` da própria consulta. */
+  /**
+   * As mensagens, com o chamador no `WHERE` da própria consulta: as `limit`
+   * mais NOVAS antes de `pagina.depoisDe` (ou as mais novas de todas, sem
+   * cursor), devolvidas em ordem CRONOLÓGICA. O cursor da página seguinte é a
+   * PRIMEIRA da lista, que é a mais antiga da página.
+   */
   mensagens(
     conversa: ConversationId,
     chamador: UserId,
@@ -283,7 +307,10 @@ export interface ConversationRepository {
    */
   buscarPeloTokenDoAchador(resumo: Uint8Array): Promise<ConversaDoAchador | undefined>;
 
-  /** As mensagens, com o resumo do token no `WHERE` da própria consulta. */
+  /**
+   * As mensagens, com o resumo do token no `WHERE` da própria consulta. A
+   * posição conta a partir da mais NOVA, e a página sai em ordem cronológica.
+   */
   mensagensPeloTokenDoAchador(
     resumo: Uint8Array,
     pagina: PaginaDoAchador,

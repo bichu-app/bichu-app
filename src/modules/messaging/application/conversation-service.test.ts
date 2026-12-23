@@ -53,11 +53,14 @@ interface Estado {
   readonly conexao?: ConversaDaConexao | undefined;
   /** As evidencias de canal de quem chama. Ausente: e-mail confirmado. */
   readonly emailVerificado?: boolean | undefined;
+  /** A fila do push de mensagem nova recusa o trabalho. */
+  readonly filaDoAvisoFalha?: boolean | undefined;
 }
 
 function conversaAberta(parcial: Partial<ConversaDoChamador> = {}): ConversaDoChamador {
   return {
     id: CONVERSA,
+    ref: 'RefDaConversaDeTeste01',
     origem: 'found_report',
     foundReportId: AVISO,
     achadorTemConta: true,
@@ -94,6 +97,9 @@ function bancada(estado: Estado = {}) {
   const conversasLidas: { conversa: ConversationId; chamador: UserId; agora: Instant }[] = [];
   const aberturasPorConexao: AberturaPorConexao[] = [];
   const evidenciasLidas: UserId[] = [];
+  const avisosEnfileirados: string[] = [];
+  const recortesDaLista: (string | undefined)[] = [];
+  const recortesDaContagem: (string | undefined)[] = [];
 
   const conversa = estado.conversa === undefined ? undefined : conversaAberta(estado.conversa);
   const lista: readonly ConversaDoChamador[] =
@@ -125,9 +131,14 @@ function bancada(estado: Estado = {}) {
       conversasLidas.push({ conversa: conversa_, chamador, agora });
       return Promise.resolve();
     },
-    listarDoChamador: () => Promise.resolve(lista),
-    contarDoChamador: () =>
-      Promise.resolve(estado.totalDoRecorte ?? (conversa === undefined ? 0 : 1)),
+    listarDoChamador: (_chamador, pagina) => {
+      recortesDaLista.push(pagina.ref);
+      return Promise.resolve(lista);
+    },
+    contarDoChamador: (_chamador, _termo, ref) => {
+      recortesDaContagem.push(ref);
+      return Promise.resolve(estado.totalDoRecorte ?? (conversa === undefined ? 0 : 1));
+    },
     buscarDoChamador: () => Promise.resolve(conversa),
     mensagens: () => Promise.resolve([]),
     gravarMensagem: (mensagem) => {
@@ -208,7 +219,19 @@ function bancada(estado: Estado = {}) {
       ids,
       clock,
       trilha,
+      avisoDeMensagem: {
+        enfileirar: (mensagemId) => {
+          if (estado.filaDoAvisoFalha === true) {
+            return Promise.reject(new Error('fila fora do ar nesta bancada'));
+          }
+          avisosEnfileirados.push(mensagemId);
+          return Promise.resolve();
+        },
+      },
     }),
+    avisosEnfileirados,
+    recortesDaLista,
+    recortesDaContagem,
     aberturasPorConexao,
     evidenciasLidas,
     gravadas,
@@ -1173,5 +1196,47 @@ void describe('a conversa entre conexões: abrir, reabrir e o que o serviço dec
     assert.equal(lida.fotoAlcancaOutroLado, false);
     assert.equal(lida.foundReportId, null);
     assert.equal(lida.petDisplayName, null);
+  });
+});
+
+void describe('o push de mensagem nova: o envio só enfileira (cliente, 23/12/2026)', () => {
+  void it('a mensagem aceita entrega o id GRAVADO à fila, uma vez', async () => {
+    const { servico, avisosEnfileirados, gravadas } = bancada({ conversa: {} });
+    const mensagem = await servico.enviar(CONVERSA, 'oi', chamador(TUTOR));
+    assert.deepEqual(avisosEnfileirados, [mensagem.id]);
+    assert.equal(gravadas[0]?.id, mensagem.id);
+  });
+
+  void it('com dado retirado, só a mensagem da PESSOA vai à fila, e não o aviso do Bichu', async () => {
+    const { servico, avisosEnfileirados, gravadas } = bancada({ conversa: {} });
+    const mensagem = await servico.enviar(CONVERSA, 'me liga 11987654321', chamador(TUTOR));
+    assert.equal(gravadas.length, 2, 'a bancada devia gravar a mensagem e o aviso de redação');
+    assert.deepEqual(avisosEnfileirados, [mensagem.id]);
+  });
+
+  void it('ISCA: a fila fora do ar não derruba o envio, e a mensagem continua gravada', async () => {
+    const { servico, gravadas } = bancada({ conversa: {}, filaDoAvisoFalha: true });
+    const mensagem = await servico.enviar(CONVERSA, 'oi', chamador(TUTOR));
+    assert.equal(mensagem.body, 'oi');
+    assert.equal(gravadas.length, 1);
+  });
+
+  void it('ISCA: envio recusado (conversa bloqueada) não enfileira nada', async () => {
+    const { servico, avisosEnfileirados } = bancada({ conversa: { bloqueadaEm: comoData(AGORA) } });
+    await assert.rejects(() => servico.enviar(CONVERSA, 'oi', chamador(TUTOR)));
+    assert.deepEqual(avisosEnfileirados, []);
+  });
+
+  void it('a conversa que sai do servidor leva a referência pública', async () => {
+    const { servico } = bancada({ conversa: {} });
+    const conversa = await servico.buscar(CONVERSA, chamador(TUTOR), PAGINA);
+    assert.equal(conversa.ref, 'RefDaConversaDeTeste01');
+  });
+
+  void it('`ref` da lista chega à página E à contagem: o total é do mesmo recorte', async () => {
+    const { servico, recortesDaLista, recortesDaContagem } = bancada({ conversa: {} });
+    await servico.listar(chamador(TUTOR), { ...PAGINA, termo: undefined, ref: 'RefDaConversaDeTeste01' });
+    assert.deepEqual(recortesDaLista, ['RefDaConversaDeTeste01']);
+    assert.deepEqual(recortesDaContagem, ['RefDaConversaDeTeste01']);
   });
 });

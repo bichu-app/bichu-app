@@ -222,10 +222,18 @@ class Conversa {
     this.nextCursor,
     this.lastMessagePreview,
     this.lastMessageAt,
+    this.ref,
   });
 
   /// `id` do contrato. **Chave de lista e parametro de caminho, e nada mais.**
   final String id;
+
+  /// `ref` do contrato: a referencia PUBLICA e opaca da conversa (23/12/2026).
+  ///
+  /// E o que o push `mensagemNova` leva em `data.ref`, no lugar do [id]. A tela
+  /// da conversa a usa para dizer ao `OuvinteDeAvisos` qual conversa esta
+  /// aberta, e o aviso dela nao vira faixa por cima da propria conversa.
+  final String? ref;
 
   /// `case_id`, anulavel no contrato.
   final String? caseId;
@@ -296,8 +304,10 @@ class Conversa {
     final mensagens = bruto['messages'];
     final previa = bruto['last_message_preview'];
     final quando = bruto['last_message_at'];
+    final referencia = bruto['ref'];
     return Conversa(
       id: id,
+      ref: referencia is String && referencia.isNotEmpty ? referencia : null,
       caseId: caso is String ? caso : null,
       foundReportId: aviso is String && aviso.isNotEmpty ? aviso : null,
       petDisplayName:

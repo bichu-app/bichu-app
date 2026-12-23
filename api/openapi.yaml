@@ -5469,10 +5469,17 @@ paths:
         a autorizacao continua no `WHERE` (ADR-0021), nenhuma conversa de
         terceiro entra no recorte, e um termo que nao casa nada responde `200`
         com `items: []` -- nunca `404`.
+
+        `ref` recorta UMA conversa pela referencia publica (`Conversation.ref`):
+        e como o toque no push de mensagem nova chega a conversa certa, porque
+        o push leva a referencia e nunca o `id`. Mesma autorizacao no `WHERE`:
+        a referencia de uma conversa de terceiro responde `200` com
+        `items: []`, igual a uma referencia que nao existe.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/ConversationSearch'
+        - $ref: '#/components/parameters/ConversationRef'
       responses:
         '200':
           description: Conversas.
@@ -5641,6 +5648,11 @@ paths:
       tags: [conversations]
       x-effects: []
       summary: Conversa e mensagens
+      description: |
+        As mensagens vem paginadas DA MAIS NOVA PARA TRAS: a primeira pagina
+        (sem `cursor`) e a das `limit` mais recentes, e cada `next_cursor` traz
+        as imediatamente anteriores. Dentro da pagina a ordem e cronologica.
+        Ver `Conversation.messages`.
       security:
         - bearerAuth: []
       parameters:
@@ -15693,6 +15705,15 @@ components:
         Recorta por nome do pet e por nome de exibicao do outro lado, **dentro
         das conversas de quem chamou**. Nao e busca de pessoas.
       schema: { type: string, minLength: 2, maxLength: 80 }
+    ConversationRef:
+      name: ref
+      in: query
+      required: false
+      description: |
+        A referencia publica de UMA conversa (`Conversation.ref`), a que o push
+        `mensagemNova` leva em `data.ref`. Recorta **dentro das conversas de
+        quem chamou**: nao resolve conversa de terceiro.
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{22}$' }
     Limit:
       name: limit
       in: query
@@ -17357,9 +17378,10 @@ components:
         **NAO EXISTE ROTA DE "ESTE APELIDO ESTA DISPONIVEL?"**, e a ausencia e
         a decisao: ela deixaria varrer a base. A disponibilidade e decidida
         **no envio**, pelo indice unico -- quem repetir recebe 400
-        `validation-failed` com `code: taken`, e a tela oferece tres sugestoes
-        derivadas do que foi digitado. Nenhum cliente deve conferir antes e
-        confiar: a janela entre conferir e gravar e onde a corrida mora.
+        `validation-failed` com `code: taken` (igual) ou `code: similar`
+        (parecido), e a tela oferece tres sugestoes derivadas do que foi
+        digitado. Nenhum cliente deve conferir antes e confiar: a janela entre
+        conferir e gravar e onde a corrida mora.
 
         **O espaco de nomes e COMPARTILHADO com `pets.slug`**: o site publica o
         pet em `/@{slug}` (ADR-0028) e o `@` e um simbolo so para quem le.
@@ -17372,7 +17394,34 @@ components:
 
         **Palavras reservadas sao recusadas** com `code: reserved`. Para
         `bichu` a regra e **CONTEM**, em qualquer posicao e sobre o esqueleto:
-        `@suporte-bichu` e `@b1chu-suporte` sao a forma real do golpe.
+        `@suporte-bichu` e `@b1chu-suporte` sao a forma real do golpe, e a
+        recusa tem codigo proprio, `code: contains_bichu`.
+
+        **CADA RECUSA DIZ O MOTIVO REAL** (cliente, 23/12/2026: *"melhorar
+        tambem a mensagem de erro do apelido, com o motivo real"*). Ate entao
+        reservada, `bichu` e tomado davam a mesma frase. As regras nao mudaram;
+        mudaram o `code` e a `message` de `errors[]` (`field: handle`), e a
+        `message` e a frase que a tela mostra:
+
+        - `required`: campo vazio;
+        - `format`: diz o que nao cabe (espaco, ponto, sublinhado, acento, `@`,
+          maiuscula, outro simbolo, ou hifen no comeco ou no fim). Vale tambem
+          para o que o `pattern` acima recusa: a frase do validador e trocada
+          pela do motivo;
+        - `too_short` e `too_long`: a faixa, com o numero;
+        - `contains_bichu`: contem `bichu`, inclusive escrito como `b1chu` ou
+          `bi-chu`, e a frase cita o trecho;
+        - `reserved`: palavra reservada, ou parecida com uma, e a frase cita a
+          palavra;
+        - `taken`: igual a um apelido que ja existe; a frase diz se e de outra
+          pessoa, de um pet, o apelido anterior de quem pede ou um apelido ja
+          usado que ficou guardado. **Nunca diz quem o tem**;
+        - `similar`: mesmo esqueleto de um apelido que ja existe. A frase
+          explica a regra do esqueleto e **nao cita o apelido parecido**, que
+          quem pede nao sabia (o perfil de pessoa so abre para quem sabe o
+          apelido);
+        - `too_soon`: troca antes de 60 dias da anterior, com os dias que
+          faltam (so em `updateMe`).
 
     RegisterRequest:
       type: object
@@ -19011,7 +19060,18 @@ components:
         messages:
           type: array
           items: { $ref: '#/components/schemas/FinderMessage' }
-        next_cursor: { type: string, nullable: true }
+          description: |
+            **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+            primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+            `limit` mensagens mais novas da conversa; com `cursor`, a das
+            `limit` imediatamente ANTERIORES a pagina que o devolveu. A mesma
+            regra de `Conversation.messages` (23/12/2026).
+        next_cursor:
+          type: string
+          nullable: true
+          description: |
+            Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+            nunca para as mais novas. Nulo quando nao ha mensagem mais antiga.
 
     FinderMessage:
       type: object
@@ -19303,7 +19363,7 @@ components:
 
     Conversation:
       type: object
-      required: [status, participants, messages, unread, photo_reaches_other_side, viewer_role, origin]
+      required: [ref, status, participants, messages, unread, photo_reaches_other_side, viewer_role, origin]
       description: |
         Vista do chamador **autenticado**. O achador sem conta recebe
         `FinderConversation`, que e outro schema e nao tem `id` nem `case_id`
@@ -19319,6 +19379,25 @@ components:
         `case_id` e `pet_display_name` nao saem.
       properties:
         id: { type: string, format: uuid }
+        ref:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+          readOnly: true
+          description: |
+            A REFERENCIA PUBLICA E OPACA da conversa: 128 bits em base64url, 22
+            simbolos, sorteados por conversa e imutaveis (`conversations.ref`).
+
+            **E o que o push de mensagem nova leva**, e nao o `id`: o push
+            `mensagemNova` chega com `data.tipo = mensagemNova` e
+            `data.ref = <esta referencia>`, porque push aparece sem desbloqueio,
+            passa por terceiro e fica no historico do aparelho, e o `id` e UUID
+            interno (ADR-0010 item 6; a mesma regra de
+            `NotificationItem.destination_ref`). O toque resolve a referencia em
+            `listConversations?ref=`, que so devolve a conversa a quem e
+            participante dela.
+
+            O app tambem a usa para nao mostrar o aviso de uma mensagem da
+            conversa que ja esta aberta na tela.
         origin:
           type: string
           enum: [found_report, connection]
@@ -19564,6 +19643,20 @@ components:
         messages:
           type: array
           items: { $ref: '#/components/schemas/Message' }
+          description: |
+            **As mais RECENTES, em ordem cronologica** (a mais antiga da pagina
+            primeiro, a mais nova por ultimo). Sem `cursor`, a pagina e a das
+            `limit` mensagens mais novas da conversa; com o `next_cursor` de
+            uma pagina, a das `limit` mensagens imediatamente ANTERIORES a ela.
+            Quem pinta a conversa abre no fim da lista e poe cada pagina
+            seguinte ACIMA da que ja tem.
+
+            Ate 23/12/2026 a ordem era a mesma dentro da pagina, mas a primeira
+            pagina era a das mensagens mais ANTIGAS e o cursor andava para as
+            mais novas: numa conversa com mais mensagens do que o `limit`, a
+            tela abria no comeco da conversa e o "carregar anteriores" punha as
+            mais novas no topo. O formato nao mudou, so o recorte; o app 1.0.3,
+            que insere a pagina do cursor no topo, passa a ficar certo.
         unread:
           type: boolean
           description: |
@@ -19601,7 +19694,13 @@ components:
           description: |
             Quando foi a ultima mensagem, para a lista mostrar "quando" sem
             abrir cada conversa. Nulo junto com `last_message_preview`.
-        next_cursor: { type: string, nullable: true }
+        next_cursor:
+          type: string
+          nullable: true
+          description: |
+            Aponta para as mensagens ANTERIORES (mais antigas) a esta pagina, e
+            nunca para as mais novas. Nulo quando a pagina veio menor que o
+            `limit`, que e quando nao ha mensagem mais antiga.
 
     ConversationPage:
       type: object

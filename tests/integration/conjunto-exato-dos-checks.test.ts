@@ -1982,6 +1982,13 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   'public.users.users_public_ref_forma':
     "CHECK ((public_ref ~ '^[A-Za-z0-9_-]{22}$'::text))",
 
+  // 20261223000201. A REFERENCIA PUBLICA DA CONVERSA, a que o push de mensagem
+  // nova leva em `data.ref` no lugar do id (a porteira do push barra UUID).
+  // Mesma forma do endereco da pessoa: 22 simbolos de base64url, 128 bits. Aqui
+  // COM valor padrao, porque as conversas que ja existem precisam nascer com uma.
+  'public.conversations.conversations_ref_forma':
+    "CHECK ((ref ~ '^[A-Za-z0-9_-]{22}$'::text))",
+
   // ------------------------------------------------------------------
   // O MURAL (migracoes 20261020000002 e 20261020000006, 20/10/2026).
   //

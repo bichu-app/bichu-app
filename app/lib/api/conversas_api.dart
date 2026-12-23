@@ -10,8 +10,12 @@ class ConversasApi {
 
   final ApiClient _api;
 
-  /// O limite que o app pede.
-  static const int limitePadrao = 20;
+  /// O limite das MENSAGENS de uma conversa: **dez** (decisao do cliente de
+  /// 23/12/2026: "o app deve mostrar as ultimas 10 mensagens, e conforme o
+  /// usuario rolar ... trazer de 10 em 10"). A abertura traz as dez mais novas
+  /// e cada pagina do cursor, as dez anteriores. O padrao do servidor continua
+  /// 20, que e o que o app 1.0.3 das lojas pede.
+  static const int limitePadrao = 10;
 
   /// O limite da LISTA de conversas: **dez**.
   static const int limiteDaLista = 10;
@@ -32,6 +36,23 @@ class ConversasApi {
       },
     );
     return _ler(() => PaginaDeConversas.doJson(json));
+  }
+
+  /// `GET /v1/conversations?ref=` (`listConversations`, 23/12/2026): a conversa
+  /// da referencia publica que o push `mensagemNova` levou, ou nulo.
+  ///
+  /// O push nunca leva o id (ADR-0010 item 6), e por isso o toque passa por
+  /// aqui. Nulo quando a referencia nao e de conversa minha: o servidor recorta
+  /// pelo chamador e responde lista vazia, igual a referencia que nao existe.
+  Future<Conversa?> porReferencia(String ref) async {
+    final limpa = ref.trim();
+    if (limpa.isEmpty) return null;
+    final json = await _api.get(
+      '/conversations',
+      query: <String, String>{'limit': '1', 'ref': limpa},
+    );
+    final pagina = _ler(() => PaginaDeConversas.doJson(json));
+    return pagina.items.isEmpty ? null : pagina.items.first;
   }
 
   /// `GET /v1/conversations/{conversationId}` (`getConversation`) -- a conversa
