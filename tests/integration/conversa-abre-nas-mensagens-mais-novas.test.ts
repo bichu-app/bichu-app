@@ -106,6 +106,8 @@ async function ler(quemChama: UserId, url: string) {
         },
         clock: { now: () => AGORA },
         trilha: trilhaInerte,
+        // O push de mensagem nova (#273) tem caso proprio; aqui so precisa existir.
+        avisoDeMensagem: { enfileirar: () => Promise.resolve() },
       }),
       autenticador: { autenticar: () => Promise.resolve({ userId: quemChama }) },
       contrato: carregarContrato('api/openapi.yaml'),
