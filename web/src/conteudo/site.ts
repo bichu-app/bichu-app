@@ -2,7 +2,7 @@
 // final dos arquivos de `prototipo/`. Sem travessao, sem exclamacao, inicial
 // maiuscula no apoio. Fatos de marca (nome, e-mail, Instagram, selos) saem de
 // `comum.ts` para nao divergir dos fluxos de produto.
-export { MARCA, CONTATO, LOJAS } from './comum.ts';
+export { MARCA, CONTATO, LOJAS, ABERTURA_DA_LOJA } from './comum.ts';
 import { CONTATO } from './comum.ts';
 
 export const NAV = {

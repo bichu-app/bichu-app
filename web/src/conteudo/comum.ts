@@ -18,8 +18,8 @@ export const CONTATO = {
   },
 };
 
-// DECISAO DO CLIENTE, 02/11/2026: os dois icones das lojas no site, SEM "em
-// breve" e SEM link. Eu mostrei que icone sem ressalva se le como "ja
+// DECISAO DO CLIENTE, 02/11/2026 (historico; os links vieram em 18/12 e 23/12,
+// abaixo): os dois icones das lojas no site, SEM "em breve" e SEM link. Eu mostrei que icone sem ressalva se le como "ja
 // disponivel" quando nenhum dos dois esta publicado, e ele escolheu assim.
 //
 // ARTE: os dois selos OFICIAIS chegaram em 28/11/2026, com o ok do cliente
@@ -31,28 +31,36 @@ export const CONTATO = {
 // `alt` é a frase que o próprio selo traz escrita, em português.
 //
 // 18/12/2026: O APP ANDROID ESTA PUBLICADO (a página da loja responde 200), e o
-// selo do Google Play passa a levar a ela. Este é o ÚNICO lugar do endereço:
+// selo do Google Play passa a levar a ela. Este é o ÚNICO lugar dos endereços:
 // `Lojas.astro` e `site/SelosLojas.astro` leem daqui. Host e pacote separados
 // pela mesma regra do Instagram acima (portão de portabilidade).
 //
-// A App Store continua FIGURA, sem link: não há conta Apple nem app publicado
-// lá, e um selo não pode levar a lugar que não existe. Fica como o cliente
-// decidiu em 02/11 (os dois ícones à vista), e não some por decisão nossa.
-// Selo com `url: null` sai em `<img>` solto, sem `<a>` nem `<button>`, para
-// não virar clique morto. Quando o app sair na App Store, basta o endereço.
+// 23/12/2026: O APP iOS ESTA PUBLICADO NA APP STORE (a consulta pública da
+// Apple pelo pacote `app.bichu` devolve o id 6849285782), e o selo da App Store
+// passa a levar à página dele, pelo mesmo caminho do Google Play: host e
+// caminho separados (portão de portabilidade). De 02/11 a 22/12 ele foi FIGURA,
+// sem link, porque não havia app lá; isso é histórico.
+//
+// 23/12/2026, pedido do cliente: o clique nos selos abre a loja em NOVA aba.
+// `ABERTURA_DA_LOJA` é o único lugar desses atributos, e os dois componentes de
+// selo (`Lojas.astro` e `site/SelosLojas.astro`) os aplicam do mesmo jeito.
 const PLAY_HOST = 'play.google.com';
 const PLAY_PACOTE = 'app.bichu';
+const APP_STORE_HOST = 'apps.apple.com';
+const APP_STORE_CAMINHO = '/br/app/bichu-app/id6849285782';
 
 export type SeloDeLoja = {
   readonly chave: 'app-store' | 'google-play';
   readonly alt: string;
-  readonly url: string | null;
+  readonly url: string;
 };
+
+export const ABERTURA_DA_LOJA = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export const LOJAS: { readonly rotuloDoGrupo: string; readonly itens: readonly SeloDeLoja[] } = {
   rotuloDoGrupo: 'Lojas de aplicativos',
   itens: [
-    { chave: 'app-store', alt: 'Baixar na App Store', url: null },
+    { chave: 'app-store', alt: 'Baixar na App Store', url: `https://${APP_STORE_HOST}${APP_STORE_CAMINHO}` },
     { chave: 'google-play', alt: 'Disponível no Google Play', url: `https://${PLAY_HOST}/store/apps/details?id=${PLAY_PACOTE}` },
   ],
 };
@@ -62,7 +70,8 @@ export const NAVEGACAO = {
   pular: 'Pular para o conteúdo',
   menu: 'Menu',
   // 02/11/2026: sem ressalva de disponibilidade, pela mesma decisao que tirou o
-  // "em breve" dos selos. Leva a secao que mostra os dois selos.
+  // "em breve" dos selos. Leva a secao que mostra os dois selos (ancora na
+  // propria pagina; quem leva a loja sao os selos).
   acao: 'Baixar o app',
   // IA do handoff (cliente, 05/12/2026): quatro paginas alem da Home.
   links: [

@@ -77,8 +77,8 @@ export const ENCONTRO = {
    *
    * **Com os icones das lojas** (cliente, 02/11/2026): `Lojas` e quem desenha
    * os dois selos num lugar so, e o endereco de cada loja mora em `LOJAS`
-   * (`comum.ts`). Desde 18/12/2026 o do Google Play leva a loja, e esta pagina
-   * nao mudou uma palavra.
+   * (`comum.ts`). O do Google Play leva a loja desde 18/12/2026 e o da App
+   * Store desde 23/12/2026, e esta pagina nao mudou uma palavra.
    */
   chamada: {
     titulo: 'Os encontros acontecem no Bichu',

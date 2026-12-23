@@ -5,13 +5,14 @@
  * passar pelo otimizador.
  *
  * O destino de cada selo vem de `LOJAS` (`conteudo/comum.ts`), o unico lugar do
- * endereco. Selo com endereco vira link para a loja (Google Play, desde
- * 18/12/2026); selo sem endereco continua FIGURA, sem `<a>` nem `<button>`, para
- * nao virar clique morto (App Store, sem app publicado la).
+ * endereco, e os dois sao link para a loja: o Google Play desde 18/12/2026 e a
+ * App Store desde 23/12/2026 (ate 22/12 ela foi FIGURA, sem app publicado la).
+ * O clique abre a loja em nova aba (`ABERTURA_DA_LOJA`, pedido do cliente de
+ * 23/12/2026).
  */
 import appStore from '../../assets/lojas/app-store.svg';
 import googlePlay from '../../assets/lojas/google-play.png';
-import { LOJAS } from '../../conteudo/site.ts';
+import { ABERTURA_DA_LOJA, LOJAS } from '../../conteudo/site.ts';
 
 const ARTES = { 'app-store': appStore, 'google-play': googlePlay } as const;
 const CLASSES = { 'app-store': undefined, 'google-play': 'selo-google' } as const;
@@ -22,7 +23,7 @@ const CLASSES = { 'app-store': undefined, 'google-play': 'selo-google' } as cons
     const selo = <img class={CLASSES[loja.chave]} src={arte.src} alt={loja.alt} width={arte.width} height={arte.height} />;
     return (
       <li>
-        {loja.url ? <a class="selos-lojas__link" href={loja.url} rel="noopener">{selo}</a> : selo}
+        <a class="selos-lojas__link" href={loja.url} target={ABERTURA_DA_LOJA.target} rel={ABERTURA_DA_LOJA.rel}>{selo}</a>
       </li>
     );
   })}

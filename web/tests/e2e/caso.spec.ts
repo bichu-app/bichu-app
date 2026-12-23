@@ -8,6 +8,7 @@ test.beforeEach(async ({ request }) => limparPedidos(request));
 test.afterEach(async ({ request }) => semChamadaForaDoContrato(request));
 
 const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=app.bichu';
+const APP_STORE = 'https://apps.apple.com/br/app/bichu-app/id6849285782';
 
 const estados: [string, string, number, RegExp][] = [
   ['caso aberto', CASOS.aberto, 200, /^Thor$/],
@@ -29,7 +30,7 @@ for (const [nome, token, status, h1] of estados) {
   });
 }
 
-test('/p/ aberto: o caso inteiro, a regiao, o convite com o Google Play e o aviso de recompensa', async ({ page }) => {
+test('/p/ aberto: o caso inteiro, a regiao, o convite com as duas lojas e o aviso de recompensa', async ({ page }) => {
   await page.goto(`/p/${CASOS.aberto}`);
   await expect(page.getByText('Este pet está perdido')).toBeVisible();
   await expect(page.getByText(/O tutor está procurando Thor desde/)).toBeVisible();
@@ -43,10 +44,14 @@ test('/p/ aberto: o caso inteiro, a regiao, o convite com o Google Play e o avis
 
   const convite = page.locator('main .convite-app');
   await expect(convite.getByRole('heading', { name: 'Viu Thor?' })).toBeVisible();
-  await expect(convite.getByRole('link', { name: 'Disponível no Google Play', exact: true })).toHaveAttribute('href', GOOGLE_PLAY);
-  // A App Store segue figura: o selo aparece e nao e link.
-  await expect(convite.getByRole('img', { name: 'Baixar na App Store', exact: true })).toBeVisible();
-  await expect(convite.locator('a[href*="apps.apple.com"]')).toHaveCount(0);
+  // 23/12/2026: os dois selos levam a loja (a App Store foi figura ate 22/12),
+  // e o clique abre em nova aba (pedido do cliente).
+  for (const [nome, href] of [['Disponível no Google Play', GOOGLE_PLAY], ['Baixar na App Store', APP_STORE]] as const) {
+    const selo = convite.getByRole('link', { name: nome, exact: true });
+    await expect(selo, nome).toHaveAttribute('href', href);
+    await expect(selo, nome).toHaveAttribute('target', '_blank');
+    await expect(selo, nome).toHaveAttribute('rel', 'noopener noreferrer');
+  }
   // Nenhum formulario: avisar que viu exige conta, e a conta e do app.
   await expect(page.locator('form, input, textarea, button')).toHaveCount(0);
 });
