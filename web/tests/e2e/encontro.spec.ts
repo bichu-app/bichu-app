@@ -138,3 +138,48 @@ test.describe('a pagina publica do encontro', () => {
     ).toBe(1);
   });
 });
+
+// O "BAIXAR O APP" DO CABECALHO NAO PODE SER CLIQUE MORTO (cliente, 23/12/2026).
+//
+// O cabecalho desta pagina leva a `#baixe-app`, a secao dos selos das lojas, e
+// essa secao so existe quando o encontro carrega. Ate 23/12 a pagina dizia ter
+// a secao em todas as telas, e nas de indisponivel, espere, fora do ar e erro o
+// clique ia para uma ancora que nao existia. Agora, sem a secao, a acao leva a
+// `/#baixar`, a secao dos selos da home, e este caso confere as duas pontas: o
+// destino de cada tela e que a ancora existe de verdade onde ele aponta.
+test.describe('o Baixar o app do cabecalho do encontro', () => {
+  const destinos = (page: import('@playwright/test').Page) =>
+    page
+      .locator('header a', { hasText: 'Baixar o app' })
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+
+  test('CONTROLE POSITIVO: com o encontro carregado, leva a secao dos selos da propria pagina', async ({ page }) => {
+    await page.goto(`/encontro/${ENCONTROS.publicado}`);
+    const hrefs = await destinos(page);
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) expect(href).toBe('#baixe-app');
+    await expect(page.locator('#baixe-app')).toHaveCount(1);
+  });
+
+  for (const [nome, slug] of [
+    ['indisponivel', ENCONTROS.indisponivel],
+    ['espere', ENCONTROS.muitasTentativas],
+    ['fora do ar', ENCONTROS.foraDoAr],
+    ['erro', ENCONTROS.tipoInesperado],
+  ] as const) {
+    test(`sem a secao (${nome}): leva aos selos da home, e nao a uma ancora que nao existe`, async ({ page }) => {
+      await page.goto(`/encontro/${slug}`);
+      await expect(page.locator('#baixe-app'), nome).toHaveCount(0);
+      const hrefs = await destinos(page);
+      expect(hrefs.length, nome).toBeGreaterThan(0);
+      for (const href of hrefs) expect(href, nome).toBe('/#baixar');
+    });
+  }
+
+  test('a ancora /#baixar existe na home, com os selos das lojas', async ({ page }) => {
+    await page.goto('/');
+    const secao = page.locator('#baixar');
+    await expect(secao).toHaveCount(1);
+    await expect(secao.getByRole('list', { name: 'Lojas de aplicativos' })).toHaveCount(1);
+  });
+});

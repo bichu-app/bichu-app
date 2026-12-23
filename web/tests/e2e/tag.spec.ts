@@ -148,10 +148,16 @@ test('/t/ 200: o convite para o app fica por ultimo e o botao de avisar continua
     const convite = page.locator('main .convite-app');
     await expect(convite, codigo).toHaveCount(1);
     await expect(convite.getByRole('heading', { name: 'O Bichu também tem app' }), codigo).toBeVisible();
-    await expect(convite.getByRole('link', { name: 'Disponível no Google Play', exact: true }), codigo).toHaveAttribute(
-      'href',
-      'https://play.google.com/store/apps/details?id=app.bichu',
-    );
+    // Os dois selos levam a loja (a App Store desde 23/12/2026), em nova aba.
+    for (const [nome, href] of [
+      ['Disponível no Google Play', 'https://play.google.com/store/apps/details?id=app.bichu'],
+      ['Baixar na App Store', 'https://apps.apple.com/br/app/bichu-app/id6849285782'],
+    ] as const) {
+      const selo = convite.getByRole('link', { name: nome, exact: true });
+      await expect(selo, `${codigo} ${nome}`).toHaveAttribute('href', href);
+      await expect(selo, `${codigo} ${nome}`).toHaveAttribute('target', '_blank');
+      await expect(selo, `${codigo} ${nome}`).toHaveAttribute('rel', 'noopener noreferrer');
+    }
     // O convite vem depois do aviso de recompensa, e nenhum bloco do pet depois dele.
     await expect(page.locator('main > .aviso-recompensa + .convite-app'), codigo).toHaveCount(1);
   }
