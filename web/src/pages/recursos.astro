@@ -42,6 +42,9 @@ const { topo, secoes, eventosTitulo, eventos, eventosNota, faq, ctaTurma } = REC
               </li>
             ))}
           </ul>
+          {s.link && (
+            <a class="link-sublinhado" href={s.link.href} target="_blank" rel="noopener noreferrer">{s.link.texto}</a>
+          )}
         </div>
 
         <div class={`seletor__previa fundo--${s.fundo}`}>
@@ -88,7 +91,7 @@ const { topo, secoes, eventosTitulo, eventos, eventosNota, faq, ctaTurma } = REC
             <div class="pv pv--estreito">
               <div class="pv-cupom">
                 <span class="eyebrow">Cupom Bichu</span>
-                <strong class="pv-cupom__valor">15% de desconto</strong>
+                <strong class="pv-cupom__valor">Até 15% de desconto</strong>
                 <span class="pv-sub">Em produtos de parceiros selecionados</span>
               </div>
               <div class="pv-linha">
