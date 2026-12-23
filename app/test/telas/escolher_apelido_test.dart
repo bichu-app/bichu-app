@@ -74,7 +74,7 @@ void main() {
         if (apelidoTomado) {
           return problemaDoApelido(
             codigoDaRecusa,
-            mensagemDaRecusa ?? '@${corpo['handle']} já é de outra pessoa.',
+            mensagemDaRecusa ?? '@${corpo['handle']} já é de outro usuário.',
           );
         }
         atual = corpo['handle'] as String;
@@ -165,7 +165,7 @@ void main() {
 
     expect(s.gravados, <String>['marina']);
     expect(
-      find.text('@marina já é de outra pessoa. Tente marina-01, marina-oi, marina-10.'),
+      find.text('@marina já é de outro usuário. Tente marina-01, marina-oi, marina-10.'),
       findsOneWidget,
     );
     expect(ondeEsta(tester), '/escolher-apelido');

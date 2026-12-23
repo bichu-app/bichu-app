@@ -263,8 +263,8 @@ void main() {
     /// na carencia de 60 dias.
     test('a frase do servidor ganha sugestoes, menos em too_soon', () {
       expect(
-        IdentificadorDoApelido.doServidor('taken', '@marina já é de outra pessoa.', 'marina'),
-        '@marina já é de outra pessoa. Tente marina-01, marina-oi, marina-10.',
+        IdentificadorDoApelido.doServidor('taken', '@marina já é de outro usuário.', 'marina'),
+        '@marina já é de outro usuário. Tente marina-01, marina-oi, marina-10.',
       );
       expect(
         IdentificadorDoApelido.doServidor(
@@ -411,7 +411,7 @@ void main() {
                       <String, dynamic>{
                         'field': 'handle',
                         'code': 'taken',
-                        'message': '@maria-silva já é de outra pessoa.',
+                        'message': '@maria-silva já é de outro usuário.',
                       },
                     ],
                   }),
@@ -504,7 +504,7 @@ void main() {
       expect(cadastros, hasLength(1));
       expect(
         find.text(
-          '@maria-silva já é de outra pessoa. '
+          '@maria-silva já é de outro usuário. '
           'Tente maria-silva-01, maria-silva-oi, maria-silva-10.',
         ),
         findsOneWidget,

@@ -272,7 +272,7 @@ void describe('o apelido recusado diz o motivo real, por HTTP e contra Postgres'
     const email = `apelido-igual-${randomUUID().slice(0, 8)}@${DOMINIO}`;
     const campo = campoDoApelido(await cadastrar(email, daAna));
     assert.equal(campo.code, 'taken');
-    assert.equal(campo.message, `@${daAna} já é de outra pessoa.`);
+    assert.equal(campo.message, `@${daAna} já é de outro usuário.`);
 
     const criadas = await banco.db
       .selectFrom('users')
@@ -307,7 +307,7 @@ void describe('o apelido recusado diz o motivo real, por HTTP e contra Postgres'
   void it('edicao com apelido IGUAL ao de outra pessoa: 400 `taken`, e nao 500', async () => {
     const campo = campoDoApelido(await trocar(quemEdita.token, daAna));
     assert.equal(campo.code, 'taken');
-    assert.equal(campo.message, `@${daAna} já é de outra pessoa.`);
+    assert.equal(campo.message, `@${daAna} já é de outro usuário.`);
   });
 
   void it('edicao com apelido PARECIDO: 400 `similar`', async () => {

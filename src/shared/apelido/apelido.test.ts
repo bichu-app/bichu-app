@@ -313,7 +313,7 @@ void describe('a disponibilidade é do banco, e o motivo é daqui', () => {
   const casos: ReadonlyArray<
     readonly [string, string, Parameters<typeof recusaDoApelidoOcupado>[1], string, string]
   > = [
-    ['igual, de pessoa', 'maria-silva', { handle: 'maria-silva', kind: 'pessoa', userId: 'u1' }, 'taken', '@maria-silva já é de outra pessoa.'],
+    ['igual, de pessoa', 'maria-silva', { handle: 'maria-silva', kind: 'pessoa', userId: 'u1' }, 'taken', '@maria-silva já é de outro usuário.'],
     ['igual, de pet', 'bidu-2026', { handle: 'bidu-2026', kind: 'pet', userId: null }, 'taken', '@bidu-2026 já é o apelido de um pet no Bichu.'],
     ['igual, guardado de outra conta', 'joana-vet', { handle: 'joana-vet', kind: 'reservado', userId: 'u1' }, 'taken', '@joana-vet já foi usado no Bichu e continua guardado.'],
     ['igual, o anterior de quem pede', 'joana-vet', { handle: 'joana-vet', kind: 'reservado', userId: 'eu' }, 'taken', '@joana-vet foi o seu apelido anterior e fica guardado: não dá para voltar a ele.'],

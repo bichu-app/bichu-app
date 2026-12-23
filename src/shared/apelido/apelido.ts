@@ -166,7 +166,7 @@ export const TEXTOS_DO_APELIDO = {
     `“${palavra}” é uma palavra reservada do Bichu. Escolha outro apelido.`,
   parecidaComReservada: (palavra: string): string =>
     `Parecido demais com “${palavra}”, uma palavra reservada do Bichu. Escolha outro apelido.`,
-  dePessoa: (apelido: string): string => `@${apelido} já é de outra pessoa.`,
+  dePessoa: (apelido: string): string => `@${apelido} já é de outro usuário.`,
   dePet: (apelido: string): string => `@${apelido} já é o apelido de um pet no Bichu.`,
   seuAnterior: (apelido: string): string =>
     `@${apelido} foi o seu apelido anterior e fica guardado: não dá para voltar a ele.`,
