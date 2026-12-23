@@ -431,11 +431,7 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
 
   List<Widget> _corpo() {
     if (_fase == _Fase.carregando) {
-      return const <Widget>[
-        _EsqueletoDeItem(),
-        SizedBox(height: BichuEspaco.e3),
-        _EsqueletoDeItem(),
-      ];
+      return const <Widget>[_EsqueletoDaGrade()];
     }
 
     final pagina = _pagina;
@@ -465,10 +461,7 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
     }
 
     return <Widget>[
-      for (var i = 0; i < _itens.length; i++) ...<Widget>[
-        if (i > 0) const SizedBox(height: BichuEspaco.e3),
-        CartaoDaLoja(item: _itens[i]),
-      ],
+      GradeDaVitrine(itens: _itens),
       const SizedBox(height: espacoAcimaDoRodape),
       RodapeDaPaginacao(
         carregados: _itens.length,
@@ -482,39 +475,104 @@ class _VitrineDaLojaState extends State<VitrineDaLoja>
   }
 }
 
-/// O cartao de um item da vitrine: **foto quadrada ao lado do titulo e de uma
-/// descricao curta**, e o botao de saida embaixo.
+/// A GRADE DA VITRINE: dois cartoes por linha (cliente, 23/12/2026).
 ///
-/// Trello do cliente, 18/12/2026: *"ajustar o layout de como os produtos
-/// aparecem, com foto quadrada e descricao menor, para ficar melhor na
-/// listagem"*. Antes a foto era uma faixa de 160 dp na largura toda, que
-/// cortava o produto (a imagem do painel e 1:1) e deixava um produto por tela.
+/// Pedido dele: *"a listagem da loja, eu to achando os cards muito vazios,
+/// vamos tentar colocar dois por linha, por mais que vamos cortar o titulo,
+/// resumido"*. Isso reverte, SO PARA A LOJA, a regra do guia (`§12`) de coluna
+/// unica na faixa `compact`: a reversao e dele, datada.
 ///
-/// **COLUNA UNICA, e nao grade de duas colunas**: o guia (`§12`) fixa a faixa
-/// `compact` (ate 599 dp, todo celular) em coluna unica, e cartao em duas
-/// colunas so a partir de 600 dp. A foto quadrada vai a ESQUERDA, que e o que
-/// encurta o cartao sem cortar o produto.
+/// **Duas colunas em qualquer largura**, inclusive na tela estreita de 320 dp
+/// (cada cartao fica com 136 dp) e na larga, onde o cartao so cresce. A
+/// medianiz e a do guia para `compact`, 16 dp.
+///
+/// **Os dois cartoes de uma linha tem a MESMA altura**: o mais alto manda, e o
+/// botao de saida dos dois fica na mesma linha de base. A largura e medida
+/// AQUI, fora da medida intrinseca, porque o carrossel (um `PageView`) nao
+/// responde a ela; o cartao recebe o lado da foto ja em numero.
+class GradeDaVitrine extends StatelessWidget {
+  const GradeDaVitrine({required this.itens, super.key});
+
+  final List<ItemDaLoja> itens;
+
+  /// Quantos cartoes por linha.
+  static const int colunas = 2;
+
+  /// O espaco entre as duas colunas e entre as linhas.
+  static const double medianiz = BichuEspaco.e4;
+
+  /// A largura de cada coluna, dada a largura disponivel.
+  static double larguraDaColuna(double disponivel) =>
+      (disponivel - medianiz * (colunas - 1)) / colunas;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final coluna = larguraDaColuna(limites.maxWidth);
+        final lado = CartaoDaLoja.ladoDaFotoPara(coluna);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (var i = 0; i < itens.length; i += colunas) ...<Widget>[
+              if (i > 0) const SizedBox(height: medianiz),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (var c = 0; c < colunas; c++) ...<Widget>[
+                      if (c > 0) const SizedBox(width: medianiz),
+                      Expanded(
+                        child: i + c < itens.length
+                            ? CartaoDaLoja(
+                                item: itens[i + c],
+                                ladoDaFoto: lado,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// O cartao de um item da vitrine, na grade de duas colunas
+/// ([GradeDaVitrine]): **foto quadrada em destaque no topo, o titulo em ate
+/// duas linhas e o botao de saida embaixo**.
+///
+/// O que saiu do cartao em 23/12/2026 para caber em meia largura: a descricao
+/// curta (tres linhas ao lado da foto, Trello de 18/12). O titulo passou de
+/// tres linhas em `titleSmall` (18/24) para DUAS em `labelLarge` (16/20), com
+/// reticencias, e o leitor de tela continua ouvindo o titulo INTEIRO.
+///
+/// O preco continua fora do cartao (decisao de 18/10/2026, com casos que
+/// reprovam se ele voltar).
 class CartaoDaLoja extends StatelessWidget {
-  const CartaoDaLoja({required this.item, super.key});
+  const CartaoDaLoja({
+    required this.item,
+    required this.ladoDaFoto,
+    super.key,
+  });
 
   final ItemDaLoja item;
 
-  /// O lado da foto quadrada, em dp. 120 deixa 160 dp de texto a 360 dp de
-  /// tela, e cabe as duas setas do carrossel (48 dp cada) com o contador entre
-  /// elas.
-  static const double ladoDaFoto = 120;
+  /// O lado da foto quadrada, em dp, medido pela grade.
+  final double ladoDaFoto;
 
-  /// Quantas linhas a descricao curta ocupa no cartao antes das reticencias.
-  static const int linhasDaDescricao = 3;
+  /// A folga interna do cartao, em volta da foto e do texto.
+  static const double folga = BichuEspaco.e2;
 
-  /// A descricao em UMA linha corrida: paragrafo vira espaco, porque o cartao
-  /// mostra um trecho e a quebra de linha so gastaria as tres linhas.
-  static String? descricaoCurta(ItemDaLoja item) {
-    final bruto = item.resumo;
-    if (bruto == null) return null;
-    final corrido = bruto.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return corrido.isEmpty ? null : corrido;
-  }
+  /// O lado da foto para um cartao de [largura] dp: a largura menos a folga.
+  static double ladoDaFotoPara(double largura) => largura - 2 * folga;
+
+  /// Quantas linhas o titulo ocupa antes das reticencias.
+  static const int linhasDoTitulo = 2;
 
   /// O rotulo do botao de saida.
   static const String rotuloDeSaida = 'Compre agora';
@@ -548,13 +606,19 @@ class CartaoDaLoja extends StatelessWidget {
   static String rotuloAcessivelDeSaida(ItemDaLoja item) =>
       '$rotuloDeSaida, ${item.titulo}, no site ${item.parceiro.nome}';
 
+  /// A altura do carrossel: a foto e, com mais de uma, a linha das setas
+  /// embaixo (o `SizedBox` justo e o que deixa a grade medir a altura sem
+  /// perguntar ao `PageView`).
+  double get _alturaDoCarrossel => item.fotosDoCartao.length > 1
+      ? ladoDaFoto + BichuEspaco.e2 + BichuAlvoDeToque.min
+      : ladoDaFoto;
+
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
     final textos = Theme.of(context).textTheme;
     final destino = item.destinoExterno;
     final fotos = item.fotosDoCartao;
-    final descricao = CartaoDaLoja.descricaoCurta(item);
 
     return SistemaVisual.de(context).sombraDeCartao(Material(
       color: cores.surface,
@@ -566,7 +630,7 @@ class CartaoDaLoja extends StatelessWidget {
         borderRadius: BorderRadius.circular(BichuRaio.lg),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(BichuEspaco.e4),
+          padding: const EdgeInsets.all(folga),
           decoration: SistemaVisual.de(context).cartaoDe(BoxDecoration(
             borderRadius: BorderRadius.circular(BichuRaio.lg),
             border: Border.all(
@@ -575,53 +639,52 @@ class CartaoDaLoja extends StatelessWidget {
             ),
           ), semSombra: true),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   if (fotos.isNotEmpty) ...<Widget>[
                     SizedBox(
-                      width: CartaoDaLoja.ladoDaFoto,
+                      height: _alturaDoCarrossel,
                       child: CarrosselDeFotos(
                         fotos: fotos,
                         titulo: item.titulo,
-                        altura: CartaoDaLoja.ladoDaFoto,
-                        largura: CartaoDaLoja.ladoDaFoto,
+                        altura: ladoDaFoto,
+                        largura: ladoDaFoto,
                       ),
                     ),
-                    const SizedBox(width: BichuEspaco.e3),
+                    const SizedBox(height: BichuEspaco.e2),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          item.titulo,
-                          style: textos.titleSmall,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (descricao != null) ...<Widget>[
-                          const SizedBox(height: BichuEspaco.e1),
-                          Text(
-                            descricao,
-                            style: textos.bodySmall?.copyWith(
-                              color: cores.textSecondary,
-                            ),
-                            maxLines: CartaoDaLoja.linhasDaDescricao,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: BichuEspaco.e1,
+                    ),
+                    // O TITULO INTEIRO para o leitor de tela: o corte em
+                    // duas linhas e so do desenho.
+                    child: Semantics(
+                      label: item.titulo,
+                      excludeSemantics: true,
+                      child: Text(
+                        item.titulo,
+                        style: textos.labelLarge,
+                        maxLines: CartaoDaLoja.linhasDoTitulo,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (destino != null) ...<Widget>[
-                const SizedBox(height: BichuEspaco.e3),
-                BotaoDeSaidaDaLoja(item: item, destino: destino),
-              ],
+              if (destino != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: BichuEspaco.e3),
+                  child: BotaoDeSaidaDaLoja(
+                    item: item,
+                    destino: destino,
+                    compacto: true,
+                  ),
+                ),
             ],
           ),
         ),
@@ -651,6 +714,7 @@ class BotaoDeSaidaDaLoja extends StatelessWidget {
   const BotaoDeSaidaDaLoja({
     required this.item,
     required this.destino,
+    this.compacto = false,
     super.key,
   });
 
@@ -659,36 +723,79 @@ class BotaoDeSaidaDaLoja extends StatelessWidget {
   /// `https` absoluto, com host.
   final Uri destino;
 
+  /// No cartao de meia largura: folga lateral curta, rotulo em `labelMedium`
+  /// (14/18) para caber nos 120 dp de dentro do cartao a 320 dp de tela, e a
+  /// altura CRESCE com a fonte do sistema em vez de cortar o rotulo. O alvo
+  /// continua com no minimo 48 dp (o `minimumSize` do tema).
+  final bool compacto;
+
   @override
   Widget build(BuildContext context) {
+    final rotulo = Text(
+      CartaoDaLoja.rotuloDeSaida,
+      textAlign: TextAlign.center,
+      semanticsLabel: CartaoDaLoja.rotuloAcessivelDeSaida(item),
+    );
+    if (compacto) {
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          onPressed: () => sairDaLoja(context, item, destino),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: BichuEspaco.e1,
+              vertical: BichuEspaco.e2,
+            ),
+            textStyle: Theme.of(context).textTheme.labelMedium,
+          ),
+          child: rotulo,
+        ),
+      );
+    }
     return SizedBox(
       width: double.infinity,
       height: BichuAlvoDeToque.min,
       child: OutlinedButton(
         onPressed: () => sairDaLoja(context, item, destino),
-        child: Text(
-          CartaoDaLoja.rotuloDeSaida,
-          semanticsLabel: CartaoDaLoja.rotuloAcessivelDeSaida(item),
-        ),
+        child: rotulo,
       ),
     );
   }
 }
 
-/// O esqueleto de carregamento, na altura de um cartao.
-class _EsqueletoDeItem extends StatelessWidget {
-  const _EsqueletoDeItem();
+/// O esqueleto de carregamento: duas linhas da grade, com a foto quadrada e o
+/// espaco do titulo e do botao.
+class _EsqueletoDaGrade extends StatelessWidget {
+  const _EsqueletoDaGrade();
 
   @override
   Widget build(BuildContext context) {
     final cores = BichuColors.of(context).cores;
-    return Container(
-      width: double.infinity,
-      height: 200,
-      decoration: BoxDecoration(
-        color: cores.surfaceSunken,
-        borderRadius: BorderRadius.circular(BichuRaio.lg),
-      ),
+    Widget bloco() => Container(
+          decoration: BoxDecoration(
+            color: cores.surfaceSunken,
+            borderRadius: BorderRadius.circular(BichuRaio.lg),
+          ),
+        );
+    Widget linha() => AspectRatio(
+          // Dois cartoes lado a lado, cada um com a foto quadrada e cerca de
+          // 100 dp de titulo e botao embaixo.
+          aspectRatio: 1.45,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(child: bloco()),
+              const SizedBox(width: GradeDaVitrine.medianiz),
+              Expanded(child: bloco()),
+            ],
+          ),
+        );
+    return Column(
+      children: <Widget>[
+        linha(),
+        const SizedBox(height: GradeDaVitrine.medianiz),
+        linha(),
+      ],
     );
   }
 }
