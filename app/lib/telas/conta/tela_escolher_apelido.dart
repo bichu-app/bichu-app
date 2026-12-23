@@ -136,8 +136,9 @@ class _EstadoDaEscolhaDoApelido extends State<TelaEscolherApelido> {
       final doCampo = falha.problem.campo('handle');
       if (doCampo != null) {
         setState(
-          () => _erro = IdentificadorDoApelido.comSugestoes(
-            doCampo.mensagem ?? IdentificadorDoApelido.indisponivel,
+          () => _erro = IdentificadorDoApelido.doServidor(
+            doCampo.codigo,
+            doCampo.mensagem,
             digitado,
           ),
         );
@@ -161,6 +162,17 @@ class _EstadoDaEscolhaDoApelido extends State<TelaEscolherApelido> {
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  /// `true` entre o filtro avisar o descarte e o `onChanged` da MESMA edicao,
+  /// para o `onChanged` nao apagar o aviso que acabou de aparecer.
+  bool _avisoDoFiltroNestaEdicao = false;
+
+  /// O filtro descartou um caractere: a tela diz qual e por que (cliente,
+  /// 23/12/2026: o motivo real de nao aceitar).
+  void _avisarDescarte(String motivo, {required bool mudouOTexto}) {
+    _avisoDoFiltroNestaEdicao = mudouOTexto;
+    setState(() => _erro = motivo);
   }
 
   Future<void> _sair() async {
@@ -213,14 +225,20 @@ class _EstadoDaEscolhaDoApelido extends State<TelaEscolherApelido> {
                   erro: _erro,
                   limite: maximoDoApelido,
                   exemplo: TextosDaEscolhaDoApelido.exemplo,
-                  formatadores: const <TextInputFormatter>[FiltroDeApelido()],
+                  formatadores: <TextInputFormatter>[
+                    FiltroDeApelido(aoDescartar: _avisarDescarte),
+                  ],
                   correcaoAutomatica: false,
                   capitalizacao: TextCapitalization.none,
                   acaoDeTeclado: TextInputAction.done,
                   aoEnviar: (_) => unawaited(_continuar()),
-                  aoMudar: (_) => setState(() {
-                    if (_erro != null) _erro = null;
-                  }),
+                  aoMudar: (_) {
+                    if (_avisoDoFiltroNestaEdicao) {
+                      _avisoDoFiltroNestaEdicao = false;
+                      return;
+                    }
+                    if (_erro != null) setState(() => _erro = null);
+                  },
                 ),
                 if (_faixa != null) ...<Widget>[
                   const SizedBox(height: BichuEspaco.e6),

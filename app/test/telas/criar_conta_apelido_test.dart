@@ -81,7 +81,7 @@ void main() {
 
       const String vinteEUm = '${vinte}0';
       expect(vinteEUm.length, maximoDoApelido + 1);
-      expect(IdentificadorDoApelido.recusa(vinteEUm), IdentificadorDoApelido.foraDaFaixa);
+      expect(IdentificadorDoApelido.recusa(vinteEUm), IdentificadorDoApelido.longoDemais);
       expect(apelidoParaOContrato(vinteEUm), isNull);
     });
 
@@ -116,20 +116,21 @@ void main() {
       expect(maximoDoApelido, 20);
     });
 
-    test('ponto, sublinhado, acento e hifen na ponta sao recusados', () {
-      for (final String ruim in <String>[
-        'maria.silva',
-        'maria_silva',
-        'mariá-silva',
-        '-maria',
-        'maria-',
-      ]) {
-        expect(
-          IdentificadorDoApelido.recusa(ruim),
-          IdentificadorDoApelido.foraDaFaixa,
-          reason: '"$ruim" deveria ser recusado pela forma',
-        );
-      }
+    /// Cada recusa de forma diz O QUE nao cabe (cliente, 23/12/2026).
+    test('ponto, sublinhado, acento e hifen na ponta: cada um com o seu motivo', () {
+      const Map<String, String> casos = <String, String>{
+        'maria.silva': 'Apelido não aceita ponto. Para separar palavras, use hífen.',
+        'maria_silva': 'Apelido não aceita sublinhado (_). Para separar palavras, use hífen.',
+        'mariá-silva': 'Sem acento nem ç: use letras de a a z.',
+        'maria silva': 'Apelido não aceita espaço. Para separar palavras, use hífen.',
+        '@maria': 'Não precisa do @: escreva só o apelido.',
+        'maria!': 'Apelido não aceita “!”. Use letras de a a z, números e hífen.',
+        '-maria': 'O hífen não pode ficar no começo nem no fim.',
+        'maria-': 'O hífen não pode ficar no começo nem no fim.',
+      };
+      casos.forEach((String ruim, String frase) {
+        expect(IdentificadorDoApelido.recusa(ruim), frase, reason: '"$ruim"');
+      });
     });
 
     /// Maiuscula e NORMALIZADA e nao recusada: `@Leandro` e `@leandro`.
@@ -149,7 +150,7 @@ void main() {
     test('@B1CHU-suporte e recusado', () {
       expect(
         IdentificadorDoApelido.recusa('B1CHU-suporte'),
-        IdentificadorDoApelido.indisponivel,
+        'Apelidos com “bichu”, mesmo escrito como “b1chu”, são reservados à equipe do Bichu.',
       );
     });
 
@@ -162,7 +163,7 @@ void main() {
       ]) {
         expect(
           IdentificadorDoApelido.recusa(golpe),
-          IdentificadorDoApelido.indisponivel,
+          'Apelidos com “bichu” são reservados à equipe do Bichu.',
           reason: '"$golpe" e a forma real do golpe e precisa ser recusado',
         );
       }
@@ -228,6 +229,53 @@ void main() {
 
     /// CONTRAPESO. Sem ele, `ehReservado` passando a devolver `true` para tudo
     /// deixaria todos os casos acima verdes.
+    /// ISCA DO MOTIVO REAL (cliente, 23/12/2026): a reservada diz QUAL
+    /// palavra, e o parecido com ela diz que e parecido.
+    test('a reservada diz a palavra, e o parecido diz que e parecido', () {
+      expect(
+        IdentificadorDoApelido.recusa('suporte'),
+        '“suporte” é uma palavra reservada do Bichu. Escolha outro apelido.',
+      );
+      expect(
+        IdentificadorDoApelido.recusa('5uporte'),
+        'Parecido demais com “suporte”, uma palavra reservada do Bichu. Escolha outro apelido.',
+      );
+      expect(
+        IdentificadorDoApelido.recusa('fa-bi-chu'),
+        'Apelidos com “bichu”, mesmo escrito como “bi-chu”, são reservados à equipe do Bichu.',
+      );
+    });
+
+    /// Nenhuma recusa local volta a ser a frase que servia para tudo.
+    test('nenhuma recusa e a frase antiga, que servia para tudo', () {
+      for (final String ruim in <String>[
+        'suporte', 'oi-bichu', 'b1chu-x', 'maria.silva', '-maria', 'abcd',
+      ]) {
+        expect(
+          IdentificadorDoApelido.recusa(ruim),
+          isNot('Esse apelido não está disponível.'),
+        );
+        expect(IdentificadorDoApelido.recusa(ruim), isNot(IdentificadorDoApelido.foraDaFaixa));
+      }
+    });
+
+    /// A frase do servidor: com sugestoes nos motivos que admitem, sem elas
+    /// na carencia de 60 dias.
+    test('a frase do servidor ganha sugestoes, menos em too_soon', () {
+      expect(
+        IdentificadorDoApelido.doServidor('taken', '@marina já é de outra pessoa.', 'marina'),
+        '@marina já é de outra pessoa. Tente marina-01, marina-oi, marina-10.',
+      );
+      expect(
+        IdentificadorDoApelido.doServidor(
+          'too_soon',
+          'Você poderá trocar de apelido em 12 dias.',
+          'marina',
+        ),
+        'Você poderá trocar de apelido em 12 dias.',
+      );
+    });
+
     test('apelido comum NAO e reservado', () {
       for (final String bom in <String>[
         'maria-silva',
@@ -289,6 +337,27 @@ void main() {
       // Corta no teto em vez de aceitar para recusar depois.
       expect(aplicar('a' * 30).length, maximoDoApelido);
     });
+
+    /// Desde 23/12/2026 ele DIZ o que descartou, para a tela mostrar.
+    test('ele avisa o motivo do que descartou, e so quando descartou', () {
+      final avisos = <String>[];
+      final filtro = FiltroDeApelido(
+        aoDescartar: (motivo, {required mudouOTexto}) => avisos.add(motivo),
+      );
+      String aplicar(String bruto) => filtro
+          .formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: bruto))
+          .text;
+
+      expect(aplicar('maria.silva'), 'mariasilva');
+      expect(aplicar('josé'), 'jos');
+      expect(aplicar('@maria'), 'maria');
+      expect(aplicar('Maria-Silva'), 'maria-silva');
+      expect(avisos, <String>[
+        IdentificadorDoApelido.semPonto,
+        IdentificadorDoApelido.semAcento,
+        IdentificadorDoApelido.semArroba,
+      ]);
+    });
   });
 
   group('a tela de criar conta: apelido OBRIGATORIO', () {
@@ -342,7 +411,7 @@ void main() {
                       <String, dynamic>{
                         'field': 'handle',
                         'code': 'taken',
-                        'message': 'Esse apelido já está em uso. Escolha outro.',
+                        'message': '@maria-silva já é de outra pessoa.',
                       },
                     ],
                   }),
@@ -435,7 +504,7 @@ void main() {
       expect(cadastros, hasLength(1));
       expect(
         find.text(
-          'Esse apelido já está em uso. Escolha outro. '
+          '@maria-silva já é de outra pessoa. '
           'Tente maria-silva-01, maria-silva-oi, maria-silva-10.',
         ),
         findsOneWidget,
@@ -489,7 +558,9 @@ void main() {
 
       expect(cadastros, isEmpty);
       expect(
-        find.textContaining(IdentificadorDoApelido.indisponivel),
+        find.textContaining(
+          'Apelidos com “bichu”, mesmo escrito como “b1chu”, são reservados à equipe do Bichu.',
+        ),
         findsOneWidget,
       );
     });

@@ -599,6 +599,20 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
     });
   }
 
+  /// `true` entre o filtro do apelido avisar o descarte e o `onChanged` da
+  /// MESMA edicao, para o `onChanged` nao apagar o aviso que acabou de surgir.
+  bool _avisoDoFiltroNestaEdicao = false;
+
+  /// O filtro do apelido descartou um caractere: a tela diz qual e por que
+  /// (cliente, 23/12/2026: o motivo real de nao aceitar).
+  void _avisarDescarte(String motivo, {required bool mudouOTexto}) {
+    _avisoDoFiltroNestaEdicao = mudouOTexto;
+    setState(() {
+      _erros[_CamposDosDados.apelido] = motivo;
+      _confirmacao = null;
+    });
+  }
+
   MensagemDeErro _mensagem(FalhaDeChamada falha) {
     if (falha is FalhaDaApi &&
         falha.problem.tipo == ProblemTipo.validacaoFalhou &&
@@ -606,7 +620,15 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
       final doServidor = <String, String>{};
       for (final campo in falha.problem.campos) {
         final chave = _CamposDosDados.doServidor(campo.campo);
-        if (chave != null) {
+        if (chave == _CamposDosDados.apelido) {
+          // O motivo real do servidor, com as tres sugestoes quando o motivo
+          // as admite (nao em `too_soon`).
+          doServidor[_CamposDosDados.apelido] = IdentificadorDoApelido.doServidor(
+            campo.codigo,
+            campo.mensagem,
+            _apelido.text,
+          );
+        } else if (chave != null) {
           doServidor[chave] =
               campo.mensagem ?? _TextosDosDados.confiraEsteCampo;
         }
@@ -724,7 +746,9 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
             controlador: _apelido,
             limite: maximoDoApelido,
             exemplo: 'maria-silva',
-            formatadores: const <TextInputFormatter>[FiltroDeApelido()],
+            formatadores: <TextInputFormatter>[
+              FiltroDeApelido(aoDescartar: _avisarDescarte),
+            ],
           ),
           _EmailDeLeitura(
             email: lido.usuario.email,
@@ -870,6 +894,11 @@ class _TelaDadosPessoaisState extends State<TelaDadosPessoais> {
         formatadores: formatadores,
         acaoDeTeclado: acaoDeTeclado,
         aoMudar: (valor) {
+          if (chave == _CamposDosDados.apelido && _avisoDoFiltroNestaEdicao) {
+            _avisoDoFiltroNestaEdicao = false;
+            aoMudarTambem?.call(valor);
+            return;
+          }
           if (_erros.containsKey(chave) || _confirmacao != null) {
             setState(() {
               _erros.remove(chave);

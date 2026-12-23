@@ -35,7 +35,7 @@ void main() {
         'handle': handle,
       };
 
-  http.Response problemaDoApelido() => http.Response(
+  http.Response problemaDoApelido(String codigo, String mensagem) => http.Response(
         jsonEncode(<String, dynamic>{
           'type': 'https://api.bichu.app/problems/validation-failed',
           'title': 'Dados invalidos',
@@ -43,8 +43,8 @@ void main() {
           'errors': <Map<String, dynamic>>[
             <String, dynamic>{
               'field': 'handle',
-              'code': 'taken',
-              'message': 'Esse apelido já está em uso. Escolha outro.',
+              'code': codigo,
+              'message': mensagem,
             },
           ],
         }),
@@ -57,7 +57,12 @@ void main() {
   /// O servidor: `GET /me` responde a conta como ela esta no servidor, e
   /// `PATCH /me` grava, ou recusa o apelido tomado.
   ({Future<http.Response> Function(http.Request) rede, List<String> gravados})
-      servidor({String? apelidoNoServidor, bool apelidoTomado = false}) {
+      servidor({
+    String? apelidoNoServidor,
+    bool apelidoTomado = false,
+    String codigoDaRecusa = 'taken',
+    String? mensagemDaRecusa,
+  }) {
     final gravados = <String>[];
     String? atual = apelidoNoServidor;
     Future<http.Response> rede(http.Request req) async {
@@ -66,7 +71,12 @@ void main() {
       if (caminho == '/v1/me' && req.method == 'PATCH') {
         final corpo = jsonDecode(req.body) as Map<String, dynamic>;
         gravados.add(corpo['handle'] as String);
-        if (apelidoTomado) return problemaDoApelido();
+        if (apelidoTomado) {
+          return problemaDoApelido(
+            codigoDaRecusa,
+            mensagemDaRecusa ?? '@${corpo['handle']} já é de outra pessoa.',
+          );
+        }
         atual = corpo['handle'] as String;
         return json200(me(handle: atual));
       }
@@ -155,10 +165,78 @@ void main() {
 
     expect(s.gravados, <String>['marina']);
     expect(
-      find.text('Esse apelido já está em uso. Escolha outro. Tente marina-01, marina-oi, marina-10.'),
+      find.text('@marina já é de outra pessoa. Tente marina-01, marina-oi, marina-10.'),
       findsOneWidget,
     );
     expect(ondeEsta(tester), '/escolher-apelido');
+  });
+
+  // O MOTIVO REAL (cliente, 23/12/2026). Isca: volte `doServidor` para
+  // devolver uma frase fixa e os tres casos abaixo reprovam no texto.
+  const String parecido =
+      'Parecido demais com um apelido que já existe. No apelido, o hífen não conta, e '
+      '“0” e “o”, “1”, “i” e “l”, “5” e “s”, “3” e “e” contam como a mesma letra.';
+
+  testWidgets('parecido: a frase do servidor explica a regra, com sugestoes', (tester) async {
+    final s = servidor(
+      apelidoTomado: true,
+      codigoDaRecusa: 'similar',
+      mensagemDaRecusa: parecido,
+    );
+    await abrirOApp(tester, rede: s.rede, deposito: depositoLogado(apelido: null));
+
+    await digitarEContinuar(tester, 'marina');
+
+    expect(find.text('$parecido Tente marina-01, marina-oi, marina-10.'), findsOneWidget);
+  });
+
+  testWidgets('contem bichu: recusado na tela, com o motivo, sem ir ao servidor', (tester) async {
+    final s = servidor();
+    await abrirOApp(tester, rede: s.rede, deposito: depositoLogado(apelido: null));
+
+    await digitarEContinuar(tester, 'oi-bichu');
+
+    expect(s.gravados, isEmpty);
+    expect(
+      find.textContaining('Apelidos com “bichu” são reservados à equipe do Bichu.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('palavra reservada: diz qual e a palavra', (tester) async {
+    final s = servidor();
+    await abrirOApp(tester, rede: s.rede, deposito: depositoLogado(apelido: null));
+
+    await digitarEContinuar(tester, 'suporte');
+
+    expect(s.gravados, isEmpty);
+    expect(
+      find.textContaining('“suporte” é uma palavra reservada do Bichu. Escolha outro apelido.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('o ponto digitado some do campo e a tela diz por que', (tester) async {
+    final s = servidor();
+    await abrirOApp(tester, rede: s.rede, deposito: depositoLogado(apelido: null));
+
+    await tester.enterText(find.byType(TextField), 'maria.silva');
+    await tester.pumpAndSettle();
+
+    expect(find.text('mariasilva'), findsOneWidget);
+    expect(
+      find.text('Apelido não aceita ponto. Para separar palavras, use hífen.'),
+      findsOneWidget,
+      reason: 'o aviso do filtro nao pode ser apagado pelo onChanged da mesma edicao',
+    );
+
+    // A proxima tecla aceita apaga o aviso.
+    await tester.enterText(find.byType(TextField), 'mariasilvaa');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Apelido não aceita ponto. Para separar palavras, use hífen.'),
+      findsNothing,
+    );
   });
 
   testWidgets('pronto: grava por PATCH /me e solta a pessoa para onde ela ia', (tester) async {
