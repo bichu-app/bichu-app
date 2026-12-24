@@ -1,9 +1,9 @@
 {
-  "versionName": "1.0.3",
-  "versionCode": 2016,
-  "bundle": "bichu-prod-1.0.3-2016-475fa777.aab",
-  "commitDoBundle": "475fa777a79c1b74c561e17a6e7b1fb2b3e1fe33",
+  "versionName": "1.0.4",
+  "versionCode": 2017,
+  "bundle": "bichu-prod-1.0.4-2017-a58224b6.aab",
+  "commitDoBundle": "a58224b6fb400c002317f48d62c3eab11ce32340",
   "registradoEm": "2026-12-23",
-  "comoFoiLido": "versionName e versionCode do `version:` de app/pubspec.yaml no commit do bundle (git show 475fa777:app/pubspec.yaml -> 1.0.3+2016), conferidos com o nome do arquivo em builds/. aapt2 nao le .aab.",
+  "comoFoiLido": "versionName e versionCode do `version:` de app/pubspec.yaml no commit do bundle (git show a58224b6:app/pubspec.yaml -> 1.0.4+2017), conferidos com o nome do arquivo em builds/. aapt2 nao le .aab.",
   "porque": "O ULTIMO par enviado a Play. `make aab` (verificar-apk.sh --aab) reprova bundle cujo versionName nao passe deste: a politica de versao do servidor compara so X.Y.Z, e dois envios com o mesmo nome nao se distinguem para exigir o mais novo. Quem envia um bundle a Play atualiza este arquivo no mesmo dia, com o par que foi enviado."
 }
