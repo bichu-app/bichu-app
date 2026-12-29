@@ -46,6 +46,7 @@ import 'package:bichu/theme/bichu_theme.dart';
 import 'package:bichu/widgets/bichu_field.dart';
 import 'package:bichu/widgets/barra_do_teclado.dart';
 import 'package:bichu/widgets/botao_primario.dart';
+import 'package:bichu/widgets/cabecalho_ilustrado.dart';
 import 'package:bichu/widgets/previa_da_foto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1113,5 +1114,108 @@ void main() {
           'e para quem esta na tela isso e indistinguivel de um botao '
           'quebrado.',
     );
+  });
+
+  // =========================================================================
+  // O DEFEITO DE 21/12/2026: O TECLADO ABRIA E FECHAVA SOZINHO
+  // =========================================================================
+  //
+  // O cliente, no cartao `MURAL | APP`: *"Eu consigo colocar foto, mas nao
+  // consigo escrever nada, nao abre o teclado, e dai nao tem como publicar sem
+  // escrever nada."*
+  //
+  // O caso de alcance logo acima NAO pegava isto, e o motivo e o que este caso
+  // existe para nao repetir: ele crava o teclado ANTES de montar a tela, entao
+  // o cabecalho ilustrado nunca esteve na arvore e o campo nunca mudou de
+  // indice. Aqui a sequencia e a do aparelho: a tela abre SEM teclado, com o
+  // cabecalho; a pessoa escolhe a foto, toca no campo, e SO ENTAO o teclado
+  // sobe e o cabecalho sai.
+  //
+  // E o texto entra por `tester.testTextInput.enterText`, e nao por
+  // `tester.enterText`: o segundo chama `showKeyboard`, que DEVOLVE o foco ao
+  // campo antes de digitar, e ficaria verde com o defeito inteiro no lugar.
+  testWidgets(
+      'DEFEITO DE 21/12: com a foto escolhida, tocar no campo e o teclado '
+      'subir MANTEM o foco, o texto entra e publica', (tester) async {
+    final camera = CameraDeTeste(
+      EstadoDaPermissao.concedida,
+      foto: fotoEscolhidaDeTeste,
+    );
+    final capturado = await montarOPublicar(
+      tester,
+      camera: camera,
+      janela: const Size(412, 915),
+    );
+
+    await tester.tap(
+      find.widgetWithText(BotaoPrimario, PublicarNoMural.tirarFoto),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PreviaDaFoto), findsOneWidget);
+
+    expect(
+      find.byType(CabecalhoIlustrado),
+      findsOneWidget,
+      reason:
+          'REPROVA POR VAZIO: o cabecalho nao estava na tela antes do teclado, '
+          'entao nada mudaria de indice e este caso nao mediria o defeito.',
+    );
+
+    final campo = find.byType(EditableText);
+    await tester.ensureVisible(campo);
+    await tester.pumpAndSettle();
+    await tester.tap(campo);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    // O TECLADO SOBE, do jeito que o aparelho o anuncia.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(CabecalhoIlustrado),
+      findsNothing,
+      reason:
+          'REPROVA ANTES DA MEDICAO: o cabecalho continua com o teclado aberto, '
+          'entao o campo nao mudou de indice e o caso abaixo nao mede nada.',
+    );
+    expect(
+      tester.widget<EditableText>(campo).focusNode.hasFocus,
+      isTrue,
+      reason:
+          'REPROVA: o campo PERDEU o foco quando o teclado subiu. E o defeito '
+          'do cliente: o cabecalho sai com o teclado, o campo muda de indice no '
+          '`ListView`, e sem chave estavel ele e desmontado e montado de novo '
+          'com outro `FocusNode`. O teclado desce, o cabecalho volta, e a '
+          'pessoa nunca escreve. A chave `mural/texto-da-publicacao` em '
+          '`publicar_no_mural.dart` e o conserto.',
+    );
+    expect(
+      tester.testTextInput.isVisible,
+      isTrue,
+      reason: 'REPROVA: o teclado fechou sozinho depois de abrir.',
+    );
+    expect(tester.takeException(), isNull);
+
+    tester.testTextInput.enterText('o Bidu no parque');
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(campo).controller.text, 'o Bidu no parque');
+
+    await tester.tap(
+      find.widgetWithText(BotaoPrimario, PublicarNoMural.publicar),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    final posts = postsDePublicacao(capturado);
+    expect(
+      posts,
+      hasLength(1),
+      reason:
+          'REPROVA: o texto entrou e o `Publicar` nao publicou. A segunda '
+          'metade da frase do cliente e "nao tem como publicar".',
+    );
+    expect(posts.single['body'], 'o Bidu no parque');
+    expect(posts.single['upload_id'], uploadDoMural);
   });
 }

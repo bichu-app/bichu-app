@@ -686,6 +686,7 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                 ],
                 const SizedBox(height: BichuEspaco.e6),
                 FaixaDeImagens(
+                  key: const ValueKey<String>('encontro/capa'),
                   imagens:
                       _imagens.map((i) => i.foto).toList(growable: false),
                   subindo: _imagemSubindo,
@@ -753,7 +754,16 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                   acaoDeTeclado: TextInputAction.next,
                 ),
                 const SizedBox(height: BichuEspaco.e4),
+                // A CHAVE E O CONSERTO DO DEFEITO DE 29/12/2026, e ela nao
+                // pode sair. Os outros campos desta lista ja tinham chave
+                // (`_ancoras`), e o CEP era o unico sem: quando o teclado sobe
+                // o cabecalho acima sai, o CEP muda de indice, e o `ListView`
+                // o desmonta e monta outro, com `FocusNode` novo. O foco cai
+                // e o teclado desce antes de o primeiro digito entrar. Caso
+                // em
+                // `test/telas/cabecalho_ilustrado_nos_formularios_test.dart`.
                 BichuField(
+                  key: const ValueKey<String>('encontro/cep'),
                   rotulo: TelaCriarEncontro.rotuloDoCep,
                   controlador: _cepBloco.cep,
                   opcional: true,
@@ -772,6 +782,7 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                 if (_cepBloco.temDesfecho) ...<Widget>[
                   const SizedBox(height: BichuEspaco.e2),
                   LinhaDaBuscaDeCep(
+                    key: const ValueKey<String>('encontro/busca-do-cep'),
                     bloco: _cepBloco,
                     textos: _textosDaBusca,
                     estilo: textos.bodySmall,

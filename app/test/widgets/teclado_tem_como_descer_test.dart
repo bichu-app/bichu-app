@@ -378,4 +378,84 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'campo de texto corrido DESMONTADO com o foco e o teclado aberto: sem '
+    'excecao, sem faixa e sem reserva',
+    (tester) async {
+      // MEDIDO EM 29/12/2026, na mesma auditoria do defeito do mural: quando
+      // o campo focado era desmontado (era o que o mural fazia a cada subida
+      // do teclado), `_AcessorioDeTextoCorridoState.dispose` zerava
+      // `BarraDoTeclado.alturaEmUso` com a arvore TRAVADA, o
+      // `ValueListenableBuilder` de `BarraDeAcaoFixa` chamava `setState` e o
+      // Flutter lancava "setState() or markNeedsBuild() called when widget
+      // tree was locked". A barra de acao FICA montada, e e ela que ouve.
+      final corrido = TextEditingController();
+      addTearDown(corrido.dispose);
+      final mostrar = ValueNotifier<bool>(true);
+      addTearDown(mostrar.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: BichuTheme.claro,
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: mostrar,
+              builder: (context, sim, _) => ListView(
+                children: <Widget>[
+                  const SizedBox(height: 120),
+                  if (sim)
+                    BichuField(
+                      rotulo: 'Corrido',
+                      controlador: corrido,
+                      linhas: 3,
+                    ),
+                ],
+              ),
+            ),
+            bottomNavigationBar: BarraDeAcaoFixa(
+              acoes: <Widget>[
+                FilledButton(onPressed: () {}, child: const Text('Salvar')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(campoDe('Corrido'));
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 800);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(
+        BarraDoTeclado.alturaEmUso.value,
+        BarraDoTeclado.altura,
+        reason:
+            'REPROVA POR VAZIO: a faixa nao reservou altura, entao nao ha o '
+            'que o desmonte zerar e o caso nao mede nada.',
+      );
+
+      mostrar.value = false;
+      await tester.pump();
+      expect(
+        tester.takeException(),
+        isNull,
+        reason:
+            'REPROVA: desmontar o campo focado lancou excecao. O `dispose` do '
+            'acessorio roda com a arvore travada e nao pode notificar quem '
+            'ouve `BarraDoTeclado.alturaEmUso` ali dentro.',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BarraDoTeclado), findsNothing);
+      expect(
+        BarraDoTeclado.alturaEmUso.value,
+        0,
+        reason:
+            'REPROVA: a reserva da faixa ficou de pe depois de o campo sair. '
+            'A barra de acao continuaria levantada sem faixa nenhuma embaixo.',
+      );
+    },
+  );
 }
