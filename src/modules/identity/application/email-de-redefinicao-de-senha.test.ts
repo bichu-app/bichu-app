@@ -50,6 +50,8 @@ void describe('o e-mail de redefinição de senha', () => {
       assert.ok(corpo.includes('Oi, Marina.'));
       assert.ok(corpo.includes('Recebemos um pedido para criar uma senha nova para a sua conta no Bichu.'));
       assert.ok(corpo.includes('O link vale por 30 minutos e só pode ser usado uma vez.'));
+      // Pedir de novo invalida o link anterior (Trello, medido em 15/12/2026).
+      assert.ok(corpo.includes('Se você pediu de novo depois, vale só o link do e-mail mais recente.'));
       assert.ok(corpo.includes('Não foi você que pediu?'));
       assert.ok(corpo.includes('Ignore este e-mail. A sua senha continua a mesma.'));
       assert.ok(corpo.includes(LINK));

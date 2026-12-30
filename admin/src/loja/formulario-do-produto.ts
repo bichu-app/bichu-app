@@ -22,6 +22,12 @@ export interface ValoresDoProduto {
   link: string;
   preco: string;
   consultadoEm: string;
+  /**
+   * A posicao do produto na ordem "Selecao do Bichu" do app (`sort_order`, sort
+   * `curadoria`): numero menor aparece antes, e o empate segue o endereco do
+   * produto. Texto porque e o que o campo guarda; vira inteiro no corpo.
+   */
+  ordem: string;
 }
 
 export const VALORES_VAZIOS: ValoresDoProduto = {
@@ -36,6 +42,7 @@ export const VALORES_VAZIOS: ValoresDoProduto = {
   link: '',
   preco: '',
   consultadoEm: '',
+  ordem: '0',
 };
 
 export type CampoDoProduto =
@@ -49,7 +56,8 @@ export type CampoDoProduto =
   | 'f-parceiro'
   | 'f-link'
   | 'f-preco'
-  | 'f-data';
+  | 'f-data'
+  | 'f-ordem';
 
 export const ROTULO_DO_CAMPO: Record<CampoDoProduto, string> = {
   'f-nome': 'Nome',
@@ -63,6 +71,7 @@ export const ROTULO_DO_CAMPO: Record<CampoDoProduto, string> = {
   'f-link': 'Link do produto no parceiro',
   'f-preco': 'Preço (R$)',
   'f-data': 'Consultado em',
+  'f-ordem': 'Ordem na Seleção do Bichu',
 };
 
 /** A ordem dos campos na tela, que e a ordem do resumo de erros. */
@@ -78,11 +87,27 @@ export const ORDEM_DOS_CAMPOS: CampoDoProduto[] = [
   'f-link',
   'f-preco',
   'f-data',
+  'f-ordem',
 ];
 
 export type ErrosDoProduto = Partial<Record<CampoDoProduto, string>>;
 
 const MENSAGEM_DO_PRECO = 'Informe o preço em reais, por exemplo 89,90.';
+
+/** A mesma frase do campo "Ordem na Loja" do parceiro. */
+const MENSAGEM_DA_ORDEM = 'Use um número inteiro, por exemplo 0 ou 10.';
+
+/** O intervalo de `sort_order` no contrato (`smallint` no banco). */
+const ORDEM_MINIMA = -32768;
+const ORDEM_MAXIMA = 32767;
+
+/** A ordem digitada como inteiro do contrato, ou `undefined` se nao for um. */
+export function ordemComoInteiro(texto: string): number | undefined {
+  const t = texto.trim();
+  if (!/^-?\d+$/.test(t)) return undefined;
+  const n = Number(t);
+  return n >= ORDEM_MINIMA && n <= ORDEM_MAXIMA ? n : undefined;
+}
 
 /** O teto da "Descricao" do produto. */
 export const TETO_DA_DESCRICAO = 3000;
@@ -156,6 +181,11 @@ export function validarProduto(
   if (temPreco && !temData) e['f-data'] = 'Com preço, informe também a data da consulta.';
   if (temData && v.consultadoEm > (contexto.hoje ?? hojeCivil())) e['f-data'] = 'A data da consulta não pode ser depois de hoje.';
 
+  // Nas DUAS reguas: o campo nasce com 0, entao o rascunho "so com o nome"
+  // continua valendo; so barra quem apagou o numero ou digitou algo que o
+  // servidor recusaria.
+  if (ordemComoInteiro(v.ordem) === undefined) e['f-ordem'] = MENSAGEM_DA_ORDEM;
+
   // O resumo repete a RECUSA DAQUELA IMAGEM, e nao uma frase fixa: desde
   // 16/12/2026 o envio sabe dizer que foi o teto por hora (429), e perder esse
   // texto aqui devolveria a pessoa ao "A imagem nao foi enviada." que a fez
@@ -214,7 +244,9 @@ export function corpoDeCriacao(v: ValoresDoProduto): Esquemas['AdminStoreItemInp
     tag_slugs: v.tags,
     ...(link === '' || v.parceiro === '' ? {} : { target_url: link }),
     images: imagensDoCorpo(v),
-    sort_order: 0,
+    // Antes de 30/12/2026 este valor era um `0` fixo, e a "Selecao do Bichu" do
+    // app saia na ordem do endereco (quase alfabetica) para todo produto.
+    sort_order: ordemComoInteiro(v.ordem) ?? 0,
     ...(p ? { price: p } : {}),
   };
 }
@@ -246,10 +278,16 @@ const assinaturaDaGaleria = (v: Pick<ValoresDoProduto, 'imagens'>) => JSON.strin
 
 /**
  * `updateAdminStoreItem`. Manda o formulario inteiro: `species` e `tag_slugs`
- * substituem o conjunto, e `price: null` tira o preco.
+ * substituem o conjunto, e `price: null` tira o preco. A galeria e a ordem so
+ * vao quando mudaram (a ordem no mesmo idioma do formulario de parceiro).
  */
-export function corpoDeAlteracao(v: ValoresDoProduto, base?: Pick<ValoresDoProduto, 'imagens'>): Esquemas['AdminStoreItemPatch'] {
+export function corpoDeAlteracao(
+  v: ValoresDoProduto,
+  base?: Pick<ValoresDoProduto, 'imagens'> & Partial<Pick<ValoresDoProduto, 'ordem'>>,
+): Esquemas['AdminStoreItemPatch'] {
   const galeriaMudou = !base || assinaturaDaGaleria(v) !== assinaturaDaGaleria(base);
+  const ordem = ordemComoInteiro(v.ordem);
+  const ordemMudou = ordem !== undefined && (base?.ordem === undefined || ordem !== ordemComoInteiro(base.ordem));
   const link = v.link.trim();
   const resumo = v.resumo.trim();
   const semParceiro = v.parceiro === '';
@@ -264,6 +302,7 @@ export function corpoDeAlteracao(v: ValoresDoProduto, base?: Pick<ValoresDoProdu
     target_url: link === '' || semParceiro ? null : link,
     ...(galeriaMudou ? { images: imagensDoCorpo(v) } : {}),
     price: preco(v) ?? null,
+    ...(ordemMudou ? { sort_order: ordem } : {}),
   };
 }
 
@@ -290,6 +329,7 @@ export function valoresDoItem(item: Esquemas['AdminStoreItem']): ValoresDoProdut
     link: item.target_url ?? '',
     preco: item.price ? centavosParaCampo(item.price.amount) : '',
     consultadoEm: item.price ? item.price.checked_at : '',
+    ordem: String(item.sort_order),
   };
 }
 
@@ -309,6 +349,7 @@ const CAMPO_DO_SERVIDOR: [RegExp, CampoDoProduto][] = [
   [/^target_url$/, 'f-link'],
   [/^price\.checked_at$/, 'f-data'],
   [/^price/, 'f-preco'],
+  [/^sort_order$/, 'f-ordem'],
 ];
 
 /**
@@ -366,6 +407,7 @@ const MENSAGEM_PADRAO: Record<CampoDoProduto, string> = {
   'f-link': 'O link precisa começar com https://.',
   'f-preco': MENSAGEM_DO_PRECO,
   'f-data': 'A data da consulta não pode ser depois de hoje.',
+  'f-ordem': MENSAGEM_DA_ORDEM,
 };
 
 /** `errors[]` de `validation-failed` -> erros dos campos da tela. */

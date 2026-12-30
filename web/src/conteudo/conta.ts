@@ -40,7 +40,7 @@ export const REDEFINIR_SENHA = {
   naoConferiuTitulo: 'Não conseguimos conferir o seu link.',
   naoConferiuTexto: 'Confira a conexão e tente de novo. Nada mudou na sua conta.',
   expiradoTitulo: 'Este link expirou.',
-  expiradoTexto: 'Por segurança, o link vale 30 minutos. Peça um novo no app do Bichu, em Esqueci minha senha, e ele chega em seguida.',
+  expiradoTexto: 'Por segurança, o link vale 30 minutos. Se você pediu mais de uma vez, use o link do e-mail mais recente: os anteriores deixam de valer. Ou peça um novo no app do Bichu, em Esqueci minha senha, e ele chega em seguida.',
   alteradaTitulo: 'Senha alterada.',
   alteradaTexto: 'Você já pode entrar no app com a senha nova. Avisamos por e-mail que ela mudou; se não foi você, responda aquele e-mail.',
 };

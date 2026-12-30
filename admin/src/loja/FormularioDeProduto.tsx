@@ -176,7 +176,9 @@ export default function FormularioDeProduto() {
         doServidor = valoresDoItem(respostaDoItem.data);
       }
       setBase(doServidor);
-      setValores(rascunho?.valores ?? doServidor);
+      // O rascunho guardado antes de um campo novo (a ordem, em 30/12/2026) nao o
+      // tem: o que faltar vem do servidor, em vez de chegar `undefined` na tela.
+      setValores(rascunho ? { ...doServidor, ...rascunho.valores } : doServidor);
       setErrosDoServidorNaTela({});
       setTentouSalvar(undefined);
       return 'pronto';
@@ -672,6 +674,19 @@ export default function FormularioDeProduto() {
           O app mostra este preço por 30 dias depois da consulta. Depois disso, mostra “preço não confirmado” até a consulta ser renovada.
         </Aviso>
       </fieldset>
+      </CartaoDeSecao>
+
+      <CartaoDeSecao titulo="Posição na Loja do app">
+      <CampoDeTexto
+        dataCy="produto-ordem"
+        id="f-ordem"
+        rotulo="Ordem na Seleção do Bichu"
+        valor={valores.ordem}
+        aoMudar={(v) => mudar('ordem', v)}
+        modoDeEntrada="numeric"
+        erro={erro('f-ordem')}
+        ajuda="Número menor aparece antes na “Seleção do Bichu”, a ordem padrão da Loja do app. Produtos com o mesmo número seguem a ordem alfabética."
+      />
       </CartaoDeSecao>
       </div>
 
