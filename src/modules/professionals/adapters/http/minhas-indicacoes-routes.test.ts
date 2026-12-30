@@ -34,6 +34,7 @@ function indicacao(sobre: Partial<MinhaIndicacao> = {}): MinhaIndicacao {
     ref: 'u7YkQwE2tLm9ZpR4sAbC',
     displayName: 'Clínica Veterinária Santa Bárbara',
     kind: 'clinic',
+    kinds: ['clinic'],
     entityKind: 'professional',
     city: 'São Paulo',
     state: 'SP',

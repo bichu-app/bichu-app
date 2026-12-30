@@ -59,7 +59,7 @@ import 'ajuda_de_tela.dart';
 import 'registrar_achado_test.dart'
     show avancarParaOPasso2, localizacaoConcedida, tocarEmRegistrar;
 import 'sugerir_profissional_test.dart'
-    show abrirAPorta, abrirPerto, diretorioVazio, escolherNaLista;
+    show abrirAPorta, abrirPerto, diretorioVazio, escolherNaLista, marcarAtividade;
 
 /// O que a rede viu, para os casos poderem separar "a busca falhou" de "o
 /// envio falhou".
@@ -216,9 +216,9 @@ Future<void> _preencherORestoEEnviar(WidgetTester tester) async {
   // `rolarAte` (`ajuda_de_tela.dart`, linhas 711-730) exatamente para isso.
   await rolarAte(tester, _campo('Nome do lugar'), passo: -120);
   await _digitar(tester, 'Nome do lugar', 'Clínica Veterinária Bichinho');
-  // Pelo `InkWell` do seletor, e nao pelo `Text` do rotulo: o rotulo nao abre
-  // a folha. Ver `escolherNaLista`, em `sugerir_profissional_test.dart`.
-  await escolherNaLista(tester, 'O que eles fazem', 'Clínica');
+  // A atividade e CHIP desde 30/12/2026 (escolha multipla). Ver
+  // `marcarAtividade`, em `sugerir_profissional_test.dart`.
+  await marcarAtividade(tester, 'Clínica');
   await _digitar(tester, 'Cidade', 'Rio de Janeiro');
   // **O estado agora e ESCOLHA, e nao digitacao** (cliente, 17/10/2026).
   await escolherEstadoNaLista(tester, 'RJ');

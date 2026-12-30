@@ -79,6 +79,11 @@ class TelaSugerirProfissional extends StatefulWidget {
   /// O rotulo do campo de ATIVIDADE, que era literal na arvore do `build`.
   static const String rotuloDaAtividade = 'O que eles fazem';
 
+  /// **A ajuda diz que a escolha e MULTIPLA** (cliente, 30/12/2026: um lugar
+  /// pode ter mais de uma atividade, como veterinario e banho e tosa). Sem ela,
+  /// uma fila de chips se le como escolha unica.
+  static const String ajudaDaAtividade = 'Pode marcar mais de uma.';
+
   static const String tituloDoLogotipo = 'Logotipo';
 
   /// **Uma linha de apoio, e o "Opcional" esta nela.** O cliente reprovou texto
@@ -201,7 +206,10 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
 
   String? _uf;
 
-  AtividadeDoDiretorio? _atividade;
+  /// As atividades marcadas, **na ordem em que a pessoa as marcou** (cliente,
+  /// 30/12/2026). A ordem importa por uma razao so: a primeira e o `kind` que a
+  /// entrada aprovada publica, e e ela que o APK antigo le.
+  final List<AtividadeDoDiretorio> _atividades = <AtividadeDoDiretorio>[];
 
   TipoDeEntidade _tipoDeEntidade = TipoDeEntidade.profissional;
 
@@ -474,7 +482,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
     }
     if (!usuario.emailVerificado) return _Impedimento.semEmailConfirmado;
     if (_nome.text.trim().length < 2) return _Impedimento.semNome;
-    if (_atividade == null) return _Impedimento.semAtividade;
+    if (_atividades.isEmpty) return _Impedimento.semAtividade;
     if (_cidade.text.trim().length < 2) return _Impedimento.semCidade;
     if (_uf == null) return _Impedimento.semUf;
     if (_tipoDeContato == null) return _Impedimento.semTipoDeContato;
@@ -499,7 +507,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
 
     final corpo = DiretorioApi.corpoDaSugestao(
       nome: _nome.text.trim(),
-      atividade: _atividade!,
+      atividades: List<AtividadeDoDiretorio>.unmodifiable(_atividades),
       tipoDeEntidade: _tipoDeEntidade,
       cidade: _cidade.text.trim(),
       uf: _uf!,
@@ -697,19 +705,15 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                   }),
                 ),
                 const SizedBox(height: BichuEspaco.e4),
-                SeletorDeLista(
+                _SeletorDasAtividades(
                   key: const ValueKey<String>('indicar/atividade'),
-                  rotulo: TelaSugerirProfissional.rotuloDaAtividade,
-                  itens: AtividadeDoDiretorio.values
-                      .map(
-                        (a) => ItemDeLista(codigo: a.codigo, rotulo: a.rotulo),
-                      )
-                      .toList(),
-                  selecionado: _atividade?.codigo,
-                  erro: _errosDeCampo['kind'],
+                  marcadas: _atividades,
+                  erro: _errosDeCampo['kinds'] ?? _errosDeCampo['kind'],
                   habilitado: !enviando,
-                  aoSelecionar: (codigo) => setState(() {
-                    _atividade = AtividadeDoDiretorio.porCodigo(codigo);
+                  aoTrocar: (atividade) => setState(() {
+                    if (!_atividades.remove(atividade)) {
+                      _atividades.add(atividade);
+                    }
                     _erro = null;
                   }),
                 ),
@@ -1117,6 +1121,81 @@ class _MotivoDoBloqueio extends StatelessWidget {
         liveRegion: true,
         child: Text(texto, style: textos.bodyMedium?.copyWith(color: cor)),
       ),
+    );
+  }
+}
+
+/// O campo de ATIVIDADE, de **multipla escolha** (cliente, 30/12/2026: um lugar
+/// pode ter mais de uma atividade).
+///
+/// **Nao e componente novo:** e a mesma fila de `FilterChip` em `Wrap` que
+/// `criar_encontro.dart` ja usa para portes e para o que levar, com o
+/// `chipTheme` do sistema (`sistema_visual.dart`). O rotulo e o erro vestem o
+/// que `SeletorDeLista` veste nos outros campos desta tela -- carmim, e a cor de
+/// erro quando o servidor recusa --, para o campo nao destoar dos vizinhos.
+///
+/// Os chips seguem a ordem de `AtividadeDoDiretorio.values`, e nao uma lista a
+/// mao: valor novo no enum aparece aqui sem ninguem lembrar
+/// (`seletor_de_atividade_a_320dp_test.dart`, parte 1).
+class _SeletorDasAtividades extends StatelessWidget {
+  const _SeletorDasAtividades({
+    required this.marcadas,
+    required this.habilitado,
+    required this.aoTrocar,
+    this.erro,
+    super.key,
+  });
+
+  final List<AtividadeDoDiretorio> marcadas;
+  final bool habilitado;
+  final ValueChanged<AtividadeDoDiretorio> aoTrocar;
+  final String? erro;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    final temErro = erro != null && erro!.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          TelaSugerirProfissional.rotuloDaAtividade,
+          style: textos.labelLarge?.copyWith(
+            color: temErro ? cores.error : cores.primary,
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e2),
+        Text(
+          TelaSugerirProfissional.ajudaDaAtividade,
+          style: textos.bodyMedium?.copyWith(color: cores.textSecondary),
+        ),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final atividade in AtividadeDoDiretorio.values)
+              FilterChip(
+                key: ValueKey<String>('indicar/atividade/${atividade.codigo}'),
+                label: Text(atividade.rotulo),
+                selected: marcadas.contains(atividade),
+                onSelected: habilitado ? (_) => aoTrocar(atividade) : null,
+              ),
+          ],
+        ),
+        if (temErro) ...<Widget>[
+          const SizedBox(height: BichuEspaco.e2),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              erro!,
+              style: textos.bodyMedium?.copyWith(color: cores.error),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

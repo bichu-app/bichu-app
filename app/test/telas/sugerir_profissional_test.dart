@@ -178,6 +178,31 @@ Future<void> escolherNaLista(
   await tocar(tester, item);
 }
 
+/// Marca uma ATIVIDADE pelo chip (cliente, 30/12/2026: a atividade virou
+/// escolha MULTIPLA, e o campo deixou de ser `SeletorDeLista` para ser a fila de
+/// `FilterChip` que `criar_encontro.dart` ja usa). Toca o chip pelo ROTULO, que e
+/// o que a pessoa ve, dentro do campo `indicar/atividade`.
+Future<void> marcarAtividade(WidgetTester tester, String rotulo) async {
+  final chip = find.descendant(
+    of: find.byKey(const ValueKey<String>('indicar/atividade')),
+    matching: find.widgetWithText(FilterChip, rotulo),
+  );
+  // DE CIMA OU DE BAIXO, e na lista DA TELA: o campo fica acima de onde
+  // `preencherOMinimo` termina, e a tela de indicar e empilhada sobre a casca
+  // de abas (ver `scrollable` em `rolarAte`).
+  await rolarAteDeCimaOuDeBaixo(
+    tester,
+    chip,
+    scrollable: find
+        .descendant(
+          of: find.byType(TelaSugerirProfissional),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tocar(tester, chip);
+}
+
 /// Preenche o mínimo que o contrato exige, sem enviar.
 Future<void> preencherOMinimo(WidgetTester tester) async {
   await rolarAte(tester, campoDoRotulo('Nome do lugar'));
@@ -187,7 +212,7 @@ Future<void> preencherOMinimo(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 
-  await escolherNaLista(tester, 'O que eles fazem', 'Clínica');
+  await marcarAtividade(tester, 'Clínica');
 
   await rolarAte(tester, campoDoRotulo('Cidade'));
   await tester.enterText(campoDoRotulo('Cidade'), 'Rio de Janeiro');
@@ -503,6 +528,11 @@ void main() {
         expect(enviados, hasLength(1), reason: 'REPROVA: nada foi enviado.');
         const permitidas = <String>{
           'display_name',
+          // `kinds` no lugar de `kind` desde 30/12/2026 (cliente: um lugar
+          // pode ter mais de uma atividade). `kind` continua aceito pelo
+          // servidor para o APK publicado, e por isso fica nesta lista de
+          // PERMITIDAS, mas o formulario de hoje nao o manda.
+          'kinds',
           'kind',
           // `entity_kind` entrou em 29/10/2026 (BICHUS-317b, pedido do
           // cliente). **Esta isca ACUSOU a chegada dele**, e isso e o controle

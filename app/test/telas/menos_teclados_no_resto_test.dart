@@ -387,7 +387,7 @@ void main() {
         'Clínica Veterinária Bichinho',
       );
       await tester.pumpAndSettle();
-      await sugerir.escolherNaLista(tester, 'O que eles fazem', 'Clínica');
+      await sugerir.marcarAtividade(tester, 'Clínica');
       await rolarAte(tester, sugerir.campoDoRotulo('Cidade'));
       await tester.enterText(
         sugerir.campoDoRotulo('Cidade'),

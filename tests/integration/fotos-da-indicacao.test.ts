@@ -154,7 +154,7 @@ function aGravar(
   return {
     autor,
     displayName: `Clinica ${sufixo()}`,
-    kind: 'clinic',
+    kinds: ['clinic'],
     entityKind: 'organization',
     city: 'Sao Paulo',
     state: 'SP',

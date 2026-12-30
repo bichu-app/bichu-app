@@ -186,9 +186,15 @@ void describe('ISCA — o CEP NAO pode virar obrigatorio', () => {
       false,
       'REPROVA: o CEP virou exigencia. Quem indica uma clinica de outro bairro quase sempre nao sabe o CEP dela, e cobra-lo troca uma indicacao por um campo inventado -- o mesmo juizo que deixou `neighborhood` opcional.',
     );
+    // `kind` SAIU dos exigidos em 30/12/2026 (cliente: um lugar pode ter mais
+    // de uma atividade). A atividade agora vem em `kinds` ou, do APK publicado,
+    // em `kind`, e a falta dos dois continua sendo 400, so que dita pelo caso de
+    // uso (`atividadesDaSugestao`, code `required`, campo `kinds`) e nao pelo
+    // `required` do esquema, que nao sabe dizer "um OU outro" sem `oneOf`. O
+    // teto encolheu: nenhum campo novo entrou.
     assert.deepEqual(
       exigidos.sort(),
-      ['city', 'display_name', 'kind', 'public_contact', 'state'],
+      ['city', 'display_name', 'public_contact', 'state'],
       'REPROVA: a lista de exigidos mudou. Esta assercao e o teto: ela reprova qualquer campo novo que vire obrigatorio, e nao so o CEP.',
     );
   });

@@ -182,8 +182,22 @@ Future<http.Response> Function(http.Request) _rede() {
 }
 
 void main() {
+  // EM 30/12/2026 O CAMPO DA TELA DEIXOU DE SER `SeletorDeLista` (cliente: um
+  // lugar pode ter mais de uma atividade). A atividade virou a fila de
+  // `FilterChip` de `criar_encontro.dart`, de multipla escolha, e nao ha mais
+  // folha para abrir. A pergunta deste grupo continua a mesma -- a tela monta a
+  // lista a partir de `AtividadeDoDiretorio.values`? --, e agora e respondida
+  // lendo os chips. Os grupos de 320 dp mais abaixo continuam medindo o
+  // COMPONENTE `SeletorDeLista`, que segue em uso no tipo de entidade, no estado
+  // e no tipo de contato; a largura dos CHIPS a 320 dp e medida no caso novo
+  // deste grupo, na tela de verdade.
   group('a TELA DE VERDADE oferece `Loja` e `Hospital`', () {
-    testWidgets('a folha do seletor de atividade lista os dois valores novos',
+    Finder chipsDaAtividade() => find.descendant(
+          of: find.byKey(const ValueKey<String>('indicar/atividade')),
+          matching: find.byType(FilterChip),
+        );
+
+    testWidgets('os chips de atividade incluem os dois valores novos',
         (tester) async {
       await abrirOApp(
         tester,
@@ -193,14 +207,9 @@ void main() {
       await irPara(tester, Rotas.sugerirProfissional);
       expect(find.byType(TelaSugerirProfissional), findsOneWidget);
 
-      // Abre a folha pela porta real: o campo fechado do seletor de atividade.
-      final seletor = find.ancestor(
-        of: find.text('O que eles fazem'),
-        matching: find.byType(SeletorDeLista),
-      );
       await rolarAteDeCimaOuDeBaixo(
         tester,
-        seletor,
+        find.byKey(const ValueKey<String>('indicar/atividade')),
         scrollable: find
             .descendant(
               of: find.byType(TelaSugerirProfissional),
@@ -208,26 +217,57 @@ void main() {
             )
             .first,
       );
-      await tester.tap(
-        find.descendant(of: seletor, matching: find.text('Escolher na lista')),
-      );
-      await tester.pumpAndSettle();
 
       for (final rotulo in <String>['Loja', 'Hospital']) {
-        final alvo = find.text(rotulo);
-        if (alvo.evaluate().isEmpty) {
-          await tester.scrollUntilVisible(alvo, 120);
-          await tester.pumpAndSettle();
-        }
         expect(
-          alvo,
+          find.descendant(
+            of: chipsDaAtividade(),
+            matching: find.text(rotulo),
+          ),
           findsOneWidget,
           reason: 'REPROVA: o formulario de indicacao nao oferece "$rotulo". '
               'O valor entrou no `ProfessionalKind` e na `20261028000001` em '
               '28/10/2026 e tem rotulo em `AtividadeDoDiretorio` -- se ele nao '
-              'esta na folha, a tela deixou de montar a lista a partir de '
+              'esta nos chips, a tela deixou de montar a lista a partir de '
               '`AtividadeDoDiretorio.values` e passou a repetir uma lista a '
               'mao. Quando isso acontece, todo valor novo some em SILENCIO.',
+        );
+      }
+    });
+
+    testWidgets('a 320 dp os DEZ chips aparecem e nada transborda',
+        (tester) async {
+      _janela(tester, 320);
+      await abrirOApp(
+        tester,
+        rede: _rede(),
+        deposito: depositoLogado(),
+      );
+      await irPara(tester, Rotas.sugerirProfissional);
+      await rolarAteDeCimaOuDeBaixo(
+        tester,
+        find.byKey(const ValueKey<String>('indicar/atividade')),
+        scrollable: find
+            .descendant(
+              of: find.byType(TelaSugerirProfissional),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'REPROVA: o campo de atividade transbordou a 320 dp. Os chips '
+            'estao num `Wrap`, que quebra linha; se isto reprovar, alguem '
+            'trocou o `Wrap` por uma `Row`.',
+      );
+      expect(chipsDaAtividade(), findsNWidgets(10));
+      for (final rotulo in _dezRotulosPrevistos) {
+        expect(
+          find.descendant(of: chipsDaAtividade(), matching: find.text(rotulo)),
+          findsOneWidget,
+          reason: 'REPROVA: "$rotulo" nao esta entre os chips a 320 dp.',
         );
       }
     });

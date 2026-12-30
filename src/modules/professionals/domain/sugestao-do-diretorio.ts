@@ -3,6 +3,7 @@ import { errosDeModeracao } from '../../../shared/texto/moderacao.js';
 import { errosDoEnderecoCompleto } from '../../../shared/url/endereco-completo.js';
 import type { ConferenciasDeTexto } from '../ports/conferencias-de-texto.js';
 import type { TipoDeEntidade, TipoDeProfissional } from './entrada-do-diretorio.js';
+import { atividadesDoCorpo } from './escrita-do-diretorio.js';
 import type { RevisaoDaIndicacao } from './fila-de-indicacoes.js';
 
 /** Os tetos do contrato, COPIADOS dele e nao escolhidos aqui. */
@@ -32,7 +33,16 @@ export interface ContatoPublicoSugerido {
 /** `DirectorySuggestionInput` do contrato. */
 export interface CorpoDaSugestaoDoDiretorio {
   readonly display_name: string;
-  readonly kind: TipoDeProfissional;
+  /**
+   * As ATIVIDADES (cliente, 30/12/2026: um lugar pode ter mais de uma). **Vindo,
+   * vale ela**, e `kind` e ignorado. Ver `atividadesDaSugestao`.
+   */
+  readonly kinds?: readonly TipoDeProfissional[];
+  /**
+   * UMA atividade, o campo do APK publicado (1.0.4). Equivale a `kinds: [kind]`
+   * quando `kinds` nao vem. Saiu de `required` no contrato em 30/12/2026.
+   */
+  readonly kind?: TipoDeProfissional;
   /**
    * O QUE a entidade indicada E -- eixo SEPARADO de `kind`, que e o que ela FAZ
    * (cliente, 29/10/2026: *"esta faltando o campo se e um profissional, ong ou
@@ -68,6 +78,47 @@ export interface CorpoDaSugestaoDoDiretorio {
 }
 
 const CAMPO_DO_CONTATO = 'public_contact.value';
+
+/**
+ * As atividades da indicacao, a partir de `kinds` OU de `kind` (cliente,
+ * 30/12/2026).
+ *
+ * **A regra: vindo `kinds`, vale `kinds`; vindo so `kind`, ele vira `[kind]`.**
+ * O APK publicado (1.0.4) manda so `kind`, e o formulario de hoje manda `kinds`.
+ *
+ * **Diferente de `AdminDirectoryEntryInput`, os dois juntos NAO sao recusa** (la e
+ * `kind_conflict`): o aplicativo fica meses no aparelho, e um cliente de
+ * transicao que mandasse os dois nao pode perder a indicacao por isso. Por isso
+ * `atividadesDoCorpo` recebe so um dos dois campos, e nunca o corpo inteiro -- e
+ * e ela que recusa `[]`, repeticao e mais de dez com os mesmos codigos do painel.
+ *
+ * Nenhum dos dois e `required` no campo `kinds`: o contrato tirou `kind` de
+ * `required`, entao o esquema do corpo ja nao recusa a ausencia, e esta e a
+ * unica recusa dela.
+ */
+export function atividadesDaSugestao(
+  corpo: Pick<CorpoDaSugestaoDoDiretorio, 'kinds' | 'kind'>,
+):
+  | { readonly ok: readonly TipoDeProfissional[] }
+  | { readonly erros: ProblemFieldError[] } {
+  const resolvida = atividadesDoCorpo(
+    'kinds',
+    corpo.kinds !== undefined
+      ? { kinds: corpo.kinds }
+      : corpo.kind !== undefined
+        ? { kind: corpo.kind }
+        : {},
+  );
+  if ('erros' in resolvida) return resolvida;
+  if (resolvida.ok === undefined) {
+    return {
+      erros: [
+        { field: 'kinds', code: 'required', message: 'Escolha ao menos uma atividade.' },
+      ],
+    };
+  }
+  return { ok: resolvida.ok };
+}
 
 function errosDoContato(
   contato: ContatoPublicoSugerido,
@@ -165,7 +216,10 @@ export function projetarRecibo(gravada: {
 export interface MinhaIndicacaoProjetada {
   readonly reference: string;
   readonly display_name: string;
+  /** A PRIMEIRA de `kinds`, para o APK publicado continuar lendo. */
   readonly kind: TipoDeProfissional;
+  /** As atividades, na ordem em que a pessoa as escolheu (30/12/2026). */
+  readonly kinds: readonly TipoDeProfissional[];
   /**
    * O QUE a entidade E. Sai aqui, na projecao de quem INDICOU, porque foi ela que
    * declarou o tipo -- esconde-lo faria a lista dela mostrar menos do que ela
@@ -196,6 +250,7 @@ export function projetarMinhaIndicacao(i: {
   readonly ref: string;
   readonly displayName: string;
   readonly kind: TipoDeProfissional;
+  readonly kinds: readonly TipoDeProfissional[];
   readonly entityKind: TipoDeEntidade;
   readonly city: string;
   readonly state: string;
@@ -212,6 +267,7 @@ export function projetarMinhaIndicacao(i: {
     reference: i.ref,
     display_name: i.displayName,
     kind: i.kind,
+    kinds: i.kinds,
     entity_kind: i.entityKind,
     city: i.city,
     state: i.state,

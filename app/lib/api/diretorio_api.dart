@@ -79,7 +79,7 @@ class DiretorioApi {
   /// O corpo de `suggestDirectoryEntry`, montado num lugar so.
   static Map<String, dynamic> corpoDaSugestao({
     required String nome,
-    required AtividadeDoDiretorio atividade,
+    required List<AtividadeDoDiretorio> atividades,
     required TipoDeEntidade tipoDeEntidade,
     required String cidade,
     required String uf,
@@ -94,7 +94,11 @@ class DiretorioApi {
     final cepDoContrato = cep == null ? null : cepParaOContrato(cep);
     return <String, dynamic>{
       'display_name': nome,
-      'kind': atividade.codigo,
+      // AS ATIVIDADES, todas e na ordem marcada (cliente, 30/12/2026). So
+      // `kinds`, e nao `kind` junto: o servidor de hoje aceita os dois e da
+      // preferencia a `kinds`, e mandar `kind` tambem nao ajudaria servidor
+      // antigo nenhum -- ele recusa `kinds` por `additionalProperties`.
+      'kinds': <String>[for (final a in atividades) a.codigo],
       'entity_kind': tipoDeEntidade.codigo,
       'city': cidade,
       'state': uf,

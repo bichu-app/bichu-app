@@ -172,6 +172,12 @@ async function indicar(
     recado?: string | null;
     cep?: string | null;
     tipo?: 'professional' | 'organization';
+    /**
+     * As ATIVIDADES, na ordem (cliente, 30/12/2026). Desde a `20261230000301` o
+     * quinto argumento da funcao e `text[]`, e a funcao grava `kind` como o
+     * primeiro item. O padrao e `['clinic']`, o caso de sempre.
+     */
+    atividades?: readonly string[];
   } = {},
 ): Promise<string> {
   const ref = randomBytes(16).toString('base64url');
@@ -179,7 +185,7 @@ async function indicar(
   await sql`
     select directory_suggestions_registrar(
       ${ids.uuidv7()}::uuid, ${ref}, ${autorDaIndicacao}::uuid,
-      ${ajuste.nome ?? `Clinica ${sufixo()}`}, 'clinic',
+      ${ajuste.nome ?? `Clinica ${sufixo()}`}, ${[...(ajuste.atividades ?? ['clinic'])]}::text[],
       ${ajuste.tipo ?? 'professional'},
       'Sao Paulo', 'SP', 'Bela Vista',
       ${ajuste.cep ?? null}::text,
@@ -316,6 +322,63 @@ void describe('a fila de indicações do Perto, contra Postgres', () => {
     });
     const naListagem = pagina.itens.some((e) => e.slug === slug);
     assert.ok(naListagem, 'a entrada aprovada aparece na listagem do Perto');
+  });
+
+  /**
+   * ISCA (a1): A APROVAÇÃO LEVA TODAS AS ATIVIDADES (cliente, 30/12/2026).
+   *
+   * Um lugar pode ser veterinário E banho e tosa. A indicação guarda a lista
+   * (`directory_suggestions.kinds`, `20261230000301`), a fila a mostra, e a
+   * entrada que a aprovação cria nasce com a lista INTEIRA e na MESMA ordem --
+   * o primeiro item é o `kind` que a entrada publica.
+   *
+   * COMO DESLIGAR: volte `kinds: indicacao.kinds` para `kinds: [indicacao.kind]`
+   * em `criarEntradaDaIndicacao` (`application/fila-de-indicacoes.ts`). A
+   * entrada nasce só com `vet`, e o banho e tosa que a pessoa indicou some.
+   */
+  void it('(a1) indicação com duas atividades: a fila mostra as duas e a entrada nasce com as duas', async () => {
+    const quem = await novaConta();
+    const ref = await indicar(quem, {
+      nome: 'Clinica Isca Duas Atividades',
+      atividades: ['vet', 'groomer'],
+    });
+    const slug = `clinica-isca-duas-${sufixo().slice(0, 6)}`;
+    slugs.push(slug);
+
+    const lida = await fila.ler(ref);
+    assert.deepEqual([...lida.kinds], ['vet', 'groomer'], 'a fila mostra as duas, na ordem');
+    assert.equal(lida.kind, 'vet', '`kind` e a primeira, para o painel antigo');
+
+    const aprovada = await fila.aprovar(autor, ref, { slug });
+    assert.deepEqual(
+      [...aprovada.entry.kinds],
+      ['vet', 'groomer'],
+      'a entrada nasce com a lista inteira, e na ordem de quem indicou',
+    );
+    assert.deepEqual([...aprovada.suggestion.kinds], ['vet', 'groomer']);
+
+    const lidaDoBanco = await sql<{ kinds: string[] }>`
+      select kinds from professionals where slug = ${slug}`.execute(banco.db);
+    assert.deepEqual(lidaDoBanco.rows[0]?.kinds, ['vet', 'groomer']);
+  });
+
+  /**
+   * ISCA (a1b): A LINHA DO BANCO NÃO DEIXA `kind` E `kinds` DIVERGIREM.
+   *
+   * O `CHECK directory_suggestions_atividade_e_a_primeira` (`kind = kinds[1]`)
+   * é o que mantém as duas colunas juntas. Sem ele, um `UPDATE` em uma só
+   * deixaria a fila mostrando uma atividade em `kind` e outra na lista.
+   *
+   * COMO DESLIGAR: apague o `CHECK` da migração `20261230000301`. O `UPDATE`
+   * abaixo passa, e o caso fica vermelho.
+   */
+  void it('(a1b) o banco recusa `kind` diferente da primeira de `kinds`', async () => {
+    const quem = await novaConta();
+    const ref = await indicar(quem, { atividades: ['vet', 'groomer'] });
+    await assert.rejects(
+      sql`update directory_suggestions set kind = 'groomer' where ref = ${ref}`.execute(banco.db),
+      /directory_suggestions_atividade_e_a_primeira/,
+    );
   });
 
   /**

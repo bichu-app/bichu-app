@@ -13,6 +13,7 @@ function naFila(sobre: Partial<IndicacaoNaFila> = {}): IndicacaoNaFila {
     ref: 'u7YkQwE2tLm9ZpR4sAbC',
     displayName: 'ONG Patas Livres',
     kind: 'clinic',
+    kinds: ['clinic'],
     entityKind: 'professional',
     city: 'São Paulo',
     state: 'SP',
@@ -55,6 +56,7 @@ void describe('o tipo de entidade na indicacao (cliente, 29/10/2026)', () => {
       ref: 'u7YkQwE2tLm9ZpR4sAbC',
       displayName: 'ONG Patas Livres',
       kind: 'clinic',
+      kinds: ['clinic'],
       entityKind: 'organization',
       city: 'São Paulo',
       state: 'SP',
@@ -77,5 +79,22 @@ void describe('o tipo de entidade na indicacao (cliente, 29/10/2026)', () => {
     for (const proibido of ['suggested_by', 'user_id', 'author', 'id"']) {
       assert.ok(!texto.includes(proibido), `a projecao carrega ${proibido}: ${texto}`);
     }
+  });
+});
+
+/**
+ * AS ATIVIDADES NA FILA (cliente, 30/12/2026): a fila do painel mostra todas as
+ * atividades da indicacao, e nao so a primeira.
+ *
+ * DESLIGAR PARA VER REPROVAR: apague `kinds: i.kinds` de `projetarIndicacao`.
+ */
+void describe('as atividades da indicacao na fila do painel (cliente, 30/12/2026)', () => {
+  void it('`kinds` sai inteira e na ordem, e `kind` continua sendo a primeira', () => {
+    const projetada = projetarIndicacao(
+      naFila({ kind: 'vet', kinds: ['vet', 'groomer', 'store'] }),
+      URL_DE_MIDIA,
+    );
+    assert.deepEqual([...projetada.kinds], ['vet', 'groomer', 'store']);
+    assert.equal(projetada.kind, 'vet');
   });
 });

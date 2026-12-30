@@ -49,7 +49,7 @@ const AUTOR_ATIVO = sql<boolean>`indicacao_com_autor_ativo(s.id)`;
  * derivada, de onde o dominio monta a URL.
  */
 const COLUNAS = sql`
-  s.ref, s.display_name, s.kind, s.entity_kind, s.city, s.state, s.neighborhood,
+  s.ref, s.display_name, s.kind, s.kinds, s.entity_kind, s.city, s.state, s.neighborhood,
   s.contact_kind, s.contact_value, s.note, s.review_status,
   s.created_at, s.decided_at, s.decline_reason,
   (SELECT p.slug FROM professionals p WHERE p.id = s.approved_entry_id) AS entry_slug,
@@ -68,6 +68,7 @@ interface LinhaDaIndicacao {
   ref: string;
   display_name: string;
   kind: TipoDeProfissional;
+  kinds: TipoDeProfissional[];
   entity_kind: TipoDeEntidade;
   city: string;
   state: string;
@@ -90,6 +91,7 @@ function comoIndicacao(l: LinhaDaIndicacao): IndicacaoNaFila {
     ref: l.ref,
     displayName: l.display_name,
     kind: l.kind,
+    kinds: l.kinds,
     entityKind: l.entity_kind,
     city: l.city,
     state: l.state,

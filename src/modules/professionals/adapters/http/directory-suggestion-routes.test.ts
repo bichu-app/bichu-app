@@ -574,3 +574,126 @@ void describe('ISCA: a moderacao de palavras vale CHAMANDO A API DIRETO', () => 
     assert.equal(resposta.status, 201, resposta.bruto);
   });
 });
+
+/**
+ * AS ATIVIDADES DA INDICACAO (cliente, 30/12/2026, cartao PERTO): um lugar pode
+ * ter mais de uma atividade, e o corpo passou a aceitar `kinds`. O APK publicado
+ * (1.0.4) continua mandando so `kind`, e e por isso que metade destes casos e
+ * sobre o campo antigo.
+ *
+ * DESLIGAR PARA VER REPROVAR:
+ *  - em `atividadesDaSugestao`, trocar a escolha por `{ kind: corpo.kind }`
+ *    sempre: o primeiro caso grava `[]` em vez de `[vet, groomer]`;
+ *  - devolver `kind` a `required` em `DirectorySuggestionInput`: o caso de
+ *    `kinds` sozinho responde 400;
+ *  - tirar o ramo `resolvida.ok === undefined`: o corpo sem nenhum dos dois
+ *    chega ao repositorio com `kinds` indefinido.
+ */
+void describe('as atividades da indicacao: `kinds`, com `kind` do APK publicado', () => {
+  const { kind: _semKind, ...SEM_ATIVIDADE } = CORPO_VALIDO;
+  void _semKind;
+
+  void it('`kinds` com duas atividades chega ao repositorio na ORDEM escolhida', async () => {
+    const resposta = await sugerir(servidor(), {
+      corpo: { ...SEM_ATIVIDADE, kinds: ['vet', 'groomer'] },
+    });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    assert.deepEqual([...(gravadas[0]?.kinds ?? [])], ['vet', 'groomer']);
+    assert.deepEqual(
+      (trilhaDeTeste[0]?.after as Record<string, unknown>)['kinds'],
+      ['vet', 'groomer'],
+      'a trilha guarda a lista inteira, e nao so a primeira',
+    );
+  });
+
+  void it('O APK PUBLICADO: so `kind` continua aceito, e vira a lista de um', async () => {
+    const resposta = await sugerir(servidor(), { corpo: CORPO_VALIDO });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    assert.deepEqual([...(gravadas[0]?.kinds ?? [])], ['clinic']);
+  });
+
+  void it('vindo os dois, vale `kinds` e `kind` e ignorado', async () => {
+    const resposta = await sugerir(servidor(), {
+      corpo: { ...CORPO_VALIDO, kind: 'walker', kinds: ['vet', 'groomer'] },
+    });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    assert.deepEqual([...(gravadas[0]?.kinds ?? [])], ['vet', 'groomer']);
+  });
+
+  void it('sem `kind` e sem `kinds` e 400, e nada e gravado', async () => {
+    const resposta = await sugerir(servidor(), { corpo: SEM_ATIVIDADE });
+    assert.equal(resposta.status, 400, resposta.bruto);
+    assert.equal(gravadas.length, 0);
+    assert.ok(
+      errosDe(resposta).some((e) => e.field === 'kinds' && e.code === 'required'),
+      resposta.bruto,
+    );
+  });
+
+  void it('lista VAZIA e 400', async () => {
+    const resposta = await sugerir(servidor(), { corpo: { ...SEM_ATIVIDADE, kinds: [] } });
+    assert.equal(resposta.status, 400, resposta.bruto);
+    assert.equal(gravadas.length, 0);
+    // O CAMPO e o motivo, e nao so o status: antes de 30/12 todo corpo com
+    // `kinds` ja era 400, por `additionalProperties`. O que este caso mede e a
+    // recusa PELA REGRA da lista.
+    assert.ok(
+      errosDe(resposta).some((e) => e.field === 'kinds' && e.code === 'minItems'),
+      resposta.bruto,
+    );
+  });
+
+  void it('atividade REPETIDA e 400', async () => {
+    const resposta = await sugerir(servidor(), {
+      corpo: { ...SEM_ATIVIDADE, kinds: ['vet', 'vet'] },
+    });
+    assert.equal(resposta.status, 400, resposta.bruto);
+    assert.equal(gravadas.length, 0);
+    // O CAMPO e o motivo, e nao so o status: antes de 30/12 todo corpo com
+    // `kinds` ja era 400, por `additionalProperties`. O que este caso mede e a
+    // recusa PELA REGRA da lista.
+    assert.ok(
+      errosDe(resposta).some((e) => e.field === 'kinds' && e.code === 'uniqueItems'),
+      resposta.bruto,
+    );
+  });
+
+  void it('MAIS DE DEZ e 400', async () => {
+    const onze = [
+      'vet', 'groomer', 'walker', 'sitter', 'trainer', 'clinic',
+      'store', 'hospital', 'boarding', 'daycare', 'vet',
+    ];
+    const resposta = await sugerir(servidor(), { corpo: { ...SEM_ATIVIDADE, kinds: onze } });
+    assert.equal(resposta.status, 400, resposta.bruto);
+    assert.equal(gravadas.length, 0);
+    // O CAMPO e o motivo, e nao so o status: antes de 30/12 todo corpo com
+    // `kinds` ja era 400, por `additionalProperties`. O que este caso mede e a
+    // recusa PELA REGRA da lista.
+    assert.ok(
+      errosDe(resposta).some((e) => e.field === 'kinds' && e.code === 'maxItems'),
+      resposta.bruto,
+    );
+  });
+
+  void it('as DEZ atividades juntas passam: o teto e o tamanho da lista fechada', async () => {
+    const dez = [
+      'vet', 'groomer', 'walker', 'sitter', 'trainer', 'clinic',
+      'store', 'hospital', 'boarding', 'daycare',
+    ];
+    const resposta = await sugerir(servidor(), { corpo: { ...SEM_ATIVIDADE, kinds: dez } });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    assert.equal(gravadas[0]?.kinds.length, 10);
+  });
+
+  void it('atividade fora da lista fechada dentro de `kinds` e 400', async () => {
+    const resposta = await sugerir(servidor(), {
+      corpo: { ...SEM_ATIVIDADE, kinds: ['vet', 'ong'] },
+    });
+    assert.equal(resposta.status, 400, resposta.bruto);
+    assert.equal(gravadas.length, 0);
+    assert.ok(
+      errosDe(resposta).some((e) => e.field.startsWith('kinds') && e.code === 'enum'),
+      resposta.bruto,
+    );
+  });
+});

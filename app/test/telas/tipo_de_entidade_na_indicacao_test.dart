@@ -325,12 +325,13 @@ void main() {
             'chegar ao corpo, nao ha como indicar uma ONG, e o campo na tela e '
             'enfeite.',
       );
-      // O OUTRO eixo nao e tocado pela escolha: `kind` continua sendo a
-      // atividade. Uma ONG que atende como clinica tem as DUAS coisas, e um
-      // seletor que escrevesse `kind: 'organization'` destruiria a atividade.
+      // O OUTRO eixo nao e tocado pela escolha: `kinds` continua sendo a
+      // atividade (lista desde 30/12/2026). Uma ONG que atende como clinica tem
+      // as DUAS coisas, e um seletor que escrevesse `organization` na atividade
+      // a destruiria.
       expect(
-        enviados.single['kind'],
-        'clinic',
+        enviados.single['kinds'],
+        <String>['clinic'],
         reason: 'REPROVA: escolher "ONG" mexeu em `kind`. Os dois eixos sao '
             'separados: `kind` e o que a entidade FAZ, `entity_kind` e o que '
             'ela E, e uma ONG que atende como clinica tem os dois.',

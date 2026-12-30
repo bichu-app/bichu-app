@@ -154,7 +154,7 @@ function aGravar(autor: UserId, logoUploadId: string | null): SugestaoAGravar {
   return {
     autor,
     displayName: `Clinica ${sufixo()}`,
-    kind: 'clinic',
+    kinds: ['clinic'],
     entityKind: 'organization',
     city: 'Sao Paulo',
     state: 'SP',
@@ -401,6 +401,34 @@ void describe('o logotipo da indicação, contra Postgres', () => {
       total(antes.rows[0]),
       'nenhuma imagem de catálogo pode nascer de uma indicação sem logotipo',
     );
+  });
+
+  /**
+   * AS ATIVIDADES PELO CAMINHO DO PRODUTO (cliente, 30/12/2026). O repositório
+   * passa a lista como `text[]` à função de registro, e a função grava `kind`
+   * como a primeira. "Minhas indicações" devolve a lista inteira.
+   *
+   * COMO DESLIGAR: em `kysely-directory-suggestion-repository.ts`, passe
+   * `${[sugestao.kinds[0]]}::text[]` no lugar da lista. A segunda atividade some
+   * da linha e da leitura, e o caso fica vermelho.
+   */
+  void it('AS ATIVIDADES: duas atividades gravam na ordem, e "Minhas indicações" devolve as duas', async () => {
+    const dono = await novaConta();
+    const r = await repositorio.registrar({ ...aGravar(dono, null), kinds: ['vet', 'groomer'] });
+    assert.equal(r.tipo, 'gravada');
+    if (r.tipo !== 'gravada') return;
+    refs.push(r.sugestao.ref);
+
+    const linha = await sql<{ kind: string; kinds: string[] }>`
+      select kind, kinds from directory_suggestions where ref = ${r.sugestao.ref}
+    `.execute(banco.db);
+    assert.deepEqual(linha.rows[0]?.kinds, ['vet', 'groomer']);
+    assert.equal(linha.rows[0]?.kind, 'vet', '`kind` e a primeira, gravada pela funcao');
+
+    const minhas = await repositorio.listarDoAutor({ autor: dono, page: 1, limit: 20 });
+    const minha = minhas.itens.find((i) => i.ref === r.sugestao.ref);
+    assert.deepEqual([...(minha?.kinds ?? [])], ['vet', 'groomer']);
+    assert.equal(minha?.kind, 'vet');
   });
 
   void it('a MESMA imagem não serve a DUAS indicações', async () => {

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import type { ClienteDaApi, Esquemas } from '../api/cliente.ts';
 import { usePendentesDaFila } from '../componentes/casca-de-fila.tsx';
+import { ATIVIDADES } from './dominio.ts';
 
 export type Indicacao = Esquemas['AdminDirectorySuggestion'];
 export type EstadoDaIndicacao = Esquemas['DirectorySuggestionState'];
@@ -34,6 +35,16 @@ export const LIMITE_DO_MOTIVO = 280;
 /** Por que a entrada nao vai ao ar sozinha quando o contato nao e telefone. */
 export function precisaDeTelefone(i: Indicacao): boolean {
   return i.public_contact.kind !== 'phone';
+}
+
+/**
+ * AS ATIVIDADES da indicacao, todas e na ordem de quem indicou (cliente,
+ * 30/12/2026: um lugar pode ter mais de uma atividade). Separadas por virgula, e
+ * nao por `·`: na linha da fila o `·` ja separa o tipo de entidade, as
+ * atividades e a data, e uma lista com o mesmo separador se confundiria com eles.
+ */
+export function atividadesDa(i: Indicacao): string {
+  return i.kinds.map((k) => ATIVIDADES[k]).join(', ');
 }
 
 /** Cidade e UF numa linha, como a lista de entradas escreve. */

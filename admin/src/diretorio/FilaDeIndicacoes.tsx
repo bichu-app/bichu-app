@@ -22,7 +22,6 @@ import {
 } from '../formato/telefone.ts';
 import { useSessao } from '../sessao/ProvedorDeSessao.tsx';
 import {
-  ATIVIDADES,
   MENSAGEM_DO_SLUG,
   PADRAO_DO_SLUG,
   slugSugerido,
@@ -34,6 +33,7 @@ import {
   LIMITE_DO_MOTIVO,
   ROTULO_DA_ABA,
   VAZIO_DA_ABA,
+  atividadesDa,
   lugarDa,
   marcaDasFotos,
   precisaDeTelefone,
@@ -202,7 +202,7 @@ export default function FilaDeIndicacoes() {
                         <span className="tx">
                           <span className="nome">{i.display_name}</span>
                           <span className={estilo.apoio}>
-                            {TIPOS_DE_ENTIDADE[i.entity_kind]} · {ATIVIDADES[i.kind]} · indicada
+                            {TIPOS_DE_ENTIDADE[i.entity_kind]} · {atividadesDa(i)} · indicada
                             em {quando(i.created_at)}
                           </span>
                           <span className="t-caption fotos-marca" data-cy="marca-de-fotos">
@@ -387,8 +387,11 @@ function DialogoDeAprovacao({
     >
       <div id={idDoCorpo}>
         <p className="t-body c-sec">
-          Aprovar cria a entrada no diretório de Perto com o nome, a atividade e o lugar da
+          Aprovar cria a entrada no diretório de Perto com o nome, as atividades e o lugar da
           indicação. O recado de quem indicou não é publicado.
+        </p>
+        <p className="t-body c-sec" data-cy="atividades-da-aprovacao">
+          {i.kinds.length === 1 ? 'Atividade indicada' : 'Atividades indicadas'}: {atividadesDa(i)}.
         </p>
         <p className="t-body c-sec">
           <strong>Se já existir uma entrada neste endereço</strong>, nada é criado e nada nela é
