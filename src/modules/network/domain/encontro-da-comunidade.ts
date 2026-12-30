@@ -9,6 +9,8 @@ import {
   normalizarParaConferencia,
   temContatoOuPagamento,
   temContatoOuPagamentoSemEndereco,
+  type Entrada,
+  type EntradaDoCorpo,
   type Lugar,
 } from './escrita-do-encontro.js';
 
@@ -197,6 +199,15 @@ export interface CorpoDoEncontroDaComunidade {
   readonly amenities?: readonly string[];
   readonly bring_items?: readonly string[];
   readonly notes?: string;
+  /**
+   * ENTRADA E LINKS, desde 30/12/2026 (cliente: *"inclua os campos"*). A forma e
+   * as conferencias sao as do painel (`entradaDoCorpo`, `errosDoLinkDeIngresso`,
+   * `errosDoInstagram`), e a excecao ao D59 vale so nestes dois links: o texto
+   * livre continua recusando link.
+   */
+  readonly admission?: EntradaDoCorpo;
+  readonly ticket_url?: string;
+  readonly instagram_url?: string;
   readonly cover_image?: CapaDoCorpo;
   /**
    * Ate QUATRO imagens do encontro, **na ordem em que o autor as colocou**
@@ -257,6 +268,12 @@ export interface NovoEncontroDaComunidade {
   readonly vacinacaoExigida: boolean;
   readonly areaCercada: boolean;
   readonly observacoes: string | null;
+  /** Gratuito quando o corpo nao diz (30/12/2026). */
+  readonly entrada: Entrada;
+  /** O link de ingresso como chegou, aparado, ou nulo. */
+  readonly linkDeIngresso: string | null;
+  /** O HANDLE do Instagram, como o painel guarda (`handleDoInstagram`), ou nulo. */
+  readonly instagram: string | null;
   readonly portes: readonly string[];
   readonly estrutura: readonly string[];
   readonly paraLevar: readonly string[];

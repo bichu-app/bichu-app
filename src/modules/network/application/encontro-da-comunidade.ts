@@ -19,10 +19,14 @@ import {
   type PatchDoEncontroDaComunidade,
 } from '../domain/encontro-da-comunidade.js';
 import {
+  entradaDoCorpo,
   errosDasObservacoes,
   errosDoHorario,
+  errosDoInstagram,
+  errosDoLinkDeIngresso,
   FUSO_PADRAO,
   comoEtag,
+  handleDoInstagram,
   PORTES,
 } from '../domain/escrita-do-encontro.js';
 import { projetarEncontro, type EncontroPublicoProjetado } from '../domain/encontro-da-rede.js';
@@ -142,6 +146,7 @@ export class EncontroDaComunidade {
     const startsAt = comoDataDoCorpo(corpo.starts_at, 'starts_at');
     const endsAt = corpo.ends_at === undefined ? null : comoDataDoCorpo(corpo.ends_at, 'ends_at');
     const timeZone = corpo.time_zone ?? FUSO_PADRAO;
+    const entrada = entradaDoCorpo(corpo.admission);
     const erros: ProblemFieldError[] = [
       ...errosDeTextoDeUsuario('title', corpo.title, 2, TETO_DO_TITULO),
       ...errosDeTextoDeUsuario('summary', corpo.summary, 2, TETO_DA_DESCRICAO),
@@ -151,8 +156,11 @@ export class EncontroDaComunidade {
       ...(corpo.notes === undefined ? [] : errosDasObservacoes('notes', corpo.notes)),
       ...errosDaCapa(corpo.cover_image),
       ...errosDaCapaComAsImagens(corpo),
+      ...('erros' in entrada ? entrada.erros : []),
+      ...(corpo.ticket_url === undefined ? [] : errosDoLinkDeIngresso('ticket_url', corpo.ticket_url)),
+      ...(corpo.instagram_url === undefined ? [] : errosDoInstagram('instagram_url', corpo.instagram_url)),
     ];
-    if (erros.length > 0) throw problemas.validacao(erros);
+    if (erros.length > 0 || 'erros' in entrada) throw problemas.validacao(erros);
 
     const id = this.deps.ids.uuidv7();
     const slug = await this.deps.rede.emTransacao(async (tx) => {
@@ -169,6 +177,9 @@ export class EncontroDaComunidade {
         vacinacaoExigida: corpo.vaccination_required ?? true,
         areaCercada: corpo.fenced_off_leash_area ?? false,
         observacoes: corpo.notes === undefined ? null : corpo.notes.trim(),
+        entrada: entrada.entrada,
+        linkDeIngresso: corpo.ticket_url === undefined ? null : corpo.ticket_url.trim(),
+        instagram: corpo.instagram_url === undefined ? null : handleDoInstagram(corpo.instagram_url),
         portes: corpo.accepted_sizes ?? PORTES,
         estrutura: corpo.amenities ?? [],
         paraLevar: corpo.bring_items ?? [],
@@ -194,6 +205,9 @@ export class EncontroDaComunidade {
       time_zone: timeZone,
       publication_status: 'published',
       origin: 'community',
+      admission_kind: entrada.entrada.tipo,
+      has_ticket_url: corpo.ticket_url !== undefined,
+      has_instagram: corpo.instagram_url !== undefined,
       has_cover: corpo.cover_image !== undefined,
       image_count: (corpo.image_upload_ids ?? []).length,
     });
