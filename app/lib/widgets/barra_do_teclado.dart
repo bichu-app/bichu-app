@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/bichu_colors.dart';
 import '../theme/bichu_tokens.g.dart';
@@ -72,9 +73,38 @@ class AcessorioDeTextoCorrido extends StatefulWidget {
 class _AcessorioDeTextoCorridoState extends State<AcessorioDeTextoCorrido> {
   OverlayEntry? _faixa;
 
+  /// Quem pos a faixa no ar por ultimo, e so ele a tira.
+  ///
+  /// Sem dono, um campo que perde o foco DEPOIS de outro ganhar zeraria a
+  /// reserva do campo que acabou de ganhar, e a reserva adiada do `dispose`
+  /// (abaixo) apagaria a de um campo montado no mesmo quadro.
+  static _AcessorioDeTextoCorridoState? _dono;
+
+  /// O CAMPO DESMONTADO COM O FOCO, e e por aqui que a excecao de 29/12/2026
+  /// passava. O `dispose` roda dentro de `BuildOwner.finalizeTree`, com a
+  /// arvore TRAVADA, e zerar [BarraDoTeclado.alturaEmUso] ali notifica o
+  /// `ValueListenableBuilder` de [BarraDeAcaoFixa], que chama `setState` e
+  /// lanca *"setState() or markNeedsBuild() called when widget tree was
+  /// locked"*. O `Focus` desmontado nao chama `onFocusChange`, entao o
+  /// `dispose` e o unico lugar que sabe que a faixa saiu. A faixa sai na hora
+  /// (`OverlayEntry.remove` ja adia sozinho dentro do quadro); a reserva e
+  /// zerada depois do quadro, e so se ninguem a tiver tomado nesse meio tempo.
   @override
   void dispose() {
-    _esconder();
+    _faixa?.remove();
+    _faixa = null;
+    if (identical(_dono, this)) {
+      _dono = null;
+      final fase = SchedulerBinding.instance.schedulerPhase;
+      if (fase == SchedulerPhase.persistentCallbacks ||
+          fase == SchedulerPhase.midFrameMicrotasks) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (_dono == null) BarraDoTeclado.alturaEmUso.value = 0;
+        });
+      } else {
+        BarraDoTeclado.alturaEmUso.value = 0;
+      }
+    }
     super.dispose();
   }
 
@@ -98,12 +128,15 @@ class _AcessorioDeTextoCorridoState extends State<AcessorioDeTextoCorrido> {
     );
     _faixa = entrada;
     overlay.insert(entrada);
+    _dono = this;
     BarraDoTeclado.alturaEmUso.value = BarraDoTeclado.altura;
   }
 
   void _esconder() {
     _faixa?.remove();
     _faixa = null;
+    if (!identical(_dono, this)) return;
+    _dono = null;
     BarraDoTeclado.alturaEmUso.value = 0;
   }
 

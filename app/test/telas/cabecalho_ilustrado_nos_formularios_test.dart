@@ -69,6 +69,7 @@ import 'package:bichu/telas/pet/tela_cadastrar_sinais.dart';
 import 'package:bichu/telas/pet/tela_solicitar_plaquinha.dart';
 import 'package:bichu/telas/rede/criar_encontro.dart';
 import 'package:bichu/widgets/barra_de_acao_fixa.dart';
+import 'package:bichu/widgets/bichu_field.dart';
 import 'package:bichu/widgets/botao_primario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -406,6 +407,115 @@ Future<void> _abrirSugerirProfissional(WidgetTester tester) async {
   await irPara(tester, Rotas.sugerirProfissional);
 }
 
+// ===========================================================================
+// O CAMPO TOCADO FICA COM O FOCO QUANDO O CABECALHO SAI (29/12/2026)
+// ===========================================================================
+
+/// Toca no campo [rotulo] com o teclado FECHADO, sobe o teclado e cobra que o
+/// campo continua com o foco e recebe o texto.
+///
+/// ## O defeito, nas palavras do cliente (cartao `MURAL | APP`, 21/12/2026)
+///
+///   *"Eu consigo colocar foto, mas nao consigo escrever nada, nao abre o
+///   teclado, e dai nao tem como publicar sem escrever nada."*
+///
+/// O terceiro caso de [_provarOCabecalho] cobra que o cabecalho SAI com o
+/// teclado. Ele nao olhava o que a saida faz com o campo, e nas telas em
+/// `ListView` ela fazia isto: o `ListView` casa os filhos por POSICAO, o campo
+/// muda de indice quando o cabecalho e o espacador saem, e sem chave estavel
+/// ele e desmontado e montado de novo com outro `FocusNode`. O foco cai, o
+/// teclado desce, o cabecalho volta, e a pessoa nunca escreve. Medido campo a
+/// campo nas dez telas em 29/12/2026: reprovavam o unico campo do mural, os
+/// cinco campos habilitados de `Indicar um lugar` e o CEP de `Marcar
+/// encontro`; as telas em `Column` e os campos com chave mantinham o foco.
+///
+/// ## A ORDEM E A DO APARELHO, e ela e a isca
+///
+/// A tela abre SEM teclado, com o cabecalho na arvore; a pessoa toca; SO ENTAO
+/// o teclado sobe. Cravar o teclado antes de montar (como faz o caso de
+/// alcance de `publicar_no_mural_test.dart`) deixa o cabecalho fora desde o
+/// inicio, nenhum indice muda, e o caso fica verde com o defeito no lugar.
+///
+/// E o texto entra por `tester.testTextInput.enterText`, e nao por
+/// `tester.enterText`: o segundo chama `showKeyboard`, que DEVOLVE o foco ao
+/// campo antes de digitar.
+void _provarOFocoComOTecladoAberto({
+  required String nome,
+  required String caminho,
+  required Type tela,
+  required Future<void> Function(WidgetTester) abrir,
+  required String rotulo,
+  required String digitado,
+}) {
+  testWidgets(
+      '$nome: tocar em `$rotulo` e o teclado subir MANTEM o foco, e o texto '
+      'entra', (tester) async {
+    // MAIS ALTA que a de `_abrirOTeclado`, pelo mesmo motivo medido la: o
+    // `ListView` so constroi o que cabe, e o ultimo campo de `Indicar um
+    // lugar` (`Por que voce indica`) fica fora da regiao construida em
+    // 2400 dp. Campo que nao existe na arvore nao recebe toque.
+    tester.view.physicalSize = const Size(390 * 3, 6000 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await abrir(tester);
+
+    final campo = find.descendant(
+      of: find.byWidgetPredicate((w) => w is BichuField && w.rotulo == rotulo),
+      matching: find.byType(EditableText),
+    );
+    expect(
+      find.descendant(of: find.byType(tela), matching: _aIlustracao(caminho)),
+      findsOneWidget,
+      reason:
+          'REPROVA POR VAZIO: o cabecalho de `$nome` nao estava na tela antes '
+          'do teclado, entao nenhum indice mudaria e este caso nao mede nada.',
+    );
+    await tester.ensureVisible(campo);
+    await tester.pumpAndSettle();
+    await tester.tap(campo);
+    await tester.pump();
+    expect(tester.widget<EditableText>(campo).focusNode.hasFocus, isTrue);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byType(tela), matching: _aIlustracao(caminho)),
+      findsNothing,
+      reason:
+          'REPROVA ANTES DA MEDICAO: o cabecalho de `$nome` nao saiu com o '
+          'teclado, entao o campo nao mudou de indice.',
+    );
+    expect(
+      tester.widget<EditableText>(campo).focusNode.hasFocus,
+      isTrue,
+      reason:
+          'REPROVA: `$rotulo` em `$nome` PERDEU o foco quando o teclado subiu. '
+          'O cabecalho saiu, o campo mudou de indice no `ListView`, e sem chave '
+          'estavel ele foi desmontado e montado com outro `FocusNode`. No '
+          'aparelho o teclado desce sozinho e nao se escreve. Ponha uma '
+          '`ValueKey` no campo (e nos blocos com estado ao lado dele), como '
+          'fazem `tela_cadastrar_identificacao.dart` e os campos com '
+          '`_ancoras` de `criar_encontro.dart`.',
+    );
+    expect(
+      tester.testTextInput.isVisible,
+      isTrue,
+      reason: 'REPROVA: o teclado fechou sozinho depois de abrir.',
+    );
+    expect(tester.takeException(), isNull);
+
+    tester.testTextInput.enterText(digitado);
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(campo).controller.text.replaceAll('-', ''),
+      digitado,
+      reason: 'REPROVA: o texto digitado nao entrou em `$rotulo`.',
+    );
+  });
+}
+
 void main() {
   // =========================================================================
   // AS DEZ TELAS, OS TRES CASOS DE CADA
@@ -490,6 +600,45 @@ void main() {
     ancora: () => find.text('Nome do lugar'),
     abrir: _abrirSugerirProfissional,
   );
+
+  // =========================================================================
+  // O CAMPO TOCADO FICA COM O FOCO (defeito de 21/12/2026, medido em 29/12)
+  // =========================================================================
+
+  group('o campo tocado fica com o foco quando o cabecalho sai', () {
+    _provarOFocoComOTecladoAberto(
+      nome: 'Publicar no mural',
+      caminho: _deMural,
+      tela: PublicarNoMural,
+      abrir: _abrirPublicarNoMural,
+      rotulo: PublicarNoMural.rotuloDoCampo,
+      digitado: 'o Bidu no parque',
+    );
+    _provarOFocoComOTecladoAberto(
+      nome: 'Marcar encontro',
+      caminho: _deCriarEncontro,
+      tela: TelaCriarEncontro,
+      abrir: _abrirCriarEncontro,
+      rotulo: TelaCriarEncontro.rotuloDoCep,
+      digitado: '0131',
+    );
+    for (final (String rotulo, String digitado) in <(String, String)>[
+      ('Nome do lugar', 'Clinica do Bairro'),
+      (TelaSugerirProfissional.rotuloDoCep, '0131'),
+      ('Cidade', 'Campinas'),
+      ('Bairro', 'Cambui'),
+      ('Por que você indica', 'Atendem bem'),
+    ]) {
+      _provarOFocoComOTecladoAberto(
+        nome: 'Indicar um lugar',
+        caminho: _deSugerirProfissional,
+        tela: TelaSugerirProfissional,
+        abrir: _abrirSugerirProfissional,
+        rotulo: rotulo,
+        digitado: digitado,
+      );
+    }
+  });
 
   // =========================================================================
   // O QUE A ONDA NAO PODIA FAZER, guardado onde ela poderia ter feito
