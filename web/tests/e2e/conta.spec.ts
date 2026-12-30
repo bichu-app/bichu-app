@@ -38,6 +38,11 @@ test('redefinir senha: sem token, com token vencido e com falha ao conferir', as
   expect(await titulo(page)).toBe('Este link expirou.');
   expect((await page.goto(`/redefinir-senha?token=${TOKENS.senhaVencido}`))?.status()).toBe(410);
   expect(await titulo(page)).toBe('Este link expirou.');
+  // Pedir de novo invalida o link anterior: quem abriu o e-mail mais antigo
+  // cai aqui e precisa saber qual vale (Trello, medido em 15/12/2026).
+  await expect(page.locator('.estado__texto')).toContainText(
+    'Se você pediu mais de uma vez, use o link do e-mail mais recente: os anteriores deixam de valer.',
+  );
   expect((await page.goto(`/redefinir-senha?token=${TOKENS.senhaLento}`))?.status()).toBe(503);
   expect(await titulo(page)).toBe('Não conseguimos conferir o seu link.');
 });
