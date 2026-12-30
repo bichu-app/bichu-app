@@ -88,7 +88,7 @@ class TelaCriarEncontro extends StatefulWidget {
       'Aparecem para todos na página do evento. Os dois começam com https://.';
   static const String rotuloDoIngresso = 'Link do ingresso ou inscrição';
   static const String ajudaDoIngresso =
-      'Onde as pessoas se inscrevem ou compram o ingresso.';
+      'Onde fazer a inscrição ou comprar o ingresso.';
   static const String rotuloDoInstagram = 'Instagram para dúvidas';
   static const String ajudaDoInstagram =
       'Endereço completo do perfil. Por exemplo: '

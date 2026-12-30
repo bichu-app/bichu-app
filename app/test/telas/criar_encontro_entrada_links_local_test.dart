@@ -16,7 +16,6 @@ import 'package:bichu/widgets/botao_primario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../rede/fixtures_da_rede.dart';
 import 'ajuda_de_tela.dart';
 import 'criar_encontro_test.dart'
     show
