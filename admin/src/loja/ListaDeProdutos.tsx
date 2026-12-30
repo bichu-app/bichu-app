@@ -40,6 +40,9 @@ const CHIPS = [
 const ORDENS = [
   { valor: 'atualizado', rotulo: 'Atualizados por último' },
   { valor: 'nome', rotulo: 'Nome (A a Z)' },
+  // A mesma ordem da Loja do app (`sort_order`, depois o endereco): e onde o
+  // campo "Ordem na Selecao do Bichu" do formulario aparece.
+  { valor: 'curadoria', rotulo: 'Seleção do Bichu' },
   { valor: 'validade', rotulo: 'Preço vencido primeiro' },
 ] as const;
 
@@ -431,6 +434,7 @@ function LinhaDoProduto({ item, menu, aoRenovar }: { item: Item; menu: ItemDoMen
                 : (item.category_label ?? item.category)}
               {item.subcategory_label ? ` · ${item.subcategory_label}` : ''} · {especies}
               {n > 1 ? ` · ${n} imagens` : ''}
+              {` · Ordem ${String(item.sort_order)}`}
             </span>
           </span>
         </div>

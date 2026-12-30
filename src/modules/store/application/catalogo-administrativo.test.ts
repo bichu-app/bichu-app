@@ -245,6 +245,31 @@ void describe('escrita administrativa da Loja', () => {
     });
   });
 
+  // O campo "Ordem na Selecao do Bichu" do painel (cliente, 30/12/2026). O
+  // contrato e o caso de uso ja aceitavam `sort_order`; o painel e que mandava
+  // `0` fixo. Este caso fixa o que o painel passa a depender: o numero do corpo
+  // e guardado e devolvido, na criacao e na edicao, e o PATCH sem ele nao mexe.
+  void describe('ordem na Selecao do Bichu (sort_order)', () => {
+    void it('criar guarda o numero do corpo; editar troca; PATCH sem sort_order mantem', async () => {
+      await m.catalogo.criarParceiro(AUTOR, PARCEIRO);
+      const criado = await m.catalogo.criarItem(AUTOR, { ...ITEM, sort_order: 7 });
+      assert.equal(criado.recurso.sort_order, 7);
+      assert.equal((await m.catalogo.lerItem(ITEM.slug)).recurso.sort_order, 7);
+
+      const trocado = await m.catalogo.alterarItem(AUTOR, ITEM.slug, criado.etag, { sort_order: -3 });
+      assert.equal(trocado.recurso.sort_order, -3);
+
+      const outro = await m.catalogo.alterarItem(AUTOR, ITEM.slug, trocado.etag, { summary: 'Outra descricao.' });
+      assert.equal(outro.recurso.sort_order, -3, 'o PATCH sem sort_order zerou a ordem');
+    });
+
+    void it('criar sem sort_order nasce com 0', async () => {
+      await m.catalogo.criarParceiro(AUTOR, PARCEIRO);
+      const criado = await m.catalogo.criarItem(AUTOR, ITEM);
+      assert.equal(criado.recurso.sort_order, 0);
+    });
+  });
+
   void describe('slug', () => {
     void it('slug ocupado: 409 slug-taken', async () => {
       await m.catalogo.criarParceiro(AUTOR, PARCEIRO);
