@@ -28,6 +28,7 @@ interface LinhaDaMinhaIndicacao {
   ref: string;
   display_name: string;
   kind: TipoDeProfissional;
+  kinds: TipoDeProfissional[];
   entity_kind: TipoDeEntidade;
   city: string;
   state: string;
@@ -46,6 +47,7 @@ function comoMinhaIndicacao(l: LinhaDaMinhaIndicacao): MinhaIndicacao {
     ref: l.ref,
     displayName: l.display_name,
     kind: l.kind,
+    kinds: l.kinds,
     entityKind: l.entity_kind,
     city: l.city,
     state: l.state,
@@ -109,7 +111,7 @@ export function criarDirectorySuggestionRepository(
             ${ref},
             ${sugestao.autor}::uuid,
             ${sugestao.displayName},
-            ${sugestao.kind},
+            ${[...sugestao.kinds]}::text[],
             ${sugestao.entityKind},
             ${sugestao.city},
             ${sugestao.state},
@@ -125,7 +127,7 @@ export function criarDirectorySuggestionRepository(
         const gravada = linha.rows[0];
         if (gravada === undefined) {
           throw new Error(
-            'directory_suggestions_registrar nao devolveu linha: as migracoes 20261017000004, 20261017000015, 20261029000003 e 20261029000004 nao estao aplicadas neste banco, ou a funcao mudou de forma.',
+            'directory_suggestions_registrar nao devolveu linha: as migracoes 20261017000004, 20261017000015, 20261029000003, 20261029000004 e 20261230000301 nao estao aplicadas neste banco, ou a funcao mudou de forma.',
           );
         }
         return { tipo: 'gravada', sugestao: { ref, createdAt: gravada.created_at } };
@@ -226,7 +228,7 @@ export function criarDirectorySuggestionRepository(
           : sql`review_status = ${recorte.reviewStatus}`;
 
       const linhas = await sql<LinhaDaMinhaIndicacao>`
-        SELECT ref, display_name, kind, city, state, neighborhood,
+        SELECT ref, display_name, kind, kinds, city, state, neighborhood,
                contact_kind, contact_value, review_status,
                created_at, decided_at, decline_reason, entry_slug
           FROM indicacoes_do_autor(${recorte.autor}::uuid)

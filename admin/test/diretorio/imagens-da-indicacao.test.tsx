@@ -65,6 +65,7 @@ function indicacao(extra: Partial<Indicacao> = {}): Indicacao {
     reference: 'Ab12Cd34Ef56Gh78Ij90Kl',
     display_name: 'Clínica Pata Amiga',
     kind: 'clinic',
+    kinds: ['clinic'],
     entity_kind: 'organization',
     city: 'São Paulo',
     state: 'SP',

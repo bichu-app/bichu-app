@@ -212,7 +212,9 @@ export class FilaDeIndicacoes {
     const criada = await tx.inserirEntrada({
       id,
       slug,
-      kinds: [indicacao.kind],
+      // A LISTA INTEIRA, e na ordem de quem indicou (cliente, 30/12/2026). Ate
+      // aqui era `[indicacao.kind]`, porque a indicacao so tinha uma atividade.
+      kinds: indicacao.kinds,
       entityKind: indicacao.entityKind,
       displayName: indicacao.displayName,
       about: null,

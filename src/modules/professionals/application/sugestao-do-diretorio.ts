@@ -5,6 +5,7 @@ import type { UserId } from '../../../shared/types/brands.js';
 import type { RevisaoDaIndicacao } from '../domain/fila-de-indicacoes.js';
 import type { AuditLog } from '../../audit/ports/audit-log.js';
 import {
+  atividadesDaSugestao,
   errosDaSugestao,
   projetarMinhaIndicacao,
   projetarRecibo,
@@ -80,13 +81,17 @@ export class SugestaoDoDiretorio {
       throw problemas.canalDeContatoNaoVerificadoParaSugestao();
     }
 
-    const erros = errosDaSugestao(corpo, this.deps.conferencias);
-    if (erros.length > 0) throw problemas.validacao(erros);
+    const atividades = atividadesDaSugestao(corpo);
+    const erros = [
+      ...('erros' in atividades ? atividades.erros : []),
+      ...errosDaSugestao(corpo, this.deps.conferencias),
+    ];
+    if (erros.length > 0 || 'erros' in atividades) throw problemas.validacao(erros);
 
     const gravada = await this.deps.sugestoes.registrar({
       autor: autor.userId,
       displayName: corpo.display_name.trim(),
-      kind: corpo.kind,
+      kinds: atividades.ok,
       entityKind: corpo.entity_kind ?? 'professional',
       city: textoDeLugar(corpo.city),
       state: textoDeLugar(corpo.state),
@@ -118,7 +123,7 @@ export class SugestaoDoDiretorio {
       resourceKind: 'directory_suggestion',
       resourceId: gravada.sugestao.ref,
       after: {
-        kind: corpo.kind,
+        kinds: atividades.ok,
         city: textoDeLugar(corpo.city),
         state: textoDeLugar(corpo.state),
         contact_kind: corpo.public_contact.kind,

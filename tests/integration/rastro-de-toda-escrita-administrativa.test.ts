@@ -469,13 +469,14 @@ async function avaliacaoDoDiretorio(): Promise<string> {
  * `src/`. O caminho é `directory_suggestions_registrar`, a MESMA função que a
  * rota do aplicativo chama. São QUATORZE argumentos desde a `20261029000004`:
  * assinatura diferente é outra função no Postgres, e número errado dá `42883`.
+ * Desde a `20261230000301` o quinto é `text[]` (as atividades), e não `text`.
  */
 async function indicacaoDoDiretorio(): Promise<string> {
   const ref = refOpaca();
   await sql`
     select directory_suggestions_registrar(
       ${idsDeTeste.uuidv7()}::uuid, ${ref}, ${await contaDoApp()}::uuid,
-      ${`Clínica indicada ${sufixo()}`}, 'clinic', 'organization',
+      ${`Clínica indicada ${sufixo()}`}, ARRAY['clinic']::text[], 'organization',
       'São Paulo', 'SP', 'Bela Vista',
       ${null}::text,
       'phone', '+551130612200', ${null}::text,

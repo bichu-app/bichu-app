@@ -6168,8 +6168,8 @@ paths:
 
         ## Dado pessoal: o minimo, e so de entidade
 
-        `display_name`, `kind`, `city`/`state`, `neighborhood`, `postal_code` e
-        **um contato publico** -- o que a entidade ja divulga para ser
+        `display_name`, `kinds` (ou `kind`), `city`/`state`, `neighborhood`,
+        `postal_code` e **um contato publico** -- o que a entidade ja divulga para ser
         contratada. **Nao ha campo de documento** (CRMV, CNPJ) e **nao ha
         campo de pessoa fisica**: documento e prova de verificacao, mora em
         `entity_verifications` e so entra por quem o apresenta; pedi-lo aqui
@@ -20485,7 +20485,7 @@ components:
         destinatario nenhum -- o endereco publico da entrada continua sendo
         trabalho do painel (ADR-0011). Nenhum dos dois sai em superficie
         publica (ADR-0010).
-      required: [display_name, kind, city, state, public_contact]
+      required: [display_name, city, state, public_contact]
       additionalProperties: false
       properties:
         display_name:
@@ -20495,6 +20495,36 @@ components:
           description: |
             O nome do estabelecimento ou do profissional, como ele se anuncia.
             Mesmo teto de `professionals.display_name`.
+        # AS ATIVIDADES DA INDICACAO (pedido do cliente, 30/12/2026): um lugar
+        # pode ter mais de uma atividade (veterinario E banho e tosa), e a tela
+        # de indicar so deixava escolher uma. **Mande `kinds`.**
+        #
+        # `kind` SAIU DE `required` E CONTINUA ACEITO: o APK publicado (1.0.4)
+        # manda so `kind`, e tirar a chave recusaria quem esta indicando agora
+        # com o aplicativo que esta no aparelho. Tornar o campo OPCIONAL e
+        # `request-property-became-optional`, que nao quebra. O mesmo arranjo de
+        # `AdminDirectoryEntryInput.kinds`, de 21/10/2026.
+        #
+        # A REGRA DA ESCOLHA: **vindo `kinds`, vale `kinds`**; vindo so `kind`,
+        # ele vira a lista de um, `[kind]`. Nenhum dos dois e `400`
+        # (`code: required`, campo `kinds`).
+        #
+        # **DIFERENTE de `AdminDirectoryEntryInput`, os dois juntos NAO sao
+        # recusa** (la e `400 kind_conflict`): aqui `kinds` vence e `kind` e
+        # ignorado. A diferenca e de remetente e nao de descuido: o painel e
+        # SPA recarregada a cada versao, e o aplicativo fica meses no aparelho
+        # -- um cliente de transicao que mandasse os dois nao pode perder a
+        # indicacao por isso.
+        #
+        # `[]`, item repetido e mais de dez sao `400` pelo proprio esquema de
+        # `ProfessionalKinds`, com o campo `kinds` e o motivo do esquema
+        # (`minItems`, `uniqueItems`, `maxItems`). O caso de uso confere de novo
+        # pela mesma regra do painel (`atividadesDoCorpo`), como segunda rede.
+        kinds: { $ref: '#/components/schemas/ProfessionalKinds' }
+        #
+        # `kind` **equivale a `kinds: [kind]`**: aceito para o APK publicado; o
+        # formulario de hoje manda `kinds`. Ignorado quando `kinds` vem junto.
+        # A forma (`$ref` direto) nao mudou, de proposito: so saiu de `required`.
         kind: { $ref: '#/components/schemas/ProfessionalKind' }
         # O TIPO DE ENTIDADE (pedido do cliente, 29/10/2026): *"esta faltando o
         # campo se e um profissional, ong ou estabelecimento"*, no formulario de
@@ -20745,7 +20775,7 @@ components:
         **O estado da revisao e `review_status`, e nao `state`** -- `state`
         aqui e a UF, na mesma projecao, exatamente como na tabela e como em
         `AdminDirectorySuggestion`.
-      required: [reference, display_name, kind, entity_kind, city, state, public_contact, review_status, created_at]
+      required: [reference, display_name, kind, kinds, entity_kind, city, state, public_contact, review_status, created_at]
       additionalProperties: false
       properties:
         reference:
@@ -20755,7 +20785,14 @@ components:
           pattern: '^[A-Za-z0-9_-]+$'
           description: O identificador opaco, 128 bits em base64url. O MESMO que o recibo de `suggestDirectoryEntry` devolveu.
         display_name: { type: string, minLength: 2, maxLength: 120 }
+        # `kind` e **a PRIMEIRA de `kinds`**, para o APK publicado continuar
+        # lendo. Quem quer todas le `kinds`.
         kind: { $ref: '#/components/schemas/ProfessionalKind' }
+        # AS ATIVIDADES (cliente, 30/12/2026), na ordem em que quem indicou as
+        # escolheu. `required`: a coluna `directory_suggestions.kinds` e
+        # `NOT NULL`, e a indicacao gravada antes de 30/12 vale `[kind]` pela
+        # migracao `20261230000301`.
+        kinds: { $ref: '#/components/schemas/ProfessionalKinds' }
         # O TIPO DE ENTIDADE (cliente, 29/10/2026). Sai TAMBEM aqui, na projecao
         # de quem INDICOU, e nao so na do painel: quem indicou declarou o tipo, e
         # a tela "minhas indicacoes" mostra o que a pessoa escreveu. Esconde-lo
@@ -21133,7 +21170,7 @@ components:
         e a UF, na mesma projecao, exatamente como na tabela.
         `DirectorySuggestionReceipt` pode chamar o seu de `state` porque o
         recibo do aplicativo nao devolve a UF.
-      required: [reference, display_name, kind, entity_kind, city, state, public_contact,
+      required: [reference, display_name, kind, kinds, entity_kind, city, state, public_contact,
                  review_status, created_at, photo_urls, photos_total]
       additionalProperties: false
       properties:
@@ -21144,7 +21181,16 @@ components:
           pattern: '^[A-Za-z0-9_-]+$'
           description: O identificador opaco, 128 bits em base64url. O mesmo que o aplicativo recebeu no recibo.
         display_name: { type: string, minLength: 2, maxLength: 120 }
+        # `kind` e **a PRIMEIRA de `kinds`**, mantida para o painel ja carregado
+        # no navegador. A fila de hoje le `kinds`.
         kind: { $ref: '#/components/schemas/ProfessionalKind' }
+        # AS ATIVIDADES DA INDICACAO (cliente, 30/12/2026), na ordem em que quem
+        # indicou as escolheu. **A aprovacao leva a lista INTEIRA** para
+        # `professionals.kinds`, e nao so a primeira: a ordem tambem atravessa,
+        # e o primeiro item continua sendo o `kind` que a entrada publica.
+        # `required`: a coluna e `NOT NULL`, e a indicacao gravada antes de
+        # 30/12 vale `[kind]` pela migracao `20261230000301`.
+        kinds: { $ref: '#/components/schemas/ProfessionalKinds' }
         # O TIPO DE ENTIDADE (cliente, 29/10/2026). **`required` desde que a
         # coluna nasceu**, e nao anulavel: `directory_suggestions.entity_kind` e
         # `NOT NULL DEFAULT 'professional'`, entao toda linha tem valor --
@@ -21310,8 +21356,9 @@ components:
         e criado, nada na entrada existente e alterado, e a indicacao e ligada
         aquela entrada (`entry_created: false`).
 
-        **Nao ha `city`, `state`, `kind` nem `display_name` aqui**: esses vem da
-        indicacao, e deixar o operador reescreve-los faria a aprovacao ser um
+        **Nao ha `city`, `state`, `kinds` nem `display_name` aqui**: esses vem da
+        indicacao (as atividades, a lista INTEIRA de
+        `AdminDirectorySuggestion.kinds`, desde 30/12/2026), e deixar o operador reescreve-los faria a aprovacao ser um
         formulario de cadastro com outro nome -- para isso existe
         `createAdminDirectoryEntry`. Corrigir a entrada depois de aprovada e
         `updateAdminDirectoryEntry`.

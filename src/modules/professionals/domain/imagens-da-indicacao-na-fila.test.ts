@@ -17,6 +17,7 @@ function naFila(sobre: Partial<IndicacaoNaFila> = {}): IndicacaoNaFila {
     ref: 'u7YkQwE2tLm9ZpR4sAbC',
     displayName: 'Clínica do bairro',
     kind: 'clinic',
+    kinds: ['clinic'],
     entityKind: 'organization',
     city: 'São Paulo',
     state: 'SP',

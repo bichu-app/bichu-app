@@ -12,7 +12,12 @@ export interface SugestaoAGravar {
    */
   readonly autor: UserId;
   readonly displayName: string;
-  readonly kind: TipoDeProfissional;
+  /**
+   * As ATIVIDADES, de 1 a 10, na ordem escolhida (cliente, 30/12/2026). A funcao
+   * de registro grava `kind` como a primeira delas, e o `CHECK`
+   * `directory_suggestions_atividade_e_a_primeira` cobra o mesmo.
+   */
+  readonly kinds: readonly TipoDeProfissional[];
   /** O QUE a entidade indicada E (cliente, 29/10/2026). */
   readonly entityKind: TipoDeEntidade;
   readonly city: string;
@@ -83,6 +88,8 @@ export interface MinhaIndicacao {
   readonly ref: string;
   readonly displayName: string;
   readonly kind: TipoDeProfissional;
+  /** As atividades, na ordem escolhida. `kind` e a primeira, por `CHECK`. */
+  readonly kinds: readonly TipoDeProfissional[];
   /** O QUE a entidade E. `NOT NULL DEFAULT 'professional'` na coluna. */
   readonly entityKind: TipoDeEntidade;
   readonly city: string;

@@ -14,6 +14,12 @@ export interface IndicacaoNaFila {
   readonly ref: string;
   readonly displayName: string;
   readonly kind: TipoDeProfissional;
+  /**
+   * As ATIVIDADES, na ordem em que quem indicou as escolheu (cliente, 30/12/2026).
+   * **A aprovacao leva a lista inteira** para a entrada; `kind` e a primeira, por
+   * `CHECK` (`directory_suggestions_atividade_e_a_primeira`).
+   */
+  readonly kinds: readonly TipoDeProfissional[];
   /** O QUE a entidade indicada E -- eixo SEPARADO de `kind` (cliente, 29/10/2026). */
   readonly entityKind: TipoDeEntidade;
   readonly city: string;
@@ -52,7 +58,10 @@ export interface IndicacaoNaFila {
 export interface IndicacaoProjetada {
   readonly reference: string;
   readonly display_name: string;
+  /** A PRIMEIRA de `kinds`, para o painel ja carregado no navegador. */
   readonly kind: TipoDeProfissional;
+  /** As atividades, todas: a fila as mostra e a aprovacao as leva (30/12/2026). */
+  readonly kinds: readonly TipoDeProfissional[];
   /** O QUE a entidade E. O revisor precisa dele para aprovar com o tipo certo. */
   readonly entity_kind: TipoDeEntidade;
   readonly city: string;
@@ -99,6 +108,7 @@ export function projetarIndicacao(
     reference: i.ref,
     display_name: i.displayName,
     kind: i.kind,
+    kinds: i.kinds,
     entity_kind: i.entityKind,
     city: i.city,
     state: i.state,

@@ -1742,6 +1742,16 @@ const CHECKS_QUE_NAO_SAO_LISTA_FECHADA: Readonly<Record<string, string>> = {
   // historia da divergencia entre o valor `sitter` e o rotulo "Hospedagem".
   'public.professionals.professionals_atividades_conhecidas':
     "CHECK ((kinds <@ ARRAY['vet'::text, 'groomer'::text, 'walker'::text, 'sitter'::text, 'trainer'::text, 'clinic'::text, 'store'::text, 'hospital'::text, 'boarding'::text, 'daycare'::text]))",
+  // AS ATIVIDADES DA INDICACAO (`20261230000301`, pedido do cliente de
+  // 30/12/2026: um lugar pode ter mais de uma atividade). A MESMA definicao de
+  // `professionals_atividades_conhecidas`, caractere a caractere: a aprovacao
+  // copia a lista da fila para a entrada, e uma lista fechada mais larga na
+  // fila viraria `500` do banco na aprovacao. Os dois `CHECK` irmaos da mesma
+  // migracao (`directory_suggestions_atividades_tamanho`, faixa numerica, e
+  // `directory_suggestions_atividade_e_a_primeira`, `kind = kinds[1]`) nao tem
+  // literal de texto e ficam fora de registro.
+  'public.directory_suggestions.directory_suggestions_atividades_conhecidas':
+    "CHECK ((kinds <@ ARRAY['vet'::text, 'groomer'::text, 'walker'::text, 'sitter'::text, 'trainer'::text, 'clinic'::text, 'store'::text, 'hospital'::text, 'boarding'::text, 'daycare'::text]))",
   // O ENDERECO DE RUA da entrada do diretorio (migracao `20261018000001`,
   // decisao 9.2 respondida pelo cliente em 18/10/2026). Os quatro `CHECK` sao
   // `IS NULL OR ...` porque as quatro colunas sao OPCIONAIS: profissional

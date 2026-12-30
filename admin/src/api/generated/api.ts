@@ -3300,8 +3300,8 @@ export interface paths {
          *
          *     ## Dado pessoal: o minimo, e so de entidade
          *
-         *     `display_name`, `kind`, `city`/`state`, `neighborhood`, `postal_code` e
-         *     **um contato publico** -- o que a entidade ja divulga para ser
+         *     `display_name`, `kinds` (ou `kind`), `city`/`state`, `neighborhood`,
+         *     `postal_code` e **um contato publico** -- o que a entidade ja divulga para ser
          *     contratada. **Nao ha campo de documento** (CRMV, CNPJ) e **nao ha
          *     campo de pessoa fisica**: documento e prova de verificacao, mora em
          *     `entity_verifications` e so entra por quem o apresenta; pedi-lo aqui
@@ -12716,7 +12716,8 @@ export interface components {
              *     Mesmo teto de `professionals.display_name`.
              */
             display_name: string;
-            kind: components["schemas"]["ProfessionalKind"];
+            kinds?: components["schemas"]["ProfessionalKinds"];
+            kind?: components["schemas"]["ProfessionalKind"];
             /** @default professional */
             entity_kind: components["schemas"]["EntityKind"];
             city: string;
@@ -12912,6 +12913,7 @@ export interface components {
             reference: string;
             display_name: string;
             kind: components["schemas"]["ProfessionalKind"];
+            kinds: components["schemas"]["ProfessionalKinds"];
             entity_kind: components["schemas"]["EntityKind"];
             /** @description Rotulo de texto, nunca endereco e nunca origem de ponto (ADR-0006). */
             city: string;
@@ -13245,6 +13247,7 @@ export interface components {
             reference: string;
             display_name: string;
             kind: components["schemas"]["ProfessionalKind"];
+            kinds: components["schemas"]["ProfessionalKinds"];
             entity_kind: components["schemas"]["EntityKind"];
             /** @description Rotulo de texto, nunca endereco e nunca origem de ponto (ADR-0006). */
             city: string;
@@ -13363,8 +13366,9 @@ export interface components {
          *     e criado, nada na entrada existente e alterado, e a indicacao e ligada
          *     aquela entrada (`entry_created: false`).
          *
-         *     **Nao ha `city`, `state`, `kind` nem `display_name` aqui**: esses vem da
-         *     indicacao, e deixar o operador reescreve-los faria a aprovacao ser um
+         *     **Nao ha `city`, `state`, `kinds` nem `display_name` aqui**: esses vem da
+         *     indicacao (as atividades, a lista INTEIRA de
+         *     `AdminDirectorySuggestion.kinds`, desde 30/12/2026), e deixar o operador reescreve-los faria a aprovacao ser um
          *     formulario de cadastro com outro nome -- para isso existe
          *     `createAdminDirectoryEntry`. Corrigir a entrada depois de aprovada e
          *     `updateAdminDirectoryEntry`.

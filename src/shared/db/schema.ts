@@ -1228,7 +1228,13 @@ export interface DirectorySuggestionsTable {
   /** 128 bits em base64url. E ele que sai no recibo, e nunca o `id`. */
   ref: string;
   display_name: string;
+  /** A PRIMEIRA de `kinds`, por `CHECK` (`20261230000301`). */
   kind: TipoDeProfissional;
+  /**
+   * As ATIVIDADES da indicacao, de 1 a 10, na ordem escolhida (`20261230000301`,
+   * pedido do cliente de 30/12/2026). Mesma forma de `professionals.kinds`.
+   */
+  kinds: TipoDeProfissional[];
   /**
    * O QUE a entidade indicada E -- eixo SEPARADO de `kind`, que e o que ela FAZ
    * (`20261029000003`, pedido do cliente: *"esta faltando o campo se e um
