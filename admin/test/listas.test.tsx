@@ -72,6 +72,19 @@ describe('3 · Loja: lista', () => {
     expect(screen.getByRole('button', { name: 'Limpar busca e filtro' })).toBeInTheDocument();
   });
 
+  it('ordem "Seleção do Bichu": pede sort=curadoria e cada linha mostra a ordem do produto', async () => {
+    const { servidor } = montar('/loja?ordem=curadoria', {
+      'GET /admin/store/items': json(200, { ...pagina([item({ sort_order: 2 }), { ...ITENS[1]!, sort_order: 10 }]), effective_sort: 'curadoria' }),
+    });
+    expect(await screen.findByText('2 produtos')).toBeInTheDocument();
+    const q = servidor.requisicoes.find((r) => r.caminho === '/admin/store/items')!.busca;
+    expect(q.get('sort')).toBe('curadoria');
+    expect(screen.getByRole('combobox', { name: /Ordenar/ })).toHaveValue('curadoria');
+    const linhas = screen.getAllByRole('row').slice(1);
+    expect(within(linhas[0]!).getByText(/· Ordem 2$/)).toBeInTheDocument();
+    expect(within(linhas[1]!).getByText(/· Ordem 10$/)).toBeInTheDocument();
+  });
+
   it('sem resultado diz o que falta e o botao diz o que limpa', async () => {
     montar('/loja?filtro=vencido', { 'GET /admin/store/items': json(200, { ...pagina([]), effective_sort: 'atualizado' }) });
     expect(await screen.findByText('Nenhum produto em Preço vencido.')).toBeInTheDocument();

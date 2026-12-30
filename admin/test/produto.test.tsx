@@ -519,6 +519,86 @@ describe('3 · Loja: capa, ordem, descrição e rascunho (17/10/2026)', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// ORDEM NA SELEÇÃO DO BICHU (cliente, 30/12/2026: "vamos implementar um campo
+// de ordenação"). Antes, `corpoDeCriacao` mandava `sort_order: 0` fixo e a
+// edição nunca mandava a ordem: a "Seleção do Bichu" do app saía na ordem do
+// endereço para todo produto.
+//
+// ISCA: volte `sort_order: ordemComoInteiro(v.ordem) ?? 0` para `sort_order: 0`
+// em `corpoDeCriacao`, ou tire `...(ordemMudou ? ...)` de `corpoDeAlteracao`.
+// O primeiro ou o segundo caso abaixo reprova.
+// ---------------------------------------------------------------------------
+describe('ordem na Seleção do Bichu', () => {
+  it('criar: o número digitado vai em sort_order, e não 0', async () => {
+    const { servidor, router } = montar('/loja/novo', {
+      'POST /admin/store/items': json(201, item({ publication_state: 'draft', sort_order: 7 }), { ETag: '"1"' }),
+    });
+    await preencherObrigatorios();
+    const campo = screen.getByLabelText('Ordem na Seleção do Bichu');
+    expect(campo).toHaveValue('0');
+    fireEvent.change(campo, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/loja'));
+    const criacao = servidor.requisicoes.find((r) => r.metodo === 'POST' && r.caminho === '/admin/store/items');
+    expect((criacao?.corpo as { sort_order: unknown }).sort_order).toBe(7);
+  });
+
+  it('editar: abre com a ordem guardada e manda a nova ordem no PATCH', async () => {
+    const { servidor } = montar('/loja/racao-adulto-15kg', {
+      'GET /admin/store/items/{itemSlug}': json(200, item({ sort_order: 3 }), { ETag: '"4"' }),
+      'PATCH /admin/store/items/{itemSlug}': json(200, item({ version: 5, sort_order: -2 }), { ETag: '"5"' }),
+    });
+    const campo = await screen.findByLabelText('Ordem na Seleção do Bichu');
+    expect(campo).toHaveValue('3');
+    fireEvent.change(campo, { target: { value: '-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(servidor.requisicoes.some((r) => r.metodo === 'PATCH')).toBe(true));
+    const patch = servidor.requisicoes.find((r) => r.metodo === 'PATCH');
+    expect((patch?.corpo as { sort_order: unknown }).sort_order).toBe(-2);
+    expect(patch?.cabecalhos.get('If-Match')).toBe('"4"');
+  });
+
+  it('editar sem mexer na ordem: o PATCH não leva sort_order', async () => {
+    const { servidor } = montar('/loja/racao-adulto-15kg', {
+      'GET /admin/store/items/{itemSlug}': json(200, item({ sort_order: 3 }), { ETag: '"4"' }),
+      'PATCH /admin/store/items/{itemSlug}': json(200, item({ version: 5, sort_order: 3 }), { ETag: '"5"' }),
+    });
+    fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Ração seca para cães 15 kg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(servidor.requisicoes.some((r) => r.metodo === 'PATCH')).toBe(true));
+    expect(servidor.requisicoes.find((r) => r.metodo === 'PATCH')?.corpo).not.toHaveProperty('sort_order');
+  });
+
+  it.each([[''], ['1,5'], ['abc'], ['40000']])('ordem "%s" é barrada na tela e nada vai ao servidor', async (valor) => {
+    const { servidor } = montar('/loja/novo');
+    fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Só o nome' } });
+    fireEvent.change(screen.getByLabelText('Ordem na Seleção do Bichu'), { target: { value: valor } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+
+    const resumo = await screen.findByRole('alert');
+    expect(within(resumo).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ordem na Seleção do Bichu']);
+    expect(screen.getByLabelText('Ordem na Seleção do Bichu')).toHaveAccessibleDescription(
+      expect.stringContaining('Use um número inteiro, por exemplo 0 ou 10.'),
+    );
+    expect(servidor.requisicoes.some((r) => r.metodo === 'POST')).toBe(false);
+  });
+
+  it('recusa do servidor em sort_order aponta o campo da ordem', async () => {
+    montar('/loja/novo', {
+      'POST /admin/store/items': problema(400, 'validation-failed', { errors: [{ field: 'sort_order', code: 'out_of_range' }] }),
+    });
+    fireEvent.change(await screen.findByLabelText('Nome *'), { target: { value: 'Só o nome' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+
+    const resumo = await screen.findByRole('alert');
+    expect(within(resumo).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ordem na Seleção do Bichu']);
+  });
+});
+
 describe('galeria: a descrição é opcional só onde se pede', () => {
   // O PADRAO `true` NAO E MAIS "a Rede": ela desligou a obrigacao em 21/10/2026,
   // como a `Loja` em 17/10. Hoje nenhum dos dois formularios usa o padrao -- ele
