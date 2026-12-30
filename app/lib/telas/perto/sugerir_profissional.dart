@@ -657,7 +657,17 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                   ),
                 ],
                 const SizedBox(height: BichuEspaco.e6),
+                // AS CHAVES DOS BLOCOS ABAIXO SAO O CONSERTO DO DEFEITO DE
+                // 29/12/2026, e nenhuma pode sair. Este `ListView` casa os
+                // filhos por POSICAO: quando o teclado sobe, o espacador e o
+                // cabecalho saem, todo bloco abaixo muda de indice, e sem
+                // chave o `ListView` desmonta o campo tocado e monta outro,
+                // com `FocusNode` novo. O foco cai, o teclado desce, o
+                // cabecalho volta, e nao se escreve em campo nenhum. Medido
+                // campo a campo nesta tela; caso em
+                // `test/telas/cabecalho_ilustrado_nos_formularios_test.dart`.
                 BichuField(
+                  key: const ValueKey<String>('indicar/nome-do-lugar'),
                   rotulo: 'Nome do lugar',
                   controlador: _nome,
                   aoMudar: _aoDigitar,
@@ -670,6 +680,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e4),
                 SeletorDeLista(
+                  key: const ValueKey<String>('indicar/tipo-de-entidade'),
                   rotulo: TelaSugerirProfissional.rotuloDoTipoDeEntidade,
                   ajuda: TelaSugerirProfissional.ajudaDoTipoDeEntidade,
                   itens: TipoDeEntidade.values
@@ -687,6 +698,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e4),
                 SeletorDeLista(
+                  key: const ValueKey<String>('indicar/atividade'),
                   rotulo: TelaSugerirProfissional.rotuloDaAtividade,
                   itens: AtividadeDoDiretorio.values
                       .map(
@@ -712,6 +724,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e6),
                 FaixaDeImagens(
+                  key: const ValueKey<String>('indicar/fotos-do-lugar'),
                   imagens: _fotosDoLugar
                       .map((f) => f.foto)
                       .toList(growable: false),
@@ -742,6 +755,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e3),
                 BichuField(
+                  key: const ValueKey<String>('indicar/cep'),
                   rotulo: TelaSugerirProfissional.rotuloDoCep,
                   controlador: _cepBloco.cep,
                   opcional: true,
@@ -760,6 +774,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 if (_cepBloco.temDesfecho) ...<Widget>[
                   const SizedBox(height: BichuEspaco.e2),
                   LinhaDaBuscaDeCep(
+                    key: const ValueKey<String>('indicar/busca-do-cep'),
                     bloco: _cepBloco,
                     textos: _textosDaBusca,
                     estilo: textos.bodySmall,
@@ -767,6 +782,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ],
                 const SizedBox(height: BichuEspaco.e4),
                 BichuField(
+                  key: const ValueKey<String>('indicar/cidade'),
                   rotulo: 'Cidade',
                   controlador: _cidade,
                   aoMudar: _aoDigitar,
@@ -778,6 +794,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e4),
                 SeletorDeLista(
+                  key: const ValueKey<String>('indicar/estado'),
                   rotulo: TelaSugerirProfissional.rotuloDoEstado,
                   estadoInicial: TelaSugerirProfissional.escolherOEstado,
                   itens: estadosBrasileiros,
@@ -792,6 +809,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e4),
                 BichuField(
+                  key: const ValueKey<String>('indicar/bairro'),
                   rotulo: 'Bairro',
                   controlador: _bairro,
                   aoMudar: _aoDigitar,
@@ -809,6 +827,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e3),
                 SeletorDeLista(
+                  key: const ValueKey<String>('indicar/tipo-de-contato'),
                   rotulo: 'Como entrar em contato',
                   itens: TipoDeContatoPublico.values
                       .map(
@@ -828,6 +847,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e4),
                 BichuField(
+                  key: const ValueKey<String>('indicar/contato'),
                   rotulo: tipo?.rotulo ?? 'Contato',
                   controlador: _contato,
                   aoMudar: _aoDigitar,
@@ -849,6 +869,7 @@ class _TelaSugerirProfissionalState extends State<TelaSugerirProfissional> {
                 ),
                 const SizedBox(height: BichuEspaco.e6),
                 BichuField(
+                  key: const ValueKey<String>('indicar/recado'),
                   rotulo: 'Por que você indica',
                   controlador: _recado,
                   aoMudar: _aoDigitar,

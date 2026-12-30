@@ -273,10 +273,12 @@ class _PublicarNoMuralState extends State<PublicarNoMural> {
             if (local != null || _enviando) ...<Widget>[
               _enviando && local == null
                   ? const SizedBox(
+                      key: ValueKey<String>('mural/enviando-a-foto'),
                       height: 200,
                       child: Center(child: CircularProgressIndicator()),
                     )
                   : LayoutBuilder(
+                      key: const ValueKey<String>('mural/previa-da-foto'),
                       builder: (context, limites) => PreviaDaFoto(
                         foto: local,
                         descricao: 'Foto escolhida',
@@ -310,7 +312,19 @@ class _PublicarNoMuralState extends State<PublicarNoMural> {
               const SizedBox(height: BichuEspaco.e6),
             ],
 
+            // A CHAVE E O CONSERTO DO DEFEITO DE 21/12/2026, e ela nao pode
+            // sair. O cliente: *"Eu consigo colocar foto, mas nao consigo
+            // escrever nada, nao abre o teclado"*. Este `ListView` casa os
+            // filhos por POSICAO: quando o teclado sobe, o cabecalho e o
+            // espacador acima saem, o campo muda de indice, e sem chave o
+            // `ListView` desmonta o campo e monta outro, com `FocusNode` novo.
+            // O foco cai, o teclado desce, o cabecalho volta, e o laco
+            // recomeca. Com a chave o mesmo elemento muda de lugar e o foco
+            // fica. E a forma de `tela_cadastrar_identificacao.dart` e de
+            // `criar_encontro.dart`, que nunca tiveram o defeito. Caso em
+            // `test/telas/cabecalho_ilustrado_nos_formularios_test.dart`.
             BichuField(
+              key: const ValueKey<String>('mural/texto-da-publicacao'),
               rotulo: PublicarNoMural.rotuloDoCampo,
               controlador: _texto,
               exemplo: PublicarNoMural.exemploDoCampo,
@@ -320,7 +334,10 @@ class _PublicarNoMuralState extends State<PublicarNoMural> {
               capitalizacao: TextCapitalization.sentences,
             ),
             const SizedBox(height: BichuEspaco.e2),
-            _contador(textos, cores),
+            KeyedSubtree(
+              key: const ValueKey<String>('mural/contador'),
+              child: _contador(textos, cores),
+            ),
           ],
         ),
       ),
