@@ -446,6 +446,10 @@ void _provarOFocoComOTecladoAberto({
   required Future<void> Function(WidgetTester) abrir,
   required String rotulo,
   required String digitado,
+  /// O que a pessoa faz ANTES de tocar no campo, quando ele e filho
+  /// condicional (o `Valor em reais` de `Marcar encontro` so existe com
+  /// `Pago`). Roda com o teclado fechado e o cabecalho na arvore.
+  Future<void> Function(WidgetTester)? preparar,
 }) {
   testWidgets(
       '$nome: tocar em `$rotulo` e o teclado subir MANTEM o foco, e o texto '
@@ -458,6 +462,7 @@ void _provarOFocoComOTecladoAberto({
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await abrir(tester);
+    if (preparar != null) await preparar(tester);
 
     final campo = find.descendant(
       of: find.byWidgetPredicate((w) => w is BichuField && w.rotulo == rotulo),
@@ -621,6 +626,37 @@ void main() {
       abrir: _abrirCriarEncontro,
       rotulo: TelaCriarEncontro.rotuloDoCep,
       digitado: '0131',
+    );
+    // OS CAMPOS NOVOS DE 30/12/2026 (cliente: *"inclua os campos"*): os dois
+    // links e o valor, que so existe com `Pago` e e o filho condicional que o
+    // PR 279 mandou manter com chave estavel.
+    for (final (String rotulo, String digitado) in <(String, String)>[
+      (TelaCriarEncontro.rotuloDoIngresso, 'https://exemplo.com.br/x'),
+      (TelaCriarEncontro.rotuloDoInstagram, 'https://www.instagram.com/x'),
+    ]) {
+      _provarOFocoComOTecladoAberto(
+        nome: 'Marcar encontro',
+        caminho: _deCriarEncontro,
+        tela: TelaCriarEncontro,
+        abrir: _abrirCriarEncontro,
+        rotulo: rotulo,
+        digitado: digitado,
+      );
+    }
+    _provarOFocoComOTecladoAberto(
+      nome: 'Marcar encontro',
+      caminho: _deCriarEncontro,
+      tela: TelaCriarEncontro,
+      abrir: _abrirCriarEncontro,
+      rotulo: TelaCriarEncontro.rotuloDoValor,
+      digitado: '2550',
+      preparar: (tester) async {
+        final pago = find.widgetWithText(FilterChip, 'Pago');
+        await tester.ensureVisible(pago);
+        await tester.pumpAndSettle();
+        await tester.tap(pago);
+        await tester.pumpAndSettle();
+      },
     );
     for (final (String rotulo, String digitado) in <(String, String)>[
       ('Nome do lugar', 'Clinica do Bairro'),

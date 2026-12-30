@@ -476,6 +476,12 @@ void main() {
           'amenities',
           'bring_items',
           'notes',
+          // ENTRADA E LINKS, desde 30/12/2026 (cliente: *"inclua os
+          // campos"*): o contrato passou a aceitar os tres na criacao pelo
+          // usuario, com as conferencias do painel.
+          'admission',
+          'ticket_url',
+          'instagram_url',
           // **`image_upload_ids`, e nao `cover_image`** (contrato de
           // 30/10/2026): o aplicativo novo manda a lista de ate quatro, e
           // nunca o campo da capa unica. `cover_image` continua no esquema
@@ -487,9 +493,8 @@ void main() {
           corpo.keys.toSet().difference(permitidas),
           isEmpty,
           reason: 'REPROVA: o corpo carrega campo que a operação da comunidade '
-              'não aceita. `visibility`, `admission`, `slug`, `point`, '
-              '`street_address`, `ticket_url` e `instagram_url` não entram: o '
-              'encontro da comunidade é sempre público e gratuito, e não há '
+              'não aceita. `visibility`, `slug`, `point` e `street_address` '
+              'não entram: o encontro da comunidade é sempre público, e não há '
               'mapa nem endereço neste caminho (ADR-0006).',
         );
 

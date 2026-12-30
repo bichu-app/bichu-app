@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../api/api_client.dart';
@@ -7,13 +8,21 @@ import '../../api/estados_brasileiros.dart';
 import '../../api/falhas.dart';
 import '../../api/mensagens_de_erro.dart';
 import '../../api/modelos_pet.dart' show Porte;
-import '../../api/modelos_rede.dart' show ItemParaLevar;
+import '../../api/modelos_rede.dart'
+    show
+        EstruturaDoLocal,
+        IdadeDosCaes,
+        ItemParaLevar,
+        PrecoDoEncontro,
+        TipoDeEntrada,
+        UnidadeDoPreco;
 import '../../api/envio_de_foto.dart';
 import '../../api/problem.dart';
 import '../../api/rede_api.dart';
 import '../../dispositivo/camera_e_galeria.dart';
 import '../../escopo.dart';
 import '../../formato/cep.dart';
+import '../../formato/dinheiro.dart';
 import '../../roteamento/rotas.dart';
 import '../../theme/bichu_colors.dart';
 import '../../theme/bichu_tokens.g.dart';
@@ -44,8 +53,12 @@ class TelaCriarEncontro extends StatefulWidget {
   /// OS TRES CAMPOS QUE O PAINEL TINHA E O APP NAO (Trello, 18/12/2026: *"nao
   /// aparece todos os campos que nem no backoffice"*). Os rotulos sao os do
   /// painel (`FormularioDoEncontro.tsx`), e os padroes sao os do contrato:
-  /// todos os portes, vacinacao exigida, nada a levar. Gratuito ou pago e o
-  /// link de convite ou Instagram esperam decisao do cliente e nao entram.
+  /// todos os portes, vacinacao exigida, nada a levar.
+  ///
+  /// **E OS QUE FALTAVAM, desde 30/12/2026** (cliente: *"inclua os campos"*):
+  /// entrada gratuita ou paga, link do ingresso, Instagram, idade dos
+  /// cachorros, area cercada e estrutura do local. Rotulos do painel, padroes
+  /// do contrato: gratuito, qualquer idade, sem area cercada, nada marcado.
   static const String tituloDeQuemPodeIr = 'Para quais cachorros';
   static const String rotuloDosPortes = 'Portes aceitos';
   static const String ajudaDosPortes =
@@ -57,8 +70,46 @@ class TelaCriarEncontro extends StatefulWidget {
   static const String rotuloDoQueLevar = 'O que levar';
   static const String ajudaDoQueLevar = 'Opcional. Marque o que quiser lembrar.';
 
+  static const String rotuloDaIdade = 'Idade dos cachorros';
+
+  static const String tituloDaEntrada = 'Entrada';
+  static const String ajudaDaEntrada =
+      'O Bichu não cobra nem recebe: a página do evento só mostra o valor.';
+  static const String rotuloDoValor = 'Valor em reais';
+  static const String exemploDoValor = '25,00';
+  static const String rotuloDaUnidade = 'Cobrado';
+
+  /// A previa do selo, como a pagina do evento o escreve
+  /// (`PrecoDoEncontro.rotulo`).
+  static String previaDoValor(String selo) => 'Na página do evento: $selo';
+
+  static const String tituloDosLinks = 'Links';
+  static const String ajudaDosLinks =
+      'Aparecem para todos na página do evento. Os dois começam com https://.';
+  static const String rotuloDoIngresso = 'Link do ingresso ou inscrição';
+  static const String ajudaDoIngresso =
+      'Onde as pessoas se inscrevem ou compram o ingresso.';
+  static const String rotuloDoInstagram = 'Instagram para dúvidas';
+  static const String ajudaDoInstagram =
+      'Endereço completo do perfil. Por exemplo: '
+      'https://www.instagram.com/bichu.app';
+
+  static const String tituloDoLocal = 'Acessibilidade e estrutura';
+  static const String rotuloDaAreaCercada =
+      'O local tem área cercada para cachorros soltos';
+  static const String ajudaDaAreaCercada =
+      'Ligado, a página do evento diz que na área cercada o cachorro pode '
+      'ficar solto. Desligado, diz para manter na guia o tempo todo.';
+  static const String rotuloDaEstrutura = 'O que o local tem';
+  static const String ajudaDaEstrutura =
+      'Opcional. Marque só o que existe no local.';
+
   /// A chave da linha da vacinacao, para o toque nos testes.
   static const Key chaveDaVacinacao = ValueKey<String>('criar-evento/vacinacao');
+
+  /// A chave da linha da area cercada, para o toque nos testes.
+  static const Key chaveDaAreaCercada =
+      ValueKey<String>('criar-evento/area-cercada');
 
   /// **A frase mora em `MensagensDeErro`, e esta constante aponta para ela.** O
   /// bloqueio que esta tela sabe de antemao e a recusa do servidor (`409
@@ -145,6 +196,9 @@ enum _Impedimento {
   semData('Escolha o dia e a hora.'),
   dataNoPassado('O evento precisa ser no futuro.'),
   fimAntesDoComeco('O fim não pode ser antes do começo.'),
+  semValor('Diga o valor da entrada, por exemplo 25,00.'),
+  ingressoSemHttps('O link do ingresso precisa começar com https://.'),
+  instagramSemHttps('O Instagram precisa ser o endereço completo, com https://.'),
   capaSubindo('Espere a foto terminar de subir.');
 
   const _Impedimento(this.texto);
@@ -160,6 +214,9 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
   final TextEditingController _bairro = TextEditingController();
   final TextEditingController _cidade = TextEditingController();
   final TextEditingController _observacoes = TextEditingController();
+  final TextEditingController _valor = TextEditingController();
+  final TextEditingController _ingresso = TextEditingController();
+  final TextEditingController _instagram = TextEditingController();
 
   String? _uf;
 
@@ -197,6 +254,22 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
   /// `bring_items`, na ordem da lista do contrato.
   final Set<ItemParaLevar> _oQueLevar = <ItemParaLevar>{};
 
+  /// `admission.kind`: gratuito, como o padrao do contrato.
+  TipoDeEntrada _entrada = TipoDeEntrada.gratuito;
+
+  /// `admission.price.unit`. `per_dog` e legado e nao e oferecido, como no
+  /// painel (`UNIDADES_OFERECIDAS`).
+  UnidadeDoPreco _unidade = UnidadeDoPreco.porPet;
+
+  /// `dog_age`, `default: any` no contrato.
+  IdadeDosCaes _idade = IdadeDosCaes.qualquer;
+
+  /// `fenced_off_leash_area`, `default: false` no contrato.
+  bool _areaCercada = false;
+
+  /// `amenities`, na ordem da lista do contrato.
+  final Set<EstruturaDoLocal> _estrutura = <EstruturaDoLocal>{};
+
   bool _enviandoACapa = false;
 
   FotoLocal? _imagemSubindo;
@@ -217,6 +290,9 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
     'place.state',
     'starts_at',
     'ends_at',
+    'admission.price',
+    'ticket_url',
+    'instagram_url',
     'notes',
   ];
 
@@ -233,6 +309,9 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
       'place.place_name',
       'place.neighborhood',
       'place.city',
+      'admission.price',
+      'ticket_url',
+      'instagram_url',
       'notes',
     ])
       chave: FocusNode(),
@@ -259,6 +338,9 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
     _bairro.dispose();
     _cidade.dispose();
     _observacoes.dispose();
+    _valor.dispose();
+    _ingresso.dispose();
+    _instagram.dispose();
     for (final FocusNode foco in _focos.values) {
       foco.dispose();
     }
@@ -292,8 +374,22 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
     if (termina != null && !termina.isAfter(comeca)) {
       return _Impedimento.fimAntesDoComeco;
     }
+    if (_entrada == TipoDeEntrada.pago && _centavos == null) {
+      return _Impedimento.semValor;
+    }
+    // So o esquema, que e o que a pessoa ve escrito. Dominio, IP, host local
+    // e o perfil do Instagram sao do servidor, que responde no proprio campo.
+    if (_semHttps(_ingresso.text)) return _Impedimento.ingressoSemHttps;
+    if (_semHttps(_instagram.text)) return _Impedimento.instagramSemHttps;
     if (_enviandoACapa) return _Impedimento.capaSubindo;
     return null;
+  }
+
+  int? get _centavos => centavosDoTexto(_valor.text);
+
+  static bool _semHttps(String texto) {
+    final link = texto.trim();
+    return link.isNotEmpty && !link.startsWith('https://');
   }
 
   Future<void> _lerAPermissaoDaCamera() async {
@@ -492,6 +588,17 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
       oQueLevar: <String>[
         for (final i in ItemParaLevar.values)
           if (_oQueLevar.contains(i)) i.codigo,
+      ],
+      entrada: _entrada,
+      valorEmCentavos: _entrada == TipoDeEntrada.pago ? _centavos : null,
+      unidadeDoValor: _entrada == TipoDeEntrada.pago ? _unidade : null,
+      linkDoIngresso: _ingresso.text.trim(),
+      instagram: _instagram.text.trim(),
+      idadeDosCaes: _idade.codigo,
+      areaCercada: _areaCercada,
+      estrutura: <String>[
+        for (final e in EstruturaDoLocal.values)
+          if (_estrutura.contains(e)) e.codigo,
       ],
     );
     final chave = _chave ??= ApiClient.novaChaveDeIdempotencia();
@@ -852,7 +959,111 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                   erro: _errosDeCampo['ends_at'],
                 ),
                 const SizedBox(height: BichuEspaco.e6),
+                _Entrada(
+                  key: const ValueKey<String>('encontro/entrada'),
+                  entrada: _entrada,
+                  habilitado: !enviando,
+                  aoTrocarAEntrada: (tipo) => setState(() {
+                    _entrada = tipo;
+                    _erro = null;
+                    _errosDeCampo = const <String, String>{};
+                  }),
+                ),
+                // O VALOR SO EXISTE COM `Pago`, e e filho condicional DESTA
+                // lista: a chave estavel (`_ancoras`) e o que o mantem com o
+                // mesmo `FocusNode` quando o cabecalho sai com o teclado
+                // (defeito de 29/12/2026, ver o comentario do CEP).
+                if (_entrada == TipoDeEntrada.pago) ...<Widget>[
+                  const SizedBox(height: BichuEspaco.e4),
+                  BichuField(
+                    key: _ancoras['admission.price'],
+                    foco: _focos['admission.price'],
+                    rotulo: TelaCriarEncontro.rotuloDoValor,
+                    controlador: _valor,
+                    aoMudar: _aoDigitar,
+                    erro: _errosDeCampo['admission.price'] ??
+                        _errosDeCampo['admission.price.amount'],
+                    limite: 12,
+                    exemplo: TelaCriarEncontro.exemploDoValor,
+                    tipoDeTeclado:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    formatadores: <TextInputFormatter>[
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    correcaoAutomatica: false,
+                    habilitado: !enviando,
+                    acaoDeTeclado: TextInputAction.next,
+                  ),
+                  const SizedBox(height: BichuEspaco.e4),
+                  _UnidadeDoValor(
+                    key: const ValueKey<String>('encontro/unidade-do-valor'),
+                    unidade: _unidade,
+                    habilitado: !enviando,
+                    aoTrocar: (unidade) => setState(() => _unidade = unidade),
+                  ),
+                  if (_centavos != null) ...<Widget>[
+                    const SizedBox(height: BichuEspaco.e2),
+                    Text(
+                      TelaCriarEncontro.previaDoValor(
+                        PrecoDoEncontro(centavos: _centavos!, unidade: _unidade)
+                            .rotulo,
+                      ),
+                      key: const ValueKey<String>('encontro/previa-do-valor'),
+                      style: textos.bodySmall
+                          ?.copyWith(color: cores.textSecondary),
+                    ),
+                  ],
+                ],
+                const SizedBox(height: BichuEspaco.e6),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    TelaCriarEncontro.tituloDosLinks,
+                    style: textos.titleMedium,
+                  ),
+                ),
+                const SizedBox(height: BichuEspaco.e1),
+                Text(
+                  TelaCriarEncontro.ajudaDosLinks,
+                  style: textos.bodySmall?.copyWith(color: cores.textSecondary),
+                ),
+                const SizedBox(height: BichuEspaco.e3),
+                BichuField(
+                  key: _ancoras['ticket_url'],
+                  foco: _focos['ticket_url'],
+                  rotulo: TelaCriarEncontro.rotuloDoIngresso,
+                  controlador: _ingresso,
+                  aoMudar: _aoDigitar,
+                  erro: _errosDeCampo['ticket_url'],
+                  opcional: true,
+                  limite: 500,
+                  ajuda: TelaCriarEncontro.ajudaDoIngresso,
+                  tipoDeTeclado: TextInputType.url,
+                  correcaoAutomatica: false,
+                  habilitado: !enviando,
+                  acaoDeTeclado: TextInputAction.next,
+                ),
+                const SizedBox(height: BichuEspaco.e4),
+                BichuField(
+                  key: _ancoras['instagram_url'],
+                  foco: _focos['instagram_url'],
+                  rotulo: TelaCriarEncontro.rotuloDoInstagram,
+                  controlador: _instagram,
+                  aoMudar: _aoDigitar,
+                  erro: _errosDeCampo['instagram_url'],
+                  opcional: true,
+                  limite: 120,
+                  ajuda: TelaCriarEncontro.ajudaDoInstagram,
+                  tipoDeTeclado: TextInputType.url,
+                  correcaoAutomatica: false,
+                  habilitado: !enviando,
+                  acaoDeTeclado: TextInputAction.done,
+                ),
+                const SizedBox(height: BichuEspaco.e6),
                 _ParaQuaisCachorros(
+                  key: const ValueKey<String>('encontro/para-quais-cachorros'),
+                  idade: _idade,
+                  aoTrocarAIdade: (idade) => setState(() => _idade = idade),
                   portes: _portes,
                   vacinacaoExigida: _vacinacaoExigida,
                   oQueLevar: _oQueLevar,
@@ -868,6 +1079,18 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
                       setState(() => _vacinacaoExigida = ligada),
                   aoTrocarOItem: (item) => setState(() {
                     if (!_oQueLevar.remove(item)) _oQueLevar.add(item);
+                  }),
+                ),
+                const SizedBox(height: BichuEspaco.e6),
+                _OLocal(
+                  key: const ValueKey<String>('encontro/o-local'),
+                  areaCercada: _areaCercada,
+                  estrutura: _estrutura,
+                  habilitado: !enviando,
+                  aoTrocarAAreaCercada: (ligada) =>
+                      setState(() => _areaCercada = ligada),
+                  aoTrocarAEstrutura: (item) => setState(() {
+                    if (!_estrutura.remove(item)) _estrutura.add(item);
                   }),
                 ),
                 const SizedBox(height: BichuEspaco.e6),
@@ -930,6 +1153,8 @@ class _TelaCriarEncontroState extends State<TelaCriarEncontro> {
 /// evento (`Para quais cachorros`, depois `O que levar`).
 class _ParaQuaisCachorros extends StatelessWidget {
   const _ParaQuaisCachorros({
+    required this.idade,
+    required this.aoTrocarAIdade,
     required this.portes,
     required this.vacinacaoExigida,
     required this.oQueLevar,
@@ -937,8 +1162,11 @@ class _ParaQuaisCachorros extends StatelessWidget {
     required this.aoTrocarOPorte,
     required this.aoTrocarAVacinacao,
     required this.aoTrocarOItem,
+    super.key,
   });
 
+  final IdadeDosCaes idade;
+  final ValueChanged<IdadeDosCaes> aoTrocarAIdade;
   final Set<Porte> portes;
   final bool vacinacaoExigida;
   final Set<ItemParaLevar> oQueLevar;
@@ -977,6 +1205,23 @@ class _ParaQuaisCachorros extends StatelessWidget {
                 label: Text(porte.rotulo),
                 selected: portes.contains(porte),
                 onSelected: habilitado ? (_) => aoTrocarOPorte(porte) : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: BichuEspaco.e4),
+        Text(TelaCriarEncontro.rotuloDaIdade, style: textos.labelLarge),
+        const SizedBox(height: BichuEspaco.e2),
+        // UMA escolha (`dog_age` e lista fechada de um valor so): tocar na
+        // marcada nao desmarca, como no ultimo porte.
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final opcao in IdadeDosCaes.values)
+              FilterChip(
+                label: Text(opcao.rotulo),
+                selected: idade == opcao,
+                onSelected: habilitado ? (_) => aoTrocarAIdade(opcao) : null,
               ),
           ],
         ),
@@ -1029,6 +1274,193 @@ class _ParaQuaisCachorros extends StatelessWidget {
                 label: Text(item.rotulo),
                 selected: oQueLevar.contains(item),
                 onSelected: habilitado ? (_) => aoTrocarOItem(item) : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Gratuito ou pago. O CAMPO do valor mora na lista da tela, e nao aqui: ele
+/// tem a ancora e o `FocusNode` do formulario, para o alcance do erro e para o
+/// teclado nao derrubar o foco. A unidade vem DEPOIS do valor, na ordem do
+/// painel (`Valor em reais`, depois `Cobrado`).
+class _Entrada extends StatelessWidget {
+  const _Entrada({
+    required this.entrada,
+    required this.habilitado,
+    required this.aoTrocarAEntrada,
+    super.key,
+  });
+
+  final TipoDeEntrada entrada;
+  final bool habilitado;
+  final ValueChanged<TipoDeEntrada> aoTrocarAEntrada;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    final ajuda = textos.bodySmall?.copyWith(color: cores.textSecondary);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(
+            TelaCriarEncontro.tituloDaEntrada,
+            style: textos.titleMedium,
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e1),
+        Text(TelaCriarEncontro.ajudaDaEntrada, style: ajuda),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final tipo in TipoDeEntrada.values)
+              FilterChip(
+                label: Text(tipo.rotulo),
+                selected: entrada == tipo,
+                onSelected: habilitado ? (_) => aoTrocarAEntrada(tipo) : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A que o valor se refere (`admission.price.unit`), uma escolha.
+class _UnidadeDoValor extends StatelessWidget {
+  const _UnidadeDoValor({
+    required this.unidade,
+    required this.habilitado,
+    required this.aoTrocar,
+    super.key,
+  });
+
+  final UnidadeDoPreco unidade;
+  final bool habilitado;
+  final ValueChanged<UnidadeDoPreco> aoTrocar;
+
+  /// As unidades que o painel oferece: `per_dog` e legado.
+  static const List<UnidadeDoPreco> oferecidas = <UnidadeDoPreco>[
+    UnidadeDoPreco.porPet,
+    UnidadeDoPreco.porPessoa,
+    UnidadeDoPreco.porDupla,
+    UnidadeDoPreco.porDuasPessoas,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(TelaCriarEncontro.rotuloDaUnidade, style: textos.labelLarge),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final opcao in oferecidas)
+              FilterChip(
+                label: Text(opcao.rotulo),
+                selected: unidade == opcao,
+                onSelected: habilitado ? (_) => aoTrocar(opcao) : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A area cercada e a estrutura do local, na ordem da secao `Acessibilidade e
+/// estrutura` da pagina do evento, que junta as duas.
+class _OLocal extends StatelessWidget {
+  const _OLocal({
+    required this.areaCercada,
+    required this.estrutura,
+    required this.habilitado,
+    required this.aoTrocarAAreaCercada,
+    required this.aoTrocarAEstrutura,
+    super.key,
+  });
+
+  final bool areaCercada;
+  final Set<EstruturaDoLocal> estrutura;
+  final bool habilitado;
+  final ValueChanged<bool> aoTrocarAAreaCercada;
+  final ValueChanged<EstruturaDoLocal> aoTrocarAEstrutura;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = BichuColors.of(context).cores;
+    final textos = Theme.of(context).textTheme;
+    final ajuda = textos.bodySmall?.copyWith(color: cores.textSecondary);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(
+            TelaCriarEncontro.tituloDoLocal,
+            style: textos.titleMedium,
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e3),
+        MergeSemantics(
+          child: InkWell(
+            key: TelaCriarEncontro.chaveDaAreaCercada,
+            onTap: habilitado ? () => aoTrocarAAreaCercada(!areaCercada) : null,
+            borderRadius: BorderRadius.circular(BichuRaio.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: BichuEspaco.e2),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          TelaCriarEncontro.rotuloDaAreaCercada,
+                          style: textos.labelLarge,
+                        ),
+                        const SizedBox(height: BichuEspaco.e1),
+                        Text(TelaCriarEncontro.ajudaDaAreaCercada, style: ajuda),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: BichuEspaco.e3),
+                  Switch(
+                    value: areaCercada,
+                    onChanged: habilitado ? aoTrocarAAreaCercada : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: BichuEspaco.e4),
+        Text(TelaCriarEncontro.rotuloDaEstrutura, style: textos.labelLarge),
+        const SizedBox(height: BichuEspaco.e1),
+        Text(TelaCriarEncontro.ajudaDaEstrutura, style: ajuda),
+        const SizedBox(height: BichuEspaco.e2),
+        Wrap(
+          spacing: BichuEspaco.e2,
+          runSpacing: BichuEspaco.e2,
+          children: <Widget>[
+            for (final item in EstruturaDoLocal.values)
+              FilterChip(
+                label: Text(item.rotulo),
+                selected: estrutura.contains(item),
+                onSelected: habilitado ? (_) => aoTrocarAEstrutura(item) : null,
               ),
           ],
         ),
