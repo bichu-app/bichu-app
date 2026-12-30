@@ -465,6 +465,57 @@ void describe('a escrita administrativa da Loja, contra Postgres', () => {
     }
   });
 
+  // O campo "Ordem na Selecao do Bichu" do painel (cliente, 30/12/2026): o
+  // numero que o painel grava em `sort_order` e o que ordena a vitrine
+  // `curadoria` do app, com o endereco como desempate. A isca negativa e a
+  // ordem `nome`, que no mesmo recorte sai alfabetica: sem ela, uma vitrine que
+  // ordenasse sempre pelo endereco passaria se as duas ordens coincidissem.
+  void it('ORDEM NA SELECAO DO BICHU: sort_order gravado pelo painel ordena a vitrine curadoria', async () => {
+    const p = await novoParceiro();
+    const prefixo = `bo-ord-${sufixo()}`;
+    const criar = async (letra: string, ordem: number): Promise<{ slug: string; etag: string }> => {
+      const slug = `${prefixo}-${letra}`;
+      const criado = await loja.criarItem(autor, {
+        slug,
+        partner_slug: p.slug,
+        title: `Brinquedo ${slug}`,
+        category: 'toy',
+        species: ['dog'],
+        target_url: `https://${p.host}/${letra}`,
+        sort_order: ordem,
+      });
+      assert.equal(criado.recurso.sort_order, ordem);
+      const pub = await loja.publicarItem(autor, slug, criado.etag);
+      return { slug, etag: pub.etag };
+    };
+    const a = await criar('a', 30);
+    const b = await criar('b', 10);
+    const c = await criar('c', 20);
+
+    const curadoria = async (): Promise<string[]> => (await vitrinePublica(prefixo, '&sort=curadoria')).map((i) => i.slug);
+    assert.deepEqual(await curadoria(), [b.slug, c.slug, a.slug], 'a vitrine curadoria ignorou sort_order');
+    assert.deepEqual(
+      (await vitrinePublica(prefixo, '&sort=nome')).map((i) => i.slug),
+      [a.slug, b.slug, c.slug],
+    );
+
+    // A edicao do painel troca a ordem, e a vitrine acompanha.
+    const editado = await loja.alterarItem(autor, a.slug, a.etag, { sort_order: 5 });
+    assert.equal(editado.recurso.sort_order, 5);
+    assert.equal((await loja.lerItem(a.slug)).recurso.sort_order, 5);
+    assert.deepEqual(await curadoria(), [a.slug, b.slug, c.slug]);
+
+    // Empate: o endereco desempata.
+    await loja.alterarItem(autor, c.slug, c.etag, { sort_order: 10 });
+    assert.deepEqual(await curadoria(), [a.slug, b.slug, c.slug]);
+
+    const painel = await loja.listarItens({ partnerSlug: p.slug, sort: 'curadoria', page: 1, limit: 50 });
+    assert.deepEqual(
+      painel.items.map((i) => [i.slug, i.sort_order]),
+      [[a.slug, 5], [b.slug, 10], [c.slug, 10]],
+    );
+  });
+
   void it('o painel lista rascunho, publicado e retirado, e filtra por estado', async () => {
     const p = await novoParceiro();
     const mk = async (rotulo: string): Promise<{ slug: string; etag: string }> => {

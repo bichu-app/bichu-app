@@ -46,6 +46,7 @@ export function montarEmailDeRedefinicaoDeSenha(pedido: PedidoDeRedefinicao): Me
   const oQueFoiPedido = 'Recebemos um pedido para criar uma senha nova para a sua conta no Bichu.';
   const rotuloDoBotao = 'Criar uma senha nova';
   const prazo = `O link vale por ${validadePorExtenso(pedido.validadeEmMs)} e só pode ser usado uma vez.`;
+  const seVoltouAPedir = 'Se você pediu de novo depois, vale só o link do e-mail mais recente.';
   const seOBotaoNaoAbrir = 'Se o botão não abrir, copie este endereço e cole no navegador:';
   const naoFoiVoceTitulo = 'Não foi você que pediu?';
   const naoFoiVoceTexto = 'Ignore este e-mail. A sua senha continua a mesma.';
@@ -63,7 +64,7 @@ export function montarEmailDeRedefinicaoDeSenha(pedido: PedidoDeRedefinicao): Me
     '',
     link,
     '',
-    prazo,
+    `${prazo} ${seVoltouAPedir}`,
     '',
     `${naoFoiVoceTitulo} ${naoFoiVoceTexto}`,
     '',
@@ -82,7 +83,7 @@ export function montarEmailDeRedefinicaoDeSenha(pedido: PedidoDeRedefinicao): Me
       tituloDoEmail(saudacao),
       paragrafoDoEmail(oQueFoiPedido, 'center'),
       botaoDoEmail(rotuloDoBotao, link),
-      apoioDoEmail(prazo, 'center'),
+      apoioDoEmail(`${prazo} ${seVoltouAPedir}`, 'center'),
       divisorDoEmail(),
       apoioDoEmail(seOBotaoNaoAbrir),
       enderecoPorExtensoDoEmail(link),

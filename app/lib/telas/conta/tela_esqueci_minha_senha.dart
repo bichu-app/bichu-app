@@ -217,7 +217,8 @@ class _TelaEsqueciMinhaSenhaState extends State<TelaEsqueciMinhaSenha> {
                         const SizedBox(height: BichuEspaco.e4),
                         Text(
                           'Procure por um e-mail do Bichu em '
-                          '${_email.text.trim()}. Ele vale por 30 minutos.',
+                          '${_email.text.trim()}. Ele vale por 30 minutos. Se reenviar, só '
+                          'vale o link do e-mail mais recente.',
                           style: textos.bodyLarge,
                         ),
                         const SizedBox(height: BichuEspaco.e2),
