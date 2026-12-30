@@ -335,9 +335,12 @@ async function provocarOsDezFatos(): Promise<void> {
   const indicacao = randomUUID();
   fonte.refDaIndicacao = refOpaco('indica0Ref');
   await cliente.query(
-    `INSERT INTO directory_suggestions (id, ref, suggested_by_user_id, display_name, kind,
+    // `kinds` e NOT NULL desde a `20261230000301` (a indicacao com varias
+    // atividades), e `kind` tem de ser a primeira dela (CHECK
+    // `directory_suggestions_atividade_e_a_primeira`).
+    `INSERT INTO directory_suggestions (id, ref, suggested_by_user_id, display_name, kind, kinds,
                                         city, state, contact_kind, contact_value)
-     VALUES ($1, $2, $3, 'Clinica da Isca', 'clinic', 'São Paulo', 'SP', 'phone', '+5511999990000')`,
+     VALUES ($1, $2, $3, 'Clinica da Isca', 'clinic', ARRAY['clinic'], 'São Paulo', 'SP', 'phone', '+5511999990000')`,
     [indicacao, fonte.refDaIndicacao, tutor],
   );
   await cliente.query(
