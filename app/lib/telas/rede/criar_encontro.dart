@@ -91,8 +91,7 @@ class TelaCriarEncontro extends StatefulWidget {
       'Onde fazer a inscrição ou comprar o ingresso.';
   static const String rotuloDoInstagram = 'Instagram para dúvidas';
   static const String ajudaDoInstagram =
-      'Endereço completo do perfil. Por exemplo: '
-      'https://www.instagram.com/bichu.app';
+      'O endereço completo do perfil no Instagram.';
 
   static const String tituloDoLocal = 'Acessibilidade e estrutura';
   static const String rotuloDaAreaCercada =
