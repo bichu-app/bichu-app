@@ -404,6 +404,58 @@ void main() {
       ]);
     });
 
+    // O EVENTO CRIADO NO APP (30/12/2026, cliente: *"inclua os campos"*). A
+    // pagina nao olha a origem para estes campos: o que o servidor devolve
+    // para o evento da comunidade sai do MESMO jeito que o do painel. Este
+    // caso crava isso com `origin: community`, que e o que a tela `Marcar
+    // encontro` passou a produzir com entrada, links e detalhes do local.
+    testWidgets('evento da COMUNIDADE mostra entrada, links, idade e estrutura',
+        (tester) async {
+      final rede = redeDoEncontro(
+        encontro: encontroPublico(
+          origin: 'community',
+          admissionKind: 'paid',
+          price: <String, dynamic>{
+            'amount': 2500,
+            'currency': 'BRL',
+            'unit': 'per_pet',
+          },
+          ticketUrl: 'https://www.sympla.com.br/evento/encontro',
+          instagramHandle: 'bichu.app',
+          instagramUrl: 'https://www.instagram.com/bichu.app/',
+          dogAge: 'from_4_months',
+          fencedOffLeashArea: true,
+          amenities: const <String>['shade', 'dog_water_fountain'],
+        ),
+      );
+      await abrirEncontro(
+        tester,
+        rede: rede,
+        titulo: tituloPublico,
+        logado: false,
+      );
+
+      expect(find.text('R\$ 25 por pet'), findsOneWidget);
+      for (final t in <String>[
+        'Links',
+        'Comprar Ingresso',
+        'Instagram',
+        'A partir de 4 meses',
+        'Na área cercada, o cachorro pode ficar solto. Fora dela, na guia.',
+        'Área cercada para cachorros soltos',
+        'Sombra',
+        'Bebedouro para cachorros',
+      ]) {
+        await rolarAte(tester, find.text(t));
+        expect(find.text(t), findsOneWidget, reason: 'falta "$t"');
+      }
+      await tester.tap(find.text('Comprar Ingresso'));
+      await tester.pumpAndSettle();
+      expect(saida.links, <Uri>[
+        Uri.parse('https://www.sympla.com.br/evento/encontro'),
+      ]);
+    });
+
     testWidgets('ISCA -- sem links não há seção Links (nem moldura vazia)',
         (tester) async {
       final rede = redeDoEncontro(encontro: encontroPublico());

@@ -4300,13 +4300,39 @@ export interface paths {
          *     ## O que esta operacao NAO aceita, e por que
          *
          *     Sem `visibility` (todo encontro da comunidade e publico: o privado tem
-         *     fila de pedidos, que e trabalho de moderacao do painel), sem
-         *     `admission` (o Bichu nao cobra, e valor escrito por terceiro vira
-         *     moderacao de dinheiro), sem `slug` (derivado do titulo, como no item da
-         *     `Loja`), sem `point` e sem `street_address` (ADR-0006: nao ha mapa nem
-         *     busca de endereco, e nao ha geocodificacao em nenhum ponto deste
-         *     caminho) e sem `ticket_url` nem `instagram_url` (link em texto de
-         *     terceiro e o vetor que D59 fecha).
+         *     fila de pedidos, que e trabalho de moderacao do painel), sem `slug`
+         *     (derivado do titulo, como no item da `Loja`) e sem `point` nem
+         *     `street_address` (ADR-0006: nao ha mapa nem busca de endereco, e nao ha
+         *     geocodificacao em nenhum ponto deste caminho).
+         *
+         *     ## Entrada e links ENTRAM desde 30/12/2026 (decisao do cliente)
+         *
+         *     Ate 30/12/2026 esta operacao recusava `admission` (o Bichu nao cobra, e
+         *     valor escrito por terceiro vira moderacao de dinheiro) e `ticket_url` e
+         *     `instagram_url` (link em texto de terceiro e o vetor que D59 fecha). O
+         *     cliente decidiu incluir os tres no evento criado pelo app: *"inclua os
+         *     campos"*, pedindo os campos que o evento do painel tem e o do app nao
+         *     tinha.
+         *
+         *     - **`admission`** e a MESMA forma e a MESMA regra do painel
+         *       (`AdminNetworkEventAdmissionInput`): pago exige `price`
+         *       (`admission_incomplete`), gratuito o recusa (`price_on_free_event`).
+         *       O valor e **informativo**: o Bichu continua sem cobrar, sem receber e
+         *       sem guardar forma de pagar. Ausente, o encontro nasce gratuito.
+         *     - **`ticket_url`** e **`instagram_url`** passam pelas MESMAS
+         *       conferencias do painel, com os mesmos codigos: `https://`
+         *       obrigatorio (`javascript:`, `data:`, `http://` e qualquer outro
+         *       esquema saem como `ticket_url_not_https` ou
+         *       `instagram_url_not_https`), teto de 500 e de 120, sem usuario e
+         *       senha, sem IP literal e sem host local; e o Instagram so de
+         *       `instagram.com`, `www.instagram.com` ou `m.instagram.com`
+         *       (`instagram_url_not_instagram`), com o nome do perfil no fim.
+         *     - **A excecao ao D59 e so nestes dois campos.** `title`, `summary`,
+         *       `notes` e `cover_image.alt_text` continuam recusando link, e o
+         *       endereco do ingresso nao e motivo para o texto livre aceitar um.
+         *
+         *     **A edicao (`updateNetworkEvent`) NAO mudou**: o autor continua sem
+         *     trocar entrada e links depois de criar. O pedido foi sobre a criacao.
          *
          *     **A capa entra**, por `cover_image.upload_id`, e o envio dos bytes e
          *     autorizado antes por `createNetworkEventCoverUploadIntent`. A imagem de
@@ -16035,8 +16061,10 @@ export interface components {
         /**
          * @description O encontro proposto pela comunidade. **E um subconjunto deliberado de
          *     `AdminNetworkEventInput`**, e o que falta esta explicado na descricao de
-         *     `createNetworkEvent`: visibilidade, condicao de acesso, `slug`, ponto,
-         *     endereco, links e imagens nao entram.
+         *     `createNetworkEvent`: visibilidade, `slug`, ponto e endereco nao
+         *     entram. Condicao de acesso (`admission`) e links (`ticket_url`,
+         *     `instagram_url`) entram desde 30/12/2026, por decisao do cliente, com
+         *     as mesmas regras do painel.
          */
         CommunityNetworkEventInput: {
             title: string;
@@ -16057,6 +16085,9 @@ export interface components {
             amenities?: components["schemas"]["NetworkEventAmenities"];
             bring_items?: components["schemas"]["NetworkEventBringItems"];
             notes?: components["schemas"]["NetworkEventNotes"];
+            admission?: components["schemas"]["AdminNetworkEventAdmissionInput"];
+            ticket_url?: components["schemas"]["NetworkEventTicketUrl"];
+            instagram_url?: components["schemas"]["NetworkEventInstagramUrlInput"];
             cover_image?: components["schemas"]["CommunityNetworkEventCoverInput"];
             /**
              * @description Ate **quatro** imagens do encontro, **na ordem em que o autor as

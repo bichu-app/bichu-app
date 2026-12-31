@@ -789,14 +789,16 @@ void describe('criar encontro: quem pode, quantos, e ele PUBLICA direto', () => 
     assert.equal(resposta.corpo['type'], `${BASE_DE_PROBLEMA}/community-event-limit-reached`);
   });
 
-  void it('ISCA: o corpo e FECHADO pelo contrato -- visibilidade, preco e endereco nao entram', async () => {
+  void it('ISCA: o corpo e FECHADO pelo contrato -- visibilidade, slug e endereco nao entram', async () => {
+    // `admission` e `ticket_url` SAIRAM desta lista em 30/12/2026: o cliente
+    // decidiu que o evento do app leva entrada e links (*"inclua os campos"*).
+    // Os casos deles estao em `entrada e links do evento do app`, logo abaixo.
     for (const extra of [
       { visibility: 'private' },
-      { admission: { kind: 'paid', price: { amount: 2000, currency: 'BRL', unit: 'per_dog' } } },
       { slug: 'endereco-escolhido' },
       { street_address: 'Avenida Brasil, 200' },
-      { ticket_url: 'https://exemplo.test/ingresso' },
       { publication_status: 'published' },
+      { origin: 'admin' },
     ]) {
       const resposta = await criar({}, { ...CORPO_VALIDO, ...extra });
       assert.equal(resposta.status, 400, JSON.stringify(extra));
@@ -808,6 +810,113 @@ void describe('criar encontro: quem pode, quantos, e ele PUBLICA direto', () => 
     assert.equal(resposta.status, 400);
     const erros = resposta.corpo['errors'] as { code: string }[];
     assert.equal(erros.some((e) => e.code === 'event_in_past'), true);
+  });
+});
+
+void describe('entrada e links do evento do app (cliente, 30/12/2026: "inclua os campos")', () => {
+  void it('ISCA: pago, ingresso, Instagram, idade, area cercada e estrutura chegam ao repositorio', async () => {
+    gravados.length = 0;
+    const resposta = await criar({}, {
+      ...CORPO_VALIDO,
+      admission: { kind: 'paid', price: { amount: 2500, currency: 'BRL', unit: 'per_pet' } },
+      ticket_url: 'https://www.sympla.com.br/evento/encontro',
+      instagram_url: 'https://www.instagram.com/Bichu.App/',
+      dog_age: 'from_1_year',
+      fenced_off_leash_area: true,
+      amenities: ['shade', 'benches'],
+    });
+    assert.equal(resposta.status, 201, resposta.bruto);
+    const gravado = gravados.at(-1);
+    assert.ok(gravado !== undefined);
+    assert.deepEqual(gravado.entrada, { tipo: 'paid', centavos: 2500, unidade: 'per_pet' });
+    assert.equal(gravado.linkDeIngresso, 'https://www.sympla.com.br/evento/encontro');
+    assert.equal(gravado.instagram, 'bichu.app', 'guarda o HANDLE, em minusculas, como o painel');
+    assert.equal(gravado.idadeDosCaes, 'from_1_year');
+    assert.equal(gravado.areaCercada, true);
+    assert.deepEqual(gravado.estrutura, ['shade', 'benches']);
+  });
+
+  void it('ISCA: sem os campos novos, nasce gratuito e sem links', async () => {
+    gravados.length = 0;
+    await criar();
+    const gravado = gravados.at(-1);
+    assert.ok(gravado !== undefined);
+    assert.deepEqual(gravado.entrada, { tipo: 'free' });
+    assert.equal(gravado.linkDeIngresso, null);
+    assert.equal(gravado.instagram, null);
+  });
+
+  void it('ISCA: link de ingresso que nao e https publico e recusado no campo, e nada e gravado', async () => {
+    for (const link of [
+      'http://www.sympla.com.br/evento',
+      'javascript:alert(1)',
+      'data:text/html,oi',
+      'ftp://exemplo.com.br/arquivo',
+      'https://usuario:senha@exemplo.com.br/x',
+      'https://192.168.0.1/ingresso',
+      'https://localhost/ingresso',
+      `https://exemplo.com.br/${'a'.repeat(500)}`,
+    ]) {
+      gravados.length = 0;
+      const resposta = await criar({}, { ...CORPO_VALIDO, ticket_url: link });
+      assert.equal(resposta.status, 400, link);
+      const erros = resposta.corpo['errors'] as { field: string }[];
+      assert.equal(erros.some((e) => e.field === 'ticket_url'), true, `${link}: ${resposta.bruto}`);
+      assert.equal(gravados.length, 0, link);
+    }
+  });
+
+  void it('ISCA: Instagram que nao e um perfil de instagram.com com https e recusado no campo', async () => {
+    for (const link of [
+      'https://instagram.com.golpe.example/perfil',
+      'https://www.facebook.com/perfil',
+      'https://instagram.co/perfil',
+      'http://www.instagram.com/perfil',
+      'javascript:alert(1)',
+      'www.instagram.com/perfil',
+      '@perfil',
+      'https://www.instagram.com/',
+    ]) {
+      gravados.length = 0;
+      const resposta = await criar({}, { ...CORPO_VALIDO, instagram_url: link });
+      assert.equal(resposta.status, 400, link);
+      const erros = resposta.corpo['errors'] as { field: string }[];
+      assert.equal(erros.some((e) => e.field === 'instagram_url'), true, `${link}: ${resposta.bruto}`);
+      assert.equal(gravados.length, 0, link);
+    }
+  });
+
+  void it('pago sem valor e gratuito com valor sao recusados com o codigo do painel', async () => {
+    const semValor = await criar({}, { ...CORPO_VALIDO, admission: { kind: 'paid' } });
+    assert.equal(semValor.status, 400);
+    assert.equal(
+      (semValor.corpo['errors'] as { code: string }[]).some((e) => e.code === 'admission_incomplete'),
+      true,
+      semValor.bruto,
+    );
+    const gratuitoComValor = await criar({}, {
+      ...CORPO_VALIDO,
+      admission: { kind: 'free', price: { amount: 100, currency: 'BRL', unit: 'per_pet' } },
+    });
+    assert.equal(gratuitoComValor.status, 400);
+    assert.equal(
+      (gratuitoComValor.corpo['errors'] as { code: string }[]).some((e) => e.code === 'price_on_free_event'),
+      true,
+      gratuitoComValor.bruto,
+    );
+  });
+
+  void it('a trilha guarda a condicao de acesso e se ha links, sem copiar o link', async () => {
+    trilhaDeTeste.length = 0;
+    await criar({}, {
+      ...CORPO_VALIDO,
+      admission: { kind: 'paid', price: { amount: 2500, currency: 'BRL', unit: 'per_pet' } },
+      ticket_url: 'https://www.sympla.com.br/evento/encontro',
+    });
+    const depois = trilhaDeTeste.at(-1)?.after ?? {};
+    assert.equal(depois['admission_kind'], 'paid');
+    assert.equal(depois['has_ticket_url'], true);
+    assert.equal(depois['has_instagram'], false);
   });
 });
 

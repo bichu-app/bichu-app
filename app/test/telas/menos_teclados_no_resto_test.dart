@@ -265,10 +265,16 @@ void main() {
           'Nome do lugar': TextInputAction.next,
           'CEP': TextInputAction.next,
           'Bairro': TextInputAction.next,
-          // O ULTIMO campo de digitacao da tela que pode ter acao: depois dele
-          // vem o seletor de estado e os dois de data, que nao recebem
-          // teclado.
+          // O ULTIMO campo de digitacao DO BLOCO DO LUGAR: depois dele vem o
+          // seletor de estado e os dois de data, que nao recebem teclado.
           'Cidade': TextInputAction.done,
+          // OS LINKS (30/12/2026, cliente: *"inclua os campos"*): o ingresso
+          // AVANCA para o Instagram, e o Instagram CONCLUI, porque depois dele
+          // vem so escolha (idade, portes, estrutura). `Valor em reais` nao
+          // esta aqui porque so existe com `Pago`, e este caso nao toca em
+          // nada: ele e `next`, para o ingresso.
+          'Link do ingresso ou inscrição': TextInputAction.next,
+          'Instagram para dúvidas': TextInputAction.done,
           'Observações': null,
         },
         reason: 'REPROVA: a acao de teclado do formulario de criar evento nao '

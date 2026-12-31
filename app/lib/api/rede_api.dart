@@ -26,6 +26,14 @@ class RedeApi {
     List<String>? portes,
     bool? vacinacaoExigida,
     List<String>? oQueLevar,
+    TipoDeEntrada? entrada,
+    int? valorEmCentavos,
+    UnidadeDoPreco? unidadeDoValor,
+    String? linkDoIngresso,
+    String? instagram,
+    String? idadeDosCaes,
+    bool? areaCercada,
+    List<String>? estrutura,
   }) {
     return <String, dynamic>{
       'title': titulo,
@@ -46,6 +54,29 @@ class RedeApi {
       if (portes != null && portes.isNotEmpty) 'accepted_sizes': portes,
       'vaccination_required': ?vacinacaoExigida,
       if (oQueLevar != null && oQueLevar.isNotEmpty) 'bring_items': oQueLevar,
+      // ENTRADA E LINKS (cliente, 30/12/2026: *"inclua os campos"*). Pago SO
+      // sai como pago com o valor: `AdminNetworkEventAdmissionInput` recusa
+      // pago sem `price` (`admission_incomplete`), e a tela nao deixa tocar
+      // em criar antes de o valor existir.
+      if (entrada == TipoDeEntrada.gratuito)
+        'admission': <String, dynamic>{'kind': TipoDeEntrada.gratuito.codigo},
+      if (entrada == TipoDeEntrada.pago &&
+          valorEmCentavos != null &&
+          unidadeDoValor != null)
+        'admission': <String, dynamic>{
+          'kind': TipoDeEntrada.pago.codigo,
+          'price': <String, dynamic>{
+            'amount': valorEmCentavos,
+            'currency': 'BRL',
+            'unit': unidadeDoValor.codigo,
+          },
+        },
+      if (linkDoIngresso != null && linkDoIngresso.isNotEmpty)
+        'ticket_url': linkDoIngresso,
+      if (instagram != null && instagram.isNotEmpty) 'instagram_url': instagram,
+      'dog_age': ?idadeDosCaes,
+      'fenced_off_leash_area': ?areaCercada,
+      if (estrutura != null && estrutura.isNotEmpty) 'amenities': estrutura,
     };
   }
 
